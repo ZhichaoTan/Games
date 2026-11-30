@@ -144,8 +144,13 @@ function renderGame(animate) {
     $('meAva').classList.toggle('active', mine); $('opAva').classList.toggle('active', !G.over && !mine);
   }
   const cnt = {}; for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) { const pc = p.sq[sqOf(r, c)]; if (pc) cnt[pc] = (cnt[pc] || 0) + 1; }
-  const lost = sd => { let h = ''; [12, 11, 13, 9, 10, 14].forEach(t => { const pc = t + (sd ? 8 : 0); for (let i = (cnt[pc] || 0); i < INIT_COUNT[pc]; i++) h += capHTML(pc); }); return h; };
-  $('capsMe').innerHTML = lost(1 - bot); $('capsOp').innerHTML = lost(bot);
+  // captured pieces: one that was just taken pops into the tray
+  const lost = (sd, box) => {
+    let h = ''; const was = box._n || {}, now = {};
+    [12, 11, 13, 9, 10, 14].forEach(t => { const pc = t + (sd ? 8 : 0), n = INIT_COUNT[pc] - (cnt[pc] || 0); now[pc] = n; for (let i = 0; i < n; i++) h += capHTML(pc, animate && i >= (was[pc] || 0)); });
+    box._n = now; box.innerHTML = h;
+  };
+  lost(1 - bot, $('capsMe')); lost(bot, $('capsOp'));
   $('tHint').hidden = net; $('tDraw').hidden = !net; $('btnChat').hidden = !net;
   $('tUndo').disabled = G.over || (net ? G.moves.length < (p.sd == G.side ? 2 : 1) : G.moves.length <= G.base);
   $('tHint').disabled = !canMove();
@@ -241,6 +246,7 @@ function finish(end) {
 }
 function endSounds(rec) {
   const mate = rec.reason == 'mate';
+  if (rec.result == 'win' || (rec.mode == 'pvp' && rec.winner != -1)) setTimeout(confetti, 650);
   if (rec.mode == 'pvp') { AU.win(); AU.say(rec.winner == -1 ? T('resDraw') : T('sideWon', { s: SIDE(rec.winner) })); }
   else if (rec.result == 'win') { AU.win(); AU.say(T(mate ? 'vWinMate' : 'vWin')); say(T('sayYouWon'), 'sad'); }
   else if (rec.result == 'loss') { AU.lose(); if (mate) AU.say(T('vMate')); say(T('sayIWon'), 'happy'); }
@@ -252,7 +258,7 @@ function showResult(rec) {
   const net = rec.mode == 'net', pvp = rec.mode == 'pvp', n = T('nRounds', { n: rounds(rec.moves.length) });
   let word, cls, line, extra = '';
   if (pvp) {
-    word = rec.winner == -1 ? T('stDraw') : T(rec.winner == 0 ? 'stRed' : 'stBlack'); cls = rec.winner == -1 ? 'draw' : rec.winner == 0 ? 'win' : 'loss';
+    word = rec.winner == -1 ? T('stDraw') : T(rec.winner == 0 ? 'stRed' : 'stBlack'); cls = rec.winner == -1 ? 'draw' : rec.winner == 0 ? 'win' : 'ink';
     line = `${winTxt(rec.winner)} · ${reasonTxt(rec.reason)} · ${n}`;
   } else {
     word = T(rec.result == 'win' ? 'stWin' : rec.result == 'loss' ? 'stLoss' : 'stDraw'); cls = rec.result;

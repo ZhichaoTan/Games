@@ -178,6 +178,7 @@ function showBattleResults() {
   }
   h += '<div class="resfoot" id="resFoot"></div>';
   sheet(h, { id: 'result', lock: true });
+  if (won && S.confRd !== rd.n) { S.confRd = rd.n; confetti(56); }
   const f = $('resFoot');
   const btn = (txt, cls, fn, ic) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.innerHTML = (ic ? `<svg class="ic" viewBox="0 0 24 24"><use href="#i-${ic}"/></svg>` : '') + esc(txt); b.onclick = fn; return b; };
   if (S.isHost) {

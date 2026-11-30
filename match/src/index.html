@@ -25,6 +25,7 @@
   --badge:#16183e;--badgeb:rgba(255,230,200,.35);--bar:rgba(0,0,0,.4);--off:rgba(255,255,255,.25);
   --toast:rgba(14,14,36,.95);--ovbg:rgba(6,6,20,.72);--ovcard:#1d2150;--dim:rgba(10,8,30,.6);--tut:rgba(16,14,44,.94);
   --msgh:#fff4d4;--msgsh:0 0 16px rgba(255,215,106,.5),0 3px 10px rgba(0,0,0,.7);
+  --pillbg:rgba(16,14,46,.82);--pillb:rgba(255,215,106,.35);
   --popc:#fff6dc;--popbig:#ffe9a8;--popsh:0 0 14px rgba(255,200,120,.65),0 3px 8px rgba(0,0,0,.7);--popsm:var(--gold);--popsmsh:0 2px 6px rgba(0,0,0,.85);
   --tool:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.05));--toolb:rgba(255,255,255,.12);
   --b1:#ffe7a6;--b2:#d9a94a;--bink:#2a1e05;--bsh:rgba(217,169,74,.3);
@@ -49,6 +50,7 @@ html[data-theme=pal]{
   --toast:rgba(255,253,247,.97);--ovbg:rgba(70,50,40,.38);--ovcard:#fffaf2;--dim:rgba(255,250,242,.74);--tut:rgba(255,253,247,.97);
   --msgh:#f07a2a;--msgsh:0 2px 0 #fff,0 0 14px rgba(255,255,255,.95);
   --popc:#ff8a3d;--popbig:#ff5f8f;--popsh:3px 0 #fff,-3px 0 #fff,0 3px #fff,0 -3px #fff,2px 2px #fff,-2px 2px #fff,2px -2px #fff,-2px -2px #fff,0 6px 12px rgba(150,70,20,.3);
+  --pillbg:rgba(255,255,255,.94);--pillb:#ffe2c4;
   --popsm:#f0782a;--popsmsh:2px 0 #fff,-2px 0 #fff,0 2px #fff,0 -2px #fff,1.4px 1.4px #fff,-1.4px 1.4px #fff,1.4px -1.4px #fff,-1.4px -1.4px #fff,0 3px 6px rgba(120,60,20,.3);
   --tool:linear-gradient(180deg,#fff,#fff5e8);--toolb:rgba(140,100,60,.16);
   --b1:#ffdc85;--b2:#ffa94d;--bink:#4b2609;--bsh:rgba(255,150,60,.3);
@@ -65,6 +67,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 input{font:inherit}
 [hidden]{display:none!important}
 .screen{position:fixed;inset:0}
+.screen:not([hidden]){animation:scrIn .32s ease}
+@keyframes scrIn{0%{opacity:0}}
 svg.ic{width:20px;height:20px;flex:none}
 #sprite{position:absolute;width:0;height:0;overflow:hidden}
 .num{font-variant-numeric:tabular-nums}
@@ -325,6 +329,16 @@ html[lang=zh] .hb>span{letter-spacing:.3em}
 .goal b{position:absolute;right:-6px;bottom:-5px;min-width:22px;height:20px;padding:0 5px;border-radius:10px;background:var(--badge);border:1.5px solid var(--badgeb);font:800 12px/17px "Manrope",var(--ui);text-align:center;color:var(--num);font-variant-numeric:tabular-nums}
 .goal.done b{background:#2fae62;border-color:#9dffc6;color:#fff}
 .goal.bump{animation:gbump .32s ease}
+.goal.got{animation:ggot .5s cubic-bezier(.3,1.6,.5,1)}
+.goal.got b{animation:ggotb .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes ggot{40%{transform:scale(1.28) rotate(-6deg)}}
+@keyframes ggotb{0%{transform:scale(.3)}60%{transform:scale(1.25)}}
+.hb.sc.gain{animation:gain .35s ease}
+@keyframes gain{40%{transform:scale(1.045)}}
+.hb.mv b.tick{animation:mtick .3s ease}
+@keyframes mtick{0%{transform:translateY(-5px) scale(1.12);opacity:.6}100%{transform:none;opacity:1}}
+.sbar u.lit{animation:lit .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes lit{0%{transform:scale(.6) rotate(-30deg)}50%{transform:scale(1.6) rotate(12deg)}100%{transform:none}}
 @keyframes gbump{40%{transform:scale(1.22)}}
 .hb.sc{min-width:104px;flex:0 1 150px}
 .hb.sc b{font:800 19px/1.1 "Manrope",var(--ui);color:var(--gold);font-variant-numeric:tabular-nums}
@@ -354,13 +368,17 @@ html[lang=zh] .hb>span{letter-spacing:.3em}
 .opp.done{opacity:.7}
 
 .stage{position:relative;flex:1;min-height:0;z-index:10}
-.pops{position:absolute;z-index:18;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;transform:translate(-50%,-50%)}
-.pop{font-family:var(--brush);font-size:calc(var(--c,40px) * 1.05);line-height:1.05;color:var(--popc);text-shadow:var(--popsh);white-space:nowrap;animation:pop 1.3s cubic-bezier(.2,.9,.3,1) forwards}
-.pop.big{font-size:calc(var(--c,40px) * 1.4);color:var(--popbig)}
-.pop.sm{font:800 calc(var(--c,40px) * .42)/1.2 "Manrope",var(--ui);color:var(--popsm);text-shadow:var(--popsmsh);letter-spacing:.04em}
+.pops{position:absolute;z-index:18;width:0;height:0;pointer-events:none}
+.pop{position:absolute;left:0;top:0;translate:-50% -50%;font-family:var(--brush);font-size:calc(var(--c,40px) * 1.05);line-height:1.05;color:var(--popc);text-shadow:var(--popsh);white-space:nowrap;animation:pop 1.3s cubic-bezier(.2,.9,.3,1) forwards}
+.pop.big{font-size:calc(var(--c,40px) * 1.4);color:var(--popbig);animation-name:popbig}
+/* the small call-outs sit on a little pill above the big ones */
+.pop.sm{top:calc(var(--c,40px) * -1.05);font:800 calc(var(--c,40px) * .4)/1.2 "Manrope",var(--ui);color:var(--popsm);text-shadow:none;letter-spacing:.04em;padding:.28em .95em .3em;border-radius:99px;background:var(--pillbg);border:1px solid var(--pillb);box-shadow:0 6px 16px var(--shd)}
+.pop.out{animation:popout .28s ease-in forwards}
+@keyframes popbig{0%{opacity:0;transform:scale(.4) rotate(-8deg)}14%{opacity:1;transform:scale(1.14) rotate(3deg)}26%{transform:scale(.97) rotate(-1deg)}36%{transform:scale(1) rotate(0)}78%{opacity:1}100%{opacity:0;transform:translateY(-24px)}}
+@keyframes popout{0%{opacity:1}100%{opacity:0;transform:translateY(-22px) scale(.92)}}
 html[lang=en] .pop{font:var(--dst) 700 calc(var(--c,40px) * .82)/1.1 var(--dfam)}
 html[lang=en] .pop.big{font-size:calc(var(--c,40px) * 1.08)}
-html[lang=en] .pop.sm{font:800 calc(var(--c,40px) * .42)/1.2 "Manrope",var(--ui)}
+html[lang=en] .pop.sm{font:800 calc(var(--c,40px) * .4)/1.2 "Manrope",var(--ui)}
 @keyframes pop{0%{opacity:0;transform:scale(.6) translateY(10px)}14%{opacity:1;transform:scale(1.08)}24%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-24px)}}
 .wmsg{position:absolute;z-index:19;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:0 10px;border-radius:18px}
 .wmsg:empty{display:none}
@@ -428,6 +446,10 @@ html[lang=en] .sheet h3{font:var(--dst) 700 24px/1.2 var(--dfam)}
 .rules-txt .rr p{margin:0}
 .rules-txt .pics{display:flex;gap:6px;align-items:flex-end;justify-content:center;margin:8px 0 6px;flex-wrap:wrap}
 .rules-txt .pics svg{width:40px;height:40px;overflow:visible}
+/* confetti over a win */
+.confetti{position:fixed;inset:0;z-index:70;pointer-events:none;overflow:hidden}
+.confetti i{position:absolute;top:-16px;opacity:0;animation:conf 2s cubic-bezier(.25,.6,.45,1) forwards;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+@keyframes conf{0%{opacity:1;transform:translate(0,0) rotate(0)}85%{opacity:1}100%{opacity:0;transform:translate(var(--dx),104vh) rotate(var(--r))}}
 #toast{position:fixed;left:50%;top:calc(var(--sat) + 56px);transform:translateX(-50%);z-index:90;padding:9px 16px;border-radius:20px;line-height:1.4;background:var(--toast);border:1px solid var(--line);font-size:14px;color:var(--ink);box-shadow:0 8px 20px var(--shd);animation:tIn .25s ease;max-width:calc(100vw - 32px);text-align:center}
 @keyframes tIn{0%{opacity:0;transform:translate(-50%,-8px)}100%{opacity:1;transform:translate(-50%,0)}}
 #overlay{position:fixed;inset:0;z-index:80;background:var(--ovbg);display:flex;align-items:center;justify-content:center;padding:24px}
@@ -501,6 +523,7 @@ html[lang=en] .res-head .t1{font:var(--dst) 700 30px/1.2 var(--dfam)}
 #game.side .tutbox .gi{display:none}
 @media (prefers-reduced-motion:reduce){
   .scene .tw,.scene .kk,.scene .sway,.scene .drift,.scene .hop,.scene .peck,.scene .steam path,.node.cur,.node .me,.buddy .bd,.buddy.hop .bd{animation:none}
+  .screen:not([hidden]),.goal.got,.goal.got b,.hb.sc.gain,.hb.mv b.tick,.sbar u.lit{animation:none}
 }
 </style>
 </head>

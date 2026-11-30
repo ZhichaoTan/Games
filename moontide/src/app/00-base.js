@@ -80,7 +80,13 @@ const saveP = () => store.set('cd_prefs', P);
 
 // ---------- toast, overlay, bottom sheet ----------
 let toastT = 0;
-function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 2400); }
+function toast(msg, ms) {
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  // in a game on a phone: low on the board, above the zoom button, so it covers no names and not the "your turn" banner
+  const pl = $('game').hidden ? null : $('plates').getBoundingClientRect(), st = pl && $('stage').getBoundingClientRect();
+  const across = pl && pl.height && pl.width >= innerWidth * 0.7;   // on a wide screen the plates are a side column: leave the toast at the top
+  t.style.top = across ? 'auto' : ''; t.style.bottom = across ? Math.round(innerHeight - st.bottom + 56) + 'px' : '';
+  t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 2400); }
 function overlay(html, btns) {
   const o = $('overlay'), c = $('ovCard');
   if (!html) { o.hidden = true; return; }

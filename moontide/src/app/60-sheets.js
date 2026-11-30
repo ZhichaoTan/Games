@@ -14,15 +14,16 @@ function showResults(sound) {
   const names = res.win.map(s => nameOf(v, s));
   const both = I18.lang === 'zh' ? names.join('、') : names.length > 2 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names.join(' and ');
   const t2 = res.win.length > 1 ? (res.win.length === g.pl.length ? T('resTie') : T('resShare', { n: both })) : won ? T('resYou') : T('resWin', { n: names[0] });
-  let h = `<div class="res-head"><div class="t1">${esc(T(res.why === 'sunk' ? 'resTitle' : 'resAll'))}</div><div class="t2">${esc(t2)}</div></div>`;
+  const conf = sound && won && res.win.length < g.pl.length ? `<div class="confetti" aria-hidden="true">${Array.from({ length: 26 }, (_, k) => `<i style="--x:${(k * 37 % 100)}%;--d:${(k * 53 % 9) * 70}ms;--r:${(k * 71 % 360)}deg;--c:${['#ffd76a', '#9dffc6', '#ff8a73', '#7de6d6', '#fff6d8'][k % 5]}"></i>`).join('')}</div>` : '';
+  let h = conf + `<div class="res-head${sound ? ' fresh' : ''}"><div class="t1">${esc(T(res.why === 'sunk' ? 'resTitle' : 'resAll'))}</div><div class="t2">${esc(t2)}</div></div>`;
   const rank = [];
   res.rows.forEach((r, k) => {
     const up = res.rows[k - 1];
     rank[k] = up && up.pts === r.pts && up.saved === r.saved ? rank[k - 1] : k + 1;   // level players share a place
     const p = v.seats[r.s] || { name: '?', bot: true, lv: 2 };
     const win = res.win.includes(r.s);
-    const tk = r.all.slice().sort((a, b) => (b.st === 'safe') - (a.st === 'safe') || b.v - a.v).map(x => `<span class="${x.st === 'safe' ? 'safe' : 'lost'}${x.how === 'eaten' ? ' eaten' : ''}" title="${esc(T(x.st === 'safe' ? 'howSafe' : x.how === 'eaten' ? 'howEaten' : 'howTide'))}">${A.piece('isl', r.s, x.v)}</span>`).join('');
-    h += `<div class="rrow${win ? ' win' : ''}" style="--pc:${pcOf(r.s)}"><span class="rk">${rank[k]}</span><span class="av">${avSvg(p, r.s)}</span>` +
+    const tk = r.all.slice().sort((a, b) => (b.st === 'safe') - (a.st === 'safe') || b.v - a.v).map((x, j) => `<span style="--j:${j}" class="${x.st === 'safe' ? 'safe' : 'lost'}${x.how === 'eaten' ? ' eaten' : ''}" title="${esc(T(x.st === 'safe' ? 'howSafe' : x.how === 'eaten' ? 'howEaten' : 'howTide'))}">${A.piece('isl', r.s, x.v)}</span>`).join('');
+    h += `<div class="rrow${win ? ' win' : ''}${sound ? ' fresh' : ''}" style="--pc:${pcOf(r.s)};--i:${k}"><span class="rk">${rank[k]}</span><span class="av">${avSvg(p, r.s)}</span>` +
       `<div class="bd"><div class="nm">${esc(p.name)}${r.s === me ? ` <small>${esc(T('youTag'))}</small>` : ''}</div><div class="tk">${tk}</div></div>` +
       `<div class="pts"><b>${r.pts}</b><small>${esc(T('savedOf', { a: r.saved, b: r.of }))}</small></div></div>`;
   });
@@ -35,6 +36,14 @@ function showResults(sound) {
   f.appendChild(btn(T('peek'), 'glass', () => { closeSheet(); peekBtn(); }));
   f.appendChild(btn(T('backLobby'), 'glass', async () => { if (S && S.leave && !S.ended) await S.leave('end'); goLobby(); }));
   if (sound) SND.play(won ? 'win' : 'lose');
+  // the first time: the points count up as each row comes in
+  if (sound && !matchMedia('(prefers-reduced-motion: reduce)').matches) sh.querySelectorAll('.rrow .pts b').forEach((b, k) => {
+    const end = +b.textContent; if (!(end > 0)) return;
+    b.textContent = '0';
+    const t0 = performance.now() + 380 + k * 110, dur = 650;
+    const tick = now => { const q = clamp((now - t0) / dur, 0, 1); b.textContent = Math.round(end * (1 - Math.pow(1 - q, 3))); if (q < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
   return sh;
 }
 function peekBtn() {

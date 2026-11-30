@@ -23,4 +23,4 @@ if (qs.get('autosolo')) {
   if (qs.get('quick')) P.rules.setup = 'quick';
   startHost({ solo: true });
 }
-W.MTAPP = { get S() { return S; }, get board() { return board; }, U, store, onTap, draw };
+W.MTAPP = { get S() { return S; }, get board() { return board; }, U, store, onTap, draw, showResults };

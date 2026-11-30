@@ -27,7 +27,7 @@ const UI = (function () {
   }
 
   // ---------------- tiles ----------------
-  const STATE = ['hold', 'sel', 'peeked', 'pop', 'shake'];
+  const STATE = ['hold', 'sel', 'peeked', 'pop', 'shake', 'aim'];
   function getEl(u) {
     let el = els.get(u);
     if (!el) { el = document.createElement('div'); el.dataset.u = u; el._sig = ''; els.set(u, el); }
@@ -88,10 +88,16 @@ const UI = (function () {
     if (p.bot) tags += `<span>${esc(lvName(p.lv))}</span>`;
     if (!p.bot && !p.conn) tags += `<span class="tagx off">${T('offline')}</span>`;
     else if (p.auto && !p.bot) tags += `<span class="tagx">${T('autoTag')}</span>`;
-    if (R && R.phase === 'play' && R.cur === s && (p.bot || p.auto || !p.conn)) tags += `<span class="tagx think">${T('thinking')}</span>`;
+    if (R && R.phase === 'play' && R.cur === s && (p.bot || p.auto || !p.conn)) tags += `<span class="tagx think">${T('thinking').replace(/…$/, '')}<span class="dots"><i></i><i></i><i></i></span></span>`;
     return `<div class="av">${avSvg(p)}${ringSvg()}</div><div class="nm"><b>${esc(p.name)}</b><small>${tags}</small></div><div class="grow"></div><div class="pscore num">${p.score | 0}<small>${T('ptsShort')}</small></div>`;
   }
-  function setHTML(el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+  function setHTML(el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h; return true; } return false; }
+  // a score that went up gives a little hop
+  function bumpScore(plate, p) {
+    const sc = p ? p.score | 0 : 0;
+    if (plate._sc != null && plate._sc !== sc) { const e = plate.querySelector('.pscore'); if (e) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } }
+    plate._sc = sc;
+  }
 
   function fillRow(rowEl, tiles, s, v, x) {
     const R = v.R, mine = s === v.me, end = R.phase === 'end';
@@ -142,7 +148,7 @@ const UI = (function () {
       b.root.classList.toggle('cur', play && R.cur === s);
       b.root.classList.toggle('out', R.out.includes(s) && !end);
       b.root.classList.toggle('holding', !!(play && R.cur === s && R.hold && R.rows[s]));
-      setHTML(b.plate, plateHTML(v, s));
+      setHTML(b.plate, plateHTML(v, s)); bumpScore(b.plate, v.seats[s]);
       const row = R.rows[s];
       if (!row) { b.row.replaceChildren(...ghostEls(R.hand)); b.row.classList.remove('marks'); b.hold.replaceChildren(); }
       else {
@@ -153,7 +159,7 @@ const UI = (function () {
     $('mine').hidden = !inRound;
     if (inRound) {
       $('mine').classList.toggle('cur', play && R.cur === me);
-      setHTML($('myPlate'), plateHTML(v, me));
+      setHTML($('myPlate'), plateHTML(v, me)); bumpScore($('myPlate'), v.seats[me]);
       const opt = v.opt;
       const slots = opt && opt.k === 'place' ? opt.slots : (st.stop && opt && opt.k === 'decide' ? opt.slots : null);
       fillRow($('myRow'), R.rows[me] || [], me, v, { slots, anim: o.anim, k });
@@ -388,7 +394,18 @@ const UI = (function () {
       const key = R.stage === 'draw' ? 'pWaitDraw' : R.stage === 'decide' ? 'pWaitMore' : R.stage === 'reveal' ? 'pWaitReveal' : 'pWaitGuess';
       h = st.peek ? peekPad() : prompt(T(key, { n }), true) + (P.hints !== 'off' ? `<div class="hintln">${T('pPeek')}</div>` : '');
     }
-    setHTML(d, h);
+    if (setHTML(d, h)) dockMotion(d);
+  }
+  // the pad's keys pop up one after another when it opens for a tile, and a new prompt fades in; a repaint of the same
+  // pad or prompt (a key tapped, a clock tick) stays still
+  function dockMotion(d) {
+    if (!d.animate) return;
+    const pad = d.querySelector('.pad'), pu = pad ? (st.sel || st.peek || {}).u : null;
+    if (pad && pu !== d._padU) pad.querySelectorAll('.pk').forEach((k, i) => k.animate([{ opacity: 0, transform: 'translateY(10px) scale(.85)' }, { opacity: getComputedStyle(k).opacity, transform: 'none' }], { duration: 300, delay: i * 14, easing: 'cubic-bezier(.2,.9,.3,1.3)', fill: 'backwards' }));
+    d._padU = pu;
+    const pr = d.querySelector('.prompt > span'), tx = pr ? pr.textContent : '';
+    if (pr && d._pr != null && tx !== d._pr) pr.parentNode.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+    d._pr = tx;
   }
 
   // ---------------- taps ----------------
@@ -501,6 +518,38 @@ const UI = (function () {
       const a = (i / 10) * Math.PI * 2 + Math.random() * 0.5, dist = 30 + Math.random() * 30;
       d.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * dist}px,${Math.sin(a) * dist}px) scale(.3)`, opacity: 0 }], { duration: 560 + Math.random() * 200, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => d.remove();
     }
+    if (!ok) return;
+    for (let i = 0; i < 6; i++) {
+      const d = document.createElement('i'); d.className = 'chip-fx';
+      Object.assign(d.style, { left: cx - 3 + 'px', top: cy - 4 + 'px', width: '6px', height: '8px', background: i % 2 ? '#fffdf8' : '#e5be75' });
+      document.body.appendChild(d);
+      const a = Math.random() * Math.PI * 2, dist = 40 + Math.random() * 34;
+      d.animate([{ transform: 'translate(0,0) rotate(0deg)', opacity: 1 }, { transform: `translate(${Math.cos(a) * dist}px,${Math.sin(a) * dist + 18}px) rotate(${(Math.random() - 0.5) * 540}deg)`, opacity: 0 }], { duration: 700 + Math.random() * 250, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => d.remove();
+    }
+  }
+  // a ring of light that spreads out from a tile: gold when a guess hits, red when it misses
+  function wave(el, ok) {
+    if (!document.body.animate || !el.isConnected) return;
+    const r = el.getBoundingClientRect(), w = document.createElement('i');
+    w.className = 'wave' + (ok ? '' : ' no');
+    Object.assign(w.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: getComputedStyle(el).borderRadius });
+    document.body.appendChild(w);
+    w.animate([{ opacity: 0.95, transform: 'scale(1)' }, { opacity: 0, transform: `scale(${ok ? 1.55 : 1.25})` }], { duration: ok ? 620 : 420, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => w.remove();
+  }
+  // little tiles rain down when you win a round
+  function confetti() {
+    if (!document.body.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cols = ['#f8e5b6', '#e5be75', '#fffdf8', '#2b2420', '#b78a3f', '#f4ebda'];
+    const W = innerWidth, H = innerHeight;
+    for (let i = 0; i < 46; i++) {
+      const d = document.createElement('i'); d.className = 'chip-fx';
+      const w = 6 + Math.random() * 6;
+      Object.assign(d.style, { left: Math.random() * W + 'px', top: '-20px', width: w + 'px', height: w * 1.4 + 'px', background: cols[i % cols.length], boxShadow: '0 2px 4px rgba(0,0,0,.35)', zIndex: 60 });
+      document.body.appendChild(d);
+      const dx = (Math.random() - 0.5) * 160, rot = (Math.random() - 0.5) * 900;
+      d.animate([{ transform: 'translate(0,0) rotate(0deg)', opacity: 1 }, { transform: `translate(${dx * 0.6}px,${H * 0.55}px) rotate(${rot * 0.6}deg)`, opacity: 1, offset: 0.6 }, { transform: `translate(${dx}px,${H + 40}px) rotate(${rot}deg)`, opacity: 0.2 }],
+        { duration: 1700 + Math.random() * 1200, delay: Math.random() * 450, easing: 'cubic-bezier(.25,.6,.45,1)', fill: 'backwards' }).onfinish = () => d.remove();
+    }
   }
   function fx(txt, bad) {
     const f = $('fx');
@@ -518,20 +567,24 @@ const UI = (function () {
     b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = Math.max(8, r.top - 4) + 'px';
     document.body.appendChild(b);
     SND.play('guess');
+    el.classList.add('aim');
     await sleep(HOLD_MS);
+    el.classList.remove('aim');
     if (e.ok) {
       b.classList.add('ok');
       paintTile(el, { c: CX.colorOf(e.id), v: CX.valOf(e.id), open: true, bad: [] }, { mine: e.t === v.me }, { delay: 0 });
       el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 650);
       SND.play('hit');
-      sparks(el.getBoundingClientRect(), true);
+      sparks(el.getBoundingClientRect(), true); wave(el, true);
       SND.vib(e.t === v.me ? [50, 40, 70] : 25);
     } else {
       b.classList.add('no');
       const t0 = el._t || { c: 0 }, bad = (t0.bad || []).slice();
       if (!bad.includes(e.v)) bad.push(e.v);
       paintTile(el, Object.assign({}, t0, { bad }), el._o || {});
-      el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 500);
+      el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 500); wave(el, false);
+      const nb = el.querySelector('.bad > :last-child');
+      if (nb && nb.animate) nb.animate([{ opacity: 0, transform: 'translateY(-8px) scale(1.5)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 120, easing: 'cubic-bezier(.2,.9,.3,1.4)', fill: 'backwards' });
       SND.play('miss');
       if (e.s === v.me) SND.vib(70);
     }
@@ -550,12 +603,12 @@ const UI = (function () {
       else if (e.k === 'flip') SND.play('flip', 0.12);
       else if (e.k === 'stop') SND.play('place');
       else if (e.k === 'out') { SND.play('out', 0.25); if (e.s === me) fx(T('fxOut'), true); }
-      else if (e === lastTurn && e.s === me && R.phase === 'play') { SND.play('turn', 0.1); SND.vib(30); }
+      else if (e === lastTurn && e.s === me && R.phase === 'play') { SND.play('turn', 0.1); SND.vib(30); const m = $('mine'); m.classList.remove('turn'); void m.offsetWidth; m.classList.add('turn'); clearTimeout(m._tt); m._tt = setTimeout(() => m.classList.remove('turn'), 1400); }
     }
     if (R.phase === 'end' && endShown !== R.no) {
       endShown = R.no;
       const win = R.win === me;
-      setTimeout(() => { fx(T(win ? 'fxWin' : 'fxLose'), !win); SND.play(win ? 'win' : 'end'); }, 500);
+      setTimeout(() => { fx(T(win ? 'fxWin' : 'fxLose'), !win); SND.play(win ? 'win' : 'end'); if (win) confetti(); }, 500);
       setTimeout(() => cb.onEnd(V), 2300);
     }
   }

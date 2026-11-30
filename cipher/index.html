@@ -483,6 +483,81 @@ html[lang=en] .res-head .big{font:italic 600 42px/1.05 var(--display);letter-spa
 .floatbtn:active{transform:translateX(-50%) scale(.97)}
 @keyframes toast{from{opacity:0;transform:translateX(-50%) translateY(-8px)}}
 
+/* ===== polish: motion and touch feedback (looks only; nothing here changes how the game plays) ===== */
+.tile{transition:translate .22s cubic-bezier(.3,1.4,.5,1)}
+.tile.k .in{box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,228,186,.12),0 calc(var(--tw)*.075) 0 #050403,0 calc(var(--tw)*.13) calc(var(--tw)*.24) rgba(0,0,0,.55)}
+.row.pick .tile.back:active .in,.row.myrow.revealing .tile:not(.open):active .in{transform:scale(.95)}
+/* the tile a guess is aimed at glows while everyone waits for the answer */
+.tile.aim:not(.sel){translate:0 -6%}
+.tile.aim .in{animation:aim .32s ease-in-out infinite alternate!important}
+@keyframes aim{from{box-shadow:0 0 0 2px rgba(248,229,182,.45),0 0 8px rgba(229,190,117,.25),0 calc(var(--tw)*.075) 0 rgba(0,0,0,.55)}to{box-shadow:0 0 0 2.5px var(--gold-hi),0 0 26px rgba(229,190,117,.75),0 calc(var(--tw)*.075) 0 rgba(0,0,0,.55)}}
+.gbub .b{animation:gbob .9s ease-in-out infinite alternate}
+.gbub.ok .b,.gbub.no .b{animation:gland .32s cubic-bezier(.2,.9,.3,1.5)}
+@keyframes gbob{to{transform:translateY(-3px)}}
+@keyframes gland{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:none}}
+.wave{position:fixed;z-index:34;pointer-events:none;border:2px solid var(--gold-hi);box-shadow:0 0 18px rgba(248,229,182,.65),inset 0 0 12px rgba(248,229,182,.35)}
+.wave.no{border-color:#ff8f78;box-shadow:0 0 14px rgba(255,120,95,.55)}
+.chip-fx{position:fixed;z-index:34;pointer-events:none;border-radius:2px}
+/* whose turn: a soft sweep of light round your own row when the turn comes to you */
+.mine::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0}
+.mine.turn::after{animation:turnp 1.3s ease-out}
+@keyframes turnp{0%{opacity:0;box-shadow:inset 0 0 0 1px var(--gold-hi),0 0 0 0 rgba(229,190,117,.6)}25%{opacity:1}100%{opacity:0;box-shadow:inset 0 0 0 1px var(--gold-hi),0 0 0 14px rgba(229,190,117,0)}}
+.opp.cur .av,.mine.cur .av{animation:avp 2.2s ease-in-out infinite}
+@keyframes avp{50%{box-shadow:0 0 0 2.5px var(--gold-hi),0 0 20px rgba(229,190,117,.8)}}
+.dots{display:inline-flex;gap:2px;margin-left:1px;align-items:center;height:1em}
+.dots i{width:3px;height:3px;border-radius:50%;background:currentColor;animation:dot 1.2s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.16s}.dots i:nth-child(3){animation-delay:.32s}
+@keyframes dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-2px)}}
+.pscore.bump{animation:bump .6s cubic-bezier(.2,.9,.3,1.5)}
+@keyframes bump{40%{transform:scale(1.35);color:var(--gold-hi);background:rgba(229,190,117,.25)}}
+/* the round's result: the rows come in one after another */
+.res-head .big{animation:stampin .55s cubic-bezier(.2,.9,.3,1.3) .05s backwards}
+@keyframes stampin{from{opacity:0;transform:scale(1.5)}}
+.rk{animation:rise .45s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(.25s + var(--i,0)*.09s)}
+.rk.first .pl svg{animation:crown 2.8s ease-in-out 1s infinite}
+@keyframes crown{0%,70%,100%{transform:none}80%{transform:rotate(-12deg) scale(1.15)}90%{transform:rotate(8deg) scale(1.1)}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+.sheet-bg{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#toast{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+/* lobby: the tiles fan out, the seal is stamped, the gold title catches the light now and then */
+.hart .glow{animation:glow 4.5s ease-in-out infinite}
+@keyframes glow{50%{opacity:.7;transform:scale(.94)}}
+.title .w1{background-image:linear-gradient(105deg,transparent 42%,rgba(255,252,240,.8) 50%,transparent 58%),linear-gradient(180deg,#fff4d4 0%,#e5be75 55%,#b78a3f 100%);background-size:250% 100%,100% 100%;background-repeat:no-repeat;background-position:160% 0,0 0}
+@media (prefers-reduced-motion:no-preference){
+  .hart .tile{animation:hdeal .75s cubic-bezier(.2,.9,.25,1.12) backwards}
+  .hart .h2{animation:hdeal .75s cubic-bezier(.2,.9,.25,1.12) backwards,hfloat 5.5s ease-in-out 1s infinite}
+  .hart .h1,.hart .h3{animation-delay:.08s}.hart .h0,.hart .h4{animation-delay:.16s}
+  .title .w1{animation:shine 7s ease-in-out 1.4s infinite}
+  .title .seal{animation:stamp .5s cubic-bezier(.3,1.3,.5,1) .55s backwards}
+  .lob>.box,.lob>.row2{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}
+  .lob>.box:nth-child(5){animation-delay:.06s}.lob>.box:nth-child(6){animation-delay:.12s}.lob>.row2{animation-delay:.18s}
+  .rs{animation:rise .4s cubic-bezier(.2,.8,.2,1) backwards}
+  .rs:nth-child(2){animation-delay:.05s}.rs:nth-child(3){animation-delay:.1s}.rs:nth-child(4){animation-delay:.15s}
+}
+@keyframes hdeal{from{opacity:0;transform:translate(0,40px) scale(.7)}}
+@keyframes shine{0%{background-position:160% 0,0 0}25%,100%{background-position:-60% 0,0 0}}
+@keyframes stamp{from{opacity:0;transform:scale(1.8) rotate(14deg)}}
+.me-av{transition:transform .2s}
+/* a mouse gets hover feedback; touch screens keep the press states above */
+@media (hover:hover) and (pointer:fine){
+  .btn:hover{filter:brightness(1.07)}
+  .btn.glass:hover{background:rgba(255,255,255,.12)}
+  .pillbtn:hover,.tb-btn:hover{background:rgba(255,255,255,.09);color:var(--ink)}
+  .seg button:not(.on):hover{border-color:rgba(229,190,117,.38);color:var(--ink)}
+  .tabs button:not(.on):hover{color:var(--ink)}
+  .avs button:not(.on):hover{opacity:1;transform:scale(1.07)}
+  .item:hover,.emos button:hover,.phr button:hover{background:rgba(255,255,255,.07)}
+  .hart:hover .h0{transform:translate(-124px,18px) rotate(-21deg)}
+  .hart:hover .h1{transform:translate(-64px,0) rotate(-10deg)}
+  .hart:hover .h3{transform:translate(64px,0) rotate(10deg)}
+  .hart:hover .h4{transform:translate(124px,18px) rotate(21deg)}
+  .row.pick .tile.back:not(.sel):hover,.row.myrow.revealing .tile:not(.open):not(.sel):hover{translate:0 -7%;cursor:pointer}
+  .pk:not(.no):not(.on):hover{transform:translateY(-2px)}
+  .pad:not(.peek) .pk{cursor:pointer}
+  .pile.go:hover{transform:translateY(-3px)}
+  .slot:hover{background:rgba(229,190,117,.34)}
+}
+
 @media (min-width:760px) and (min-height:640px){
   .tbl{max-width:720px}
   .topbar{max-width:720px}
@@ -2130,7 +2205,7 @@ const UI = (function () {
   }
 
   // ---------------- tiles ----------------
-  const STATE = ['hold', 'sel', 'peeked', 'pop', 'shake'];
+  const STATE = ['hold', 'sel', 'peeked', 'pop', 'shake', 'aim'];
   function getEl(u) {
     let el = els.get(u);
     if (!el) { el = document.createElement('div'); el.dataset.u = u; el._sig = ''; els.set(u, el); }
@@ -2191,10 +2266,16 @@ const UI = (function () {
     if (p.bot) tags += `<span>${esc(lvName(p.lv))}</span>`;
     if (!p.bot && !p.conn) tags += `<span class="tagx off">${T('offline')}</span>`;
     else if (p.auto && !p.bot) tags += `<span class="tagx">${T('autoTag')}</span>`;
-    if (R && R.phase === 'play' && R.cur === s && (p.bot || p.auto || !p.conn)) tags += `<span class="tagx think">${T('thinking')}</span>`;
+    if (R && R.phase === 'play' && R.cur === s && (p.bot || p.auto || !p.conn)) tags += `<span class="tagx think">${T('thinking').replace(/…$/, '')}<span class="dots"><i></i><i></i><i></i></span></span>`;
     return `<div class="av">${avSvg(p)}${ringSvg()}</div><div class="nm"><b>${esc(p.name)}</b><small>${tags}</small></div><div class="grow"></div><div class="pscore num">${p.score | 0}<small>${T('ptsShort')}</small></div>`;
   }
-  function setHTML(el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+  function setHTML(el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h; return true; } return false; }
+  // a score that went up gives a little hop
+  function bumpScore(plate, p) {
+    const sc = p ? p.score | 0 : 0;
+    if (plate._sc != null && plate._sc !== sc) { const e = plate.querySelector('.pscore'); if (e) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } }
+    plate._sc = sc;
+  }
 
   function fillRow(rowEl, tiles, s, v, x) {
     const R = v.R, mine = s === v.me, end = R.phase === 'end';
@@ -2245,7 +2326,7 @@ const UI = (function () {
       b.root.classList.toggle('cur', play && R.cur === s);
       b.root.classList.toggle('out', R.out.includes(s) && !end);
       b.root.classList.toggle('holding', !!(play && R.cur === s && R.hold && R.rows[s]));
-      setHTML(b.plate, plateHTML(v, s));
+      setHTML(b.plate, plateHTML(v, s)); bumpScore(b.plate, v.seats[s]);
       const row = R.rows[s];
       if (!row) { b.row.replaceChildren(...ghostEls(R.hand)); b.row.classList.remove('marks'); b.hold.replaceChildren(); }
       else {
@@ -2256,7 +2337,7 @@ const UI = (function () {
     $('mine').hidden = !inRound;
     if (inRound) {
       $('mine').classList.toggle('cur', play && R.cur === me);
-      setHTML($('myPlate'), plateHTML(v, me));
+      setHTML($('myPlate'), plateHTML(v, me)); bumpScore($('myPlate'), v.seats[me]);
       const opt = v.opt;
       const slots = opt && opt.k === 'place' ? opt.slots : (st.stop && opt && opt.k === 'decide' ? opt.slots : null);
       fillRow($('myRow'), R.rows[me] || [], me, v, { slots, anim: o.anim, k });
@@ -2491,7 +2572,18 @@ const UI = (function () {
       const key = R.stage === 'draw' ? 'pWaitDraw' : R.stage === 'decide' ? 'pWaitMore' : R.stage === 'reveal' ? 'pWaitReveal' : 'pWaitGuess';
       h = st.peek ? peekPad() : prompt(T(key, { n }), true) + (P.hints !== 'off' ? `<div class="hintln">${T('pPeek')}</div>` : '');
     }
-    setHTML(d, h);
+    if (setHTML(d, h)) dockMotion(d);
+  }
+  // the pad's keys pop up one after another when it opens for a tile, and a new prompt fades in; a repaint of the same
+  // pad or prompt (a key tapped, a clock tick) stays still
+  function dockMotion(d) {
+    if (!d.animate) return;
+    const pad = d.querySelector('.pad'), pu = pad ? (st.sel || st.peek || {}).u : null;
+    if (pad && pu !== d._padU) pad.querySelectorAll('.pk').forEach((k, i) => k.animate([{ opacity: 0, transform: 'translateY(10px) scale(.85)' }, { opacity: getComputedStyle(k).opacity, transform: 'none' }], { duration: 300, delay: i * 14, easing: 'cubic-bezier(.2,.9,.3,1.3)', fill: 'backwards' }));
+    d._padU = pu;
+    const pr = d.querySelector('.prompt > span'), tx = pr ? pr.textContent : '';
+    if (pr && d._pr != null && tx !== d._pr) pr.parentNode.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+    d._pr = tx;
   }
 
   // ---------------- taps ----------------
@@ -2604,6 +2696,38 @@ const UI = (function () {
       const a = (i / 10) * Math.PI * 2 + Math.random() * 0.5, dist = 30 + Math.random() * 30;
       d.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * dist}px,${Math.sin(a) * dist}px) scale(.3)`, opacity: 0 }], { duration: 560 + Math.random() * 200, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => d.remove();
     }
+    if (!ok) return;
+    for (let i = 0; i < 6; i++) {
+      const d = document.createElement('i'); d.className = 'chip-fx';
+      Object.assign(d.style, { left: cx - 3 + 'px', top: cy - 4 + 'px', width: '6px', height: '8px', background: i % 2 ? '#fffdf8' : '#e5be75' });
+      document.body.appendChild(d);
+      const a = Math.random() * Math.PI * 2, dist = 40 + Math.random() * 34;
+      d.animate([{ transform: 'translate(0,0) rotate(0deg)', opacity: 1 }, { transform: `translate(${Math.cos(a) * dist}px,${Math.sin(a) * dist + 18}px) rotate(${(Math.random() - 0.5) * 540}deg)`, opacity: 0 }], { duration: 700 + Math.random() * 250, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => d.remove();
+    }
+  }
+  // a ring of light that spreads out from a tile: gold when a guess hits, red when it misses
+  function wave(el, ok) {
+    if (!document.body.animate || !el.isConnected) return;
+    const r = el.getBoundingClientRect(), w = document.createElement('i');
+    w.className = 'wave' + (ok ? '' : ' no');
+    Object.assign(w.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', borderRadius: getComputedStyle(el).borderRadius });
+    document.body.appendChild(w);
+    w.animate([{ opacity: 0.95, transform: 'scale(1)' }, { opacity: 0, transform: `scale(${ok ? 1.55 : 1.25})` }], { duration: ok ? 620 : 420, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => w.remove();
+  }
+  // little tiles rain down when you win a round
+  function confetti() {
+    if (!document.body.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cols = ['#f8e5b6', '#e5be75', '#fffdf8', '#2b2420', '#b78a3f', '#f4ebda'];
+    const W = innerWidth, H = innerHeight;
+    for (let i = 0; i < 46; i++) {
+      const d = document.createElement('i'); d.className = 'chip-fx';
+      const w = 6 + Math.random() * 6;
+      Object.assign(d.style, { left: Math.random() * W + 'px', top: '-20px', width: w + 'px', height: w * 1.4 + 'px', background: cols[i % cols.length], boxShadow: '0 2px 4px rgba(0,0,0,.35)', zIndex: 60 });
+      document.body.appendChild(d);
+      const dx = (Math.random() - 0.5) * 160, rot = (Math.random() - 0.5) * 900;
+      d.animate([{ transform: 'translate(0,0) rotate(0deg)', opacity: 1 }, { transform: `translate(${dx * 0.6}px,${H * 0.55}px) rotate(${rot * 0.6}deg)`, opacity: 1, offset: 0.6 }, { transform: `translate(${dx}px,${H + 40}px) rotate(${rot}deg)`, opacity: 0.2 }],
+        { duration: 1700 + Math.random() * 1200, delay: Math.random() * 450, easing: 'cubic-bezier(.25,.6,.45,1)', fill: 'backwards' }).onfinish = () => d.remove();
+    }
   }
   function fx(txt, bad) {
     const f = $('fx');
@@ -2621,20 +2745,24 @@ const UI = (function () {
     b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = Math.max(8, r.top - 4) + 'px';
     document.body.appendChild(b);
     SND.play('guess');
+    el.classList.add('aim');
     await sleep(HOLD_MS);
+    el.classList.remove('aim');
     if (e.ok) {
       b.classList.add('ok');
       paintTile(el, { c: CX.colorOf(e.id), v: CX.valOf(e.id), open: true, bad: [] }, { mine: e.t === v.me }, { delay: 0 });
       el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 650);
       SND.play('hit');
-      sparks(el.getBoundingClientRect(), true);
+      sparks(el.getBoundingClientRect(), true); wave(el, true);
       SND.vib(e.t === v.me ? [50, 40, 70] : 25);
     } else {
       b.classList.add('no');
       const t0 = el._t || { c: 0 }, bad = (t0.bad || []).slice();
       if (!bad.includes(e.v)) bad.push(e.v);
       paintTile(el, Object.assign({}, t0, { bad }), el._o || {});
-      el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 500);
+      el.classList.add('shake'); setTimeout(() => el.classList.remove('shake'), 500); wave(el, false);
+      const nb = el.querySelector('.bad > :last-child');
+      if (nb && nb.animate) nb.animate([{ opacity: 0, transform: 'translateY(-8px) scale(1.5)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 120, easing: 'cubic-bezier(.2,.9,.3,1.4)', fill: 'backwards' });
       SND.play('miss');
       if (e.s === v.me) SND.vib(70);
     }
@@ -2653,12 +2781,12 @@ const UI = (function () {
       else if (e.k === 'flip') SND.play('flip', 0.12);
       else if (e.k === 'stop') SND.play('place');
       else if (e.k === 'out') { SND.play('out', 0.25); if (e.s === me) fx(T('fxOut'), true); }
-      else if (e === lastTurn && e.s === me && R.phase === 'play') { SND.play('turn', 0.1); SND.vib(30); }
+      else if (e === lastTurn && e.s === me && R.phase === 'play') { SND.play('turn', 0.1); SND.vib(30); const m = $('mine'); m.classList.remove('turn'); void m.offsetWidth; m.classList.add('turn'); clearTimeout(m._tt); m._tt = setTimeout(() => m.classList.remove('turn'), 1400); }
     }
     if (R.phase === 'end' && endShown !== R.no) {
       endShown = R.no;
       const win = R.win === me;
-      setTimeout(() => { fx(T(win ? 'fxWin' : 'fxLose'), !win); SND.play(win ? 'win' : 'end'); }, 500);
+      setTimeout(() => { fx(T(win ? 'fxWin' : 'fxLose'), !win); SND.play(win ? 'win' : 'end'); if (win) confetti(); }, 500);
       setTimeout(() => cb.onEnd(V), 2300);
     }
   }
@@ -2766,7 +2894,7 @@ function paintMe() {
     b.className = i === myAv ? 'on' : '';
     b.setAttribute('aria-label', a.en || ('Avatar ' + (i + 1)));
     b.innerHTML = `<svg viewBox="0 0 100 100"><use href="#av${i}"/></svg>`;
-    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); SND.play('tap'); };
+    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); SND.play('tap'); const m = $('meAv'); if (m.animate) m.animate([{ transform: 'scale(.82) rotate(-8deg)' }, { transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1.3)' }); };
     g.appendChild(b);
   });
 }
@@ -3426,7 +3554,7 @@ function showResult(v) {
   (R.rank || []).forEach((s, i) => {
     const p = v.seats[s]; if (!p) return;
     const x = R.st[s] || { hit: 0, miss: 0 };
-    h += `<div class="rk${s === me ? ' me' : ''}${i === 0 ? ' first' : ''}"><span class="pl">${i === 0 ? icon('crown', '') : esc(T('rankN')[i])}</span><span class="av">${avSvg(p)}</span>` +
+    h += `<div class="rk${s === me ? ' me' : ''}${i === 0 ? ' first' : ''}" style="--i:${i}"><span class="pl">${i === 0 ? icon('crown', '') : esc(T('rankN')[i])}</span><span class="av">${avSvg(p)}</span>` +
       `<span class="nm"><b>${esc(p.name)}</b><small>${esc(T('statLine', { h: x.hit, m: x.miss }))}</small></span>` +
       `<span class="pts"><b>${esc(T('ptsN', { n: R.pts[s] | 0 }))}</b><small>${esc(T('total'))} ${p.score | 0}</small></span></div>`;
   });

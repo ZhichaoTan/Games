@@ -83,7 +83,7 @@ function showResult(v) {
   (R.rank || []).forEach((s, i) => {
     const p = v.seats[s]; if (!p) return;
     const x = R.st[s] || { hit: 0, miss: 0 };
-    h += `<div class="rk${s === me ? ' me' : ''}${i === 0 ? ' first' : ''}"><span class="pl">${i === 0 ? icon('crown', '') : esc(T('rankN')[i])}</span><span class="av">${avSvg(p)}</span>` +
+    h += `<div class="rk${s === me ? ' me' : ''}${i === 0 ? ' first' : ''}" style="--i:${i}"><span class="pl">${i === 0 ? icon('crown', '') : esc(T('rankN')[i])}</span><span class="av">${avSvg(p)}</span>` +
       `<span class="nm"><b>${esc(p.name)}</b><small>${esc(T('statLine', { h: x.hit, m: x.miss }))}</small></span>` +
       `<span class="pts"><b>${esc(T('ptsN', { n: R.pts[s] | 0 }))}</b><small>${esc(T('total'))} ${p.score | 0}</small></span></div>`;
   });

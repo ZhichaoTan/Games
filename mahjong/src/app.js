@@ -65,6 +65,38 @@
     if (btns) { const b = c.querySelector('.ovb'); for (const [txt, cls, fn] of btns) { const x = document.createElement('button'); x.className = 'btn sm ' + cls; x.textContent = txt; x.onclick = fn; b.appendChild(x); } }
     o.hidden = false;
   }
+  // 结算时分数从 0 滚到最终值；自己赢了撒一把彩纸
+  const calm = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  function countUp(root) {
+    if (calm()) return;
+    root.querySelectorAll('.rp .d, .tmx .d').forEach((el, i) => {
+      const to = parseInt(el.textContent, 10); if (!to) return;
+      const t0 = performance.now() + 160 + i * 70, dur = 700;
+      el.textContent = '0';
+      const step = now => {
+        if (!el.isConnected) return;
+        const k = Math.max(0, Math.min(1, (now - t0) / dur)), x = Math.round(to * (1 - Math.pow(1 - k, 3)));
+        el.textContent = x > 0 ? '+' + x : '' + x;
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  function confetti(n) {
+    if (calm()) return;
+    const box = document.createElement('div'); box.className = 'confetti'; document.body.appendChild(box);
+    const cols = ['#ffd36b', '#ff8a5c', '#50d69c', '#6fb6ff', '#fff4dc', '#e0503f'];
+    const H = innerHeight;
+    for (let i = 0; i < (n || 40); i++) {
+      const c = document.createElement('i');
+      c.style.background = cols[i % cols.length]; c.style.left = (4 + Math.random() * 92) + '%';
+      if (i % 3 === 0) c.style.borderRadius = '50%';
+      box.appendChild(c);
+      const dx = (Math.random() - 0.5) * 180, rot = Math.random() * 900 - 450, dur = 1500 + Math.random() * 1300, delay = Math.random() * 350;
+      c.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${dx * 0.5}px,${H * 0.45}px) rotate(${rot * 0.5}deg)`, opacity: 1, offset: 0.5 }, { transform: `translate(${dx}px,${H + 40}px) rotate(${rot}deg)`, opacity: 0.85 }], { duration: dur, delay, easing: 'cubic-bezier(.3,.5,.5,1)', fill: 'both' });
+    }
+    setTimeout(() => box.remove(), 3400);
+  }
   let sheetOn = null, sheetLock = false;
   function sheet(html, opt) {
     opt = opt || {};
@@ -753,6 +785,9 @@
     overlay(null);
     $('roomCode').textContent = room.code;
     const g = $('seats4'); g.innerHTML = '';
+    // 新坐进来的人：卡片弹一下
+    const was = renderRoom.ids || [], now = v.seats.map(p => (p ? p.id : ''));
+    renderRoom.ids = now;
     const isHost = S.isHost;
     // 2v2：我方一排（我和对家），对方一排
     const team = !!v.rules.team, me = v.me >= 0 ? v.me : 0;
@@ -765,7 +800,7 @@
         d.className = 'rs empty';
         d.innerHTML = `<div class="nm">${T('seatOpen')}</div><div class="sub">${T('seatWait')}</div>` + (isHost ? `<button class="btn glass sm" data-add="${s}"><svg class="ic" viewBox="0 0 24 24"><use href="#i-bot"/></svg>${T('addBot')}</button>` : '');
       } else {
-        d.className = 'rs';
+        d.className = 'rs' + (was.length && p.id && !was.includes(p.id) ? ' pop' : '');
         const tags = (s === 0 ? `<span class="tag">${T('hostTag')}</span>` : '') + (s === v.me ? `<span class="tag me">${T('youTag')}</span>` : '');
         d.innerHTML = `${tags}<div class="av">${UIM.avSvg(p, s)}</div><div class="nm">${esc(p.name)}</div><div class="sub">${p.bot ? `<button class="lvb" data-lv="${s}">${T('lv')[p.lv]}</button>` : (p.conn ? '' : T('stOff'))}</div>` + (isHost && s !== 0 ? `<button class="x" data-kick="${s}"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>` : '')
           + (isHost && team && (s === 1 || s === 3) ? `<button class="btn glass sm mk" data-mate="${s}">${T('makeMate')}</button>` : '');
@@ -805,6 +840,8 @@
     const sh = sheet(`${UIM.resultHTML(v)}<div class="resfoot" id="resFoot"></div>`, { id: 'result', lock: true });
     sh.classList.add('res');
     refreshResultFoot(v, S.room);
+    countUp(sh);
+    if (v.R.result.deltas[v.me] > 0 && v.R.wins.some(w => w.s === v.me)) confetti(36);
     SND.play(v.R.result.deltas[v.me] > 0 ? 'coin' : 'end');
   }
   let rfT = 0;
@@ -836,6 +873,12 @@
   function showFinal(v, fromResult) {
     const sh = sheet(`${UIM.finalHTML(v)}<div class="resfoot" id="finFoot"></div>`, { id: 'final', lock: true });
     sh.classList.add('res');
+    countUp(sh);
+    if (v.me >= 0 && v.seats[v.me]) {
+      const sc = v.seats.map(p => (p ? p.score : 0)), me = v.me;
+      const top = v.rules.team ? sc[me] + sc[(me + 2) % 4] > sc[(me + 1) % 4] + sc[(me + 3) % 4] : sc[me] > 0 && sc.every((x, s) => s === me || x < sc[me]);
+      if (top) confetti(60);
+    }
     const f = $('finFoot');
     if (S && S.isHost && S.again && !S.ended) { const b = document.createElement('button'); b.className = 'btn gold'; b.textContent = T('again'); b.onclick = () => { closeSheet(); S.again(); }; f.appendChild(b); }
     const l = document.createElement('button'); l.className = 'btn glass'; l.textContent = T('backLobby');

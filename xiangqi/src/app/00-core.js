@@ -42,7 +42,7 @@ const sqOf = (r, c) => (r + 3) * 16 + c + 3;
 const figMode = () => DB.settings.pieces == 'fig' || (DB.settings.pieces != 'han' && !zh());
 const glyph = pc => figMode() ? `<svg class="g" viewBox="0 0 24 24"><use href="#fg${pc & 7}"/></svg>` : `<span class="g">${GLYPH[pc]}</span>`;
 const pcHTML = (pc, cls) => `<div class="pc ${sideOf(pc) ? 'k' : 'r'}${cls ? ' ' + cls : ''}"><div class="face">${glyph(pc)}</div></div>`;
-const capHTML = pc => `<span class="cap${sideOf(pc) ? '' : ' r'}">${figMode() ? `<svg viewBox="0 0 24 24"><use href="#fg${pc & 7}"/></svg>` : GLYPH[pc]}</span>`;
+const capHTML = (pc, fresh) => `<span class="cap${sideOf(pc) ? '' : ' r'}${fresh ? ' new' : ''}">${figMode() ? `<svg viewBox="0 0 24 24"><use href="#fg${pc & 7}"/></svg>` : GLYPH[pc]}</span>`;
 const pcName = pc => zh() ? NN[pc] : T('pn')[pc & 7];
 const SIDE = sd => T(sd ? 'black' : 'red');
 const sideDot = sd => `<i class="sdot${sd ? ' k' : ''}"></i>`;
@@ -138,7 +138,7 @@ function sheet(html, opt) {
   opt = opt || {};
   const sh = $('sheet'), bg = $('sheetBg');
   sh.innerHTML = html;
-  sheetOn = opt.id || 'x'; sheetLock = !!opt.lock;
+  sheetOn = opt.id || 'x'; sheetLock = !!opt.lock; sh.classList.toggle('locked', sheetLock);
   bg.hidden = false; requestAnimationFrame(() => { bg.classList.add('on'); sh.classList.add('on'); });
   sh.scrollTop = 0;
   sh.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheet);
@@ -151,6 +151,31 @@ function closeSheet() {
   setTimeout(() => { if (!sheetOn) bg.hidden = true; }, 300);
 }
 $('sheetBg').onclick = () => { if (!sheetLock) closeSheet(); };
+// phones: pull a sheet down from its top to close it (not the result sheet, which stays until a button is tapped)
+(function () {
+  const sh = $('sheet'), bg = $('sheetBg'); let y0 = null, dy = 0, t0 = 0;
+  const reset = () => { sh.style.transition = ''; sh.style.transform = ''; bg.style.opacity = ''; };
+  sh.addEventListener('touchstart', e => {
+    y0 = null; dy = 0;
+    if (sheetLock || !sheetOn || e.touches.length > 1 || sh.scrollTop > 0 || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    y0 = e.touches[0].clientY; t0 = Date.now();
+  }, { passive: true });
+  sh.addEventListener('touchmove', e => {
+    if (y0 == null) return;
+    const d = e.touches[0].clientY - y0;
+    if (d <= 0 && !dy) { y0 = null; return; }
+    e.preventDefault(); dy = Math.max(0, d);
+    sh.style.transition = 'none'; sh.style.transform = `translateY(${dy}px)`; bg.style.opacity = String(Math.max(.2, 1 - dy / 400));
+  }, { passive: false });
+  const end = () => {
+    if (y0 == null) return; y0 = null;
+    const fast = dy > 30 && dy / Math.max(1, Date.now() - t0) > .5;
+    if (dy > 110 || fast) { sh.style.transition = ''; bg.style.opacity = ''; sh.style.transform = ''; closeSheet(); }
+    else reset();
+    dy = 0;
+  };
+  sh.addEventListener('touchend', end); sh.addEventListener('touchcancel', end);
+})();
 const head = (title, x) => `<h3>${title}<span class="grow"></span>${x === false ? '' : '<button class="x" data-close><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>'}</h3>`;
 const toggleHTML = (key, label, sub, on) => `<button class="toggle" data-tog="${key}"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><i class="sw${on ? ' on' : ''}"></i></button>`;
 const segHTML = (key, items, cur) => `<div class="seg" data-seg="${key}">${items.map(([v, l]) => `<button data-v="${v}" class="${String(v) === String(cur) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
@@ -172,7 +197,31 @@ const isWide = () => matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)'
 function fmtDate(t) { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
 const rounds = n => Math.ceil(n / 2);
 // a big word across the screen: check, checkmate
-function bigFx(txt) { const f = $('fx'); f.innerHTML = `<div class="big">${esc(txt)}</div>`; clearTimeout(bigFx.t); bigFx.t = setTimeout(() => { f.innerHTML = ''; }, 1300); }
+function bigFx(txt) { const f = $('fx'); f.innerHTML = `<div class="vig"></div><div class="big">${esc(txt)}</div>`; clearTimeout(bigFx.t); bigFx.t = setTimeout(() => { f.innerHTML = ''; }, 1300); }
+// a short shower of paper confetti in red and gold, for a win
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1), Wd = innerWidth, Ht = innerHeight;
+  cv.className = 'confetti'; cv.width = Wd * dpr; cv.height = Ht * dpr; document.body.appendChild(cv);
+  const x = cv.getContext('2d'); if (!x) { cv.remove(); return; }
+  x.scale(dpr, dpr);
+  const COL = ['#e8c67b', '#f6e2b0', '#e2574a', '#c22a20', '#fff3d6', '#3fb884'], N = Math.min(150, Math.round(Wd / 3.2));
+  const P = []; for (let i = 0; i < N; i++) {
+    const fromL = i % 2 == 0, ang = (52 + Math.random() * 26) * Math.PI / 180, v = (9 + Math.random() * 9) * Math.min(1.4, Math.max(.8, Ht / 800));
+    P.push({ x: fromL ? -10 : Wd + 10, y: Ht * (.55 + Math.random() * .2), vx: (fromL ? 1 : -1) * Math.cos(ang) * v * Math.min(1.6, Wd / 420), vy: -Math.sin(ang) * v * 1.25,
+      w: 6 + Math.random() * 6, h: 3 + Math.random() * 4, r: Math.random() * 6, vr: (Math.random() - .5) * .35, c: COL[i % COL.length], f: Math.random() * 6 });
+  }
+  const t0 = performance.now();
+  (function frame(t) {
+    const k = (t - t0) / 1000; x.clearRect(0, 0, Wd, Ht);
+    for (const p of P) {
+      p.vx *= .985; p.vy = p.vy * .985 + .32; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.f += .12;
+      x.save(); x.globalAlpha = Math.max(0, Math.min(1, 3.2 - k)); x.translate(p.x, p.y); x.rotate(p.r); x.scale(1, Math.cos(p.f));
+      x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore();
+    }
+    if (k < 3.2) requestAnimationFrame(frame); else cv.remove();
+  })(t0);
+}
 
 // ---------------- sound: everything is synthesised ----------------
 const AU = {

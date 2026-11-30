@@ -5,10 +5,10 @@ let boardUid = 0;
 const BOARDS = [];
 function Board(el) {
   const uid = ++boardUid;
-  el.innerHTML = '<svg class="grid"></svg><div class="layer marks"></div><div class="layer pieces"></div><svg class="arrows"></svg><div class="layer badges"></div>';
+  el.innerHTML = '<svg class="grid"></svg><div class="layer marks"></div><div class="layer pieces"></div><div class="layer fxl"></div><svg class="arrows"></svg><div class="layer badges"></div>';
   const grid = el.querySelector('.grid'), marks = el.querySelector('.marks'), pcsL = el.querySelector('.pieces'),
-    arrows = el.querySelector('.arrows'), badges = el.querySelector('.badges');
-  const B = { el, flip: false, cell: 40, pad: 28, py: 36, W: 0, H: 0, items: [], lastMarks: null };
+    arrows = el.querySelector('.arrows'), badges = el.querySelector('.badges'), fxl = el.querySelector('.fxl');
+  const B = { el, flip: false, cell: 40, pad: 28, py: 36, W: 0, H: 0, items: [], lastMarks: null, keys: {} };
   // margins around the grid, in cells: [sides, top and bottom]. Top and bottom are deeper, to leave room for the file numbers.
   const margins = () => isWide() ? [0.8, 1.02] : [0.62, 0.9];
   B.xy = sq => { let [r, c] = rc(sq); if (B.flip) { r = 9 - r; c = 8 - c; } return { x: B.pad + c * B.cell, y: B.py + r * B.cell }; };
@@ -33,7 +33,9 @@ function Board(el) {
     if (!B.W) return;
     const c = B.cell, p = B.pad, q = B.py, x1 = p + 8 * c, y1 = q + 9 * c, f = n => n.toFixed(1);
     const X = k => p + k * c, Y = r => q + r * c;
-    let s = `<rect x="${f(p - c * .13)}" y="${f(q - c * .13)}" width="${f(8 * c + c * .26)}" height="${f(9 * c + c * .26)}" rx="${f(c * .06)}" fill="none" stroke="currentColor" stroke-width="2.2"/>`;
+    // the river: a slightly lighter band between the two halves
+    let s = `<rect x="${f(p)}" y="${f(Y(4))}" width="${f(8 * c)}" height="${f(c)}" fill="currentColor" opacity=".07"/>`;
+    s += `<rect x="${f(p - c * .13)}" y="${f(q - c * .13)}" width="${f(8 * c + c * .26)}" height="${f(9 * c + c * .26)}" rx="${f(c * .06)}" fill="none" stroke="currentColor" stroke-width="2.2"/>`;
     s += `<g stroke="currentColor" stroke-width="1.15" stroke-linecap="round" fill="none">`;
     for (let r = 0; r < 10; r++) s += `<path d="M${f(p)} ${f(Y(r))}H${f(x1)}"/>`;
     for (let k = 0; k < 9; k++) {
@@ -76,7 +78,7 @@ function Board(el) {
     d.innerHTML = `<div class="face">${glyph(pc)}</div>`; return d;
   }
   B.setFlip = f => { f = !!f; el.classList.toggle('flipped', f); if (B.flip != f) { B.flip = f; drawGrid(); B.items.forEach(it => place(it.el, it.sq)); if (B.lastMarks) B.marks(B.lastMarks); } };
-  B.clear = () => { B.items.forEach(it => it.el.remove()); B.items = []; B.lastMarks = null; marks.innerHTML = ''; arrows.innerHTML = ''; badges.innerHTML = ''; };
+  B.clear = () => { B.items.forEach(it => it.el.remove()); B.items = []; B.lastMarks = null; B.keys = {}; marks.innerHTML = ''; arrows.innerHTML = ''; badges.innerHTML = ''; fxl.innerHTML = ''; };
   // language, piece style or board colour changed
   B.restyle = () => {
     el.classList.toggle('wood', DB.settings.board == 'wood');
@@ -89,6 +91,7 @@ function Board(el) {
     for (let r = 0; r < 10; r++) for (let c = 0; c < 9; c++) { const s = sqOf(r, c), pc = sqArr[s]; if (pc) target.push({ sq: s, pc, done: false }); }
     const free = B.items.slice(); const next = [];
     target.forEach(t => { const i = free.findIndex(it => it.sq == t.sq && it.pc == t.pc); if (i >= 0) { next.push(free[i]); free.splice(i, 1); t.done = true; } });
+    const landed = [];
     target.forEach(t => {
       if (t.done) return;
       let bi = -1, bd = 1e9; const [tr, tc] = rc(t.sq);
@@ -96,9 +99,11 @@ function Board(el) {
       if (bi >= 0) {
         const it = free.splice(bi, 1)[0]; it.sq = t.sq;
         if (!animate) it.el.style.transition = 'none';
-        it.el.classList.add('moving'); place(it.el, t.sq);
+        it.el.classList.remove('moving'); it.el.offsetWidth;
+        it.el.classList.add('moving'); if (!animate) it.el.classList.add('still'); place(it.el, t.sq);
         if (!animate) { it.el.offsetWidth; it.el.style.transition = ''; }
-        setTimeout(() => it.el.classList.remove('moving'), 300);
+        clearTimeout(it.mt); it.mt = setTimeout(() => it.el.classList.remove('moving', 'still'), 360);
+        if (animate) landed.push(t.sq);
         next.push(it);
       } else {
         const node = makePiece(t.pc); node.style.transition = 'none'; place(node, t.sq); pcsL.appendChild(node);
@@ -106,30 +111,54 @@ function Board(el) {
         next.push({ el: node, sq: t.sq, pc: t.pc });
       }
     });
+    const capSq = new Set(free.map(it => it.sq));
     free.forEach(it => {
-      if (animate) { setTimeout(() => { it.el.classList.add('dead'); it.el.style.transform += ' scale(.5)'; }, 170); setTimeout(() => it.el.remove(), 480); }
+      // a captured piece is knocked away just as the capturing piece lands on it
+      if (animate) { setTimeout(() => it.el.classList.add('dead'), 190); setTimeout(() => it.el.remove(), 640); }
       else it.el.remove();
     });
     B.items = next;
+    if (landed.length && landed.length <= 2) setTimeout(() => landed.forEach(sq => B.burst(sq, capSq.has(sq))), 230);
+  };
+  // a ring where a piece lands; a capture also throws a few sparks and gives the board a small knock
+  B.burst = (sq, cap) => {
+    if (!B.W || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const { x, y } = B.xy(sq), w = document.createElement('div');
+    w.className = 'burst' + (cap ? ' cap' : ''); w.style.transform = `translate(${x}px,${y}px)`;
+    let h = '<i class="rip"></i>';
+    if (cap) { h += '<i class="rip r2"></i>'; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + Math.random() * .4, d = B.ps * (.62 + Math.random() * .38); h += `<b style="--x:${(Math.cos(a) * d).toFixed(1)}px;--y:${(Math.sin(a) * d).toFixed(1)}px;--s:${(.6 + Math.random() * .7).toFixed(2)}"></b>`; } }
+    w.innerHTML = h; fxl.appendChild(w);
+    setTimeout(() => w.remove(), 760);
+    if (cap) { el.classList.remove('thud'); el.offsetWidth; el.classList.add('thud'); clearTimeout(B.thudT); B.thudT = setTimeout(() => el.classList.remove('thud'), 400); }
   };
   const ACOL = { green: '#35c98a', orange: '#f0913a', blue: '#6aa5f5' };
   B.marks = m => {
     B.lastMarks = m;
     let h = '';
     const at = (sq, cls) => { const { x, y } = B.xy(sq); return `<div class="mk ${cls}" style="transform:translate(${x}px,${y}px) translate(-50%,-50%)"></div>`; };
-    if (m.last) { h += at(m.last[0], 'from') + at(m.last[1], 'to'); }
-    (m.dots || []).forEach(d => h += at(d.sq, d.cap ? 'ring' : 'dot'));
+    // only marks that just changed play their entrance; a repaint for some other reason leaves them still
+    const fresh = (k, v) => { const f = B.keys[k] !== v; B.keys[k] = v; return f; };
+    const lastK = m.last ? m.last.join() : '', dotK = (m.dots || []).map(d => d.sq).join() + '@' + m.sel;
+    const fl = fresh('last', lastK) && lastK ? ' fresh' : '', fd = fresh('dots', dotK);
+    if (m.last) { h += at(m.last[0], 'from' + fl) + at(m.last[1], 'to' + fl); }
+    const [sr, scc] = m.sel >= 0 ? rc(m.sel) : [0, 0];
+    (m.dots || []).forEach(d => {
+      const [r, c] = rc(d.sq), del = fd ? Math.min(220, (Math.abs(r - sr) + Math.abs(c - scc)) * 32) : 0;
+      const { x, y } = B.xy(d.sq);
+      h += `<div class="mk ${d.cap ? 'ring' : 'dot'}${fd ? ' fresh' : ''}" style="transform:translate(${x}px,${y}px) translate(-50%,-50%);animation-delay:${del}ms"></div>`;
+    });
     marks.innerHTML = h;
     B.items.forEach(it => { it.el.classList.toggle('sel', it.sq == m.sel); it.el.classList.toggle('chk', it.sq == m.check); });
     let a = '<defs>' + Object.keys(ACOL).map(k => `<marker id="ah${k}${uid}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0 10 5 0 10z" fill="${ACOL[k]}"/></marker>`).join('') + '</defs>';
+    const fa = fresh('arrows', (m.arrows || []).map(ar => ar.mv + (ar.color || '')).join());
     (m.arrows || []).forEach(ar => {
       if (!ar.mv) return;
       const p1 = B.xy(SRC(ar.mv)), p2 = B.xy(DST(ar.mv)), dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy) || 1;
       const sh = B.cell * .18, ex = p2.x - dx / len * B.cell * .32, ey = p2.y - dy / len * B.cell * .32, sx = p1.x + dx / len * sh, sy = p1.y + dy / len * sh;
       const k = ACOL[ar.color] ? ar.color : 'green', col = ACOL[k];
       const op = ar.op || .9, wd = B.cell * (ar.thin ? .1 : .15);
-      a += `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="${wd}" stroke-linecap="round" opacity="${op}" marker-end="url(#ah${k}${uid})" ${ar.dash ? `stroke-dasharray="${B.cell * .2} ${B.cell * .16}"` : ''}/>
-        <circle cx="${p1.x}" cy="${p1.y}" r="${B.cell * .12}" fill="${col}" opacity="${op}"/>`;
+      a += `<g class="ar${fa ? ' fresh' : ''}" style="--tx:${(-dx * .18).toFixed(1)}px;--ty:${(-dy * .18).toFixed(1)}px"><line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="${wd}" stroke-linecap="round" opacity="${op}" marker-end="url(#ah${k}${uid})" ${ar.dash ? `stroke-dasharray="${B.cell * .2} ${B.cell * .16}"` : ''}/>
+        <circle cx="${p1.x}" cy="${p1.y}" r="${B.cell * .12}" fill="${col}" opacity="${op}"/></g>`;
     });
     arrows.innerHTML = a;
     let bh = '';

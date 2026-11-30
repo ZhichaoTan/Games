@@ -13,6 +13,8 @@ fonts = '\n'.join([
     font('Manrope', 'manrope-latin-500-normal.woff2', '400 549'),
     font('Manrope', 'manrope-latin-700-normal.woff2', '550 749'),
     font('Manrope', 'manrope-latin-800-normal.woff2', '750 900'),
+    '/* Ma Shan Zheng © The Ma Shan Zheng Project Authors; SIL Open Font License 1.1 (src/fonts/MaShanZheng-OFL.txt). Subset: dev/makefont.py */',
+    font('PkBrush', 'mashanzheng-poker.woff2', '400'),
 ])
 src = rd('index.html')
 subs = [('/*@@FONTS@@*/', fonts), ('/*@@NOZOOM@@*/', rd('nozoom.js')), ('/*@@PEERJS@@*/', rd('peerjs.min.js') + '\n' + rd('keepalive.js')), ('/*@@ENGINE@@*/', rd('engine.js')),

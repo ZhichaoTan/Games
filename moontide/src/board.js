@@ -21,8 +21,8 @@
     const svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '-101 -118 202 232'); svg.setAttribute('class', 'board'); svg.setAttribute('aria-label', 'board');
     zoomer.appendChild(svg); wrap.appendChild(zoomer); host.appendChild(wrap);
-    svg.innerHTML = A.defs() + ['sea', 'shallow', 'tiles', 'reefs', 'lh', 'hl', 'boats', 'cr', 'isl', 'sel', 'fx'].map(k => `<g class="L-${k}"></g>`).join('');
-    const L = {}; for (const k of ['sea', 'shallow', 'tiles', 'reefs', 'lh', 'hl', 'boats', 'cr', 'isl', 'sel', 'fx']) L[k] = svg.querySelector('.L-' + k);
+    svg.innerHTML = A.defs() + ['sea', 'shallow', 'tiles', 'reefs', 'lh', 'hl', 'hov', 'boats', 'cr', 'isl', 'sel', 'fx'].map(k => `<g class="L-${k}"></g>`).join('');
+    const L = {}; for (const k of ['sea', 'shallow', 'tiles', 'reefs', 'lh', 'hl', 'hov', 'boats', 'cr', 'isl', 'sel', 'fx']) L[k] = svg.querySelector('.L-' + k);
     const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
     const place = (el, x, y, extra) => { el.style.transform = `translate(${f(x)}px, ${f(y)}px)${extra || ''}`; };
 
@@ -48,9 +48,10 @@
     let V = null, lastN = -1, ghosts = 0;
     const lateIds = new Set();   // pieces that just came out from under a tile: they appear once the tile has flipped
 
-    function tileEl(i, el) {
+    function tileEl(i, el, intro) {
       const g = mk('g', { class: 'tile', 'data-c': i }, L.tiles);
-      g.innerHTML = `<g class="face">${A.tile(el, i)}</g>`;
+      const c = MT.CELLS[i], ring = Math.max(Math.abs(c.q), Math.abs(c.r), Math.abs(c.q + c.r));
+      g.innerHTML = `<g class="face${intro ? ' rise' : ''}"${intro ? ` style="animation-delay:${ring * 70 + (i % 3) * 25}ms"` : ''}>${A.tile(el, i)}</g>`;
       place(g, XY[i].x, XY[i].y);
       return g;
     }
@@ -113,7 +114,7 @@
       for (let i = 0; i < MT.N; i++) {
         const land = v.k[i] === 'L';
         const e = els.tiles.get(i);
-        if (land && !e) els.tiles.set(i, tileEl(i, v.el[i]));
+        if (land && !e) els.tiles.set(i, tileEl(i, v.el[i], !prev && !reduced()));
         else if (!land && e) { e.remove(); els.tiles.delete(i); }
       }
       // the shallows and surf round the island
@@ -171,13 +172,16 @@
         const look = p.m === 'swim' ? 'swim' : 'tok';
         if (!e) { const g = mk('g', { class: 'isl s' + x.s + (prev ? ' pop' : '') }, L.isl); e = { g, look: '', num: -1 }; els.isl.set(x.id, e); }
         if (e.look !== look || e.num !== num) {
-          e.g.innerHTML = look === 'swim' ? A.swimmer(x.s, num) : A.islander(x.s, num);
+          e.g.innerHTML = `<g class="lift">${look === 'swim' ? A.swimmer(x.s, num) : A.islander(x.s, num)}</g>`;
           e.look = look; e.num = num;
         }
         if (!e.anim) place(e.g, p.x, p.y, p.m === 'safe' ? ' scale(.7)' : p.m === 'boat' ? ' scale(.92)' : '');
         e.g.classList.toggle('mine', x.s === me);
         e.g.classList.toggle('safe', p.m === 'safe');
+        e.g.classList.toggle('picked', !!(ui.sel && ui.sel.p === 'i' && ui.sel.id === x.id));
       }
+      for (const [id, e] of els.boats) e.g.classList.toggle('picked', !!(ui.sel && ui.sel.p === 'b' && ui.sel.id === id));
+      for (const [id, e] of els.cr) e.g.classList.toggle('picked', !!(ui.sel && ui.sel.p === 'c' && ui.sel.id === id));
       lateIds.clear();
       // highlights: where the selected piece can go, which tiles can sink
       let hl = '';
@@ -193,7 +197,18 @@
         for (const id of ui.glow.b || []) { const b = v.boats.find(y => y.id === id); if (b) { const p = boatPos(v, b); hl += `<ellipse class="hl-glow" cx="${f(p.x)}" cy="${f(p.y)}" rx="${f(10 * p.s)}" ry="${f(5.4 * p.s)}"/>`; } }
         for (const id of ui.glow.c || []) { const c = v.cr.find(y => y.id === id); if (c) { const p = crPos(v, c); hl += `<circle class="hl-glow cr" cx="${f(p.x)}" cy="${f(p.y)}" r="8.2"/>`; } }
       }
-      L.hl.innerHTML = hl;
+      if (L.hl._h !== hl) { L.hl._h = hl; L.hl.innerHTML = hl; }
+      // the cells a tap does something on: for the pointer cursor and the hover outline on a computer
+      const hot = new Set();
+      for (const t of ui.targets || []) hot.add(typeof t === 'number' ? t : t.c);
+      for (const i of ui.sinkable || []) hot.add(i);
+      for (const i of ui.place || []) hot.add(i);
+      if (ui.glow) {
+        for (const id of ui.glow.i || []) { const x = v.isl.find(y => y.id === id); if (x) { const b = x.st === 'boat' ? v.boats.find(y => y.id === x.b) : null; hot.add(b ? b.at : x.at); } }
+        for (const id of ui.glow.b || []) { const b = v.boats.find(y => y.id === id); if (b) hot.add(b.at); }
+        for (const id of ui.glow.c || []) { const c = v.cr.find(y => y.id === id); if (c) hot.add(c.at); }
+      }
+      hotCells = hot; paintHover();
       // the selected piece: a ring that follows it
       let sel = '';
       if (ui.sel) {
@@ -201,9 +216,16 @@
         if (ui.sel.p === 'i') p = pos.get(ui.sel.id);
         else if (ui.sel.p === 'b') { const b = v.boats.find(y => y.id === ui.sel.id); if (b) p = boatPos(v, b); }
         else if (ui.sel.p === 'c') { const c = v.cr.find(y => y.id === ui.sel.id); if (c) p = crPos(v, c); }
-        if (p) sel = `<g class="selring ${ui.sel.p}" style="transform:translate(${f(p.x)}px,${f(p.y)}px)"><circle r="${ui.sel.p === 'i' ? 4.6 : 8.4}"/></g>`;
+        if (p) sel = `<g class="selring ${ui.sel.p}" style="transform:translate(${f(p.x)}px,${f(p.y)}px)"><g class="si"><circle r="${ui.sel.p === 'i' ? 4.6 : 8.4}"/></g></g>`;
       }
-      L.sel.innerHTML = sel;
+      const sk = ui.sel ? ui.sel.p + ui.sel.id : '';
+      if (L.sel._k !== sk || L.sel._h !== sel) {
+        // same piece, new place: move the ring along; a new piece: the ring pops in
+        const g0 = L.sel.firstChild;
+        if (g0 && L.sel._k === sk && sel) g0.style.transform = sel.match(/transform:([^"]+)"/)[1];
+        else L.sel.innerHTML = sel;
+        L.sel._k = sk; L.sel._h = sel;
+      }
     }
 
     // ---------- effects ----------
@@ -333,7 +355,7 @@
     }
     function reset() {
       for (const m of Object.values(els)) { for (const e of m.values()) (e.g || e).remove(); m.clear(); }
-      L.fx.innerHTML = ''; L.hl.innerHTML = ''; L.sel.innerHTML = ''; heading.clear(); lastN = -1; V = null; render.landKey = '';
+      L.fx.innerHTML = ''; L.hl.innerHTML = ''; L.sel.innerHTML = ''; L.hl._h = L.sel._h = L.sel._k = undefined; hotCells = new Set(); paintHover(); heading.clear(); lastN = -1; V = null; render.landKey = '';
     }
 
     // ---------- taps, pinch to zoom, drag to pan ----------
@@ -394,7 +416,22 @@
       if (dq > dr && dq > ds) rq = -rr - rs; else if (dr > ds) rr = -rq - rs;
       return MT.cellAt(rq, rr);
     }
-    function tapAt(cx, cy) { const c = cellFromClient(cx, cy); if (c >= 0 && o.onTap) o.onTap(c); }
+    function tapAt(cx, cy) {
+      const c = cellFromClient(cx, cy);
+      if (c < 0) return;
+      if (hotCells.has(c) && !reduced()) fxEl('<circle class="tr" r="3"/>', XY[c].x, XY[c].y, 'tapr', 600);
+      if (o.onTap) o.onTap(c);
+    }
+    // a computer's mouse: a soft outline on a cell that a click does something on
+    let hotCells = new Set(), hovC = -1;
+    function paintHover() {
+      const on = hovC >= 0 && hotCells.has(hovC);
+      wrap.style.cursor = on ? 'pointer' : '';
+      const h = on ? `<path class="hov" d="${hexPath(9.3, XY[hovC].x, XY[hovC].y)}"/>` : '';
+      if (L.hov._h !== h) { L.hov._h = h; L.hov.innerHTML = h; }
+    }
+    wrap.addEventListener('pointermove', ev => { if (ev.pointerType !== 'mouse' || ev.buttons) return; const c = cellFromClient(ev.clientX, ev.clientY); if (c !== hovC) { hovC = c; paintHover(); } });
+    wrap.addEventListener('pointerleave', () => { if (hovC !== -1) { hovC = -1; paintHover(); } });
     // where a cell is on screen (tests, and pointing things out)
     function clientXY(i) {
       const m = svg.getScreenCTM(); const pt = svg.createSVGPoint(); pt.x = XY[i].x; pt.y = XY[i].y;

@@ -139,6 +139,7 @@ function moveCands(g, me, ms, c) {
 }
 function onTap(c) {
   const v = S && S.view, room = S && S.room;
+  const bn = $('banner'); if (bn.classList.contains('on')) bn.classList.add('out');
   if (!v || !v.g || !myTurn(v, room) || U.busy) return;
   const g = v.g, me = v.me;
   if (g.place) {
@@ -218,6 +219,9 @@ function plates(v, room) {
       (lost ? `<span class="ls" title="${esc(T('tipLost'))}"><svg><use href="#g-lost"/></svg>${lost}</span>` : '') +
       (hand.buoy ? `<span class="it" title="${esc(T('tipBuoy'))}">${itemSvg('buoy')}${hand.buoy > 1 ? hand.buoy : ''}</span>` : '') +
       (hand.tail ? `<span class="it" title="${esc(T('tipTail'))}">${itemSvg('tail')}${hand.tail > 1 ? hand.tail : ''}</span>` : ''));
+    const sfEl = d.querySelector('.st .sf');
+    if (sfEl && d.dataset.sf !== undefined && safe > +d.dataset.sf) { sfEl.classList.remove('bump'); void sfEl.offsetWidth; sfEl.classList.add('bump'); }
+    d.dataset.sf = safe;
     set('.tags', (s === v.me ? `<i class="me">${esc(T('youTag'))}</i>` : '') + (!p.bot && p.conn === false ? `<i>${esc(T('offline'))}</i>` : '') + (!p.bot && p.auto ? `<i class="au">${esc(T('autoTag'))}</i>` : ''));
     d.classList.toggle('on', !g.over && g.turn === s);
     d.classList.toggle('off', !p.bot && p.conn === false);
@@ -302,7 +306,10 @@ function dock(v, room) {
   db.title = die ? T('rolled') + ': ' + T('die')[die] : '';
   const who = g.over ? T('results') : g.turn === me ? T('yourTurn') : g.place ? T('setupTurn') : T('theirTurn', { n: nameOf(v, g.turn) });
   $('dkWho').innerHTML = `<span class="sw" style="--pc:${pcOf(g.turn)}"></span>${esc(who)}`;
-  const tx = $('dkTx'); tx.textContent = promptText(v, room); tx.classList.toggle('wait', !mine);
+  const tx = $('dkTx'), ptx = promptText(v, room);
+  if (tx.textContent !== ptx) { tx.textContent = ptx; tx.classList.remove('swap'); void tx.offsetWidth; tx.classList.add('swap'); }
+  tx.classList.toggle('wait', !mine);
+  $('dock').classList.toggle('mine', mine);
   // the middle row
   const d2 = $('dk2'); d2.innerHTML = '';
   if (mine && g.place && MT.placeKind(g) === 'isl') {
@@ -320,7 +327,9 @@ function dock(v, room) {
     const pp = document.createElement('div'); pp.className = 'pips';
     const total = MT.STEPS + (g.tail ? MT.TAILWIND : 0);
     let h = `<span>${esc(T('steps'))}</span>`;
-    for (let k = 0; k < total; k++) h += `<i class="${k >= MT.STEPS ? 'tw' : ''}${k < g.steps ? ' on' : ''}"></i>`;
+    const was = U.pipKey === turnN(g) + ':' + total ? U.pipSteps : g.steps;
+    for (let k = 0; k < total; k++) h += `<i class="${k >= MT.STEPS ? 'tw' : ''}${k < g.steps ? ' on' : ''}${k >= g.steps && k < was ? ' spent' : ''}"></i>`;
+    U.pipKey = turnN(g) + ':' + total; U.pipSteps = g.steps;
     pp.innerHTML = h; d2.appendChild(pp);
   }
   const grow = document.createElement('span'); grow.className = 'grow'; d2.appendChild(grow);
@@ -336,6 +345,8 @@ function dock(v, room) {
   d2.appendChild(items);
   // buttons
   const d3 = $('dk3'); d3.innerHTML = '';
+  const enter = () => { const k = [...d3.children].map(b => b.className + b.textContent).join('|'); if (d3.dataset.k !== k) { d3.dataset.k = k; d3.classList.remove('enter'); void d3.offsetWidth; if (k) d3.classList.add('enter'); } };
+  setTimeout(enter, 0);
   if (g.turn === me && !g.over && v.seats[me] && v.seats[me].auto) {
     const bar = document.createElement('div'); bar.className = 'autobar';
     bar.innerHTML = `<span class="grow">${esc(T('autoOn'))}</span><button>${esc(T('autoOff'))}</button>`;
@@ -376,13 +387,14 @@ function showFeed() {
   const el = $('feed'), it = feedNext; feedNext = null;
   if (!it) return;
   el.innerHTML = `<span class="${it.tone}">${esc(it.text)}</span>`;
-  el.classList.add('on'); feedAt = Date.now();
+  el.classList.remove('nw'); void el.offsetWidth; el.classList.add('on', 'nw'); feedAt = Date.now();
   clearTimeout(feedHide); feedHide = setTimeout(() => el.classList.remove('on'), 3400);
 }
-function banner(h, s) {
+function banner(h, s, die) {
   const b = $('banner');
-  b.querySelector('.h').textContent = h; b.querySelector('.s').textContent = s || '';
-  b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+  b.querySelector('.h').textContent = h;
+  b.querySelector('.s').innerHTML = (die ? `<span class="bdie">${A.dieFace(die)}</span>` : '') + `<span>${esc(s || '')}</span>`;
+  b.classList.remove('on', 'out'); void b.offsetWidth; b.classList.add('on');
 }
 function events(v) {
   const g = v.g, evs = g.ev || [];
@@ -405,7 +417,7 @@ function onEvent(e, v) {
     case 'boat': SND.play('board'); break;
     case 'turn':
       SND.play('die');
-      if (e.s === me && !(v.seats[me] && v.seats[me].auto)) { banner(T('yourTurn'), T('rolled') + ' · ' + T('die')[e.die]); SND.play('turn', 380); SND.vibrate([50, 40, 50]); }
+      if (e.s === me && !(v.seats[me] && v.seats[me].auto)) { banner(T('yourTurn'), T('rolled') + ' · ' + T('die')[e.die], e.die); SND.play('turn', 380); SND.vibrate([50, 40, 50]); }
       break;
     case 'step':
       if (e.p === 'b') {

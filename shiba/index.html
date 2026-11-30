@@ -307,7 +307,7 @@ html[lang=zh] .box2 .cap{letter-spacing:.2em}
 html[lang=en] .pop{font:italic 700 calc(var(--c) * 1.15)/1.1 "Fraunces",Georgia,serif}
 html[lang=en] .pop.big,html[lang=en] .pop.pc{font-size:calc(var(--c) * 1.5)}
 html[lang=en] .pop.sm{font:800 calc(var(--c) * .6)/1.2 "Manrope",var(--ui)}
-@keyframes pop{0%{opacity:0;transform:scale(.6) translateY(10px)}14%{opacity:1;transform:scale(1.08)}24%{transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(calc(var(--c) * -1.4))}}
+@keyframes pop{0%{opacity:0;transform:scale(.5) translateY(12px) rotate(-5deg)}14%{opacity:1;transform:scale(1.12) rotate(2deg)}26%{transform:scale(1) rotate(0)}78%{opacity:1}100%{opacity:0;transform:translateY(calc(var(--c) * -1.4))}}
 .wmsg{position:absolute;left:0;right:0;top:calc(var(--c) * 1.5);bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;z-index:6;padding:0 8px}
 .wmsg:empty{display:none}
 .wmsg.dim{background:rgba(12,6,20,.62);border-radius:calc(var(--c) * .4);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
@@ -435,8 +435,96 @@ html[lang=en] .res-head .t1{font:italic 700 30px/1.2 "Fraunces",Georgia,serif}
 #game.wide .opp .st{flex-direction:row;gap:10px}
 #game.wide .opp .nm{font-size:13px}
 #game.wide .opp .av{position:static;width:22px;height:22px}
+
+/* ===== motion and finish ===== */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes fadeIn{from{opacity:0}}
+.lob>*{animation:rise .55s cubic-bezier(.2,.8,.2,1) backwards}
+.lob>:nth-child(2){animation-delay:.04s}.lob>:nth-child(3),.lob>:nth-child(4){animation-delay:.1s}.lob>:nth-child(5){animation-delay:.16s}.lob>:nth-child(6){animation-delay:.22s}.lob>:nth-child(7){animation-delay:.28s}
+.hero .title{animation:rise .7s cubic-bezier(.2,.8,.2,1) .12s backwards}
+.hero .tagline{animation:rise .7s cubic-bezier(.2,.8,.2,1) .2s backwards}
+.hero .seal{animation:stamp .5s cubic-bezier(.2,1.5,.4,1) .55s backwards}
+@keyframes stamp{from{opacity:0;transform:rotate(4deg) scale(1.7)}}
+.pane{animation:paneIn .28s ease}
+@keyframes paneIn{from{opacity:0;transform:translateY(6px)}}
+.mode.on svg{animation:hopi .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hopi{40%{transform:translateY(-5px) rotate(-4deg)}}
+.mode.on{box-shadow:0 6px 20px rgba(217,169,74,.14),inset 0 1px 0 rgba(255,235,190,.12)}
+.avs button.on{animation:avpop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes avpop{0%{transform:scale(.9)}}
+.me-av{transition:transform .2s}
+.seg button{transition:background .2s,border-color .2s,color .2s,transform .1s}
+.seg button:active{transform:scale(.95)}
+.tabs button:active{transform:scale(.97)}
+#lobby .btn.gold,.resfoot .btn.gold,.ractions .btn.gold{position:relative;overflow:hidden;isolation:isolate}
+#lobby .btn.gold::after,.resfoot .btn.gold::after,.ractions .btn.gold::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-130%);animation:shine 5s ease-in-out 1.4s infinite;pointer-events:none}
+@keyframes shine{0%,72%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+@media (hover:hover){
+  .mode:hover{border-color:rgba(255,255,255,.2);transform:translateY(-2px)}
+  .mode.on:hover{border-color:rgba(255,215,106,.9)}
+  .avs button:hover{opacity:1;transform:scale(1.08)}
+  .avs button.on:hover{transform:scale(1.1)}
+  .pillbtn:hover,.tb-btn:hover{background:rgba(255,255,255,.09);color:var(--ink)}
+  .btn.gold:hover,.btn.red:hover{filter:brightness(1.07)}
+  .btn.glass:hover{background:rgba(255,255,255,.13)}
+  .seg button:hover:not(.on){border-color:rgba(255,255,255,.2);color:var(--ink)}
+  .tabs button:hover:not(.on){color:var(--ink)}
+  .pad button:hover{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.07))}
+  .phr button:hover,.emos button:hover{background:rgba(255,255,255,.12)}
+}
+.mode{transition:border-color .2s,background .2s,transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+.rs:not(.empty){animation:rise .4s cubic-bezier(.2,.8,.2,1) backwards}
+
+/* the game screen: soft floating lights behind the well, a warm glow under it */
+.amb{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.amb i{position:absolute;display:block;border-radius:50%;background:radial-gradient(circle,rgba(255,226,180,.55),rgba(255,200,150,0) 70%);animation:drift var(--d,14s) ease-in-out var(--dl,0s) infinite alternate,tw var(--t,4s) ease-in-out infinite}
+@keyframes drift{to{transform:translate(var(--dx,20px),var(--dy,-40px))}}
+.wellbox::before{content:"";position:absolute;left:-30%;right:-30%;top:calc(var(--c) * 1.5);bottom:-8%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,rgba(255,190,140,.11),transparent);transition:background .6s}
+.wellbox.danger::before{background:radial-gradient(closest-side,rgba(255,90,80,.16),transparent)}
+.wellbox.lvup .frame{animation:lvup .9s ease}
+@keyframes lvup{30%{border-color:rgba(255,215,106,.9);box-shadow:0 0 0 1px rgba(0,0,0,.45),0 0 34px rgba(255,215,106,.45),inset 0 0 calc(var(--c) * 1.2) rgba(255,215,106,.14)}}
+#nextBox{overflow:hidden}
+#holdBox{transition:border-color .2s}
+#holdBox:not(.used):active{border-color:rgba(255,215,106,.45)}
+.stat b{display:inline-block;transform-origin:0 60%}
+.wmsg .n{position:relative}
+.wmsg .n::after{content:"";position:absolute;left:50%;top:50%;width:calc(var(--c) * 3);height:calc(var(--c) * 3);margin:calc(var(--c) * -1.5) 0 0 calc(var(--c) * -1.5);border-radius:50%;border:2px solid rgba(255,215,106,.7);animation:ring .9s cubic-bezier(.2,.8,.2,1) forwards;pointer-events:none}
+@keyframes ring{0%{opacity:0;transform:scale(.4)}20%{opacity:.9}100%{opacity:0;transform:scale(1.7)}}
+.wmsg.dim{animation:fadeIn .3s ease}
+.wmsg.dim>*{animation:rise .4s cubic-bezier(.2,.8,.2,1) backwards}
+.wmsg.dim>:nth-child(2){animation-delay:.06s}.wmsg.dim>:nth-child(3){animation-delay:.12s}
+.opp.out .pl{animation:stamp2 .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes stamp2{from{opacity:0;transform:scale(1.8)}}
+.opp{transition:border-color .2s,background .2s,opacity .3s,box-shadow .2s}
+.pad button{transition:transform .08s,background .12s,border-color .12s,box-shadow .12s}
+.pad button.dn{box-shadow:0 0 0 3px rgba(255,215,106,.12),0 2px 8px rgba(0,0,0,.3)}
+.chip{transition:background .2s,border-color .2s,color .2s}
+
+/* sheets and results */
+.sheet-bg{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.sheet{box-shadow:0 -12px 40px rgba(0,0,0,.4)}
+.sheet::before{content:"";display:block;width:38px;height:4px;border-radius:99px;background:rgba(255,255,255,.16);margin:-8px auto 12px}
+.sheet.on>*{animation:rise .42s cubic-bezier(.2,.8,.2,1) backwards}
+.sheet.on>:nth-child(2){animation-delay:.05s}.sheet.on>:nth-child(3){animation-delay:.1s}.sheet.on>:nth-child(4){animation-delay:.15s}.sheet.on>:nth-child(n+5){animation-delay:.2s}
+.res-head{position:relative}
+.res-head .pupr{animation:hopin .6s cubic-bezier(.3,1.5,.5,1) .1s backwards}
+@keyframes hopin{from{opacity:0;transform:translateY(16px) scale(.8)}}
+.res-head .t1{animation:rise .5s cubic-bezier(.2,.8,.2,1) .18s backwards}
+.res-head .t2{animation:rise .5s cubic-bezier(.2,.8,.2,1) .24s backwards}
+.res-head .t2.big{font:800 30px/1.15 "Manrope",var(--ui);color:var(--ink);letter-spacing:.01em}
+.res-head .t3{animation:stamp2 .5s cubic-bezier(.2,1.5,.4,1) .7s backwards;box-shadow:0 4px 14px rgba(217,169,74,.35)}
+.rgrid div{animation:rise .4s cubic-bezier(.2,.8,.2,1) backwards}
+.rgrid div:nth-child(1){animation-delay:.22s}.rgrid div:nth-child(2){animation-delay:.26s}.rgrid div:nth-child(3){animation-delay:.3s}.rgrid div:nth-child(4){animation-delay:.34s}.rgrid div:nth-child(5){animation-delay:.38s}.rgrid div:nth-child(6){animation-delay:.42s}.rgrid div:nth-child(7){animation-delay:.46s}.rgrid div:nth-child(8){animation-delay:.5s}.rgrid div:nth-child(9){animation-delay:.54s}
+.rgrid div{border:1px solid rgba(255,255,255,.05)}
+.rgrid div.hi{background:linear-gradient(180deg,rgba(255,215,106,.14),rgba(255,215,106,.04));border-color:rgba(255,215,106,.3)}
+.confetti{position:absolute;left:50%;top:40px;width:0;height:0;pointer-events:none;z-index:2}
+.confetti i{position:absolute;left:0;top:0;width:8px;height:12px;border-radius:2px;background:var(--cc);opacity:0;animation:conf var(--cd,1.3s) cubic-bezier(.15,.6,.35,1) var(--cdl,.25s) forwards}
+.confetti i.r{width:9px;height:9px;border-radius:50%}
+@keyframes conf{0%{opacity:1;transform:translate(0,0) rotate(0) scale(.6)}70%{opacity:1}100%{opacity:0;transform:translate(var(--cx),var(--cy)) rotate(var(--cr)) scale(1)}}
 @media (prefers-reduced-motion:reduce){
   .scene .tw,.scene .fall,.scene .kk,.pup .tail,.scene .pup .head,.blink,.wellbox.danger .frame{animation:none}
+  .lob>*,.hero .title,.hero .tagline,.hero .seal,.pane,.mode.on svg,.avs button.on,.rs,.amb i,.wellbox.lvup .frame,.wmsg .n::after,.wmsg.dim,.wmsg.dim>*,.opp.out .pl,.sheet.on>*,.res-head *,.rgrid div,.rrow,.confetti,#lobby .btn.gold::after,.resfoot .btn.gold::after,.ractions .btn.gold::after{animation:none!important}
+  .confetti{display:none}
 }
 </style>
 </head>
@@ -506,6 +594,7 @@ html[lang=en] .res-head .t1{font:italic 700 30px/1.2 "Fraunces",Georgia,serif}
 
 <!-- ============ the game ============ -->
 <section id="game" class="screen" hidden>
+  <div class="amb" id="amb" aria-hidden="true"></div>
   <div class="topbar">
     <button class="tb-btn" id="btnMenu" aria-label="menu"><svg viewBox="0 0 24 24"><use href="#i-menu"/></svg><span class="netdot" id="netDot" hidden></span></button>
     <div class="tb-info" id="tbInfo"></div>
@@ -2304,7 +2393,7 @@ function paintMe() {
     b.className = i === myAv ? 'on' : '';
     b.setAttribute('aria-label', I18.lang === 'zh' ? a.zh : a.en);
     b.innerHTML = `<svg viewBox="0 0 100 100"><use href="#av${i}"/></svg>`;
-    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); SND.play('tap'); };
+    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); SND.play('tap'); const m = $('meAv'); if (m.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) m.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1.06)', offset: 0.6 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' }); };
     g.appendChild(b);
   });
 }
@@ -2435,16 +2524,56 @@ function putCell(x, v, px, py, s, f) {
 }
 
 // ---------- the main well ----------
-const WELL = { cv: $('cvWell'), x: null, st: null, stx: null, key: '', fx: [], flash: [], trail: [] };
+// fall: rows settling after a clear; rise: bubble rows pushing up; disp: where the falling block is drawn (it glides to where it is)
+const WELL = { cv: $('cvWell'), x: null, st: null, stx: null, key: '', fx: [], flash: [], trail: [], fall: null, rise: null, disp: null, rotAt: -1e9, lt: 0 };
+const RM = !!(W.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const FALL_MS = 200, RISE_MS = 190, DEAD_MS = 720;
+const easeOut = k => 1 - Math.pow(1 - k, 3);
+const easeBack = k => { const c1 = 1.1, c3 = c1 + 1, q = k - 1; return 1 + c3 * q * q * q + c1 * q * q; };
+// after a clear: how many rows each row of the new board came down by
+function startFall(rows) {
+  if (RM || !rows || !rows.length) return;
+  const gone = new Set(rows), shift = new Array(ROWS).fill(rows.length);
+  let o = ROWS - 1;
+  for (let y = ROWS - 1; y >= 0; y--) { while (o >= 0 && gone.has(o)) o--; if (o < 0) break; shift[y] = y - o; o--; }
+  WELL.fall = { at: now(), shift };
+}
+function startRise(n) { if (!RM && n > 0) WELL.rise = { at: now(), n: Math.min(20, n) }; }
+// soft puffs where a dropped block hits the floor or the stack
+function dust(t, x, y, r) {
+  if (RM) return;
+  const c = R.c, cells = CELLS[t][r], low = {}, t0 = now();
+  for (const [cx, cy] of cells) { const xx = x + cx, yy = y + cy; if (low[xx] == null || yy > low[xx]) low[xx] = yy; }
+  const xs = Object.keys(low).map(Number), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  for (const xx of xs) {
+    const py = (HEAD + low[xx] - TOP + 1) * c - c * 0.08;
+    const edge = xx === x0 ? -1 : xx === x1 ? 1 : 0;
+    for (let i = 0; i < 2; i++) {
+      const dir = edge || (i ? 1 : -1);
+      WELL.fx.push({ at: t0, life: 300 + Math.random() * 160, x: (xx + 0.5 + dir * 0.3) * c, y: py, vx: dir * c * (1.6 + Math.random() * 2.2), vy: -c * (0.4 + Math.random() * 0.8), g: 0, r: c * (0.13 + Math.random() * 0.1), col: 'rgba(255,240,225,.6)', kind: 'dust', rot: 0, spin: 0 });
+    }
+  }
+}
 // src: { cell(x, y) -> value for rows TOP-2..ROWS-1, cur: {t,x,y,r} or null, ghost: y or null, clr: Set of rows clearing, clrT: 0..1, danger, key }
 function drawWell(src, tnow) {
   const c = R.c, s = Math.round(c * DPR), x = WELL.x; if (!x) return;
   const cw = WELL.cv.width, ch = WELL.cv.height, y0 = Math.round(HEAD * c * DPR);
   const rowY = y => y0 + (y - TOP) * s;
+  // rows still settling after a clear, or pushed up by bubble rows: drawn a little off where they are, every frame until they get there
+  let off = null, deadK = -1;
+  if (src.own) {
+    const fa = WELL.fall && tnow - WELL.fall.at < FALL_MS ? WELL.fall : (WELL.fall = null);
+    const ri = WELL.rise && tnow - WELL.rise.at < RISE_MS ? WELL.rise : (WELL.rise = null);
+    if (fa || ri) {
+      const kf = fa ? easeBack(clamp((tnow - fa.at) / FALL_MS, 0, 1)) : 1, kr = ri ? easeOut(clamp((tnow - ri.at) / RISE_MS, 0, 1)) : 1;
+      off = y => Math.round((fa ? -fa.shift[y] * s * (1 - kf) : 0) + (ri ? ri.n * s * (1 - kr) : 0));
+    }
+    if (src.dead) deadK = RM ? 1 : clamp((tnow - src.dead) / DEAD_MS, 0, 1);
+  }
   // the still part (grid and resting blocks) is drawn once per change
-  const key = src.key + '|' + s + '|' + (src.danger ? 1 : 0) + '|' + (src.clr ? [...src.clr].join(',') : '');
-  if (WELL.key !== key || !WELL.st) {
-    WELL.key = key;
+  const key = src.key + '|' + s + '|' + (src.danger ? 1 : 0) + '|' + (src.clr ? [...src.clr].join(',') : '') + '|' + deadK;
+  if (WELL.key !== key || !WELL.st || off) {
+    WELL.key = off ? '' : key;
     if (!WELL.st || WELL.st.width !== cw || WELL.st.height !== ch) { WELL.st = offscreen(cw, ch); WELL.stx = WELL.st.getContext('2d'); }
     const g = WELL.stx;
     g.clearRect(0, 0, cw, ch);
@@ -2457,31 +2586,78 @@ function drawWell(src, tnow) {
     for (let j = 1; j < 20; j++) g.fillRect(0, y0 + j * s - Math.max(1, DPR * 0.5) / 2, cw, Math.max(1, DPR * 0.5));
     const f = src.danger ? 'worry' : 'sleep';
     for (let y = TOP - 2; y < ROWS; y++) {
-      const clr = src.clr && src.clr.has(y);
+      if (src.clr && src.clr.has(y)) continue;   // rows being cleared are drawn every frame below
+      const py = rowY(y) + (off ? off(y) : 0);
+      // after a loss the stack goes grey from the bottom up
+      const grey = deadK >= 0 && ROWS - 1 - y < deadK * 21;
       for (let xx = 0; xx < COLS; xx++) {
         const v = src.cell(xx, y); if (!v) continue;
         if (y < TOP) g.globalAlpha = 0.55;
-        putCell(g, v, xx * s, rowY(y), s, clr ? 'squish' : f);
+        putCell(g, v, xx * s, py, s, f);
+        if (grey) { g.globalAlpha = 0.82; g.drawImage(A.cellImg(v & 15, s, true), xx * s, py); }
         g.globalAlpha = 1;
       }
     }
   }
   x.clearRect(0, 0, cw, ch);
   x.drawImage(WELL.st, 0, 0);
-  // rows being cleared: a white flash that fades
+  // rows being cleared: the blocks squeeze their eyes shut, swell and pop, from the middle out, under a soft light
   if (src.clr && src.clr.size) {
     const k = clamp(src.clrT, 0, 1);
-    x.fillStyle = `rgba(255,250,235,${0.75 * (1 - k)})`;
-    for (const y of src.clr) { const w = cw * (1 - k * 0.15); x.fillRect((cw - w) / 2, rowY(y) + s * 0.08 * k, w, s * (1 - 0.16 * k)); }
+    for (const y of src.clr) {
+      const py = rowY(y);
+      for (let xx = 0; xx < COLS; xx++) {
+        const v = src.cell(xx, y); if (!v) continue;
+        const d = Math.abs(xx + 0.5 - COLS / 2) / (COLS / 2) * 0.42;
+        const q = RM ? k : clamp((k - d) / 0.58, 0, 1);
+        const sc = RM ? 1 : q < 0.32 ? 1 + 0.14 * easeOut(q / 0.32) : 1.14 * (1 - Math.pow((q - 0.32) / 0.68, 1.6));
+        const al = q < 0.55 ? 1 : 1 - (q - 0.55) / 0.45;
+        if (sc <= 0.03 || al <= 0) continue;
+        const w = Math.round(s * sc), cx0 = xx * s + s / 2, cy0 = py + s / 2;
+        x.globalAlpha = al;
+        x.drawImage((v & FACE) && s >= 9 ? faceCell(v & 15, s, 'squish') : A.cellImg(v & 15, s), Math.round(cx0 - w / 2), Math.round(cy0 - w / 2), w, w);
+        x.globalAlpha = al * Math.min(1, q * 1.8) * 0.58; x.fillStyle = '#fffaf0';
+        A.rr(x, cx0 - w / 2 + w * 0.05, cy0 - w / 2 + w * 0.05, w * 0.9, w * 0.9, w * 0.26); x.fill();
+      }
+      x.globalAlpha = 1;
+      // the light along the row, opening out from the middle
+      const a = Math.sin(Math.min(1, k * 1.25) * Math.PI) * 0.9, bw = cw * Math.min(1.2, 0.3 + k * 1.8);
+      if (a > 0.01) {
+        const gr = x.createLinearGradient((cw - bw) / 2, 0, (cw + bw) / 2, 0);
+        gr.addColorStop(0, 'rgba(255,236,190,0)'); gr.addColorStop(0.5, `rgba(255,248,228,${a})`); gr.addColorStop(1, 'rgba(255,236,190,0)');
+        x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = gr;
+        x.fillRect(0, py + s * 0.3, cw, s * 0.4);
+        x.globalAlpha = 0.45; x.fillRect(0, py - s * 0.15, cw, s * 1.3);
+        x.restore();
+      }
+    }
   }
+  // where the falling block is drawn: it glides to its cell instead of jumping (only my own block; it snaps for a new one)
+  const cur = src.cur, dt = Math.min(64, Math.max(0, tnow - WELL.lt)); WELL.lt = tnow;
+  let dx = cur ? cur.x : 0, dy = cur ? cur.y : 0, born = 1, rotS = 1;
+  if (cur && src.own && !RM) {
+    let D = WELL.disp;
+    if (!D || D.id !== src.pid) D = WELL.disp = { id: src.pid, x: cur.x, y: cur.y - 0.6, at: tnow };
+    else {
+      const a = 1 - Math.exp(-dt / 24);
+      D.x += (cur.x - D.x) * a; D.y += (cur.y - D.y) * a;
+      if (Math.abs(cur.x - D.x) < 0.02) D.x = cur.x;
+      if (Math.abs(cur.y - D.y) < 0.02 || D.y > cur.y) D.y = cur.y;
+      if (Math.abs(cur.x - D.x) > 3) D.x = cur.x;
+      if (cur.y - D.y > 3) D.y = cur.y - 0.5;
+    }
+    dx = D.x; dy = D.y; born = clamp((tnow - D.at) / 90, 0, 1);
+    const rk = (tnow - WELL.rotAt) / 120;
+    if (rk >= 0 && rk < 1) rotS = 1 - 0.09 * Math.pow(1 - rk, 2);
+  } else if (!cur) WELL.disp = null;
+  const pxX = v => Math.round((dx + v) * s), pxY = v => Math.round(y0 + (dy + v - TOP) * s);
   // the landing guide
-  const cur = src.cur;
   if (cur && src.ghost != null && src.ghost > cur.y && P.ghost) {
     const col = A.COL[cur.t];
     x.save(); x.lineWidth = Math.max(1, s * 0.07); x.setLineDash([s * 0.18, s * 0.12]); x.strokeStyle = col.a; x.fillStyle = col.a;
     for (const [cx, cy] of CELLS[cur.t][cur.r]) {
       const yy = src.ghost + cy; if (yy < TOP - 2) continue;
-      const px = (cur.x + cx) * s, py = rowY(yy), k = s * 0.12;
+      const px = pxX(cx), py = rowY(yy), k = s * 0.12;
       x.globalAlpha = 0.13; A.rr(x, px + k, py + k, s - 2 * k, s - 2 * k, s * 0.22); x.fill();
       x.globalAlpha = 0.75; x.stroke();
     }
@@ -2504,16 +2680,25 @@ function drawWell(src, tnow) {
   // the falling block, awake, with its ears up and its eyes on where it is going
   if (cur) {
     const cs = CELLS[cur.t][cur.r], fi = SHAPES[cur.t].face, own = new Set(cs.map(q => q.join()));
+    x.save();
+    if (born < 1) x.globalAlpha = 0.55 + 0.45 * born;
+    if (rotS < 1) {
+      // a little squeeze on each turn, around the block's middle
+      let mx = 0, my = 0; for (const [cx, cy] of cs) { mx += cx + 0.5; my += cy + 0.5; }
+      const ox = (dx + mx / 4) * s, oy = y0 + (dy + my / 4 - TOP) * s;
+      x.translate(ox, oy); x.scale(rotS, rotS); x.translate(-ox, -oy);
+    }
     for (let i = 0; i < 4; i++) {
       const [cx, cy] = cs[i], yy = cur.y + cy; if (yy < TOP - 2) continue;
-      x.drawImage(A.cellImg(cur.t, s), (cur.x + cx) * s, rowY(yy));
+      x.drawImage(A.cellImg(cur.t, s), pxX(cx), pxY(cy));
     }
-    const [fx, fy] = cs[fi], px = (cur.x + fx) * s, py = rowY(cur.y + fy);
+    const [fx, fy] = cs[fi], px = pxX(fx), py = pxY(fy);
     if (cur.y + fy >= TOP - 2) {
       if (!own.has(fx + ',' + (fy - 1))) A.ears(x, cur.t, px, py, s, src.worry ? 0.6 : 1);
       x.drawImage(A.cellImg(cur.t, s), px, py);
       A.face(x, px, py, s, src.worry ? 'worry' : 'awake', src.look || 0);
     }
+    x.restore();
   }
   // blocks that just landed glow for a moment
   WELL.flash = WELL.flash.filter(f => tnow - f.at < 170);
@@ -2533,7 +2718,8 @@ function drawWell(src, tnow) {
       x.fillStyle = p.col;
       const r = p.r * (1 - k * 0.4) * DPR;
       x.save(); x.translate(px * DPR, py * DPR); x.rotate(p.rot + k * p.spin);
-      if (p.kind === 'paw') { x.beginPath(); x.ellipse(0, r * 0.35, r * 0.62, r * 0.5, 0, 0, 7); x.fill(); for (const [a, b] of [[-0.62, -0.32], [-0.22, -0.66], [0.22, -0.66], [0.62, -0.32]]) { x.beginPath(); x.arc(a * r, b * r, r * 0.22, 0, 7); x.fill(); } }
+      if (p.kind === 'dust') { x.globalAlpha *= 0.75; x.beginPath(); x.arc(0, 0, r * (1 + k * 0.9), 0, 7); x.fill(); }
+      else if (p.kind === 'paw') { x.beginPath(); x.ellipse(0, r * 0.35, r * 0.62, r * 0.5, 0, 0, 7); x.fill(); for (const [a, b] of [[-0.62, -0.32], [-0.22, -0.66], [0.22, -0.66], [0.62, -0.32]]) { x.beginPath(); x.arc(a * r, b * r, r * 0.22, 0, 7); x.fill(); } }
       else { x.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, rr = i % 2 ? r * 0.38 : r; x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath(); x.fill(); }
       x.restore();
     }
@@ -2574,7 +2760,9 @@ function drawPiece(x, t, cx, cy, cs, o) {
   A.face(x, px, py, s, o.dim ? 'sleep' : 'awake', 0);
   x.globalAlpha = 1;
 }
-const SIDE = { hk: '', nk: '' };
+const SIDE = { hk: '', nk: '', next: '' };
+// a short move on a box when what is in it changes (Web Animations; nothing happens where they are missing)
+const nudge = (el, frames, ms) => { if (!RM && el && el.animate) try { el.animate(frames, { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' }); } catch (e) {} };
 // the side column's width and the size of the blocks in hold and next
 const sideW = () => R.c * (R.narrow ? 2.1 : 2.75);
 function drawHold(t, used) {
@@ -2592,6 +2780,10 @@ function drawNext(q) {
   if (SIDE.nk === key) return; SIDE.nk = key;
   const k0 = R.narrow ? 0.42 : 0.52, k1 = R.narrow ? 0.36 : 0.44, step = R.c * (R.narrow ? 1.12 : 1.42);
   const cv = $('cvNext'), w = sideW() - 4, h = step * 5 + R.c * 0.25, x = sizeCanvas(cv, w, h);
+  // the queue moved up by one: slide it up, so the eye follows the blocks
+  const was = SIDE.next, ls = list.join('');
+  if (was && ls && was !== ls && was.slice(1, 5) === ls.slice(0, 4)) nudge(cv, [{ transform: `translateY(${step}px)`, opacity: 0.55 }, { transform: 'none', opacity: 1 }], 200);
+  SIDE.next = ls;
   x.clearRect(0, 0, cv.width, cv.height);
   list.forEach((t, i) => drawPiece(x, t, w / 2, R.c * k0 * 1.45 + i * step + (i ? R.c * 0.1 : 0), R.c * (i ? k1 : k0)));
 }
@@ -2688,8 +2880,37 @@ let S = null;   // the session: solo, a battle hosted here (with or without the 
 const U = {
   g: null, kind: '', battle: false, paused: false, look: 0, ver: 0, worry: false,
   mood: '', moodT: 0, moodShown: '', cd: null, watch: -1, minisDirty: true, refresh: null, statKey: '', meterKey: '', tipShown: false,
+  pid: 0, deadAt: 0, tw: [],
 };
 $('pup').innerHTML = A.shiba('pp');
+// soft lights drifting behind the well
+$('amb').innerHTML = Array.from({ length: 14 }, (_, i) => {
+  const r = 4 + Math.random() * 10, o = (0.25 + Math.random() * 0.5).toFixed(2);
+  return `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;width:${r.toFixed(1)}px;height:${r.toFixed(1)}px;opacity:${o};--d:${(12 + Math.random() * 14).toFixed(1)}s;--dl:${(-Math.random() * 20).toFixed(1)}s;--t:${(3 + Math.random() * 4).toFixed(1)}s;--dx:${((Math.random() - 0.5) * 80).toFixed(0)}px;--dy:${(-20 - Math.random() * 60).toFixed(0)}px"></i>`;
+}).join('');
+// a burst of paper bits over a result
+function confetti(host, n) {
+  if (RM || !host) return;
+  const box = document.createElement('div'); box.className = 'confetti';
+  const cols = ['#ffd76a', '#ff8a73', '#f59abf', '#9dffc6', '#7cc8ff', '#fff3d6', '#c9a8ff'];
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.3, d = 70 + Math.random() * 120;
+    const e = document.createElement('i'); if (Math.random() < 0.35) e.className = 'r';
+    e.style.cssText = `--cc:${cols[i % cols.length]};--cx:${(Math.cos(a) * d * 1.3).toFixed(0)}px;--cy:${(Math.sin(a) * d + 70).toFixed(0)}px;--cr:${((Math.random() - 0.5) * 720).toFixed(0)}deg;--cd:${(1.1 + Math.random() * 0.6).toFixed(2)}s;--cdl:${(0.2 + Math.random() * 0.2).toFixed(2)}s`;
+    box.appendChild(e);
+  }
+  host.appendChild(box);
+  setTimeout(() => box.remove(), 2400);
+}
+// a number that counts up from 0 (fmt turns it into text)
+function countUp(el, to, ms, fmt) {
+  if (!el) return;
+  if (RM || !(to > 0)) { el.textContent = fmt(to); return; }
+  const t0 = now() + 250;
+  el.textContent = fmt(0);
+  const step = () => { if (!el.isConnected) return; const k = clamp((now() - t0) / ms, 0, 1); el.textContent = fmt(to * easeOut(k)); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 const pupSvg = () => $('pup').querySelector('svg');
 
 // ---------- what the player can do ----------
@@ -2855,12 +3076,13 @@ function drain() {
 }
 function onEv(g, e) {
   switch (e.k) {
-    case 'spawn': U.look = 0; break;
+    case 'spawn': U.look = 0; U.pid++; break;
     case 'move': U.look = e.d; SND.play('move'); break;
-    case 'rot': SND.play('rot'); break;
-    case 'hold': SND.play('hold'); break;
+    case 'rot': SND.play('rot'); WELL.rotAt = now(); break;
+    case 'hold': SND.play('hold'); U.pid++; nudge($('holdBox'), [{ transform: 'scale(.9)' }, { transform: 'scale(1.05)', offset: 0.55 }, { transform: 'none' }], 260); break;
     case 'drop':
       if (e.to > e.from) WELL.trail.push({ at: now(), t: e.t, from: Math.max(TOP - 1, e.from), to: e.to, cols: [...new Set(CELLS[e.t][e.r].map(q => q[0] + e.x))] });
+      if (e.to - e.from >= 2) dust(e.t, e.x, e.to, e.r);
       SND.play('drop'); bump('shake'); break;
     case 'lock':
       U.ver++; WELL.flash.push({ at: now(), cells: e.cells });
@@ -2868,14 +3090,14 @@ function onEv(g, e) {
       break;
     case 'tspin0': pop(T(e.ts === 'mini' ? 'twMini' : 'tw'), 'tw'); SND.play('tspin'); setMood('wow', 1200); break;
     case 'clear': onClear(g, e); break;
-    case 'collapse': U.ver++; break;
+    case 'collapse': U.ver++; startFall(e.rows); break;
     case 'level':
       if (g.mode === 'versus') { if (e.L > 1) pop(T('faster'), 'sm'); }
-      else { pop(T('lvUp', { n: e.L }), 'sm'); SND.play('lvup'); }
+      else { pop(T('lvUp', { n: e.L }), 'sm'); SND.play('lvup'); bump('lvup'); }
       SND.music.tempo(e.L);
       break;
     case 'incoming': SND.play('incoming'); if (e.n >= 4) setMood('shock', 1300); break;
-    case 'bubbles': U.ver++; SND.play('bubbles'); bump('jolt'); SND.vibrate(30); break;
+    case 'bubbles': U.ver++; startRise(e.n); SND.play('bubbles'); bump('jolt'); SND.vibrate(30); break;
     case 'over': onOver(g, e); break;
   }
   if (S && S.onEv) S.onEv(g, e);
@@ -2899,9 +3121,9 @@ function onClear(g, e) {
 // my game ended (the session decides what comes next)
 function onOver(g, e) {
   HOLD.dir = 0; soft(false); SW = null;
-  if (!e.won) { SND.vibrate([40, 60, 90]); setMood('', 0); }
+  if (!e.won) { SND.vibrate([40, 60, 90]); setMood('', 0); U.deadAt = now(); }
 }
-function bump(cls) { const w = $('wellbox'); w.classList.remove('shake', 'jolt'); void w.offsetWidth; w.classList.add(cls); }
+function bump(cls) { const w = $('wellbox'); w.classList.remove('shake', 'jolt', 'lvup'); void w.offsetWidth; w.classList.add(cls); }
 function pop(text, cls) {
   const box = $('pops'), d = document.createElement('div');
   d.className = 'pop ' + (cls || ''); d.textContent = text;
@@ -2921,7 +3143,7 @@ function baseMood() {
 }
 
 // ---------- drawing a frame ----------
-const ownSrc = { key: '', cell: null, cur: null, ghost: null, clr: null, clrT: 0, danger: false, worry: false, look: 0 };
+const ownSrc = { key: '', cell: null, cur: null, ghost: null, clr: null, clrT: 0, danger: false, worry: false, look: 0, own: true, pid: 0, dead: 0 };
 function render(t) {
   const g = U.g;
   // the well: my own, or someone else's while I watch
@@ -2935,6 +3157,7 @@ function render(t) {
     ownSrc.clr = g.clearing ? new Set(g.clearing.rows) : null;
     ownSrc.clrT = g.clearing ? 1 - g.clearing.t / SB.CLEAR_MS : 0;
     ownSrc.danger = U.worry; ownSrc.worry = U.worry; ownSrc.look = U.look;
+    ownSrc.pid = U.pid; ownSrc.dead = g.over && !g.won ? U.deadAt || 1 : 0;
     drawWell(ownSrc, t);
     drawHold(g.holdT, g.holdUsed);
     drawNext(g.queue);
@@ -2979,19 +3202,40 @@ function statRows() {
   if (g.mode === 'ultra') return [[T('time'), fmtT(SB.ULTRA_MS - g.time + 999)], [T('score'), fmtN(g.score)], [T('lines'), g.lines]];
   return [[T('score'), fmtN(g.score)], [T('lines'), g.lines], [T('level'), g.level]];
 }
+// points count up to the new value; a number that changes gives a little hop (not the clock)
+const TW_MS = 420;
 function hud() {
-  const rows = statRows(), key = rows.map(r => r.join(':')).join('|');
-  if (key === U.statKey) return; U.statKey = key;
+  const rows = statRows(), key = rows.map(r => r.join(':')).join('|'), t = now();
+  const tweening = U.tw.some(w => w && t - w.at < TW_MS);
+  if (key === U.statKey && !tweening) return;
+  const fresh = key !== U.statKey; U.statKey = key;
   const box = $('stats');
-  if (box.children.length !== rows.length) box.innerHTML = rows.map(() => '<div class="stat"><span></span><b></b></div>').join('');
-  rows.forEach(([l, v], i) => { const d = box.children[i]; d.firstChild.textContent = l; d.lastChild.textContent = v; });
+  if (box.children.length !== rows.length) { box.innerHTML = rows.map(() => '<div class="stat"><span></span><b></b></div>').join(''); U.tw = []; }
+  rows.forEach(([l, v], i) => {
+    const d = box.children[i], b = d.lastChild;
+    if (d.firstChild.textContent !== l) { d.firstChild.textContent = l; U.tw[i] = null; b.dataset.v = ''; }
+    let show = v;
+    if (l === T('score')) {
+      const n = Number(String(v).replace(/,/g, '')) || 0, w = U.tw[i];
+      if (!w || w.to !== n) {
+        const from = w ? w.from + (w.to - w.from) * easeOut(clamp((t - w.at) / TW_MS, 0, 1)) : n;
+        U.tw[i] = { from: RM || n < from ? n : from, to: n, at: t };
+      }
+      const z = U.tw[i]; show = fmtN(z.from + (z.to - z.from) * easeOut(clamp((t - z.at) / TW_MS, 0, 1)));
+    }
+    if (fresh && b.dataset.v !== String(v)) {
+      if (b.dataset.v && l !== T('time') && l !== T('pps')) nudge(b, [{ transform: 'scale(1)' }, { transform: 'scale(1.22)', color: '#ffd76a', offset: 0.35 }, { transform: 'scale(1)' }], 360);
+      b.dataset.v = String(v);
+    }
+    if (b.textContent !== String(show)) b.textContent = show;
+  });
 }
 
 // ---------- the game screen ----------
 function setupScreen(o) {
   U.battle = !!o.battle; U.kind = o.kind || ''; U.paused = false; U.cd = null; U.watch = -1; U.outPlace = 0;
-  U.statKey = ''; U.meterKey = ''; U.mood = ''; U.moodShown = '';
-  WELL.fx = []; WELL.flash = []; WELL.trail = [];
+  U.statKey = ''; U.meterKey = ''; U.mood = ''; U.moodShown = ''; U.deadAt = 0; U.tw = [];
+  WELL.fx = []; WELL.flash = []; WELL.trail = []; WELL.fall = WELL.rise = WELL.disp = null;
   $('pops').innerHTML = ''; msg('');
   $('opps').innerHTML = '';
   $('btnChat').hidden = !o.chat;
@@ -3079,12 +3323,14 @@ function soloOver(g, kind) {
 function soloResults(g, kind, nb) {
   const pps = g.time > 0 ? g.stats.pieces / (g.time / 1000) : 0;
   const big = kind === 'sprint' ? (g.won ? fmtT(g.time, true) : `${g.lines} / ${SB.SPRINT_LINES}`) : fmtN(g.score);
-  let h = `<div class="res-head"><div class="pupr">${A.shiba('rs')}</div><div class="t1">${esc(T('over')[g.why] || '')}</div><div class="t2 num">${esc(big)}</div>${nb ? `<div class="t3">${esc(T('newBest'))}</div>` : ''}</div>`;
+  let h = `<div class="res-head"><div class="pupr">${A.shiba('rs')}</div><div class="t1">${esc(T('over')[g.why] || '')}</div><div class="t2 num big">${esc(big)}</div>${nb ? `<div class="t3">${esc(T('newBest'))}</div>` : ''}</div>`;
   const cells = [[T('resScore'), fmtN(g.score)], [T('resLines'), g.lines], [T('resLevel'), g.level], [T('resTime'), fmtT(g.time, kind === 'sprint')], [T('resPieces'), g.stats.pieces], [T('resPPS'), pps.toFixed(2)], [T('resQuads'), g.stats.quads], [T('resTw'), g.stats.tspins], [T('resCombo'), Math.max(0, g.stats.maxCombo)]];
   h += `<div class="rgrid">${cells.map(([l, v], i) => `<div class="${(kind === 'sprint' ? i === 3 : i === 0) ? 'hi' : ''}"><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
   h += '<div class="resfoot"><button class="btn gold" id="rsAgain"><svg class="ic" viewBox="0 0 24 24"><use href="#i-again"/></svg>' + esc(T('again')) + '</button><button class="btn glass" id="rsLobby">' + esc(T('backLobby')) + '</button></div>';
   const sh = sheet(h, { id: 'result', lock: true });
   A.mood(sh.querySelector('.pupr svg'), nb ? 'proud' : g.won ? 'happy' : 'sad');
+  if (kind !== 'sprint') countUp(sh.querySelector('.res-head .t2'), g.score, 900, fmtN);
+  if (nb || g.won) confetti(sh.querySelector('.res-head'), 28);
   $('rsAgain').onclick = () => { closeSheet(); S.restart(); };
   $('rsLobby').onclick = () => goLobby();
 }
@@ -3271,6 +3517,7 @@ function showBattleResults() {
   h += '<div class="resfoot" id="resFoot"></div>';
   const sh = sheet(h, { id: 'result', lock: true });
   A.mood(sh.querySelector('.pupr svg'), won ? 'proud' : playing(v) ? 'sad' : 'happy');
+  if (won) confetti(sh.querySelector('.res-head'), 28);
   const f = $('resFoot');
   const btn = (txt, cls, fn, ic) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.innerHTML = (ic ? `<svg class="ic" viewBox="0 0 24 24"><use href="#i-${ic}"/></svg>` : '') + esc(txt); b.onclick = fn; return b; };
   if (S.isHost) {

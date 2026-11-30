@@ -32,16 +32,56 @@ function putCell(x, v, px, py, s, f) {
 }
 
 // ---------- the main well ----------
-const WELL = { cv: $('cvWell'), x: null, st: null, stx: null, key: '', fx: [], flash: [], trail: [] };
+// fall: rows settling after a clear; rise: bubble rows pushing up; disp: where the falling block is drawn (it glides to where it is)
+const WELL = { cv: $('cvWell'), x: null, st: null, stx: null, key: '', fx: [], flash: [], trail: [], fall: null, rise: null, disp: null, rotAt: -1e9, lt: 0 };
+const RM = !!(W.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const FALL_MS = 200, RISE_MS = 190, DEAD_MS = 720;
+const easeOut = k => 1 - Math.pow(1 - k, 3);
+const easeBack = k => { const c1 = 1.1, c3 = c1 + 1, q = k - 1; return 1 + c3 * q * q * q + c1 * q * q; };
+// after a clear: how many rows each row of the new board came down by
+function startFall(rows) {
+  if (RM || !rows || !rows.length) return;
+  const gone = new Set(rows), shift = new Array(ROWS).fill(rows.length);
+  let o = ROWS - 1;
+  for (let y = ROWS - 1; y >= 0; y--) { while (o >= 0 && gone.has(o)) o--; if (o < 0) break; shift[y] = y - o; o--; }
+  WELL.fall = { at: now(), shift };
+}
+function startRise(n) { if (!RM && n > 0) WELL.rise = { at: now(), n: Math.min(20, n) }; }
+// soft puffs where a dropped block hits the floor or the stack
+function dust(t, x, y, r) {
+  if (RM) return;
+  const c = R.c, cells = CELLS[t][r], low = {}, t0 = now();
+  for (const [cx, cy] of cells) { const xx = x + cx, yy = y + cy; if (low[xx] == null || yy > low[xx]) low[xx] = yy; }
+  const xs = Object.keys(low).map(Number), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  for (const xx of xs) {
+    const py = (HEAD + low[xx] - TOP + 1) * c - c * 0.08;
+    const edge = xx === x0 ? -1 : xx === x1 ? 1 : 0;
+    for (let i = 0; i < 2; i++) {
+      const dir = edge || (i ? 1 : -1);
+      WELL.fx.push({ at: t0, life: 300 + Math.random() * 160, x: (xx + 0.5 + dir * 0.3) * c, y: py, vx: dir * c * (1.6 + Math.random() * 2.2), vy: -c * (0.4 + Math.random() * 0.8), g: 0, r: c * (0.13 + Math.random() * 0.1), col: 'rgba(255,240,225,.6)', kind: 'dust', rot: 0, spin: 0 });
+    }
+  }
+}
 // src: { cell(x, y) -> value for rows TOP-2..ROWS-1, cur: {t,x,y,r} or null, ghost: y or null, clr: Set of rows clearing, clrT: 0..1, danger, key }
 function drawWell(src, tnow) {
   const c = R.c, s = Math.round(c * DPR), x = WELL.x; if (!x) return;
   const cw = WELL.cv.width, ch = WELL.cv.height, y0 = Math.round(HEAD * c * DPR);
   const rowY = y => y0 + (y - TOP) * s;
+  // rows still settling after a clear, or pushed up by bubble rows: drawn a little off where they are, every frame until they get there
+  let off = null, deadK = -1;
+  if (src.own) {
+    const fa = WELL.fall && tnow - WELL.fall.at < FALL_MS ? WELL.fall : (WELL.fall = null);
+    const ri = WELL.rise && tnow - WELL.rise.at < RISE_MS ? WELL.rise : (WELL.rise = null);
+    if (fa || ri) {
+      const kf = fa ? easeBack(clamp((tnow - fa.at) / FALL_MS, 0, 1)) : 1, kr = ri ? easeOut(clamp((tnow - ri.at) / RISE_MS, 0, 1)) : 1;
+      off = y => Math.round((fa ? -fa.shift[y] * s * (1 - kf) : 0) + (ri ? ri.n * s * (1 - kr) : 0));
+    }
+    if (src.dead) deadK = RM ? 1 : clamp((tnow - src.dead) / DEAD_MS, 0, 1);
+  }
   // the still part (grid and resting blocks) is drawn once per change
-  const key = src.key + '|' + s + '|' + (src.danger ? 1 : 0) + '|' + (src.clr ? [...src.clr].join(',') : '');
-  if (WELL.key !== key || !WELL.st) {
-    WELL.key = key;
+  const key = src.key + '|' + s + '|' + (src.danger ? 1 : 0) + '|' + (src.clr ? [...src.clr].join(',') : '') + '|' + deadK;
+  if (WELL.key !== key || !WELL.st || off) {
+    WELL.key = off ? '' : key;
     if (!WELL.st || WELL.st.width !== cw || WELL.st.height !== ch) { WELL.st = offscreen(cw, ch); WELL.stx = WELL.st.getContext('2d'); }
     const g = WELL.stx;
     g.clearRect(0, 0, cw, ch);
@@ -54,31 +94,78 @@ function drawWell(src, tnow) {
     for (let j = 1; j < 20; j++) g.fillRect(0, y0 + j * s - Math.max(1, DPR * 0.5) / 2, cw, Math.max(1, DPR * 0.5));
     const f = src.danger ? 'worry' : 'sleep';
     for (let y = TOP - 2; y < ROWS; y++) {
-      const clr = src.clr && src.clr.has(y);
+      if (src.clr && src.clr.has(y)) continue;   // rows being cleared are drawn every frame below
+      const py = rowY(y) + (off ? off(y) : 0);
+      // after a loss the stack goes grey from the bottom up
+      const grey = deadK >= 0 && ROWS - 1 - y < deadK * 21;
       for (let xx = 0; xx < COLS; xx++) {
         const v = src.cell(xx, y); if (!v) continue;
         if (y < TOP) g.globalAlpha = 0.55;
-        putCell(g, v, xx * s, rowY(y), s, clr ? 'squish' : f);
+        putCell(g, v, xx * s, py, s, f);
+        if (grey) { g.globalAlpha = 0.82; g.drawImage(A.cellImg(v & 15, s, true), xx * s, py); }
         g.globalAlpha = 1;
       }
     }
   }
   x.clearRect(0, 0, cw, ch);
   x.drawImage(WELL.st, 0, 0);
-  // rows being cleared: a white flash that fades
+  // rows being cleared: the blocks squeeze their eyes shut, swell and pop, from the middle out, under a soft light
   if (src.clr && src.clr.size) {
     const k = clamp(src.clrT, 0, 1);
-    x.fillStyle = `rgba(255,250,235,${0.75 * (1 - k)})`;
-    for (const y of src.clr) { const w = cw * (1 - k * 0.15); x.fillRect((cw - w) / 2, rowY(y) + s * 0.08 * k, w, s * (1 - 0.16 * k)); }
+    for (const y of src.clr) {
+      const py = rowY(y);
+      for (let xx = 0; xx < COLS; xx++) {
+        const v = src.cell(xx, y); if (!v) continue;
+        const d = Math.abs(xx + 0.5 - COLS / 2) / (COLS / 2) * 0.42;
+        const q = RM ? k : clamp((k - d) / 0.58, 0, 1);
+        const sc = RM ? 1 : q < 0.32 ? 1 + 0.14 * easeOut(q / 0.32) : 1.14 * (1 - Math.pow((q - 0.32) / 0.68, 1.6));
+        const al = q < 0.55 ? 1 : 1 - (q - 0.55) / 0.45;
+        if (sc <= 0.03 || al <= 0) continue;
+        const w = Math.round(s * sc), cx0 = xx * s + s / 2, cy0 = py + s / 2;
+        x.globalAlpha = al;
+        x.drawImage((v & FACE) && s >= 9 ? faceCell(v & 15, s, 'squish') : A.cellImg(v & 15, s), Math.round(cx0 - w / 2), Math.round(cy0 - w / 2), w, w);
+        x.globalAlpha = al * Math.min(1, q * 1.8) * 0.58; x.fillStyle = '#fffaf0';
+        A.rr(x, cx0 - w / 2 + w * 0.05, cy0 - w / 2 + w * 0.05, w * 0.9, w * 0.9, w * 0.26); x.fill();
+      }
+      x.globalAlpha = 1;
+      // the light along the row, opening out from the middle
+      const a = Math.sin(Math.min(1, k * 1.25) * Math.PI) * 0.9, bw = cw * Math.min(1.2, 0.3 + k * 1.8);
+      if (a > 0.01) {
+        const gr = x.createLinearGradient((cw - bw) / 2, 0, (cw + bw) / 2, 0);
+        gr.addColorStop(0, 'rgba(255,236,190,0)'); gr.addColorStop(0.5, `rgba(255,248,228,${a})`); gr.addColorStop(1, 'rgba(255,236,190,0)');
+        x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = gr;
+        x.fillRect(0, py + s * 0.3, cw, s * 0.4);
+        x.globalAlpha = 0.45; x.fillRect(0, py - s * 0.15, cw, s * 1.3);
+        x.restore();
+      }
+    }
   }
+  // where the falling block is drawn: it glides to its cell instead of jumping (only my own block; it snaps for a new one)
+  const cur = src.cur, dt = Math.min(64, Math.max(0, tnow - WELL.lt)); WELL.lt = tnow;
+  let dx = cur ? cur.x : 0, dy = cur ? cur.y : 0, born = 1, rotS = 1;
+  if (cur && src.own && !RM) {
+    let D = WELL.disp;
+    if (!D || D.id !== src.pid) D = WELL.disp = { id: src.pid, x: cur.x, y: cur.y - 0.6, at: tnow };
+    else {
+      const a = 1 - Math.exp(-dt / 24);
+      D.x += (cur.x - D.x) * a; D.y += (cur.y - D.y) * a;
+      if (Math.abs(cur.x - D.x) < 0.02) D.x = cur.x;
+      if (Math.abs(cur.y - D.y) < 0.02 || D.y > cur.y) D.y = cur.y;
+      if (Math.abs(cur.x - D.x) > 3) D.x = cur.x;
+      if (cur.y - D.y > 3) D.y = cur.y - 0.5;
+    }
+    dx = D.x; dy = D.y; born = clamp((tnow - D.at) / 90, 0, 1);
+    const rk = (tnow - WELL.rotAt) / 120;
+    if (rk >= 0 && rk < 1) rotS = 1 - 0.09 * Math.pow(1 - rk, 2);
+  } else if (!cur) WELL.disp = null;
+  const pxX = v => Math.round((dx + v) * s), pxY = v => Math.round(y0 + (dy + v - TOP) * s);
   // the landing guide
-  const cur = src.cur;
   if (cur && src.ghost != null && src.ghost > cur.y && P.ghost) {
     const col = A.COL[cur.t];
     x.save(); x.lineWidth = Math.max(1, s * 0.07); x.setLineDash([s * 0.18, s * 0.12]); x.strokeStyle = col.a; x.fillStyle = col.a;
     for (const [cx, cy] of CELLS[cur.t][cur.r]) {
       const yy = src.ghost + cy; if (yy < TOP - 2) continue;
-      const px = (cur.x + cx) * s, py = rowY(yy), k = s * 0.12;
+      const px = pxX(cx), py = rowY(yy), k = s * 0.12;
       x.globalAlpha = 0.13; A.rr(x, px + k, py + k, s - 2 * k, s - 2 * k, s * 0.22); x.fill();
       x.globalAlpha = 0.75; x.stroke();
     }
@@ -101,16 +188,25 @@ function drawWell(src, tnow) {
   // the falling block, awake, with its ears up and its eyes on where it is going
   if (cur) {
     const cs = CELLS[cur.t][cur.r], fi = SHAPES[cur.t].face, own = new Set(cs.map(q => q.join()));
+    x.save();
+    if (born < 1) x.globalAlpha = 0.55 + 0.45 * born;
+    if (rotS < 1) {
+      // a little squeeze on each turn, around the block's middle
+      let mx = 0, my = 0; for (const [cx, cy] of cs) { mx += cx + 0.5; my += cy + 0.5; }
+      const ox = (dx + mx / 4) * s, oy = y0 + (dy + my / 4 - TOP) * s;
+      x.translate(ox, oy); x.scale(rotS, rotS); x.translate(-ox, -oy);
+    }
     for (let i = 0; i < 4; i++) {
       const [cx, cy] = cs[i], yy = cur.y + cy; if (yy < TOP - 2) continue;
-      x.drawImage(A.cellImg(cur.t, s), (cur.x + cx) * s, rowY(yy));
+      x.drawImage(A.cellImg(cur.t, s), pxX(cx), pxY(cy));
     }
-    const [fx, fy] = cs[fi], px = (cur.x + fx) * s, py = rowY(cur.y + fy);
+    const [fx, fy] = cs[fi], px = pxX(fx), py = pxY(fy);
     if (cur.y + fy >= TOP - 2) {
       if (!own.has(fx + ',' + (fy - 1))) A.ears(x, cur.t, px, py, s, src.worry ? 0.6 : 1);
       x.drawImage(A.cellImg(cur.t, s), px, py);
       A.face(x, px, py, s, src.worry ? 'worry' : 'awake', src.look || 0);
     }
+    x.restore();
   }
   // blocks that just landed glow for a moment
   WELL.flash = WELL.flash.filter(f => tnow - f.at < 170);
@@ -130,7 +226,8 @@ function drawWell(src, tnow) {
       x.fillStyle = p.col;
       const r = p.r * (1 - k * 0.4) * DPR;
       x.save(); x.translate(px * DPR, py * DPR); x.rotate(p.rot + k * p.spin);
-      if (p.kind === 'paw') { x.beginPath(); x.ellipse(0, r * 0.35, r * 0.62, r * 0.5, 0, 0, 7); x.fill(); for (const [a, b] of [[-0.62, -0.32], [-0.22, -0.66], [0.22, -0.66], [0.62, -0.32]]) { x.beginPath(); x.arc(a * r, b * r, r * 0.22, 0, 7); x.fill(); } }
+      if (p.kind === 'dust') { x.globalAlpha *= 0.75; x.beginPath(); x.arc(0, 0, r * (1 + k * 0.9), 0, 7); x.fill(); }
+      else if (p.kind === 'paw') { x.beginPath(); x.ellipse(0, r * 0.35, r * 0.62, r * 0.5, 0, 0, 7); x.fill(); for (const [a, b] of [[-0.62, -0.32], [-0.22, -0.66], [0.22, -0.66], [0.62, -0.32]]) { x.beginPath(); x.arc(a * r, b * r, r * 0.22, 0, 7); x.fill(); } }
       else { x.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, rr = i % 2 ? r * 0.38 : r; x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath(); x.fill(); }
       x.restore();
     }
@@ -171,7 +268,9 @@ function drawPiece(x, t, cx, cy, cs, o) {
   A.face(x, px, py, s, o.dim ? 'sleep' : 'awake', 0);
   x.globalAlpha = 1;
 }
-const SIDE = { hk: '', nk: '' };
+const SIDE = { hk: '', nk: '', next: '' };
+// a short move on a box when what is in it changes (Web Animations; nothing happens where they are missing)
+const nudge = (el, frames, ms) => { if (!RM && el && el.animate) try { el.animate(frames, { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' }); } catch (e) {} };
 // the side column's width and the size of the blocks in hold and next
 const sideW = () => R.c * (R.narrow ? 2.1 : 2.75);
 function drawHold(t, used) {
@@ -189,6 +288,10 @@ function drawNext(q) {
   if (SIDE.nk === key) return; SIDE.nk = key;
   const k0 = R.narrow ? 0.42 : 0.52, k1 = R.narrow ? 0.36 : 0.44, step = R.c * (R.narrow ? 1.12 : 1.42);
   const cv = $('cvNext'), w = sideW() - 4, h = step * 5 + R.c * 0.25, x = sizeCanvas(cv, w, h);
+  // the queue moved up by one: slide it up, so the eye follows the blocks
+  const was = SIDE.next, ls = list.join('');
+  if (was && ls && was !== ls && was.slice(1, 5) === ls.slice(0, 4)) nudge(cv, [{ transform: `translateY(${step}px)`, opacity: 0.55 }, { transform: 'none', opacity: 1 }], 200);
+  SIDE.next = ls;
   x.clearRect(0, 0, cv.width, cv.height);
   list.forEach((t, i) => drawPiece(x, t, w / 2, R.c * k0 * 1.45 + i * step + (i ? R.c * 0.1 : 0), R.c * (i ? k1 : k0)));
 }

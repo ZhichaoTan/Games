@@ -3,8 +3,37 @@ let S = null;   // the session: solo, a battle hosted here (with or without the 
 const U = {
   g: null, kind: '', battle: false, paused: false, look: 0, ver: 0, worry: false,
   mood: '', moodT: 0, moodShown: '', cd: null, watch: -1, minisDirty: true, refresh: null, statKey: '', meterKey: '', tipShown: false,
+  pid: 0, deadAt: 0, tw: [],
 };
 $('pup').innerHTML = A.shiba('pp');
+// soft lights drifting behind the well
+$('amb').innerHTML = Array.from({ length: 14 }, (_, i) => {
+  const r = 4 + Math.random() * 10, o = (0.25 + Math.random() * 0.5).toFixed(2);
+  return `<i style="left:${(Math.random() * 100).toFixed(1)}%;top:${(Math.random() * 100).toFixed(1)}%;width:${r.toFixed(1)}px;height:${r.toFixed(1)}px;opacity:${o};--d:${(12 + Math.random() * 14).toFixed(1)}s;--dl:${(-Math.random() * 20).toFixed(1)}s;--t:${(3 + Math.random() * 4).toFixed(1)}s;--dx:${((Math.random() - 0.5) * 80).toFixed(0)}px;--dy:${(-20 - Math.random() * 60).toFixed(0)}px"></i>`;
+}).join('');
+// a burst of paper bits over a result
+function confetti(host, n) {
+  if (RM || !host) return;
+  const box = document.createElement('div'); box.className = 'confetti';
+  const cols = ['#ffd76a', '#ff8a73', '#f59abf', '#9dffc6', '#7cc8ff', '#fff3d6', '#c9a8ff'];
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.3, d = 70 + Math.random() * 120;
+    const e = document.createElement('i'); if (Math.random() < 0.35) e.className = 'r';
+    e.style.cssText = `--cc:${cols[i % cols.length]};--cx:${(Math.cos(a) * d * 1.3).toFixed(0)}px;--cy:${(Math.sin(a) * d + 70).toFixed(0)}px;--cr:${((Math.random() - 0.5) * 720).toFixed(0)}deg;--cd:${(1.1 + Math.random() * 0.6).toFixed(2)}s;--cdl:${(0.2 + Math.random() * 0.2).toFixed(2)}s`;
+    box.appendChild(e);
+  }
+  host.appendChild(box);
+  setTimeout(() => box.remove(), 2400);
+}
+// a number that counts up from 0 (fmt turns it into text)
+function countUp(el, to, ms, fmt) {
+  if (!el) return;
+  if (RM || !(to > 0)) { el.textContent = fmt(to); return; }
+  const t0 = now() + 250;
+  el.textContent = fmt(0);
+  const step = () => { if (!el.isConnected) return; const k = clamp((now() - t0) / ms, 0, 1); el.textContent = fmt(to * easeOut(k)); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 const pupSvg = () => $('pup').querySelector('svg');
 
 // ---------- what the player can do ----------
@@ -170,12 +199,13 @@ function drain() {
 }
 function onEv(g, e) {
   switch (e.k) {
-    case 'spawn': U.look = 0; break;
+    case 'spawn': U.look = 0; U.pid++; break;
     case 'move': U.look = e.d; SND.play('move'); break;
-    case 'rot': SND.play('rot'); break;
-    case 'hold': SND.play('hold'); break;
+    case 'rot': SND.play('rot'); WELL.rotAt = now(); break;
+    case 'hold': SND.play('hold'); U.pid++; nudge($('holdBox'), [{ transform: 'scale(.9)' }, { transform: 'scale(1.05)', offset: 0.55 }, { transform: 'none' }], 260); break;
     case 'drop':
       if (e.to > e.from) WELL.trail.push({ at: now(), t: e.t, from: Math.max(TOP - 1, e.from), to: e.to, cols: [...new Set(CELLS[e.t][e.r].map(q => q[0] + e.x))] });
+      if (e.to - e.from >= 2) dust(e.t, e.x, e.to, e.r);
       SND.play('drop'); bump('shake'); break;
     case 'lock':
       U.ver++; WELL.flash.push({ at: now(), cells: e.cells });
@@ -183,14 +213,14 @@ function onEv(g, e) {
       break;
     case 'tspin0': pop(T(e.ts === 'mini' ? 'twMini' : 'tw'), 'tw'); SND.play('tspin'); setMood('wow', 1200); break;
     case 'clear': onClear(g, e); break;
-    case 'collapse': U.ver++; break;
+    case 'collapse': U.ver++; startFall(e.rows); break;
     case 'level':
       if (g.mode === 'versus') { if (e.L > 1) pop(T('faster'), 'sm'); }
-      else { pop(T('lvUp', { n: e.L }), 'sm'); SND.play('lvup'); }
+      else { pop(T('lvUp', { n: e.L }), 'sm'); SND.play('lvup'); bump('lvup'); }
       SND.music.tempo(e.L);
       break;
     case 'incoming': SND.play('incoming'); if (e.n >= 4) setMood('shock', 1300); break;
-    case 'bubbles': U.ver++; SND.play('bubbles'); bump('jolt'); SND.vibrate(30); break;
+    case 'bubbles': U.ver++; startRise(e.n); SND.play('bubbles'); bump('jolt'); SND.vibrate(30); break;
     case 'over': onOver(g, e); break;
   }
   if (S && S.onEv) S.onEv(g, e);
@@ -214,9 +244,9 @@ function onClear(g, e) {
 // my game ended (the session decides what comes next)
 function onOver(g, e) {
   HOLD.dir = 0; soft(false); SW = null;
-  if (!e.won) { SND.vibrate([40, 60, 90]); setMood('', 0); }
+  if (!e.won) { SND.vibrate([40, 60, 90]); setMood('', 0); U.deadAt = now(); }
 }
-function bump(cls) { const w = $('wellbox'); w.classList.remove('shake', 'jolt'); void w.offsetWidth; w.classList.add(cls); }
+function bump(cls) { const w = $('wellbox'); w.classList.remove('shake', 'jolt', 'lvup'); void w.offsetWidth; w.classList.add(cls); }
 function pop(text, cls) {
   const box = $('pops'), d = document.createElement('div');
   d.className = 'pop ' + (cls || ''); d.textContent = text;
@@ -236,7 +266,7 @@ function baseMood() {
 }
 
 // ---------- drawing a frame ----------
-const ownSrc = { key: '', cell: null, cur: null, ghost: null, clr: null, clrT: 0, danger: false, worry: false, look: 0 };
+const ownSrc = { key: '', cell: null, cur: null, ghost: null, clr: null, clrT: 0, danger: false, worry: false, look: 0, own: true, pid: 0, dead: 0 };
 function render(t) {
   const g = U.g;
   // the well: my own, or someone else's while I watch
@@ -250,6 +280,7 @@ function render(t) {
     ownSrc.clr = g.clearing ? new Set(g.clearing.rows) : null;
     ownSrc.clrT = g.clearing ? 1 - g.clearing.t / SB.CLEAR_MS : 0;
     ownSrc.danger = U.worry; ownSrc.worry = U.worry; ownSrc.look = U.look;
+    ownSrc.pid = U.pid; ownSrc.dead = g.over && !g.won ? U.deadAt || 1 : 0;
     drawWell(ownSrc, t);
     drawHold(g.holdT, g.holdUsed);
     drawNext(g.queue);
@@ -294,19 +325,40 @@ function statRows() {
   if (g.mode === 'ultra') return [[T('time'), fmtT(SB.ULTRA_MS - g.time + 999)], [T('score'), fmtN(g.score)], [T('lines'), g.lines]];
   return [[T('score'), fmtN(g.score)], [T('lines'), g.lines], [T('level'), g.level]];
 }
+// points count up to the new value; a number that changes gives a little hop (not the clock)
+const TW_MS = 420;
 function hud() {
-  const rows = statRows(), key = rows.map(r => r.join(':')).join('|');
-  if (key === U.statKey) return; U.statKey = key;
+  const rows = statRows(), key = rows.map(r => r.join(':')).join('|'), t = now();
+  const tweening = U.tw.some(w => w && t - w.at < TW_MS);
+  if (key === U.statKey && !tweening) return;
+  const fresh = key !== U.statKey; U.statKey = key;
   const box = $('stats');
-  if (box.children.length !== rows.length) box.innerHTML = rows.map(() => '<div class="stat"><span></span><b></b></div>').join('');
-  rows.forEach(([l, v], i) => { const d = box.children[i]; d.firstChild.textContent = l; d.lastChild.textContent = v; });
+  if (box.children.length !== rows.length) { box.innerHTML = rows.map(() => '<div class="stat"><span></span><b></b></div>').join(''); U.tw = []; }
+  rows.forEach(([l, v], i) => {
+    const d = box.children[i], b = d.lastChild;
+    if (d.firstChild.textContent !== l) { d.firstChild.textContent = l; U.tw[i] = null; b.dataset.v = ''; }
+    let show = v;
+    if (l === T('score')) {
+      const n = Number(String(v).replace(/,/g, '')) || 0, w = U.tw[i];
+      if (!w || w.to !== n) {
+        const from = w ? w.from + (w.to - w.from) * easeOut(clamp((t - w.at) / TW_MS, 0, 1)) : n;
+        U.tw[i] = { from: RM || n < from ? n : from, to: n, at: t };
+      }
+      const z = U.tw[i]; show = fmtN(z.from + (z.to - z.from) * easeOut(clamp((t - z.at) / TW_MS, 0, 1)));
+    }
+    if (fresh && b.dataset.v !== String(v)) {
+      if (b.dataset.v && l !== T('time') && l !== T('pps')) nudge(b, [{ transform: 'scale(1)' }, { transform: 'scale(1.22)', color: '#ffd76a', offset: 0.35 }, { transform: 'scale(1)' }], 360);
+      b.dataset.v = String(v);
+    }
+    if (b.textContent !== String(show)) b.textContent = show;
+  });
 }
 
 // ---------- the game screen ----------
 function setupScreen(o) {
   U.battle = !!o.battle; U.kind = o.kind || ''; U.paused = false; U.cd = null; U.watch = -1; U.outPlace = 0;
-  U.statKey = ''; U.meterKey = ''; U.mood = ''; U.moodShown = '';
-  WELL.fx = []; WELL.flash = []; WELL.trail = [];
+  U.statKey = ''; U.meterKey = ''; U.mood = ''; U.moodShown = ''; U.deadAt = 0; U.tw = [];
+  WELL.fx = []; WELL.flash = []; WELL.trail = []; WELL.fall = WELL.rise = WELL.disp = null;
   $('pops').innerHTML = ''; msg('');
   $('opps').innerHTML = '';
   $('btnChat').hidden = !o.chat;
@@ -394,12 +446,14 @@ function soloOver(g, kind) {
 function soloResults(g, kind, nb) {
   const pps = g.time > 0 ? g.stats.pieces / (g.time / 1000) : 0;
   const big = kind === 'sprint' ? (g.won ? fmtT(g.time, true) : `${g.lines} / ${SB.SPRINT_LINES}`) : fmtN(g.score);
-  let h = `<div class="res-head"><div class="pupr">${A.shiba('rs')}</div><div class="t1">${esc(T('over')[g.why] || '')}</div><div class="t2 num">${esc(big)}</div>${nb ? `<div class="t3">${esc(T('newBest'))}</div>` : ''}</div>`;
+  let h = `<div class="res-head"><div class="pupr">${A.shiba('rs')}</div><div class="t1">${esc(T('over')[g.why] || '')}</div><div class="t2 num big">${esc(big)}</div>${nb ? `<div class="t3">${esc(T('newBest'))}</div>` : ''}</div>`;
   const cells = [[T('resScore'), fmtN(g.score)], [T('resLines'), g.lines], [T('resLevel'), g.level], [T('resTime'), fmtT(g.time, kind === 'sprint')], [T('resPieces'), g.stats.pieces], [T('resPPS'), pps.toFixed(2)], [T('resQuads'), g.stats.quads], [T('resTw'), g.stats.tspins], [T('resCombo'), Math.max(0, g.stats.maxCombo)]];
   h += `<div class="rgrid">${cells.map(([l, v], i) => `<div class="${(kind === 'sprint' ? i === 3 : i === 0) ? 'hi' : ''}"><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
   h += '<div class="resfoot"><button class="btn gold" id="rsAgain"><svg class="ic" viewBox="0 0 24 24"><use href="#i-again"/></svg>' + esc(T('again')) + '</button><button class="btn glass" id="rsLobby">' + esc(T('backLobby')) + '</button></div>';
   const sh = sheet(h, { id: 'result', lock: true });
   A.mood(sh.querySelector('.pupr svg'), nb ? 'proud' : g.won ? 'happy' : 'sad');
+  if (kind !== 'sprint') countUp(sh.querySelector('.res-head .t2'), g.score, 900, fmtN);
+  if (nb || g.won) confetti(sh.querySelector('.res-head'), 28);
   $('rsAgain').onclick = () => { closeSheet(); S.restart(); };
   $('rsLobby').onclick = () => goLobby();
 }

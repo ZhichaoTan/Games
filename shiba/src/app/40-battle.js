@@ -175,6 +175,7 @@ function showBattleResults() {
   h += '<div class="resfoot" id="resFoot"></div>';
   const sh = sheet(h, { id: 'result', lock: true });
   A.mood(sh.querySelector('.pupr svg'), won ? 'proud' : playing(v) ? 'sad' : 'happy');
+  if (won) confetti(sh.querySelector('.res-head'), 28);
   const f = $('resFoot');
   const btn = (txt, cls, fn, ic) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.innerHTML = (ic ? `<svg class="ic" viewBox="0 0 24 24"><use href="#i-${ic}"/></svg>` : '') + esc(txt); b.onclick = fn; return b; };
   if (S.isHost) {

@@ -115,6 +115,31 @@ function overlay(html, btns) {
   if (btns) { const b = c.querySelector('.ovb'); for (const [txt, cls, fn] of btns) { const x = document.createElement('button'); x.className = 'btn sm ' + cls; x.textContent = txt; x.onclick = fn; b.appendChild(x); } }
   o.hidden = false;
 }
+// ---------- small celebrations: numbers that count up, and confetti over a win ----------
+const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+function countUp(root, ms) {
+  root.querySelectorAll('[data-to]').forEach(el => {
+    const to = +el.dataset.to || 0;
+    if (calm() || to <= 0) { el.textContent = fmtN(to); return; }
+    const t0 = now(), d = ms || 850;
+    el.textContent = '0';
+    const step = () => { if (!el.isConnected) return; const k = Math.min(1, (now() - t0) / d); el.textContent = fmtN(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+function confetti(n) {
+  if (calm()) return;
+  const box = document.createElement('div'); box.className = 'confetti'; document.body.appendChild(box);
+  const cols = A.COL.map(c => c.k).concat(['#ffd24a', '#ffffff']);
+  for (let i = 0; i < (n || 46); i++) {
+    const e = document.createElement('i'), w = 6 + Math.random() * 6;
+    e.style.cssText = `left:${(Math.random() * 100).toFixed(1)}%;width:${w.toFixed(1)}px;height:${(w * (Math.random() < 0.35 ? 1 : 0.45)).toFixed(1)}px;background:${cols[i % cols.length]};` +
+      `border-radius:${Math.random() < 0.35 ? '50%' : '2px'};animation-delay:${(Math.random() * 0.45).toFixed(2)}s;animation-duration:${(1.7 + Math.random() * 1.1).toFixed(2)}s;` +
+      `--dx:${((Math.random() - 0.5) * 160).toFixed(0)}px;--r:${((Math.random() - 0.5) * 1440).toFixed(0)}deg`;
+    box.appendChild(e);
+  }
+  setTimeout(() => box.remove(), 3400);
+}
 let sheetOn = null, sheetLock = false, sheetClose = null;
 function sheet(html, opt) {
   opt = opt || {};

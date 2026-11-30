@@ -9,7 +9,7 @@ const V = {
   g: null, W: 8, H: 8, hole: null, frost: null, cage: null, box: null, exit: null,
   cell: null, pcs: new Map(), q: [], cur: null, t: 0, clock: 0,
   fx: [], parts: [], texts: [], flyers: [], drops: [],
-  sel: -1, hint: null, shake: 0, flash: 0, bgKey: '', bg: null,
+  sel: -1, hint: null, press: null, shake: 0, flash: 0, bgKey: '', bg: null,
   score: 0, have: [], spd: 1, idleT: 0,
 };
 const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
@@ -298,8 +298,8 @@ const SIDE_W = 172;
 const oppColW = () => (R.side ? Math.min(230, Math.round(R.gw * 0.27)) : Math.min(300, Math.round(R.gw * 0.24)));
 // colours that follow the theme: the board's floor, its rim and shadow, and the small boards
 const FLOOR = () => A.theme === 'pal'
-  ? { shadow: 'rgba(80,60,40,.28)', rim: 'rgba(255,255,255,.85)', base: 'rgba(255,248,232,.94)', odd: 'rgba(236,214,178,.38)', even: 'rgba(255,255,255,.5)', mini: 'rgba(255,248,232,.95)' }
-  : { shadow: 'rgba(0,0,0,.55)', rim: 'rgba(255,236,210,.2)', base: 'rgba(14,12,44,.86)', odd: 'rgba(255,255,255,.075)', even: 'rgba(255,255,255,.035)', mini: 'rgba(14,12,44,.85)' };
+  ? { shadow: 'rgba(80,60,40,.28)', rim: 'rgba(255,255,255,.85)', base: 'rgba(255,248,232,.94)', odd: 'rgba(236,214,178,.38)', even: 'rgba(255,255,255,.5)', mini: 'rgba(255,248,232,.95)', gloss: 'rgba(255,255,255,.55)' }
+  : { shadow: 'rgba(0,0,0,.55)', rim: 'rgba(255,236,210,.2)', base: 'rgba(14,12,44,.86)', odd: 'rgba(255,255,255,.075)', even: 'rgba(255,255,255,.035)', mini: 'rgba(14,12,44,.85)', gloss: 'rgba(255,236,210,.07)' };
 // the board's floor: drawn once per size and shape
 function boardBg() {
   const key = A.theme + ':' + R.c + ':' + DPR + ':' + V.W + 'x' + V.H + ':' + Array.from(V.hole).join('') + ':' + (V.g && V.g.ing.total ? 1 : 0);
@@ -310,11 +310,24 @@ function boardBg() {
   const cv = V.bg && V.bg.width === w && V.bg.height === h ? V.bg : (typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : Object.assign(document.createElement('canvas'), { width: w, height: h }));
   const x = cv.getContext('2d'); x.clearRect(0, 0, w, h);
   const cells = []; for (let i = 0; i < V.W * V.H; i++) if (!V.hole[i]) cells.push(i);
-  const shape = (pad, rad) => { x.beginPath(); for (const i of cells) rrect(x, m + cx(i) * c - pad, m + cy(i) * c - pad, c + 2 * pad, c + 2 * pad, rad); };
+  // one smooth outline round the whole board: a cell rounds only the corners that stick out, so neighbours join with no notches
+  const on = (X, Y) => X >= 0 && Y >= 0 && X < V.W && Y < V.H && !V.hole[Y * V.W + X];
+  const shape = (pad, rad) => {
+    x.beginPath();
+    for (const i of cells) {
+      const X = cx(i), Y = cy(i), o = (dx, dy) => !on(X + dx, Y + dy);
+      rrect4(x, m + X * c - pad, m + Y * c - pad, c + 2 * pad, c + 2 * pad,
+        o(-1, 0) && o(0, -1) ? rad : 0, o(1, 0) && o(0, -1) ? rad : 0, o(1, 0) && o(0, 1) ? rad : 0, o(-1, 0) && o(0, 1) ? rad : 0);
+    }
+  };
   // a soft shadow, a light rim, then the floor
   x.save(); x.shadowColor = F.shadow; x.shadowBlur = c * 0.45; x.shadowOffsetY = c * 0.12;
   shape(c * 0.12, c * 0.3); x.fillStyle = F.rim; x.fill(); x.restore();
   shape(c * 0.07, c * 0.26); x.fillStyle = F.base; x.fill();
+  // a soft light along the top of the floor
+  x.save(); shape(c * 0.07, c * 0.26); x.clip();
+  const gl = x.createLinearGradient(0, 0, 0, h); gl.addColorStop(0, F.gloss); gl.addColorStop(0.35, 'rgba(255,255,255,0)');
+  x.fillStyle = gl; x.fillRect(0, 0, w, h); x.restore();
   for (const i of cells) {
     const px = m + cx(i) * c, py = m + cy(i) * c;
     x.fillStyle = (cx(i) + cy(i)) % 2 ? F.odd : F.even;
@@ -323,6 +336,7 @@ function boardBg() {
   V.bg = cv;
   return cv;
 }
+function rrect4(x, a, b, w, h, r1, r2, r3, r4) { x.moveTo(a + r1, b); x.arcTo(a + w, b, a + w, b + h, r2); x.arcTo(a + w, b + h, a, b + h, r3); x.arcTo(a, b + h, a, b, r4); x.arcTo(a, b, a + w, b, r1); x.closePath(); }
 function rrect(x, a, b, w, h, r) { x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r); x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath(); }
 const FACE_FOR = (v, t) => {
   if (v.pop && t >= v.pop.t0) return 'happy';
@@ -352,7 +366,15 @@ function drawBoard(t) {
     }
   }
   // the selected cell and the hint
-  if (V.sel >= 0) { x.fillStyle = 'rgba(255,215,106,.22)'; x.beginPath(); rrect(x, R.bx + cx(V.sel) * c + 2, R.by + cy(V.sel) * c + 2, c - 4, c - 4, c * 0.2); x.fill(); x.strokeStyle = 'rgba(255,215,106,.8)'; x.lineWidth = 2; x.stroke(); }
+  if (V.sel >= 0) {
+    // the picked cell: a warm glow that breathes, with a bright edge
+    const sx0 = R.bx + cx(V.sel) * c, sy0 = R.by + cy(V.sel) * c, pu = 0.5 + 0.5 * Math.sin(t / 210);
+    const gr = x.createRadialGradient(sx0 + c / 2, sy0 + c / 2, c * 0.1, sx0 + c / 2, sy0 + c / 2, c * 0.62);
+    gr.addColorStop(0, `rgba(255,232,150,${0.42 + 0.14 * pu})`); gr.addColorStop(1, 'rgba(255,215,106,0)');
+    x.fillStyle = gr; x.fillRect(sx0 - c * 0.15, sy0 - c * 0.15, c * 1.3, c * 1.3);
+    x.beginPath(); rrect(x, sx0 + 2, sy0 + 2, c - 4, c - 4, c * 0.22);
+    x.strokeStyle = `rgba(255,${A.theme === 'pal' ? 176 : 222},${A.theme === 'pal' ? 60 : 120},${0.75 + 0.25 * pu})`; x.lineWidth = 2.5; x.stroke();
+  }
   if (U.ham) { x.strokeStyle = `rgba(255,215,106,${0.35 + 0.25 * Math.sin(t / 180)})`; x.lineWidth = 3; x.beginPath(); rrect(x, R.bx - 3, R.by - 3, c * V.W + 6, c * V.H + 6, c * 0.3); x.stroke(); }
   // pieces: clipped to the board (with a margin for ears), so new ones slide in from the top edge
   x.save();
@@ -382,7 +404,12 @@ function drawPiece(x, v, t, hint) {
   // popping: a little swell, then gone
   if (v.pop && t >= v.pop.t0) {
     const k = (t - v.pop.t0) / 200;
-    if (!v.pop.burst) { v.pop.burst = true; if (v.k === 0) burst(cellOfV(v), A.COL[v.c].k, 7, 'dot'); else burst(cellOfV(v), '#ffe28a', 9, 'star'); }
+    if (!v.pop.burst) {
+      v.pop.burst = true;
+      const ci = cellOfV(v);
+      if (v.k === 0) { burst(ci, A.COL[v.c].k, 7, 'dot'); V.fx.push({ k: 'puff', i: ci, col: A.COL[v.c].k, t0: t, d: 360 }); }
+      else burst(ci, '#ffe28a', 9, 'star');
+    }
     s = k < 0.35 ? 1 + k * 0.7 : Math.max(0, 1.25 - (k - 0.35) * 2.2); a = clamp(1.4 - k, 0, 1);
     if (s <= 0.02) return;
   }
@@ -400,6 +427,12 @@ function drawPiece(x, v, t, hint) {
     ox += (cx(other) - cx(me)) * w * c; oy += (cy(other) - cy(me)) * w * c;
   }
   if (v.id === V.selId) { const b = Math.abs(Math.sin(t / 150)) * c * 0.06; oy -= b; }
+  // the piece under the finger sinks a little, leans the way it is dragged, and springs back when let go
+  const pr = V.press;
+  if (pr && pr.id === v.id) {
+    if (pr.up < 0) { const k = clamp((t - pr.t0) / 90, 0, 1); s *= 1 - 0.07 * k; ox += pr.dx * c; oy += pr.dy * c; }
+    else { const k = (t - pr.up) / 260; if (k < 1) { s *= 1 + 0.07 * Math.sin(k * Math.PI) * (1 - k); const f = 1 - easeOut(k * 2.2); if (f > 0) { ox += pr.dx * c * f; oy += pr.dy * c * f; } } else V.press = null; }
+  }
   const face = v.k === 0 ? (V.cage[cellOfV(v)] && !v.path ? 'sleep' : FACE_FOR(v, t)) : '';
   const img = A.img(v.k, v.k === 0 ? v.c : 0, face, Math.round(c * d));
   const full = c * (1 + 2 * A.PAD);
@@ -440,6 +473,16 @@ function drawFx(x, t) {
       const r = (f.r + 0.5) * c * easeOut(k), fade = 1 - k;
       x.fillStyle = `rgba(255,220,140,${0.35 * fade})`; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
       x.strokeStyle = `rgba(255,250,220,${0.9 * fade})`; x.lineWidth = c * 0.12 * fade + 1; x.beginPath(); x.arc(px, py, r, 0, 7); x.stroke();
+    } else if (f.k === 'puff') {
+      // a soft round cloud in the piece's colour, with a thin white edge
+      const e = easeOut(k), r = c * (0.3 + 0.36 * e), fade = 1 - k, night = A.theme !== 'pal';
+      x.save();
+      if (night) x.globalCompositeOperation = 'lighter';
+      const gr = x.createRadialGradient(px, py, 0, px, py, r);
+      gr.addColorStop(0, f.col); gr.addColorStop(0.55, f.col); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      x.globalAlpha = (night ? 0.3 : 0.4) * fade; x.fillStyle = gr; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
+      x.globalAlpha = (night ? 0.45 : 0.85) * fade * fade; x.strokeStyle = '#fff'; x.lineWidth = Math.max(1, c * 0.04 * fade); x.beginPath(); x.arc(px, py, r * 1.04, 0, 7); x.stroke();
+      x.restore();
     } else if (f.k === 'ring') {
       const r = c * (0.3 + 1.3 * easeOut(k)), fade = 1 - k;
       x.strokeStyle = `rgba(255,214,130,${0.9 * fade})`; x.lineWidth = c * 0.1 * fade + 1; x.beginPath(); x.arc(px, py, r, 0, 7); x.stroke();
@@ -508,9 +551,12 @@ function drawParts(x, t) {
     if (!s.counted) { s.counted = true; V.score += +s.text.replace(/\D/g, '') || 0; }
     const [px, py] = pxOf(s.i);
     x.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+    const sc = k < 0.16 ? 0.55 + 0.6 * easeOut(k / 0.16) : k < 0.3 ? 1.15 - 0.15 * ease((k - 0.16) / 0.14) : 1, ty = py - easeOut(k) * c * 0.8;
+    x.save(); x.translate(px, ty); x.scale(sc, sc);
     x.font = `800 ${Math.round(c * (s.big ? 0.5 : 0.38))}px Manrope,sans-serif`;
-    x.lineWidth = Math.max(2, c * 0.08); x.strokeStyle = A.theme === 'pal' ? 'rgba(150,72,24,.92)' : 'rgba(30,14,40,.85)'; x.strokeText(s.text, px, py - k * c * 0.7);
-    x.fillStyle = s.big ? (A.theme === 'pal' ? '#ffe36e' : '#ffe9a8') : '#ffffff'; x.fillText(s.text, px, py - k * c * 0.7);
+    x.lineJoin = 'round'; x.lineWidth = Math.max(2, c * 0.09); x.strokeStyle = A.theme === 'pal' ? 'rgba(150,72,24,.92)' : 'rgba(30,14,40,.85)'; x.strokeText(s.text, 0, 0);
+    x.fillStyle = s.big ? (A.theme === 'pal' ? '#ffe36e' : '#ffe9a8') : '#ffffff'; x.fillText(s.text, 0, 0);
+    x.restore();
   }
   x.globalAlpha = 1;
   // mochi flying up to their goal

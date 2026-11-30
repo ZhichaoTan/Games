@@ -28,13 +28,19 @@ stageEl.addEventListener('pointerdown', e => {
   if (U.ham) { useHammer(i); return; }
   if (!ready()) return;
   DR = { i, x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
+  const pc = V.g.pc[i];
+  V.press = pc && V.g.movable(i) ? { id: V.cell[i] || pc.id, t0: V.clock, up: -1, dx: 0, dy: 0 } : null;
   try { stageEl.setPointerCapture(e.pointerId); } catch (x) {}
 });
 stageEl.addEventListener('pointermove', e => {
   if (!DR || e.pointerId !== DR.id || DR.moved) return;
   const dx = e.clientX - DR.x, dy = e.clientY - DR.y;
+  // before the drag counts, the piece leans along the stronger direction
+  const pr = V.press;
+  if (pr && pr.up < 0) { const ax = Math.abs(dx) > Math.abs(dy), lean = v => clamp(v / R.c * 0.4, -0.13, 0.13); pr.dx = ax ? lean(dx) : 0; pr.dy = ax ? 0 : lean(dy); }
   if (Math.max(Math.abs(dx), Math.abs(dy)) < R.c * 0.32) return;
   DR.moved = true;
+  pressUp();
   const a = DR.i, c = a % V.W, r = (a / V.W) | 0;
   let b = -1;
   if (Math.abs(dx) > Math.abs(dy)) { if (dx > 0 && c < V.W - 1) b = a + 1; else if (dx < 0 && c > 0) b = a - 1; }
@@ -42,7 +48,8 @@ stageEl.addEventListener('pointermove', e => {
   setSel(-1);
   if (b >= 0 && !V.hole[b]) trySwap(a, b);
 });
-const endDrag = e => { if (!DR || e.pointerId !== DR.id) return; const d = DR; DR = null; if (!d.moved && e.type === 'pointerup') tapCell(d.i); };
+function pressUp() { if (V.press && V.press.up < 0) V.press.up = V.clock; }
+const endDrag = e => { if (!DR || e.pointerId !== DR.id) return; pressUp(); const d = DR; DR = null; if (!d.moved && e.type === 'pointerup') tapCell(d.i); };
 stageEl.addEventListener('pointerup', endDrag);
 stageEl.addEventListener('pointercancel', endDrag);
 function setSel(i) { V.sel = i; V.selId = i >= 0 && V.g && V.g.pc[i] ? V.g.pc[i].id : -1; }
@@ -288,6 +295,9 @@ function pop(text, cls) {
   if (!text) return;
   const box = $('pops'), d = document.createElement('div');
   d.className = 'pop ' + (cls || ''); d.textContent = text;
+  // the last call-out of the same size steps aside, so two never sit on top of each other
+  const small = cls === 'sm';
+  for (const o of box.children) if (!o.classList.contains('out') && o.classList.contains('sm') === small) { o.classList.add('out'); setTimeout(() => o.remove(), 300); }
   box.appendChild(d);
   // a long call-out shrinks to fit across the board
   const w = d.offsetWidth, max = R.c * V.W * 0.94;
@@ -318,14 +328,22 @@ function hud() {
       u[0].style.left = '6%'; u[1].style.left = clamp(s[1] / (s[2] || 1) * 100, 20, 90) + '%'; u[2].style.left = '96%';
     }
   }
-  const score = Math.min(V.score, g.score);
+  // the score rolls up to its new value instead of jumping, and its box gives a small pulse when points come in
+  const want = Math.min(V.score, g.score);
+  if (U.shown == null || want < U.shown || U.shownG !== g) U.shown = want;
+  else if (want > U.shown) { if (!U.rollT) bumpEl(box.querySelector('.hb.sc'), 'gain'); U.shown = Math.min(want, U.shown + Math.max(10, Math.ceil((want - U.shown) * 0.16))); }
+  U.shownG = g; U.rollT = want > U.shown ? 1 : 0;
+  const score = U.shown;
   if (lvl) {
     const left = g.moves - g.used, have = g.goals.map((x, k) => (x.t === 'score' ? Math.max(0, x.n - score) : Math.max(0, x.n - (V.have[k] | 0))));
     const vals = [left, score, have.join(), g.over].join('|');
     if (vals === U.hudVals) return; U.hudVals = vals;
-    const mv = box.querySelector('.hb.mv'); mv.querySelector('b').textContent = Math.max(0, left); mv.classList.toggle('low', left <= 5 && left > 0 && !g.over);
+    const mv = box.querySelector('.hb.mv'), mb = mv.querySelector('b');
+    if (mb.textContent !== '' && +mb.textContent > left) bumpEl(mb, 'tick');
+    mb.textContent = Math.max(0, left); mv.classList.toggle('low', left <= 5 && left > 0 && !g.over);
     box.querySelectorAll('.goal').forEach((el, k) => {
       const x = g.goals[k], n = have[k], done = n <= 0;
+      if (done && !el.classList.contains('done') && U.hudPrev === g) bumpEl(el, 'got');
       el.classList.toggle('done', done);
       const b = el.querySelector('b');
       if (done) { if (!b.querySelector('svg')) b.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12"><use href="#i-check"/></svg>'; }
@@ -335,13 +353,21 @@ function hud() {
     sc.querySelector('b').textContent = fmtN(score);
     sc.querySelector('.sbar i').style.width = clamp(score / (s[2] || 1) * 100, 0, 100) + '%';
     const u = sc.querySelectorAll('.sbar u'), goalsDone = have.every(x => x <= 0);
-    u[0].classList.toggle('on', goalsDone); u[1].classList.toggle('on', goalsDone && score >= s[1]); u[2].classList.toggle('on', goalsDone && score >= s[2]);
+    [goalsDone, goalsDone && score >= s[1], goalsDone && score >= s[2]].forEach((on, j) => { if (on && !u[j].classList.contains('on') && U.hudPrev === g) bumpEl(u[j], 'lit'); u[j].classList.toggle('on', on); });
+    U.hudPrev = g;
   } else {
     const ms = g.started ? g.timeLeft() : g.timeMs, vals = [Math.ceil(ms / 1000), score].join('|');
     if (vals === U.hudVals) return; U.hudVals = vals;
     const tm = box.querySelector('.hb.tm'); tm.querySelector('b').textContent = fmtT(ms); tm.classList.toggle('low', g.started && ms <= 10000);
     box.querySelector('.hb.sc b').textContent = fmtN(score);
   }
+}
+// play a short CSS animation on an element again, from the start
+function bumpEl(el, cls) {
+  if (!el) return;
+  el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  const f = e => { if (e.target === el) { el.classList.remove(cls); el.removeEventListener('animationend', f); } };
+  el.addEventListener('animationend', f);
 }
 function tbInfo() {
   const box = $('tbInfo');
@@ -475,12 +501,13 @@ function levelResults(n, g, won, stars, nb) {
   if (!won) h += `<div class="leftg">${g.goals.map(x => { const left = g.goalLeft(x); return left > 0 ? `<div class="goal">${goalPic(x)}<b class="num">${x.t === 'score' ? short(left) : left}</b></div>` : ''; }).join('')}</div>`;
   const made = g.stats.made.slice(1, 6).reduce((a, b) => a + b, 0);
   const cells = [[T('resScore'), fmtN(g.score)], [T('resBest'), fmtN(Math.max(g.score, PROG.best[n - 1] | 0))], [T('resMoves'), `${won && g.wonAt != null ? g.wonAt : g.used} / ${g.moves}`], [T('resSpecials'), made], [T('resCombo'), g.stats.maxWave + 1], [T('resCleared'), fmtN(g.stats.cleared)]];
-  h += `<div class="rgrid">${cells.map(([l, v], k) => `<div class="${k === 0 ? 'hi' : ''}"><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+  h += `<div class="rgrid">${cells.map(([l, v], k) => `<div class="${k === 0 ? 'hi' : ''}"><span>${esc(l)}</span><b${k === 0 ? ` data-to="${g.score}"` : ''}>${esc(v)}</b></div>`).join('')}</div>`;
   const next = won && n < LV.COUNT;
   h += '<div class="resfoot">' + (next ? `<button class="btn gold" id="rsNext"><svg class="ic" viewBox="0 0 24 24"><use href="#i-play"/></svg>${esc(T('next'))}</button>` : '') +
     `<div class="row2"><button class="btn ${next ? 'glass' : 'gold'}" id="rsRetry"><svg class="ic" viewBox="0 0 24 24"><use href="#i-again"/></svg>${esc(T('retry'))}</button><button class="btn glass" id="rsMap"><svg class="ic" viewBox="0 0 24 24"><use href="#i-map"/></svg>${esc(T('toMap'))}</button></div></div>`;
-  sheet(h, { id: 'result', lock: true });
-  if (won) setTimeout(() => { for (let k = 0; k < stars; k++) SND.play('star', k * 250, { n: k + 1 }); }, 120);
+  const sh = sheet(h, { id: 'result', lock: true });
+  countUp(sh);
+  if (won) { setTimeout(() => { for (let k = 0; k < stars; k++) SND.play('star', k * 250, { n: k + 1 }); }, 120); confetti(stars >= 3 ? 64 : 44); }
   if (next) $('rsNext').onclick = () => { SND.play('tap'); startLevel(n + 1); };
   $('rsRetry').onclick = () => { SND.play('tap'); startLevel(n); };
   $('rsMap').onclick = () => { SND.play('tap'); leaveSolo(); showMap(won ? Math.min(LV.COUNT, n + 1) : n); };
@@ -517,12 +544,13 @@ function rushOver(g) {
   setTimeout(() => { if (S && S.kind === 'rush' && U.g === g) rushResults(g, nb); }, 1300);
 }
 function rushResults(g, nb) {
-  let h = `<div class="res-head"><div class="mo">${pic('m', 2, 'happy')}</div><div class="t1">${esc(T('timeUp'))}</div><div class="t2"><span class="num">${fmtN(g.score)}</span></div>${nb ? `<div class="t3">${esc(T('newBest'))}</div>` : ''}</div>`;
+  let h = `<div class="res-head"><div class="mo">${pic('m', 2, 'happy')}</div><div class="t1">${esc(T('timeUp'))}</div><div class="t2"><span class="num" data-to="${g.score}">${fmtN(g.score)}</span></div>${nb ? `<div class="t3">${esc(T('newBest'))}</div>` : ''}</div>`;
   const made = g.stats.made.slice(1, 6).reduce((a, b) => a + b, 0);
   const cells = [[T('resScore'), fmtN(g.score)], [T('resBest'), fmtN(PROG.rush)], [T('resMoves'), g.stats.moves], [T('resSpecials'), made], [T('resCombo'), g.stats.maxWave + 1], [T('resCleared'), fmtN(g.stats.cleared)]];
-  h += `<div class="rgrid">${cells.map(([l, v], k) => `<div class="${k === 0 ? 'hi' : ''}"><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+  h += `<div class="rgrid">${cells.map(([l, v], k) => `<div class="${k === 0 ? 'hi' : ''}"><span>${esc(l)}</span><b${k === 0 ? ` data-to="${g.score}"` : ''}>${esc(v)}</b></div>`).join('')}</div>`;
   h += `<div class="resfoot"><button class="btn gold" id="rsAgain"><svg class="ic" viewBox="0 0 24 24"><use href="#i-again"/></svg>${esc(T('again'))}</button><button class="btn glass" id="rsLobby">${esc(T('backLobby'))}</button></div>`;
-  sheet(h, { id: 'result', lock: true });
+  countUp(sheet(h, { id: 'result', lock: true }));
+  if (nb) confetti(52);
   $('rsAgain').onclick = () => { SND.play('tap'); startRush(); };
   $('rsLobby').onclick = () => goLobby();
 }

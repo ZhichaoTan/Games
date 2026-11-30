@@ -18,7 +18,7 @@ function paintMe() {
     b.className = i === myAv ? 'on' : '';
     b.setAttribute('aria-label', a.en || ('Avatar ' + (i + 1)));
     b.innerHTML = `<svg viewBox="0 0 100 100"><use href="#av${i}"/></svg>`;
-    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); SND.play('tap'); };
+    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); SND.play('tap'); const m = $('meAv'); if (m.animate) m.animate([{ transform: 'scale(.82) rotate(-8deg)' }, { transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.9,.3,1.3)' }); };
     g.appendChild(b);
   });
 }

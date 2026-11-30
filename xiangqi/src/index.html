@@ -261,6 +261,8 @@ html[lang=en] .ladder button{font-size:10px;letter-spacing:-.02em}
 #game,#review,#explore{background:radial-gradient(70% 46% at 50% 44%,rgba(255,220,170,.07),transparent 72%),radial-gradient(120% 80% at 50% 40%,#4a181e 0%,#32101a 40%,#1b090d 74%,#0e0508 100%)}
 #game{display:flex;flex-direction:column;align-items:center;padding:calc(var(--sat) + 6px) max(8px,var(--sal)) 0 max(8px,var(--sar));overflow:hidden}
 #game>*{position:relative;z-index:1}
+/* the name plates sit above the board, so a speech bubble is never hidden under it */
+#game>.plate{z-index:8}
 .topbar{width:100%;max-width:600px;height:40px;display:flex;align-items:center;gap:8px;flex:none}
 .tb-info{flex:1;display:flex;justify-content:center;gap:6px;font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;min-width:0}
 .tb-info .chip{padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.06);font-weight:600;overflow:hidden;text-overflow:ellipsis}

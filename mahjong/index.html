@@ -4730,6 +4730,14 @@ window.MJ_VOICE_CHAT = {"en0f":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAA
     }
     setTimeout(() => box.remove(), 3400);
   }
+  // 同一局的结算面板会被重新打开（看看牌桌再回来、联机刷新）：滚分和彩纸每局只放一次
+  const fxDone = new Set();
+  function firstTime(v, kind) {
+    const R = v.R, end = R && R.ev ? R.ev.find(e => e.k === 'end') : null;
+    const k = kind + ':' + (S && S.room && S.room.code || '') + ':' + (end ? end.n : (R ? R.no : '')) + ':' + (v.roundNo || '');
+    if (fxDone.has(k)) return false;
+    fxDone.add(k); return true;
+  }
   let sheetOn = null, sheetLock = false;
   function sheet(html, opt) {
     opt = opt || {};
@@ -5470,11 +5478,18 @@ window.MJ_VOICE_CHAT = {"en0f":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAA
   function showResult(v) {
     if (!S || !v.R || v.R.phase !== 'end') return;
     if (v.over) { showFinal(v, true); return; }
+    // 结算面板已经开着、还是这一局：只刷新底下的按钮，不整个重画（不然动画会一遍遍重放）
+    const end = v.R.ev ? v.R.ev.find(e => e.k === 'end') : null;
+    const rk = (end ? end.n : v.R.no) + ':' + I18.lang;
+    if (sheetOn === 'result' && showResult.k === rk && $('resFoot')) { refreshResultFoot(v, S.room); return; }
+    showResult.k = rk;
     const sh = sheet(`${UIM.resultHTML(v)}<div class="resfoot" id="resFoot"></div>`, { id: 'result', lock: true });
     sh.classList.add('res');
     refreshResultFoot(v, S.room);
-    countUp(sh);
-    if (v.R.result.deltas[v.me] > 0 && v.R.wins.some(w => w.s === v.me)) confetti(36);
+    if (firstTime(v, 'res')) {
+      countUp(sh);
+      if (v.R.result.deltas[v.me] > 0 && v.R.wins.some(w => w.s === v.me)) confetti(36);
+    }
     SND.play(v.R.result.deltas[v.me] > 0 ? 'coin' : 'end');
   }
   let rfT = 0;
@@ -5506,8 +5521,8 @@ window.MJ_VOICE_CHAT = {"en0f":"SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAA
   function showFinal(v, fromResult) {
     const sh = sheet(`${UIM.finalHTML(v)}<div class="resfoot" id="finFoot"></div>`, { id: 'final', lock: true });
     sh.classList.add('res');
-    countUp(sh);
-    if (v.me >= 0 && v.seats[v.me]) {
+    if (firstTime(v, 'fin') && v.me >= 0 && v.seats[v.me]) {
+      countUp(sh);
       const sc = v.seats.map(p => (p ? p.score : 0)), me = v.me;
       const top = v.rules.team ? sc[me] + sc[(me + 2) % 4] > sc[(me + 1) % 4] + sc[(me + 3) % 4] : sc[me] > 0 && sc.every((x, s) => s === me || x < sc[me]);
       if (top) confetti(60);

@@ -16,7 +16,7 @@ function paintMe() {
     b.className = i === myAv ? 'on' : '';
     b.setAttribute('aria-label', I18.lang === 'zh' ? a.zh : a.en);
     b.innerHTML = `<svg viewBox="0 0 100 100"><use href="#av${i}"/></svg>`;
-    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); SND.play('tap'); };
+    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); SND.play('tap'); const m = $('meAv'); if (m.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) m.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1.06)', offset: 0.6 }, { transform: 'none' }], { duration: 320, easing: 'ease-out' }); };
     g.appendChild(b);
   });
 }

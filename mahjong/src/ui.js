@@ -18,6 +18,7 @@
     return `<svg viewBox="0 0 100 100"><use href="#av${clamp(p.av | 0, 0, AV.AVATARS.length - 1)}"/></svg>`;
   }
   const fmt = n => (n > 0 ? '+' + n : '' + n);
+  const CROWN = '<svg class="crown" viewBox="0 0 32 22"><path d="M3 19 1.5 5.5l8 6L16 1l6.5 10.5 8-6L29 19z" fill="#ffd36b" stroke="#8a5a10" stroke-width="1.6" stroke-linejoin="round"/><rect x="3" y="17.5" width="26" height="3.5" rx="1.5" fill="#e0a339" stroke="#8a5a10" stroke-width="1.4"/><circle cx="16" cy="11.5" r="2" fill="#e0503f"/></svg>';
   const HOW = k => T('how')[k] || '';
   // 胡牌提示用的小图标：点炮 = 炸弹，自摸 = 自己摸上来的一张牌带金光
   const IC = {
@@ -337,6 +338,7 @@
         if (gotIds.has(id) && Date.now() < gotUntil) cls += ' got';
         if (myTurn && v.opt.hu && id === R.drawn && !v.opt.dg) cls += ' zmT';
         if (myTurn && prefs.hints && tingT && tingT.by[t] && !(hasQ && SU(t) !== R.que[me])) cls += tingT.best === t ? ' mkb' : ' mk';
+        if (myTurn && !cls.includes(' dim')) cls += ' mine';
         const p = { x: cx, y, k: g.hk, r: 0, pose: 'stand', o: 0, z: 10 + idx, cls, hand: true };
         if (Date.now() < dealUntil && !els.has(String(id))) p.delay = 80 + idx * 55;
         put(String(id), t, p);
@@ -540,6 +542,8 @@
       }
       if (p.hand) {
         if (gotIds.has(id) && swapFrom >= 0) { const a = anchor(relOf(swapFrom), 'stage'); return { x: a.x, y: a.y, k: g.rk, r: 0, op: 0.4 }; }
+        // 摸上来的牌：从自己那格的上方落下来
+        if (R.drawn === id && Date.now() >= dealUntil) return { x: p.x, y: p.y - g.hh * 0.75, k: p.k, r: 0, op: 0 };
         return { x: g.box.cx, y: g.box.cy, k: g.rk * 0.8, r: 0, op: 0 };
       }
       return { x: g.box.cx, y: g.box.cy, k: p.k, r: p.r, op: 0 };
@@ -639,12 +643,29 @@
             `<div class="info"><div class="nm">${esc(p.name)}${p.bot ? `<small>${T('lv')[p.lv] || ''}</small>` : ''}</div><div class="sc${score < 0 ? ' neg' : ''}">${score > 0 ? '+' : ''}${score}</div>${tsl}</div>`;
         }
         el._tsn = tsn;
+        // 分数变了：数字滚动到新的分数，并闪一下
+        if (el._sc != null && el._sc !== score && el._sn === p.name) tickScore(el.querySelector('.sc'), el._sc, score);
+        el._sc = score; el._sn = p.name;
         const w = el.offsetWidth, h = el.offsetHeight;
         if (vert) Object.assign(el.style, { left: clamp(a.x - w / 2, 2, g.W - w - 2) + 'px', top: (a.y - A / 2) + 'px' });
         else if (rev) Object.assign(el.style, { left: (a.x + A / 2 - w) + 'px', top: (a.y - A / 2) + 'px' });
         else Object.assign(el.style, { left: (a.x - A / 2) + 'px', top: (a.y - A / 2) + 'px' });
         el._h = h;
       }
+    }
+    function tickScore(sc, a, b) {
+      if (!sc) return;
+      sc.classList.remove('bump', 'up', 'dn'); sc.offsetWidth; sc.classList.add('bump', b > a ? 'up' : 'dn');
+      const t0 = performance.now(), dur = 650;
+      const step = now => {
+        if (!sc.isConnected) return;
+        const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        const x = Math.round(a + (b - a) * e);
+        sc.textContent = (x > 0 ? '+' : '') + x;
+        sc.classList.toggle('neg', x < 0);
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
     }
     function renderCompass() {
       const R = v.R;
@@ -949,6 +970,7 @@
       const tick = () => {
         const left = Math.max(0, Math.ceil((ck.end - Date.now()) / 1000));
         c.textContent = left ? left + '' : '';
+        c.classList.toggle('low', !!left && left <= 5);
         if (left && left <= 5 && ck.seats && ck.seats.includes(me) && left !== tick.l) { tick.l = left; SND.play('tick'); }
         if (!left) clearInterval(clockT);
       };
@@ -962,6 +984,14 @@
       root.appendChild(d);
       setTimeout(() => d.remove(), ms || 1400);
       return d;
+    }
+    // 出的牌落到牌河上：落点有一圈淡淡的波纹
+    function land(id) {
+      setTimeout(() => {
+        const q = lastPos.get(String(id)); if (!q || !Gm) return;
+        const d = fx('land', '', q.x, q.y, 700);
+        d.style.width = d.style.height = Math.round(Gm.rw * 1.9) + 'px';
+      }, 300);
     }
     function callout(rel, text, cls, sub, size) {
       const a = anchor(rel, 'call');
@@ -1046,7 +1076,7 @@
           case 'deal': SND.play('deal'); break;
           case 'swap': SND.play('swap'); dirFx(e.dir); break;
           case 'que': SND.play('que'); setTimeout(() => plates.forEach(p => { const b = p.querySelector('.badge.que'); if (b) { b.classList.remove('pop'); b.offsetWidth; b.classList.add('pop'); } }), 30); break;
-          case 'discard': dropId = e.id; dropUntil = Date.now() + 700; SND.play('discard'); if (SND.scReady && SND.scReady()) SND.scSay('t' + TY(e.id)); else if (SND.prefs && SND.prefs.call) SND.say(I18.tile(TY(e.id)), 1.25); break;
+          case 'discard': dropId = e.id; dropUntil = Date.now() + 700; SND.play('discard'); land(e.id); if (SND.scReady && SND.scReady()) SND.scSay('t' + TY(e.id)); else if (SND.prefs && SND.prefs.call) SND.say(I18.tile(TY(e.id)), 1.25); break;
           case 'draw': if (e.s === me) SND.play('draw'); break;
           case 'peng': SND.play('peng'); if (!sc('peng')) SND.say(T('vPeng')); callout(rel, T('cPeng'), 'c-peng'); break;
           case 'gang': {
@@ -1372,7 +1402,7 @@
       const lines = ledgerLines(v, s);
       const fd = feederOf(w);
       const hic = !w ? '' : fd >= 0 && v.seats[fd] ? `<span class="rhow pao">${IC.bomb}<span class="fav">${avSvg(v.seats[fd], fd)}</span></span>` : `<span class="rhow zimo">${IC.zimo}</span>`;
-      h += `<div class="rp${s === me ? ' me' : ''}"><div class="top"><div class="av">${avSvg(p, s)}</div><div class="nm">${esc(p.name)}${s === me ? T('youS') : ''}<small>${hic}${esc(sub)}</small></div><div class="d ${d > 0 ? 'p' : d < 0 ? 'm' : 'z'}">${fmt(d)}</div></div>`;
+      h += `<div class="rp${s === me ? ' me' : ''}${w ? ' won' : ''}"><div class="top"><div class="av">${avSvg(p, s)}</div><div class="nm">${esc(p.name)}${s === me ? T('youS') : ''}<small>${hic}${esc(sub)}</small></div><div class="d ${d > 0 ? 'p' : d < 0 ? 'm' : 'z'}">${fmt(d)}</div></div>`;
       if (w) h += `<div class="fanbar">${w.items.map(x => `<i>${esc(I18.fan(x[0]))} ${x[1]}</i>`).join('')}</div>`;
       h += `<div class="hand">${handHTML(v, s)}</div>`;
       if (lines.length) h += `<div class="lines">${lines.map(([k, a]) => `<div><span>${esc(k)}</span><span class="a" style="color:${a > 0 ? '#ffd36b' : '#ff8c7c'}">${fmt(a)}</span></div>`).join('')}</div>`;
@@ -1409,7 +1439,7 @@
     let h = `<div class="res-head"><span class="t1">${T('final')}</span><span class="t2">${T('finalRounds', { n: v.roundNo })}</span></div><div class="podium">`;
     for (const x of pod) {
       const rank = ss.indexOf(x);
-      h += `<div class="pp"><div class="av">${avSvg(x.p, x.s)}</div><div class="s" style="color:${x.p.score >= 0 ? '#ffd36b' : '#ff8c7c'}">${fmt(x.p.score)}</div><div class="bar" style="height:${H[rank]}px">${rank + 1}</div></div>`;
+      h += `<div class="pp r${rank + 1}"><div class="av">${rank === 0 ? CROWN : ''}${avSvg(x.p, x.s)}</div><div class="s" style="color:${x.p.score >= 0 ? '#ffd36b' : '#ff8c7c'}">${fmt(x.p.score)}</div><div class="bar" style="height:${H[rank]}px">${rank + 1}</div></div>`;
     }
     h += '</div>';
     ss.forEach((x, i) => {

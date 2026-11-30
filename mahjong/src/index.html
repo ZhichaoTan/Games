@@ -554,6 +554,134 @@ html[lang=en] .tip .lab{font-size:14px;font-style:italic;font-weight:700}
   .hero .tagline{font-size:17px;max-width:420px;margin-top:18px}
   .lob>.foot{text-align:left}
 }
+/* ===== 质感打磨（2026-11-30）：入场动画、悬停和按下的反馈、玻璃质感、结算动画。只改样子，不改玩法 ===== */
+/* 大厅：内容依次浮上来，招牌的牌轻轻漂浮 */
+.lob>*{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.lob>:nth-child(2){animation-delay:.05s}.lob>:nth-child(3){animation-delay:.1s}.lob>:nth-child(4){animation-delay:.14s}
+.lob>:nth-child(5){animation-delay:.18s}.lob>:nth-child(6){animation-delay:.24s}.lob>:nth-child(7){animation-delay:.3s}
+@keyframes rise{0%{opacity:0;translate:0 14px}100%{opacity:1;translate:0 0}}
+.fan{animation:fanFloat 5.5s ease-in-out .8s infinite alternate}
+@keyframes fanFloat{0%{translate:0 0}100%{translate:0 -7px}}
+.fan .glow{animation:glowP 4s ease-in-out infinite alternate}
+@keyframes glowP{0%{opacity:.7;scale:.94}100%{opacity:1;scale:1.06}}
+.box{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.06)}
+.pane{animation:paneIn .28s ease both}
+@keyframes paneIn{0%{opacity:0;translate:0 6px}100%{opacity:1;translate:0 0}}
+.inp{transition:border-color .2s,box-shadow .2s,background .2s}
+.inp:focus{box-shadow:0 0 0 3px rgba(232,198,123,.16);background:rgba(0,0,0,.34)}
+.avs button.on{animation:avPop .38s cubic-bezier(.2,1.6,.4,1)}
+@keyframes avPop{0%{transform:scale(.86)}100%{transform:scale(1.06)}}
+.me-av{transition:transform .2s}
+.seg button{transition:background .18s,border-color .18s,color .18s,transform .1s}
+.seg button:active,.pillbtn:active,.tb-btn:active{transform:scale(.94)}
+.pillbtn,.tb-btn{transition:background .18s,color .18s,transform .1s}
+.btn.gold{position:relative;overflow:hidden}
+.btn.gold::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-18deg);pointer-events:none;opacity:0}
+:focus-visible{outline:2px solid rgba(232,198,123,.85);outline-offset:2px}
+.inp:focus-visible{outline:none}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover{filter:brightness(1.07)}
+  .btn.gold:hover::after{opacity:1;animation:sheen .8s ease}
+  .btn.glass:hover{background:rgba(255,255,255,.12)}
+  .pillbtn:hover,.tb-btn:hover{background:rgba(255,255,255,.1);color:var(--ink)}
+  .seg button:hover{border-color:rgba(232,198,123,.45);color:var(--ink)}
+  .tabs button:not(.on):hover{color:var(--ink)}
+  .avs button:hover{opacity:1;transform:scale(1.06)}
+  .phr button:hover,.emos button:hover{background:rgba(255,255,255,.12)}
+  .abtn:hover{filter:brightness(1.08) saturate(1.05)}
+  .qbtn:hover{background:rgba(255,255,255,.12);border-color:rgba(232,198,123,.5)}
+  /* 电脑上：鼠标指着能出的牌，牌稍微抬起来 */
+  .t.stand.mine{cursor:pointer}
+  .t.stand.mine:hover:not(.sel){translate:0 -7px}
+}
+@keyframes sheen{0%{left:-60%}100%{left:130%}}
+.phr button,.emos button,.qbtn{transition:background .15s,border-color .15s,transform .1s}
+.phr button:active,.emos button:active,.qbtn:active{transform:scale(.96)}
+
+/* 牌桌：顶栏玻璃质感 */
+.tb-btn,.tb-info .chip,.pillbtn{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.t{transition:transform .3s cubic-bezier(.22,.8,.25,1),opacity .22s,translate .16s ease}
+/* 选中的牌：抬起来后加一圈金边和更深的影子，看得更清楚 */
+.t.stand.sel:not(.give):not(.want) .f{box-shadow:0 0 0 2.5px rgba(255,211,107,.95),0 0 14px rgba(255,211,107,.45),inset 0 -5px 4px -3px rgba(150,118,66,.28),inset 0 2px 0 #fff}
+.t.stand.sel .b{box-shadow:0 18px 18px -4px rgba(0,0,0,.45),0 3px 4px rgba(0,0,0,.25)}
+/* 桌面中间那块绒布：多一道细金边和柔和的顶光 */
+.felt-ring{background:radial-gradient(80% 65% at 50% 38%,rgba(255,255,255,.05),rgba(255,255,255,0) 60%),radial-gradient(85% 75% at 50% 45%,rgba(255,255,255,.02),rgba(0,0,0,.09));box-shadow:inset 0 0 0 1px rgba(232,198,123,.13),inset 0 1px 0 rgba(255,255,255,.05),inset 0 0 50px rgba(0,0,0,.32),0 0 0 1px rgba(0,0,0,.18),0 0 0 5px rgba(0,0,0,.06)}
+/* 出牌落到牌河：一圈波纹 */
+.land{position:absolute;z-index:4;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;border:2px solid rgba(255,236,190,.55);box-shadow:0 0 12px rgba(255,236,190,.25);animation:land .6s ease-out forwards}
+@keyframes land{0%{opacity:.9;scale:.4}100%{opacity:0;scale:1.25}}
+/* 轮到谁：头像外面一圈光往外扩 */
+.seat.turn .av::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid rgba(255,211,107,.8);pointer-events:none;animation:turnRing 1.6s ease-out infinite}
+@keyframes turnRing{0%{opacity:.9;scale:1}100%{opacity:0;scale:1.35}}
+/* 名字牌上的分数变了：闪一下 */
+.seat .sc{display:inline-block;transform-origin:left center}
+.seat.vert .sc{transform-origin:center}
+.seat.rev .sc{transform-origin:right center}
+.seat .sc.bump{animation:scBump .7s cubic-bezier(.2,1.4,.4,1)}
+.seat .sc.bump.up{text-shadow:0 0 10px rgba(255,211,107,.8),0 1px 2px rgba(0,0,0,.6)}
+.seat .sc.bump.dn{text-shadow:0 0 10px rgba(255,120,100,.7),0 1px 2px rgba(0,0,0,.6)}
+@keyframes scBump{0%{transform:scale(1.45)}100%{transform:scale(1)}}
+.seat .info{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+/* 操作按钮依次弹出 */
+.acts .abtn{animation-fill-mode:both}
+.acts .abtn:nth-child(2){animation-delay:.04s}.acts .abtn:nth-child(3){animation-delay:.08s}.acts .abtn:nth-child(4){animation-delay:.12s}
+.abtn{transition:transform .1s,filter .15s}
+/* 倒计时最后 5 秒：变红并跳动 */
+.compass .clock.low{color:#ff8a7a;animation:clk .5s ease-in-out infinite alternate;text-shadow:0 0 8px rgba(255,100,80,.6)}
+@keyframes clk{0%{scale:1}100%{scale:1.18}}
+.banner,.tip,.autobar,.tspanel{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.banner{animation:banIn .32s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes banIn{0%{opacity:0;translate:0 10px;scale:.97}100%{opacity:1;translate:0 0;scale:1}}
+.tip{animation:tipIn .2s ease-out}
+@keyframes tipIn{0%{opacity:0;translate:0 4px}100%{opacity:1;translate:0 0}}
+.tingchip{transition:transform .1s}.tingchip:active{transform:scale(.94)}
+
+/* 底部抽屉：背景虚化、顶部小把手、内容依次出现 */
+.sheet-bg{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.sheet{transition:transform .38s cubic-bezier(.16,1,.3,1);box-shadow:0 -14px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+.sheet::before{content:"";display:block;width:38px;height:4px;border-radius:99px;background:rgba(255,255,255,.16);margin:-8px auto 12px}
+.sheet.on>*:not(.resfoot){animation:shIn .42s cubic-bezier(.2,.8,.2,1) both}
+.sheet.on>:nth-child(2){animation-delay:.06s}.sheet.on>:nth-child(3){animation-delay:.11s}.sheet.on>:nth-child(4){animation-delay:.16s}
+.sheet.on>:nth-child(5){animation-delay:.21s}.sheet.on>:nth-child(6){animation-delay:.26s}.sheet.on>:nth-child(n+7){animation-delay:.3s}
+@keyframes shIn{0%{opacity:0;translate:0 12px}100%{opacity:1;translate:0 0}}
+.resfoot{animation:shIn .4s cubic-bezier(.2,.8,.2,1) .25s both}
+.sheet .x{transition:background .15s,transform .1s}.sheet .x:active{transform:scale(.9)}
+.tog{transition:background .2s}
+.tog i{transition:transform .25s cubic-bezier(.3,1.5,.5,1)}
+/* 结算：胡了的人那一行左边一道金条，番型小标签依次弹出 */
+.rp{position:relative;overflow:hidden}
+.rp.won::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:linear-gradient(180deg,#ffe08a,#e0a339);box-shadow:0 0 8px rgba(255,211,107,.6)}
+.rp .fanbar{margin-top:6px}
+.rp .fanbar i{animation:pop .4s cubic-bezier(.2,1.6,.4,1) .35s both}
+.rp .fanbar i:nth-child(2){animation-delay:.42s}.rp .fanbar i:nth-child(3){animation-delay:.49s}.rp .fanbar i:nth-child(n+4){animation-delay:.56s}
+.rp.me .d.p{text-shadow:0 0 14px rgba(255,211,107,.45)}
+/* 总结算：领奖台从下往上长出来，第一名戴皇冠 */
+.podium .pp{animation:shIn .5s cubic-bezier(.2,.8,.2,1) both}
+.podium .pp .bar{transform-origin:50% 100%;animation:barUp .7s cubic-bezier(.2,1.2,.4,1) both;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.podium .pp.r3,.podium .pp.r3 .bar{animation-delay:.1s}.podium .pp.r2,.podium .pp.r2 .bar{animation-delay:.25s}.podium .pp.r1,.podium .pp.r1 .bar{animation-delay:.45s}
+.podium .pp.r1 .bar{background:linear-gradient(180deg,rgba(255,211,107,.6),rgba(232,198,123,.12))}
+@keyframes barUp{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+.podium .pp .av{position:relative;box-shadow:0 0 0 2px rgba(255,255,255,.15),0 6px 14px rgba(0,0,0,.35)}
+.podium .pp.r1 .av{box-shadow:0 0 0 2.5px #ffd36b,0 0 18px rgba(255,211,107,.5)}
+.podium .pp .av svg.crown{position:absolute;left:50%;top:-19px;width:30px;height:21px;margin-left:-15px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));animation:crown .6s cubic-bezier(.2,1.6,.4,1) .9s both}
+@keyframes crown{0%{opacity:0;transform:translateY(-14px) rotate(-20deg) scale(.5)}100%{opacity:1;transform:none}}
+.confetti{position:fixed;left:0;right:0;top:-12px;height:0;z-index:70;pointer-events:none}
+.confetti i{position:absolute;top:0;width:8px;height:12px;border-radius:2px}
+
+/* 等人页面：房间号和座位 */
+.codebig .c{background:linear-gradient(180deg,#fff3cf,#e8c67b 55%,#c99b48);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 6px rgba(0,0,0,.35))}
+.rs{transition:border-color .2s,background .2s}
+.rs.pop{animation:rsPop .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes rsPop{0%{transform:scale(.88);opacity:.4}100%{transform:scale(1);opacity:1}}
+.rs.empty{animation:emptyB 2.4s ease-in-out infinite alternate}
+@keyframes emptyB{0%{border-color:rgba(255,255,255,.08)}100%{border-color:rgba(232,198,123,.32)}}
+.rs .av{box-shadow:0 0 0 2px rgba(255,255,255,.14),0 6px 14px rgba(0,0,0,.3)}
+#toast{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:tIn .32s cubic-bezier(.2,1.3,.4,1);border-radius:18px;line-height:1.45;max-width:min(340px,calc(100vw - 32px))}
+#overlay{backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#overlay .card{box-shadow:0 20px 50px rgba(0,0,0,.5);animation:banIn .3s cubic-bezier(.2,.9,.3,1.1)}
+@media (prefers-reduced-motion:reduce){
+  .lob>*,.fan,.fan .glow,.pane,.avs button.on,.land,.seat.turn .av::after,.seat .sc.bump,.compass .clock.low,.banner,.tip,.sheet.on>*,.resfoot,.rp .fanbar i,.podium .pp,.podium .pp .bar,.podium .pp .av svg.crown,.rs.pop,.rs.empty,#toast,#overlay .card{animation:none!important}
+  .btn.gold:hover::after{animation:none}
+}
 @media (prefers-reduced-motion:reduce){.hulay .ln,.hico .cn,.hsrc.pao>.ic,.hico.pao .ic,.seat.hfeed .av,.t.zmT .f{animation:none}}
 @media (prefers-reduced-motion:reduce){.t{transition-duration:.01s!important}}
 </style>

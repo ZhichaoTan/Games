@@ -319,6 +319,11 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
 .veil{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:0;transition:opacity .26s ease;
   background:radial-gradient(130vmax circle at var(--vx,50%) var(--vy,50%),var(--vc,#141c27) 0%,#06080b 62%)}
 .leaving .veil{opacity:1}
+/* if the game is slow to arrive (a weak phone signal), a spinner shows on the colour so the page doesn't look stuck */
+.veil::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -18px;border-radius:50%;
+  border:3px solid rgba(255,255,255,.14);border-top-color:rgba(255,255,255,.7);opacity:0;animation:vspin .8s linear infinite paused}
+.leaving .veil::after{opacity:1;transition:opacity .3s ease .6s;animation-play-state:running}
+@keyframes vspin{to{transform:rotate(360deg)}}
 .leaving .game.out{transform:scale(1.015)}
 /* switching the language cross-fades the words instead of jumping */
 #hd,#sub,#rail,#list,#foot{transition:opacity .16s ease}
@@ -641,13 +646,23 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
     v.style.setProperty('--vx', e.clientX ? e.clientX + 'px' : '50%'); v.style.setProperty('--vy', e.clientY ? e.clientY + 'px' : '50%');
     v.style.setProperty('--vc', getComputedStyle(el).backgroundImage.match(/#[0-9a-f]{6}|rgba?\([^)]+\)/i)?.[0] || '#141c27');
     el.classList.add('out'); document.body.classList.add('leaving');
-    setTimeout(() => { location.href = el.href; }, 230);
+    // start loading the game straight away: this page stays on screen (and keeps fading) until the game's first paint,
+    // so waiting for the fade to finish first only made every switch slower
+    clearTimeout(leaveT);
+    setTimeout(() => { location.href = el.href; }, 30);
+    // if the game never takes over (the load was cancelled or failed), don't leave the page covered in colour
+    leaveT = setTimeout(unveil, 12000);
   });
+  let leaveT = 0;
+  function unveil() {
+    clearTimeout(leaveT);
+    document.body.classList.remove('leaving');
+    document.querySelectorAll('.game.out').forEach(el => el.classList.remove('out'));
+  }
 
   // coming back from a game (back button): clear the fade, and pick up a new name, avatar, language or last game
   addEventListener('pageshow', e => {
-    document.body.classList.remove('leaving');
-    document.querySelectorAll('.game.out').forEach(el => el.classList.remove('out'));
+    unveil();
     if (e.persisted) { lang = store.get('lang') === 'zh' ? 'zh' : 'en'; last = store.get('hub_last'); render(); }
   });
 })();

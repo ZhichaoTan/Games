@@ -121,27 +121,24 @@
   }
 
   // ----- 四川话播报：录好的四川话（voice_sc.js，CosyVoice2 生成）；英文界面也用（Zhichao：英文模式念中文也行） -----
-  const VSRC = G.MJ_VOICE_SC || {}, VBUF = {};
   // 聊天快捷语：女声 / 男声各一套，中英文各一套（voice_chat.js）
-  const CSRC = G.MJ_VOICE_CHAT || {}, CBUF = {};
-  function loadVoice() {
-    for (const k in CSRC) {
+  // 这两份录音单独放在 mahjong/voice.js，页面开起来以后才下载（不拖慢进大厅），下完发 mjvoice 事件；没到之前播报和快捷语先不出声
+  const VS = () => G.MJ_VOICE_SC || {}, CS = () => G.MJ_VOICE_CHAT || {};
+  const VBUF = {}, CBUF = {}, VDEC = {};
+  function decodeAll(src, buf, tag) {
+    for (const k in src) {
+      if (VDEC[tag + k]) continue;
+      VDEC[tag + k] = 1;
       try {
-        const bin = atob(CSRC[k]), u8 = new Uint8Array(bin.length);
+        const bin = atob(src[k]), u8 = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-        const r = ctx.decodeAudioData(u8.buffer, b => { CBUF[k] = b; }, () => {});
-        if (r && r.catch) r.catch(() => {});
-      } catch (e) {}
-    }
-    for (const k in VSRC) {
-      try {
-        const bin = atob(VSRC[k]), u8 = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-        const r = ctx.decodeAudioData(u8.buffer, b => { VBUF[k] = b; }, () => {});
+        const r = ctx.decodeAudioData(u8.buffer, b => { buf[k] = b; }, () => {});
         if (r && r.catch) r.catch(() => {});
       } catch (e) {}
     }
   }
+  function loadVoice() { decodeAll(CS(), CBUF, 'c:'); decodeAll(VS(), VBUF, 's:'); }
+  if (G.addEventListener) G.addEventListener('mjvoice', () => { if (ctx) loadVoice(); });
   let vEnd = 0, vCur = null, vTile = false;
   function stopVoice() {
     if (vCur) { try { vCur.stop(); } catch (e) {} vCur = null; }
@@ -184,7 +181,7 @@
     } catch (e) { return false; }
     return true;
   }
-  const scReady = () => !!(P.on && P.voice && P.sc && Object.keys(VSRC).length);
+  const scReady = () => !!(P.on && P.voice && P.sc && Object.keys(VS()).length);
 
   // ----- 语音（系统自带的语音，跟着界面语言选中文或英文；没有就不出声） -----
   const SS = G.speechSynthesis;

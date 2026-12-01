@@ -62,7 +62,7 @@ mxart = re.sub(r'url\(#([\w-]+)\)', r'url(#mx-\1)', mxart)
 mxart = re.sub(r'class="([^"]+)"', lambda m: 'class="%s"' % ' '.join('mx-' + c for c in m.group(1).split()), mxart)
 assert 'href="#' not in mxart and mxart.count('<svg') == 1, 'the picture stands alone'
 src = rd(here, 'index.html')
-subs = [('/*@@FONTS@@*/', fonts), ('/*@@NOZOOM@@*/', rd(pk, 'nozoom.js')), ('/*@@ART@@*/', rd(pk, 'art.js')),
+subs = [('/*@@FONTS@@*/', fonts), ('/*@@NOZOOM@@*/', rd(pk, 'nozoom.js') + '\n' + rd(pk, 'loading.js')), ('/*@@ART@@*/', rd(pk, 'art.js')),
         ("/*@@SEAL@@*/''", json.dumps(rd(pk, 'seal.svg'))), ("/*@@TILES@@*/''", json.dumps(tiles)), ("/*@@XQFIG@@*/''", json.dumps(xqfig)), ("/*@@CXART@@*/''", json.dumps(cxart)), ("/*@@MTART@@*/''", json.dumps(mtart)), ("/*@@SBART@@*/''", json.dumps(sbart)), ("/*@@MXART@@*/''", json.dumps(mxart))]
 for tag, body in subs:
     assert src.count(tag) == 1, tag

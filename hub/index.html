@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a0e13">
-<meta name="description" content="Card, tile and board games to play with friends on your phones: Midnight Hold'em, Sichuan Mahjong, Xiangqi (Chinese chess), Cipher (number tiles), Moontide (island escape), Shiba Stack (falling blocks) and Puffy Pals (match three). No sign-up, just a room code.">
+<meta name="description" content="Card, tile and board games to play with friends on your phones: Midnight Hold'em, Sichuan Mahjong, Xiangqi (Chinese chess), Cipher (number tiles), Moontide (island escape), Shiba Stack (falling blocks), Puffy Pals (match three) and Chess. No sign-up, just a room code.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Games</title>
@@ -261,6 +261,23 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
 .sbfan .sb-fall{transition:translate .6s cubic-bezier(.2,.8,.2,1)}
 .game:active .sbfan .sb-fall,.g-shiba:hover .sbfan .sb-fall{translate:0 10px}
 
+/* ----- Chess: midnight violet, a checkered board on the slant, a knight, the king and a queen ----- */
+.g-chess{--glow:rgba(150,110,255,.42);background:linear-gradient(172deg,#3a2a6c 0%,#211842 46%,#0e0a1e 100%)}
+.g-chess .art .glow{background:radial-gradient(closest-side,rgba(196,168,255,.3),transparent)}
+.g-chess .lock .tseal{background:linear-gradient(160deg,#9b74ff,#5a3cc0);color:#f6efff;box-shadow:0 3px 8px rgba(0,0,0,.4),inset 0 0 0 1.2px rgba(240,230,255,.38)}
+.chfloor{position:absolute;left:50%;top:62px;width:236px;height:236px;margin-left:-118px;transform:perspective(640px) rotateX(64deg) rotateZ(45deg);border-radius:20px;opacity:.6;
+  background:conic-gradient(#6f5ca3 0 25%,#bfb0e0 0 50%,#6f5ca3 0 75%,#bfb0e0 0) 0 0/25% 25%;
+  -webkit-mask-image:radial-gradient(closest-side,#000 35%,transparent);mask-image:radial-gradient(closest-side,#000 35%,transparent)}
+.chfan{position:absolute;left:50%;top:18px;width:0;height:0}
+.chp{position:absolute;left:-50px;top:0;width:100px;height:100px;filter:drop-shadow(0 12px 10px rgba(0,0,0,.55));
+  transition:rotate .5s cubic-bezier(.2,.8,.2,1),translate .5s cubic-bezier(.2,.8,.2,1)}
+.chp.h0{rotate:-10deg;translate:-82px 34px;scale:-.86 .86}
+.chp.h1{translate:0 4px;scale:1.12;z-index:2}
+.chp.h2{rotate:9deg;translate:82px 34px;scale:.86}
+.game:active .chp.h0,.g-chess:hover .chp.h0{rotate:-16deg;translate:-92px 36px}
+.game:active .chp.h2,.g-chess:hover .chp.h2{rotate:15deg;translate:92px 36px}
+.game:active .chp.h1,.g-chess:hover .chp.h1{translate:0 -2px}
+
 /* ----- Puffy Pals: a berry night, a little board with three chicks lined up to pop, and the piglet peeking over the top ----- */
 .g-match{--glow:rgba(236,104,152,.38);background:linear-gradient(172deg,#8c3a5c 0%,#531e39 46%,#220b17 100%)}
 .g-match .art .glow{top:62%;background:radial-gradient(closest-side,rgba(255,206,160,.2),transparent)}
@@ -408,6 +425,7 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
     /*@@TILES@@*/'' +
     /*@@XQFIG@@*/'' +
     /*@@CXART@@*/'' +
+    /*@@CHART@@*/'' +
     I('h-people', '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.4-3.2 2.6-5 5.5-5s5.1 1.8 5.5 5"/><path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.8 14.3c1.6.7 2.6 2.3 2.8 4.7"/>') +
     I('h-online', '<path d="M4.2 9.6a11 11 0 0 1 15.6 0"/><path d="M7.1 12.6a6.8 6.8 0 0 1 9.8 0"/><path d="M10 15.6a2.7 2.7 0 0 1 4 0"/><circle cx="12" cy="18.6" r=".6" fill="currentColor"/>') +
     I('h-bot', '<rect x="5" y="8" width="14" height="11" rx="3.5"/><path d="M12 8V5"/><path d="M9.5 13h.01M14.5 13h.01" stroke-width="2.6"/>') +
@@ -517,6 +535,13 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
       art: () => `<div class="glow"></div><div class="mxfan">${MXSCENE}</div>`,
       en: { name: 'Puffy Pals', desc: 'Swap little animals into lines of three. Play sixty levels or a Time Rush on your own, or race friends online on the same board and drop cages on the leader. Bots fill empty seats, and a lantern-mochi look is one tap away.', players: '1 to 4 players' },
       zh: { name: '萌宠消消乐', desc: '把三个一样的小动物换到一排就消掉。一个人闯 60 关或限时冲分，也能联机比分：大家同一个开局，还能给领先的人丢竹笼。人不够电脑来凑，也能换成元宵汤圆主题。', players: '1 到 4 人' } },
+    { id: 'chess', href: 'chess/', c: '#b48cff', short: { en: 'Chess', zh: '国际象棋' },
+      lock: zh => zh ? `<span class="w"><span class="w1 br">国际象棋</span></span><span class="tseal" aria-hidden="true">将杀</span>`
+        : `<span class="w"><span class="w1">Chess</span><span class="w2">THE ROYAL GAME</span></span>`,
+      // 跟游戏大厅同一组棋子：白马、黑王、白后，站在一块斜放的棋盘上；画里没有字，两种语言通用
+      art: () => `<div class="glow"></div><div class="chfloor"></div><div class="chfan">${[['w2', 'h0'], ['b6', 'h1'], ['w5', 'h2']].map(([s, c]) => `<svg class="chp ${c}" viewBox="0 0 100 100"><use href="#chp-${s}"/></svg>`).join('')}</div>`,
+      en: { name: 'Chess', desc: 'Chess with the full rules. Play a friend online with a room code and a clock, or take on seven levels of computer, then go over every move with the engine.', players: '2 players' },
+      zh: { name: '国际象棋', desc: '规则完整的国际象棋。发个房间码就能和朋友联机下，还可以计时；也能跟七档电脑练手，下完用引擎逐步复盘。', players: '2 人' } },
   ];
 
   const S = {

@@ -3,7 +3,8 @@
 (poker/src/art.js and seal.svg), the four mahjong tile faces the page draws (from mahjong/src/tiles.js) and the
 three xiangqi pieces (the piece font subset and three figurines from xiangqi/src/), the cipher key, keyhole and compass
 drawing (from cipher/src/art.js), the moontide and shiba lobby pictures (from moontide/src/art.js and shiba/src/art.js),
-and the Puffy Pals card picture (match/src/art.js with the animals from match/src/critters.js)."""
+the Puffy Pals card picture (match/src/art.js with the animals from match/src/critters.js) and three chess pieces
+(from chess/src/art.js)."""
 import base64, json, os, re
 here = os.path.dirname(os.path.abspath(__file__))
 pk = os.path.join(here, '..', 'poker', 'src')
@@ -61,9 +62,15 @@ mxart = re.sub(r'id="([\w-]+)"', r'id="mx-\1"', mxart)
 mxart = re.sub(r'url\(#([\w-]+)\)', r'url(#mx-\1)', mxart)
 mxart = re.sub(r'class="([^"]+)"', lambda m: 'class="%s"' % ' '.join('mx-' + c for c in m.group(1).split()), mxart)
 assert 'href="#' not in mxart and mxart.count('<svg') == 1, 'the picture stands alone'
+# the chess pieces (a white knight, the black king, a white queen): the symbols chess/src/art.js makes for the game, ids prefixed
+chs = subprocess.check_output(['node', '-e', "globalThis.window=globalThis;require(process.argv[1]);process.stdout.write(CHArt.sprite())", os.path.join(here, '..', 'chess', 'src', 'art.js')]).decode()
+chart = ''.join(re.search(r'<symbol id="c%s".*?</symbol>' % k, chs).group(0) for k in ('w2', 'b6', 'w5'))
+chart = re.sub(r'id="c(g?[wb]\d)"', r'id="chp-\1"', chart)
+chart = re.sub(r'url\(#c(g[wb]\d)\)', r'url(#chp-\1)', chart)
+assert chart.count('<symbol') == 3 and 'href="#' not in chart and 'url(#cg' not in chart and 'id="cg' not in chart
 src = rd(here, 'index.html')
 subs = [('/*@@FONTS@@*/', fonts), ('/*@@NOZOOM@@*/', rd(pk, 'nozoom.js') + '\n' + rd(pk, 'loading.js')), ('/*@@ART@@*/', rd(pk, 'art.js')),
-        ("/*@@SEAL@@*/''", json.dumps(rd(pk, 'seal.svg'))), ("/*@@TILES@@*/''", json.dumps(tiles)), ("/*@@XQFIG@@*/''", json.dumps(xqfig)), ("/*@@CXART@@*/''", json.dumps(cxart)), ("/*@@MTART@@*/''", json.dumps(mtart)), ("/*@@SBART@@*/''", json.dumps(sbart)), ("/*@@MXART@@*/''", json.dumps(mxart))]
+        ("/*@@SEAL@@*/''", json.dumps(rd(pk, 'seal.svg'))), ("/*@@TILES@@*/''", json.dumps(tiles)), ("/*@@XQFIG@@*/''", json.dumps(xqfig)), ("/*@@CXART@@*/''", json.dumps(cxart)), ("/*@@MTART@@*/''", json.dumps(mtart)), ("/*@@SBART@@*/''", json.dumps(sbart)), ("/*@@MXART@@*/''", json.dumps(mxart)), ("/*@@CHART@@*/''", json.dumps(chart))]
 for tag, body in subs:
     assert src.count(tag) == 1, tag
     src = src.replace(tag, body.replace('</script', '<\\/script'))

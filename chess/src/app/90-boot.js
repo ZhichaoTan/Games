@@ -1,0 +1,50 @@
+// ===== start-up =====
+$('sprite').innerHTML = AV.sprite('') + CA.sprite();
+(function noise() {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 96;
+    const x = c.getContext('2d'), d = x.createImageData(96, 96);
+    for (let i = 0; i < d.data.length; i += 4) { const g = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = g; d.data[i + 3] = 22; }
+    x.putImageData(d, 0, 0);
+    document.documentElement.style.setProperty('--noise', `url(${c.toDataURL()})`);
+  } catch (e) {}
+})();
+document.addEventListener('keydown', e => {
+  if (!$('overlay').hidden || sheetOn || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
+  if (!$('game').hidden) {
+    if (G.ex) { if (e.key == 'ArrowLeft') $('eBack').click(); if (e.key == 'ArrowRight') $('eFwd').click(); if (e.key == 'Escape') $('eQuit').click(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() == 'z') { e.preventDefault(); $('tUndo').click(); }
+    else if (e.key == 'Escape' && G.sel >= 0 && !gb.promoOpen) gb.ctl.select(-1);
+  }
+  if (!$('review').hidden) { if (e.key == 'ArrowLeft') $('rPrev').click(); if (e.key == 'ArrowRight') $('rNext').click(); }
+  if (!$('explore').hidden) { if (e.key == 'ArrowLeft') $('xPrev').click(); if (e.key == 'ArrowRight') $('xNext').click(); }
+});
+function relayout() {
+  if (!$('game').hidden) { sizeGame(); if (!G.ex) renderMoveList(false); }
+  if (!$('review').hidden) { sizeReview(); drawChart(metrics()); }
+  if (!$('explore').hidden) sizeExplore();
+}
+let relayoutT = 0;
+window.addEventListener('resize', () => { cancelAnimationFrame(relayoutT); relayoutT = requestAnimationFrame(relayout); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+
+if (IN_WX) $('wxTip').hidden = false;
+applyStatic();
+paintMe();
+paintSound();
+renderHome();
+const hc = (location.hash || '').replace('#', '').toUpperCase();
+if (/^[A-Z0-9]{4}$/.test(hc)) { setTab('join'); $('joinCode').value = hc; if (myName) setTimeout(() => $('btnJoin').click(), 200); }
+else setTab(['join', 'host', 'solo'].includes(DB.settings.tab) ? DB.settings.tab : 'solo');
+show('lobby');
+// the browser dropped this page in the background and loaded it again: go straight back into the room
+(function () {
+  const live = KeepAlive.marked('ch_live');
+  if (!live || !myName || /^[A-Z0-9]{4}$/.test(hc)) return;
+  const hs = store.get('ch_host'), cs = store.get('ch_client');
+  if (live.kind == 'host' && hs && hs.room && Date.now() - (hs.at || 0) < 12 * 3600e3) startHost({ restore: hs });
+  else if (live.kind == 'client' && cs && cs.code == live.code) startClient(cs.code);
+  else KeepAlive.mark('ch_live', null);
+})();
+// for tests and screenshots
+W.CHAPP = { G, R, X, DB, E, Eng, Bridge, store, gb, rb, xb, get S() { return S; }, startGame, openReview, openExplore, moveInfo, posAt, playMove, renderGame };

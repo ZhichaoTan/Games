@@ -1,9 +1,13 @@
 // The game screen at several screen sizes, solo and in a battle against three bots: a screenshot of each after a few blocks,
 // and a check that the well, the side columns, the opponents' cards and the buttons stay on the screen and clear of each other.
+// On the phone sizes the lobby is checked too: the tabs are on the screen without scrolling, and each tab's main button can
+// be reached (the button itself, or its floating copy at the bottom). 390x664 and 375x548 are what a phone's browser leaves
+// of the screen once its own bars are taken off. When a local signalling server is running (see online.js) a room is opened
+// at each phone size as well, and the host's Start button must be on the screen without scrolling.
 //   node shiba/dev/layout.js [zh|en] [WxH,WxH...] [touch|keys]
 const L = require('./lib');
 const lang = process.argv[2] || 'zh';
-const SIZES = (process.argv[3] || '360x640,375x667,390x844,430x932,844x390,820x1180,1024x768,1280x800,1920x1080').split(',').map(x => x.split('x').map(Number));
+const SIZES = (process.argv[3] || '375x548,360x640,390x664,375x667,390x844,430x932,844x390,820x1180,1024x768,1280x800,1920x1080').split(',').map(x => x.split('x').map(Number));
 function measure() {
   const r = e => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
   const vis = e => e && !e.hidden && e.offsetParent !== null && e.getBoundingClientRect().width > 0;
@@ -36,9 +40,55 @@ function measure() {
   document.querySelectorAll('#opps .nm, #stats .stat b, #stats .stat span').forEach(e => { if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis') bad.push('text cut: ' + e.textContent); });
   return { c: SBAPP.R.c, m: SBAPP.R.m, narrow: !!SBAPP.R.narrow, wide: !!SBAPP.R.wide, bad };
 }
+function measureLobby(tab) {
+  const H = innerHeight, r = e => e.getBoundingClientRect(), bad = [];
+  const tabs = r(document.getElementById('tabs'));
+  if (tabs.top < 0 || tabs.bottom > H + 1) bad.push(`the tabs are not on the screen (${Math.round(tabs.top)} to ${Math.round(tabs.bottom)} of ${H})`);
+  const q = r(document.getElementById(tab === 'join' ? 'btnJoin' : tab === 'host' ? 'btnCreate' : 'btnSolo'));
+  const seen = Math.max(0, Math.min(q.bottom, H) - Math.max(q.top, 0)) / Math.max(1, q.height);
+  const fab = document.getElementById('fab').classList.contains('on');
+  if (seen < 0.97 && !fab) bad.push(`${tab}: ${Math.round(seen * 100)}% of the main button is on the screen and there is no floating one`);
+  return { bad, how: fab ? 'floating' : seen >= 0.97 ? 'button' : 'cut' };
+}
+function measureRoom() {
+  const H = innerHeight, st = document.querySelector('#roomActs .btn.gold'), q = st.getBoundingClientRect();
+  const seen = Math.max(0, Math.min(q.bottom, H) - Math.max(q.top, 0)) / Math.max(1, q.height);
+  return seen >= 0.97 ? [] : [`room: ${Math.round(seen * 100)}% of Start is on the screen (${Math.round(q.top)} to ${Math.round(q.bottom)} of ${H})`];
+}
 (async () => {
   const b = await L.launch();
   let bad = 0;
+  const PH = '127.0.0.1:9000';
+  const rooms = await fetch(`http://${PH}/`).then(r => r.ok, () => false);
+  if (!rooms) console.log('(no signalling server on ' + PH + ': the room is not checked)');
+  for (const [w, h] of SIZES) {
+    if (w >= 700) continue;
+    const tag = `${lang}-${w}x${h}-lobby`;
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+    const p = await L.open(b, { lang, ctx, query: rooms ? '?ph=' + PH : '' });
+    const out = [], how = [];
+    for (const tab of ['join', 'host', 'solo']) {
+      await p.evaluate(t => { document.getElementById('lobby').scrollTop = 0; document.querySelector(`#tabs [data-tab="${t}"]`).click(); }, tab);
+      await p.waitForTimeout(700);
+      const m = await p.evaluate(measureLobby, tab);
+      out.push(...m.bad); how.push(tab + ' ' + m.how);
+      if (tab === 'join') await L.shot(p, `layout-${tag}`);
+    }
+    if (rooms) {
+      await p.evaluate(() => { document.querySelector('#tabs [data-tab="host"]').click(); document.getElementById('btnCreate').click(); });
+      await L.waitFor(p, () => SBAPP.S && SBAPP.screen === 'room' && document.getElementById('overlay').hidden);
+      await p.evaluate(() => document.querySelector('#seats4 [data-add]').click());
+      await p.waitForTimeout(600);
+      const r = await p.evaluate(measureRoom);
+      out.push(...r); how.push('room ' + (r.length ? 'cut' : 'start'));
+      await L.shot(p, `layout-${lang}-${w}x${h}-room`);
+      await p.evaluate(() => SBAPP.S.leave('end'));
+    }
+    if (out.length) bad++;
+    console.log(tag.padEnd(28), how.join(', ').padEnd(56), out.length ? '<<< ' + out.join('; ') : 'ok');
+    bad += L.report(p);
+    await ctx.close();
+  }
   for (const [w, h] of SIZES) for (const kind of ['marathon', 'versus']) {
     const tag = `${lang}-${w}x${h}-${kind}`;
     const touch = w < 1000 && (process.argv[4] || (w < 900 ? 'touch' : 'keys')) === 'touch';

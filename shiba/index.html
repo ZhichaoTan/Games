@@ -643,6 +643,7 @@ html[lang=en] .sheet h3{font:italic 700 24px/1.2 "Fraunces",Georgia,serif}
 .sendtab span{display:block;font-size:11px;color:var(--ink3);line-height:1.3;margin-top:3px}
 .sendtab .no{opacity:.6}.sendtab .no b{color:var(--ink3)}
 #toast{position:fixed;left:calc(var(--sal) + 16px);right:calc(var(--sar) + 16px);margin:0 auto;width:-webkit-fit-content;width:-moz-fit-content;width:fit-content;max-width:520px;top:calc(var(--sat) + 5px);z-index:90;pointer-events:none;padding:9px 16px;border-radius:20px;line-height:1.4;background:rgba(18,9,26,.95);border:1px solid var(--line);font-size:14px;color:var(--ink);box-shadow:0 8px 20px rgba(0,0,0,.4);animation:tIn .3s var(--spring);text-align:center;text-wrap:balance}
+#toast span{display:inline-block}
 body[data-scr=lobby] #toast{top:calc(var(--sat) + 58px)}
 /* in the room a note comes up at the bottom, clear of the room code and the seats */
 body[data-scr=room] #toast{top:auto;bottom:calc(var(--sab) + 16px);animation-name:tInUp}
@@ -699,6 +700,55 @@ html[lang=en] .res-head .t1{font:italic 700 30px/1.2 "Fraunces",Georgia,serif}
 .rrow .w small{font-size:11px;color:var(--ink3)}
 .resfoot{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .resfoot .row2{display:flex;gap:10px}
+/* the last buttons of a result or of the menu stay at the bottom of the sheet while the rest scrolls under them, so the
+   main button is on the screen however short the screen is (bottom:0 is the sheet's content edge: a sticky box keeps
+   clear of the scroller's padding by itself); the shade behind them has the colours the sheet has there */
+.resfoot,.mfoot{position:sticky;bottom:0;z-index:2}
+.resfoot::before,.mfoot::before{content:"";position:absolute;z-index:-1;left:-16px;right:-16px;top:-14px;bottom:calc(-1 * (var(--sab) + 18px));background:linear-gradient(180deg,rgba(31,17,41,0),#1f1129 14px,#190d23);pointer-events:none}
+/* a sheet on a short screen (a phone's browser keeps part of the screen for its own bars): the drawer may reach up to
+   the top bar, buttons that were stacked share a row, and the rows are tighter */
+@media (max-height:800px) and (max-width:759px),(max-height:619px){
+  .sheet{max-height:calc(100dvh - var(--sat) - 48px)}
+}
+@media (min-width:760px) and (min-height:620px) and (max-height:800px){
+  .sheet{max-height:calc(100vh - 44px)}
+}
+@media (max-height:800px){
+  .sheet h3{margin-bottom:8px}
+  .mrow{min-height:42px;padding:6px 0}
+  .mhd{margin-top:8px}
+  .mnote{padding:6px 0 8px}
+  .mgrid{margin-top:10px}
+  .mgrid.mfoot{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+}
+@media (max-height:720px){
+  .resfoot{flex-direction:row;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .resfoot .btn{flex:1 1 0;width:auto;min-width:0}
+  .resfoot>.btn.gold{flex-grow:1.4}
+  .resfoot.vs>.btn.gold,.resfoot .more{flex:1 1 100%}
+  .resfoot .row2{display:contents}
+  .resfoot.vs .btn.glass{font-size:15px}
+  html[lang=en] .resfoot.vs .btn.glass{font-size:14px;flex:1 1 auto;padding:0 8px}
+  html[lang=en] .resfoot.vs .btn.glass .ic{display:none}
+}
+@media (max-height:600px){
+  .res-head{margin-bottom:8px}
+  .res-head .pupr{width:80px;height:80px}
+  .res-head .t1{font-size:32px}
+  html[lang=en] .res-head .t1{font-size:26px}
+  .res-head .t2.big{font-size:30px}
+  .rgrid div{padding:8px 6px}
+  .rrow{padding:7px 8px}
+}
+@media (max-height:570px){
+  .res-head .pupr{width:64px;height:64px}
+  .rrow{padding:6px 8px}
+  .resfoot .btn{height:46px}
+}
+/* a phone on its side: the buttons of a round's result in one row */
+@media (max-height:450px){
+  .resfoot.vs>.btn.gold{flex:1.4 1 0}
+}
 .peekbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 24px);z-index:58;width:auto!important;padding:0 20px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 
 /* wide screens */
@@ -2708,7 +2758,17 @@ const bestTxt = m => (m === 'sprint' ? (BEST.sprint ? fmtT(BEST.sprint, true) : 
 
 // ---------- toast, overlay, bottom sheet ----------
 let toastT = 0;
-function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 2400); }
+// a note of two sentences is cut between the sentences when it needs two lines, not in the middle of one
+function toastText(t, msg) {
+  const parts = String(msg).match(/[\s\S]*?(?:[。！？]+|[.!?]+(?=\s)|$)\s*/g).filter(x => x.trim());
+  if (parts.length < 2) { t.textContent = msg; return; }
+  t.textContent = '';
+  parts.forEach((x, i) => {
+    if (i && /\s$/.test(parts[i - 1])) t.appendChild(document.createTextNode(' '));
+    const sp = document.createElement('span'); sp.textContent = x.trim(); t.appendChild(sp);
+  });
+}
+function toast(msg, ms) { const t = $('toast'); toastText(t, msg); t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 2400); }
 function overlay(html, btns) {
   const o = $('overlay'), c = $('ovCard');
   if (!html) { o.hidden = true; return; }
@@ -4512,7 +4572,7 @@ function showBattleResults() {
       `<div class="bd"><div class="nm">${esc(nameOf(v, s))}${s === v.me ? `<small>${esc(T('youTag'))}</small>` : ''}</div><div class="dt"><span>${ic('send')}${esc(T('sentN', { n: st.sent || 0 }))}</span><span>${ic('ko')}${esc(T(st.ko === 1 ? 'koN' : 'koNs', { n: st.ko || 0 }))}</span></div></div>` +
       `<div class="w"><b>${first && !RM && pl === 1 && w > 0 ? w - 1 : w}</b><small>${esc(T(w === 1 ? 'winLbl' : 'winsLbl'))}</small></div></div>`;
   }
-  h += '<div class="resfoot" id="resFoot"></div>';
+  h += '<div class="resfoot vs" id="resFoot"></div>';
   const sh = sheet(h, { id: 'result', lock: true });
   A.mood(sh.querySelector('.pupr svg'), won ? 'proud' : playing(v) ? 'sad' : 'happy');
   if (first && !RM && rd.win >= 0) setTimeout(() => {
@@ -5135,7 +5195,8 @@ function showMenu() {
   h += `<button class="btn glass" id="mRules"><svg class="ic" viewBox="0 0 24 24"><use href="#i-rule"/></svg>${esc(T('rules'))}</button>`;
   if (solo && !battle) h += `<button class="btn glass" id="mRestart"><svg class="ic" viewBox="0 0 24 24"><use href="#i-again"/></svg>${esc(T('restart'))}</button>`;
   else if (S.isHost && !solo && v && v.rd && v.rd.phase === 'over') h += `<button class="btn glass" id="mRoom"><svg class="ic" viewBox="0 0 24 24"><use href="#i-room"/></svg>${esc(T('toRoom'))}</button>`;
-  h += '</div><div class="mgrid one">';
+  // with a game on hold, Resume and the way out stay at the bottom of the sheet while the settings scroll
+  h += `</div><div class="mgrid one${U.paused ? ' mfoot' : ''}">`;
   if (U.paused) h += `<button class="btn gold" id="mResume"><svg class="ic" viewBox="0 0 24 24"><use href="#i-play"/></svg>${esc(T('resumeGame'))}</button>`;
   if (solo) h += `<button class="btn red" id="mLeave">${esc(T('leaveSolo'))}</button>`;
   else if (S.isHost) h += `<button class="btn red" id="mEnd">${esc(T('endRoom'))}</button>`;

@@ -42,7 +42,8 @@ function showMenu() {
   h += `<button class="btn glass" id="mRules"><svg class="ic" viewBox="0 0 24 24"><use href="#i-rule"/></svg>${esc(T('rules'))}</button>`;
   if (solo && !battle) h += `<button class="btn glass" id="mRestart"><svg class="ic" viewBox="0 0 24 24"><use href="#i-again"/></svg>${esc(T('restart'))}</button>`;
   else if (S.isHost && !solo && v && v.rd && v.rd.phase === 'over') h += `<button class="btn glass" id="mRoom"><svg class="ic" viewBox="0 0 24 24"><use href="#i-room"/></svg>${esc(T('toRoom'))}</button>`;
-  h += '</div><div class="mgrid one">';
+  // with a game on hold, Resume and the way out stay at the bottom of the sheet while the settings scroll
+  h += `</div><div class="mgrid one${U.paused ? ' mfoot' : ''}">`;
   if (U.paused) h += `<button class="btn gold" id="mResume"><svg class="ic" viewBox="0 0 24 24"><use href="#i-play"/></svg>${esc(T('resumeGame'))}</button>`;
   if (solo) h += `<button class="btn red" id="mLeave">${esc(T('leaveSolo'))}</button>`;
   else if (S.isHost) h += `<button class="btn red" id="mEnd">${esc(T('endRoom'))}</button>`;

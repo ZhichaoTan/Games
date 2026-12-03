@@ -3,7 +3,9 @@
 // On the phone sizes the lobby is checked too: the tabs are on the screen without scrolling, and each tab's main button can
 // be reached (the button itself, or its floating copy at the bottom). 390x664 and 375x548 are what a phone's browser leaves
 // of the screen once its own bars are taken off. When a local signalling server is running (see online.js) a room is opened
-// at each phone size as well, and the host's Start button must be on the screen without scrolling.
+// at each phone size as well, and the host's Start button must be on the screen without scrolling. At every size the game is
+// then put on hold and played to its end: the menu's Resume and way out, and every button of the result, must be on the
+// screen without scrolling and with nothing over them.
 //   node shiba/dev/layout.js [zh|en] [WxH,WxH...] [touch|keys]
 const L = require('./lib');
 const lang = process.argv[2] || 'zh';
@@ -55,6 +57,22 @@ function measureRoom() {
   const seen = Math.max(0, Math.min(q.bottom, H) - Math.max(q.top, 0)) / Math.max(1, q.height);
   return seen >= 0.97 ? [] : [`room: ${Math.round(seen * 100)}% of Start is on the screen (${Math.round(q.top)} to ${Math.round(q.bottom)} of ${H})`];
 }
+// the buttons at the bottom of the sheet that is open: all of each one inside the sheet, on the screen, with nothing over it
+function measureSheet(sel) {
+  const H = innerHeight, sh = document.getElementById('sheet'), s = sh.getBoundingClientRect(), bad = [];
+  if (s.top < -1) bad.push(`the sheet starts above the screen (${Math.round(s.top)})`);
+  const btns = [...sh.querySelectorAll(sel)];
+  if (!btns.length) bad.push('no buttons: ' + sel);
+  for (const b of btns) {
+    const q = b.getBoundingClientRect(), name = b.textContent.trim();
+    const seen = Math.max(0, Math.min(q.bottom, H, s.bottom) - Math.max(q.top, 0, s.top)) / Math.max(1, q.height);
+    const at = document.elementFromPoint((q.left + q.right) / 2, (q.top + q.bottom) / 2);
+    if (seen < 0.97) bad.push(`${Math.round(seen * 100)}% of "${name}" is on the screen`);
+    else if (!at || !b.contains(at)) bad.push(`"${name}" is under something else`);
+    if (b.scrollWidth > b.clientWidth + 1) bad.push(`text cut: ${name}`);
+  }
+  return bad;
+}
 (async () => {
   const b = await L.launch();
   let bad = 0;
@@ -99,6 +117,17 @@ function measureRoom() {
     await p.waitForTimeout(900);
     const m = await p.evaluate(measure);
     await L.shot(p, `layout-${tag}`);
+    // the menu with the game on hold (a battle against bots can be put on hold too), then the result when the game is over
+    await L.click(p, 'btnMenu'); await p.waitForTimeout(700);
+    m.bad.push(...(await p.evaluate(measureSheet, '.mfoot .btn')).map(x => 'menu: ' + x));
+    await L.shot(p, `layout-${tag}-menu`);
+    await p.evaluate(() => document.getElementById('mResume').click());
+    await L.waitFor(p, () => !SBAPP.U.paused && !SBAPP.U.cd, null, 8000);
+    for (let i = 0; i < 300 && !(await L.me(p)).over; i++) { await p.keyboard.press('Space'); await p.waitForTimeout(25); }
+    await L.waitFor(p, () => document.getElementById('sheet').classList.contains('on') && !!document.querySelector('#sheet .resfoot .btn'), null, 60000);
+    await p.waitForTimeout(1200);
+    m.bad.push(...(await p.evaluate(measureSheet, '.resfoot .btn')).map(x => 'result: ' + x));
+    await L.shot(p, `layout-${tag}-result`);
     if (m.bad.length) bad++;
     console.log(tag.padEnd(28), 'cell', String(m.c).padEnd(3), kind === 'versus' ? 'mini ' + String(m.m).padEnd(3) : '        ', m.narrow ? 'narrow' : m.wide ? 'wide  ' : '      ', m.bad.length ? '<<< ' + m.bad.join('; ') : 'ok');
     bad += L.report(p);

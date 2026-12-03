@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build src/fonts/mt-brush.woff2: the few Ma Shan Zheng characters the page writes with a brush (Google Fonts is blocked in mainland China):
-the title and its seal, the sheet headings, the result headline and the "your turn" banner.
+the title and its seal, the sheet headings, the result headline and the banners over the board (your turn, the tide rising, the storm).
 Usage:  npm pack @fontsource/ma-shan-zheng && tar xzf fontsource-ma-shan-zheng-*.tgz
         python3 -I dev/makefont.py package/files
 The text is read from src/i18n.js (the zh strings listed in KEYS), so re-run after changing those."""
@@ -9,8 +9,8 @@ from fontTools.ttLib import TTFont
 from fontTools import subset
 from fontTools.merge import Merger
 here = os.path.dirname(os.path.abspath(__file__))
-KEYS = ['titleA', 'titleB', 'menu', 'chat', 'rulesTitle', 'resTitle', 'resAll', 'yourTurn']
-js = "require(process.argv[1]);const z=globalThis.MTI18N.S.zh;console.log(JSON.stringify(%s.map(k=>z[k]).join('')))" % json.dumps(KEYS)
+KEYS = ['titleA', 'titleB', 'menu', 'chat', 'rulesTitle', 'avTitle', 'resTitle', 'resAll', 'yourTurn', 'tide', 'storm']
+js = "require(process.argv[1]);const z=globalThis.MTI18N.S.zh;console.log(JSON.stringify(%s.map(k=>[].concat(z[k]).join('')).join('')))" % json.dumps(KEYS)
 text = json.loads(subprocess.check_output(['node', '-e', js, os.path.join(here, '..', 'src', 'i18n.js')])) + '！'
 need = {ord(c) for c in text if not c.isspace()}
 print('brush:', ''.join(chr(c) for c in sorted(need)))

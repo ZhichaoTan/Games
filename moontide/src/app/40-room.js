@@ -1,8 +1,9 @@
-// ===== the waiting room: four seats, bots, the rules in one line, Start =====
+// ===== the waiting room: the room code, four seats, bots, the rules in a line, Start =====
 function renderRoom(v, room) {
   show('room');
   if (!confirmOpen()) overlay(null);
-  $('roomCode').textContent = room.code;
+  const rc = $('roomCode');
+  if (rc.dataset.c !== room.code) { rc.dataset.c = room.code; rc.innerHTML = [...String(room.code)].map(ch => `<i>${esc(ch)}</i>`).join(''); }
   const g = $('seats4'); g.innerHTML = '';
   const isHost = S.isHost;
   for (let s = 0; s < 4; s++) {
@@ -10,12 +11,13 @@ function renderRoom(v, room) {
     const d = document.createElement('div');
     if (!p) {
       d.className = 'rs empty';
-      d.innerHTML = `<div class="nm">${T('seatOpen')}</div><div class="sub">${T('seatWait')}</div>` + (isHost ? `<button class="btn glass sm" data-add="${s}"><svg class="ic" viewBox="0 0 24 24"><use href="#i-bot"/></svg>${T('addBot')}</button>` : '');
+      d.innerHTML = `<div class="slot"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg></div><div class="nm">${T('seatOpen')}</div>` + (isHost ? `<button class="btn glass sm" data-add="${s}"><svg class="ic" viewBox="0 0 24 24"><use href="#i-bot"/></svg>${T('addBot')}</button>` : `<div class="sub">${T('seatWait')}</div>`);
     } else {
       d.className = 'rs';
       d.style.setProperty('--pc', pcOf(s));
       const tags = (s === 0 ? `<span class="tag">${T('hostTag')}</span>` : '') + (s === v.me ? `<span class="tag me">${T('youTag')}</span>` : '');
-      d.innerHTML = `${tags}<div class="av">${avSvg(p, s)}</div><div class="nm">${esc(p.name)}</div><div class="sub">${p.bot ? `<button class="lvb" data-lv="${s}">${T('lv')[p.lv]}</button>` : (p.conn ? '' : T('offline'))}</div>` + (isHost && s !== 0 ? `<button class="x" data-kick="${s}" aria-label="${esc(T('remove'))}"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>` : '');
+      // each seat shows the colour of its islanders
+      d.innerHTML = `${tags}<div class="av">${avSvg(p, s)}<span class="tok">${A.piece('isl', s, 0)}</span></div><div class="nm">${esc(p.name)}</div><div class="sub">${p.bot ? `<button class="lvb" data-lv="${s}">${T('lv')[p.lv]}</button>` : (p.conn ? '' : T('offline'))}</div>` + (isHost && s !== 0 ? `<button class="x" data-kick="${s}" aria-label="${esc(T('remove'))}"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>` : '');
     }
     g.appendChild(d);
   }
@@ -37,9 +39,11 @@ function renderRoom(v, room) {
   }
 }
 function rulesSummary(r) {
-  return [T(r.setup === 'quick' ? 'sumSetupQuick' : 'sumSetupPlace'), r.timer ? T('sumTimer', { n: r.timer }) : T('sumNoTimer')].map(esc).join(' · ');
+  return [T(r.setup === 'quick' ? 'sumSetupQuick' : 'sumSetupPlace'), r.timer ? T('sumTimer', { n: r.timer }) : T('sumNoTimer')].map(x => `<span>${esc(x)}</span>`).join('');
 }
 $('roomBack').onclick = async () => { if (S && S.leave) await S.leave(); goLobby(); };
 $('roomRules').onclick = () => showRules();
 $('btnCopy').onclick = () => S && invite(S.room ? S.room.code : S.code, false);
 $('btnShare').onclick = () => S && invite(S.room ? S.room.code : S.code, true);
+// the code itself can be tapped to copy the invitation
+$('roomCode').onclick = () => S && invite(S.room ? S.room.code : S.code, false);

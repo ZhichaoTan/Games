@@ -33,7 +33,7 @@ for (const k of Object.keys(S.en)) if (/[一-鿿]/.test(JSON.stringify(S.en[k]))
 // the brush font has every character it is asked to draw
 const mk = fs.readFileSync(path.join(__dirname, 'makefont.py'), 'utf8');
 const keys = JSON.parse(mk.match(/KEYS = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
-const text = keys.map(k => S.zh[k]).join('') + '！';
+const text = keys.map(k => [].concat(S.zh[k]).join('')).join('') + '！';
 try {
   const have = cp.execFileSync('python3', ['-I', '-c', 'import sys,json;from fontTools.ttLib import TTFont;print(json.dumps(sorted(TTFont(sys.argv[1]).getBestCmap().keys())))', path.join(src, 'fonts', 'mt-brush.woff2')]).toString();
   const set = new Set(JSON.parse(have));

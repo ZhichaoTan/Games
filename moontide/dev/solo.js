@@ -13,10 +13,20 @@ const assert = require('assert');
   let guard = 0, r = '';
   while (guard++ < 3000 && (r = await L.playStep(p, ctx)) !== 'over') if (r === 'wait') await p.waitForTimeout(120);
   assert.strictEqual(r, 'over', 'the game finished');
-  await p.waitForTimeout(2400);
+  // the storm plays out, then the result sheet comes up
+  await L.waitFor(p, () => document.querySelector('#resFoot .btn'));
+  await p.waitForTimeout(1800);
   await L.shot(p, `solo-${lang}-result`);
   const res = await p.evaluate(() => MTAPP.S.view.g.res);
   console.log('done: my turns', ctx.turns, 'taps', ctx.taps, 'result', JSON.stringify(res.rows.map(r => [r.s, r.pts, r.saved + '/' + r.of])), 'why', res.why);
+  // a look at the board from the result sheet, and back by the dock's Results button
+  await p.evaluate(() => document.querySelector('#resFoot .two .btn').click());
+  await p.waitForTimeout(500);
+  assert.ok(await p.evaluate(() => !document.getElementById('sheet').classList.contains('on')), 'the sheet is out of the way');
+  await L.shot(p, `solo-${lang}-peek`);
+  assert.ok(await L.dockBtn(p, await L.tr(p, 'results')), 'Results button in the dock');
+  await L.waitFor(p, () => document.querySelector('#resFoot .btn') && document.getElementById('sheet').classList.contains('on'));
+  await p.waitForTimeout(400);
   // play again from the result sheet
   await p.evaluate(() => [...document.querySelectorAll('#resFoot .btn')][0].click());
   await L.waitFor(p, () => MTAPP.S.view.g && !MTAPP.S.view.g.over);

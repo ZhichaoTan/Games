@@ -4,26 +4,42 @@ function applyStatic() {
   document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = T(el.dataset.t); });
   $('nick').placeholder = T('namePh');
   $('btnLang').querySelector('span').textContent = T('langBtn');
+  $('meAv').setAttribute('aria-label', T('avTitle'));
   document.title = I18.lang === 'zh' ? T('titleA') + T('titleB') : T('title');
 }
 $('scene').innerHTML = A.scene();
 function paintMe() {
-  $('meAv').innerHTML = `<svg viewBox="0 0 100 100"><use href="#av${myAv}"/></svg>`;
-  const g = $('avs'); g.innerHTML = '';
+  const b = $('meAv');
+  b.innerHTML = `<svg viewBox="0 0 100 100"><use href="#av${myAv}"/></svg><span class="ed"><svg viewBox="0 0 24 24"><use href="#i-edit"/></svg></span>`;
+  b.classList.remove('pick'); void b.offsetWidth; b.classList.add('pick');
+}
+// the avatars, on a sheet of their own
+function showAvatars() {
+  const sh = sheet(head(T('avTitle')) + `<div class="avhint">${esc(T('avHint'))}</div><div class="avs" id="avs"></div>`, { id: 'av' });
+  const g = $('avs');
   AV.AVATARS.forEach((a, i) => {
     const b = document.createElement('button');
     b.className = i === myAv ? 'on' : '';
     b.setAttribute('aria-label', I18.lang === 'zh' ? a.zh : a.en);
     b.innerHTML = `<svg viewBox="0 0 100 100"><use href="#av${i}"/></svg>`;
-    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); SND.play('tap'); };
+    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); SND.play('sel'); g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); setTimeout(() => { if (sheetOn === 'av') closeSheet(); }, 260); };
     g.appendChild(b);
   });
+  return sh;
+}
+$('meAv').onclick = () => { SND.play('tap'); showAvatars(); };
+// the turn in four pictures; a tap opens the rules
+function renderHow() {
+  const pics = [A.piece('isl', 0, 3), A.swatch(0), A.piece('shark'), A.piece('lh')];
+  $('how').innerHTML = T('how').map((t, i) => `<button><span class="n">${i < 3 ? i + 1 : '★'}</span>${pics[i]}<span>${esc(t)}</span></button>`).join('');
+  $('how').querySelectorAll('button').forEach(b => b.onclick = () => { SND.play('tap'); showRules(); });
 }
 $('nick').value = myName;
 $('nick').addEventListener('input', () => { $('lobErr').textContent = ''; });
+function lobErr(text) { const e = $('lobErr'); e.textContent = text; e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); }
 function needName() {
   const n = $('nick').value.trim().slice(0, 10);
-  if (!n) { $('lobErr').textContent = T('needName'); $('nick').focus(); return false; }
+  if (!n) { lobErr(T('needName')); $('nick').focus(); return false; }
   myName = n; store.set('name', n); return true;
 }
 // options for hosting and practice
@@ -67,15 +83,16 @@ $('joinCode').addEventListener('input', e => { e.target.value = e.target.value.t
 $('btnJoin').onclick = () => {
   if (!needName()) return;
   const c = $('joinCode').value.trim().toUpperCase();
-  if (!/^[A-Z0-9]{4}$/.test(c)) { $('lobErr').textContent = T('badCode'); return; }
+  if (!/^[A-Z0-9]{4}$/.test(c)) { lobErr(T('badCode')); return; }
   startClient(c);
 };
 $('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); });
+$('nick').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 $('btnCreate').onclick = () => { if (!needName()) return; startHost({ solo: false }); };
 $('btnSolo').onclick = () => { if (!needName()) return; startHost({ solo: true }); };
 $('btnRules').onclick = () => showRules();
 $('btnLang').onclick = () => { I18.set(I18.lang === 'zh' ? 'en' : 'zh'); refreshLang(); SND.play('tap'); };
-function refreshLang() { applyStatic(); paintMe(); renderOpts(); renderResume(); if (S && S.view) onView(S.view, S.room, true); }
+function refreshLang() { applyStatic(); renderHow(); renderOpts(); renderResume(); if (S && S.view) onView(S.view, S.room, true); }
 const fresh = (x, ms) => x && Date.now() - (x.at || 0) < (ms || 3 * 86400e3);
 function renderResume() {
   const box = $('resumeBox');

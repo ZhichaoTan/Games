@@ -40,11 +40,23 @@ function paintMe() {
 }
 $('nick').value = myName;
 $('nick').addEventListener('input', () => { $('lobErr').textContent = ''; });
+// what is still missing, on the line under the buttons; when that line is out of sight (the floating button was pressed, or the
+// field that took the focus is higher up) it is said at the top of the screen as well
+function lobSay(msg) { $('lobErr').textContent = msg; const r = $('lobErr').getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) toast(msg); }
 function needName() {
   const n = $('nick').value.trim().slice(0, 10);
-  if (!n) { $('lobErr').textContent = T('needName'); $('nick').focus(); return false; }
+  if (!n) { $('nick').focus(); lobSay(T('needName')); return false; }
   myName = n; store.set('name', n); return true;
 }
+const codeOk = () => /^[A-Z0-9]{4}$/.test($('joinCode').value);
+// the keyboard's Enter key in the name field: join when a room code is waiting (an invite link was opened), go on to the code
+// on the Join tab, otherwise put the keyboard away
+$('nick').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+  if (P.tab === 'join' && !codeOk()) { $('joinCode').focus(); return; }
+  $('nick').blur();
+  if (P.tab === 'join') $('btnJoin').click();
+});
 const BOTV = [1, 2, 3, 4, 0];
 const botTxt = v => (v ? T('lv')[v] : T('lvMix'));
 function segRow(lab, vals, cur, txt, set, after) {
@@ -90,6 +102,7 @@ function renderOpts() {
     s.appendChild(segRow(T('oBots'), BOTV, P.bot, botTxt, v => { P.bot = v; }));
   }
   $('btnSolo').textContent = P.mode === 'levels' ? T('map') : T('startSolo');
+  fabWatch();
 }
 function setTab(k) {
   if (!['join', 'host', 'solo'].includes(k)) k = 'solo';
@@ -99,13 +112,14 @@ function setTab(k) {
   $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === k));
   $('paneJoin').hidden = k !== 'join'; $('paneHost').hidden = k !== 'host'; $('paneSolo').hidden = k !== 'solo';
   $('lobErr').textContent = '';
+  fabWatch();
 }
 $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { setTab(b.dataset.tab); SND.play('tap'); });
-$('joinCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); });
+$('joinCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); $('lobErr').textContent = ''; });
 $('btnJoin').onclick = () => {
   if (!needName()) return;
   const c = $('joinCode').value.trim().toUpperCase();
-  if (!/^[A-Z0-9]{4}$/.test(c)) { $('lobErr').textContent = T('badCode'); return; }
+  if (!/^[A-Z0-9]{4}$/.test(c)) { $('joinCode').focus(); lobSay(T('badCode')); return; }
   startClient(c);
 };
 $('joinCode').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); });
@@ -119,6 +133,45 @@ $('btnSolo').onclick = () => {
 $('btnRules').onclick = () => showRules();
 $('btnLang').onclick = () => { I18.set(I18.lang === 'zh' ? 'en' : 'zh'); refreshLang(); SND.play('tap'); };
 function refreshLang() { applyStatic(); paintMe(); renderModes(); renderOpts(); renderResume(); if (screenOn === 'map') renderMap(); if (U.refresh) U.refresh(); }
+// ---------- the main button again, floating at the bottom of the screen while the real one is not all on it ----------
+// (a phone's browser leaves less height than the phone has, and the lobby is longer than that)
+var FAB = { io: null, el: null, seen: true, typing: false };
+// the button it stands for: the lobby's Play, Open a room or Join, or the host's Start in the waiting room
+function fabReal() {
+  if (screenOn === 'lobby') return $(P.tab === 'solo' ? 'btnSolo' : P.tab === 'host' ? 'btnCreate' : 'btnJoin');
+  if (screenOn === 'room') return $('roomActs').querySelector('.btn.gold');
+  return null;
+}
+const fabInView = el => { const r = el.getBoundingClientRect(); return r.height > 0 && r.top >= -1 && r.bottom <= innerHeight + 1; };
+// a name or a room code is being typed: the keyboard is up, and the button would sit on the field
+const fabTyping = () => { const a = document.activeElement; return !!a && a.tagName === 'INPUT' && a.getClientRects().length > 0; };
+function fabSync() {
+  if (!FAB) return;
+  const real = fabReal();
+  $('fab').classList.toggle('on', !!real && !real.disabled && !FAB.seen && !FAB.typing);
+  // the same words as the real button, and what is out of sight beside it: which solo game it starts, or the room code that waits
+  const more = screenOn !== 'lobby' ? '' : P.tab === 'solo' ? (P.mode === 'levels' ? T('levelN', { n: nextLevel() }) : T('mode')[P.mode]) : P.tab === 'join' && codeOk() ? $('joinCode').value : '';
+  if (real) $('fabBtn').innerHTML = esc(real.textContent) + (more ? `<small>· ${esc(more)}</small>` : '');
+  $('nick').enterKeyHint = P.tab !== 'join' ? 'done' : codeOk() ? 'go' : 'next';
+}
+// look at the button that counts now (the screen or the tab changed, or the room was drawn again)
+function fabWatch() {
+  if (!FAB) return;
+  const el = fabReal();
+  if (el !== FAB.el) { if (FAB.io && FAB.el) FAB.io.unobserve(FAB.el); FAB.el = el; if (FAB.io && el) FAB.io.observe(el); }
+  FAB.seen = el ? fabInView(el) : true;
+  FAB.typing = fabTyping();
+  fabSync();
+}
+if ('IntersectionObserver' in W) FAB.io = new IntersectionObserver(es => { for (const e of es) if (e.target === FAB.el) FAB.seen = e.intersectionRatio >= 0.98; fabSync(); }, { threshold: [0, 0.5, 0.98, 1] });
+else for (const id of ['lobby', 'room']) $(id).addEventListener('scroll', () => { if (FAB.el) { FAB.seen = fabInView(FAB.el); fabSync(); } }, { passive: true });
+addEventListener('resize', () => setTimeout(fabWatch, 60));
+$('fabBtn').onclick = () => { const b = fabReal(); if (b) b.click(); };
+// it leaves at once when a field takes the focus, and comes back a moment after the field lets go (the keyboard is closing)
+for (const id of ['lobby', 'room']) {
+  $(id).addEventListener('focusin', e => { if (e.target.tagName === 'INPUT') { FAB.typing = true; fabSync(); } });
+  $(id).addEventListener('focusout', e => { if (e.target.tagName === 'INPUT') setTimeout(fabWatch, 140); });
+}
 const fresh = (x, ms) => x && Date.now() - (x.at || 0) < (ms || 3 * 86400e3);
 function renderResume() {
   const box = $('resumeBox');

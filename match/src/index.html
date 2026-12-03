@@ -20,7 +20,7 @@
   --sky:radial-gradient(90% 46% at 82% 4%,rgba(255,214,150,.13),transparent 70%),radial-gradient(130% 75% at 50% 0%,#2b2f72 0%,#1b1e4c 42%,#0f1030 78%,#090a1d 100%);
   --sf:rgba(16,14,48,.62);--sf2:rgba(8,6,30,.5);--sfb:rgba(255,255,255,.12);--sfh:rgba(40,38,92,.8);
   --card:linear-gradient(180deg,rgba(46,44,104,.93),rgba(26,24,68,.93));--cardb:rgba(255,230,200,.16);--shd:rgba(0,0,0,.32);
-  --b3:#a9772a;--lip:rgba(0,0,0,.42);--lip2:rgba(4,2,20,.5);--glow:rgba(255,215,106,.35);--foot:rgba(14,12,44,.6);--tsh:0 1px 4px rgba(0,0,0,.55);--tagbk:rgba(30,16,56,.78);--off2:#57548a;--hudk:#221f5c;--stoff:rgba(255,255,255,.13);--stoffk:rgba(255,255,255,.3);--ray:rgba(255,215,106,.17);--maph:0 2px 0 rgba(0,0,0,.35),0 0 14px rgba(0,0,0,.4);
+  --b3:#a9772a;--lip:rgba(0,0,0,.42);--lip2:rgba(4,2,20,.5);--glow:rgba(255,215,106,.35);--foot:rgba(14,12,44,.6);--tsh:0 1px 4px rgba(0,0,0,.55);--tagbk:rgba(30,16,56,.78);--fabk:#140b2c;--off2:#57548a;--hudk:#221f5c;--stoff:rgba(255,255,255,.13);--stoffk:rgba(255,255,255,.3);--ray:rgba(255,215,106,.17);--maph:0 2px 0 rgba(0,0,0,.35),0 0 14px rgba(0,0,0,.4);
   --tile:rgba(255,255,255,.06);--sep:rgba(255,255,255,.06);
   --hud:linear-gradient(180deg,rgba(38,36,92,.96),rgba(22,20,60,.95));--hudb:rgba(255,230,200,.22);--num:#fff;
   --badge:#16183e;--badgeb:rgba(255,230,200,.35);--bar:rgba(0,0,0,.4);--off:rgba(255,255,255,.25);
@@ -45,7 +45,7 @@ html[data-theme=pal]{
   --sky:radial-gradient(60% 22% at 12% 6%,rgba(255,255,255,.8),transparent 70%),radial-gradient(45% 16% at 90% 12%,rgba(255,255,255,.65),transparent 70%),linear-gradient(180deg,#bfe6fb 0%,#dbf1fb 32%,#eef8e6 62%,#e3f4cf 100%);
   --sf:rgba(255,255,255,.88);--sf2:#fff;--sfb:rgba(140,100,60,.16);--sfh:#fff;
   --card:rgba(255,255,255,.93);--cardb:#fff;--shd:rgba(120,85,50,.14);
-  --b3:#e8862f;--lip:rgba(150,105,60,.2);--lip2:rgba(160,115,70,.17);--glow:rgba(255,160,74,.32);--foot:rgba(255,255,255,.72);--tsh:0 1px 0 rgba(255,255,255,.7);--tagbk:rgba(236,248,228,.82);--off2:#ddd2c6;--hudk:#fff;--stoff:#ece3d8;--stoffk:#d2c5b5;--ray:rgba(255,170,60,.26);--maph:0 2px 0 #fff,0 0 12px rgba(255,255,255,.9);
+  --b3:#e8862f;--lip:rgba(150,105,60,.2);--lip2:rgba(160,115,70,.17);--glow:rgba(255,160,74,.32);--foot:rgba(255,255,255,.72);--tsh:0 1px 0 rgba(255,255,255,.7);--tagbk:rgba(236,248,228,.82);--fabk:#fffaf0;--off2:#ddd2c6;--hudk:#fff;--stoff:#ece3d8;--stoffk:#d2c5b5;--ray:rgba(255,170,60,.26);--maph:0 2px 0 #fff,0 0 12px rgba(255,255,255,.9);
   --tile:rgba(255,244,230,.8);--sep:rgba(140,100,60,.12);
   --hud:rgba(255,255,255,.95);--hudb:#fff;--num:#4a3328;
   --badge:#fff;--badgeb:rgba(140,100,60,.22);--bar:rgba(140,100,60,.15);--off:rgba(140,100,60,.28);
@@ -743,6 +743,50 @@ html[lang=en] .res-head .t1{font:var(--dst) 700 30px/1.2 var(--dfam)}
 .resfoot{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .resfoot .row2{display:flex;gap:10px}
 .peekbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 24px);z-index:58;width:auto!important;padding:0 20px;box-shadow:0 10px 30px var(--shd)}
+/* the main button again, floating at the bottom of the screen while the real one is not all on it (a phone's browser leaves less
+   height than the phone has): the lobby's Play or Open a room, and the host's Start in the waiting room */
+.fab{position:fixed;left:50%;bottom:calc(var(--sab) + 14px);z-index:40;width:min(404px,calc(100vw - 36px));visibility:hidden;transform:translate(-50%,calc(100% + 60px + var(--sab)));transition:transform .42s cubic-bezier(.2,.9,.3,1),visibility 0s .42s;pointer-events:none}
+.fab.on{visibility:visible;transform:translate(-50%,0);transition:transform .42s cubic-bezier(.2,.9,.3,1),visibility 0s;pointer-events:auto}
+/* a band across the screen behind it: what is under the button fades out, and nothing shows through below it */
+.fab::before{content:"";position:absolute;left:calc(50% - 50vw);width:100vw;top:-30px;bottom:calc(-14px - var(--sab));z-index:-1;background:linear-gradient(180deg,transparent,var(--fabk) 58%);pointer-events:none}
+.fab .btn{box-shadow:0 4px 0 var(--b3),0 12px 26px var(--bsh),0 4px 14px var(--shd),inset 0 1.5px 0 rgba(255,255,255,.6)}
+.fab .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--b3),0 5px 12px var(--bsh),inset 0 1.5px 0 rgba(255,255,255,.6)}
+.fab .btn small{font-size:13px;font-weight:700;opacity:.72}
+/* a short screen (a phone inside its browser's bars; WeChat leaves about 700 to 750 px): the lobby's picture and the waiting
+   room's cards take less height, so the name field and the host's Start come into sight sooner */
+@media (max-height:760px) and (max-width:979px){
+  .hero .scene{max-width:310px}
+  .rmain{gap:9px;margin-top:8px}
+  .rcol{gap:9px}
+  .ticket .tk{padding-top:9px}
+  .ticket .c{margin-top:5px;gap:6px}
+  .ticket .c i{width:42px;height:44px;font-size:26px;border-radius:12px}
+  .seats4{gap:8px}
+  .rs{min-height:98px;padding:9px 8px 8px;gap:3px}
+  .rs .av{width:44px;height:44px}
+  .rs .nm{font-size:14px}
+  .rset{padding:11px 14px 12px}
+  .ropts{margin-top:9px;gap:8px 12px}
+  html[lang=en] .ropts{grid-template-columns:auto minmax(0,1fr);gap:8px 12px}
+  html[lang=en] .ropts>span:not(:first-child){margin-top:0}
+  .ractions{margin-top:10px;gap:8px}
+}
+/* iPhone Safari and Android Chrome leave about 664 to 670 px: a full waiting room (four seats taken) shows the host's Start whole */
+@media (max-height:690px) and (max-width:979px){
+  .rmain{margin-top:6px}
+  .ticket .tk{--ny:calc(100% - 63px);padding-top:8px}
+  .ticket .c{margin-top:4px}
+  .ticket .share{margin-top:9px;padding-top:9px}
+  .rules-sum{line-height:1.5}
+  .rs{min-height:92px;padding:8px 8px 7px}
+  .rs .av{width:40px;height:40px}
+  .ropts{margin-top:8px}
+  .ractions{margin-top:9px}
+}
+@media (max-height:600px) and (max-width:979px){
+  .hero .scene{max-width:256px}
+  .tagline{margin-top:8px}
+}
 
 /* wide screens: a sheet is a dialog in the middle of the page */
 @media (min-width:700px) and (min-height:520px){
@@ -753,6 +797,7 @@ html[lang=en] .res-head .t1{font:var(--dst) 700 30px/1.2 var(--dfam)}
 }
 @media (min-width:980px) and (min-height:560px){
   .lob{max-width:1080px;display:grid;grid-template-columns:minmax(0,1fr) 440px;column-gap:72px;align-items:start;padding-top:28px}
+  .fab{display:none}
   .lob>.lobtop{grid-column:1/-1}
   .lob>.hero{grid-column:1;grid-row:2/span 6;position:sticky;top:10vh;padding:5vh 0 0}
   .lob>:not(.lobtop):not(.hero){grid-column:2}
@@ -781,6 +826,7 @@ html[lang=en] .res-head .t1{font:var(--dst) 700 30px/1.2 var(--dfam)}
   #sky .f-cloud{display:block;animation:none;left:var(--x)}
   #sky .sp,.chain.bump b{animation:none}
   .lob>*,.title .w1 .ch,.btn.gold::after,.mode.on .art,.tool.on .ti,.hb.mv.low,#overlay .card,#toast{animation:none}
+  .fab,.fab.on{transition:none}
   .res-head .mo,.res-head .rays,.res-head .t1,.res-head .t3,.bigstars.arc svg,.rgrid div,.rrow,.rrow .rbar i,.rrow .av .crown,.ticket,.ticket .c i,.rs.in,.rset,.gl{animation:none}
 }
 </style>
@@ -809,14 +855,14 @@ html[lang=en] .res-head .t1{font:var(--dst) 700 30px/1.2 var(--dfam)}
     <div class="box">
       <div class="me-row">
         <div class="me-av" id="meAv"></div>
-        <div class="fld"><label class="lbl" for="nick" data-t="yourName"></label><input id="nick" class="inp" maxlength="10" autocomplete="off" spellcheck="false"></div>
+        <div class="fld"><label class="lbl" for="nick" data-t="yourName"></label><input id="nick" class="inp" maxlength="10" autocomplete="off" spellcheck="false" enterkeyhint="done"></div>
       </div>
       <div class="avs" id="avs"></div>
     </div>
     <div class="box">
       <div class="tabs" id="tabs"><span class="pill"></span><button data-tab="join" data-t="tabJoin"></button><button data-tab="host" data-t="tabHost"></button><button data-tab="solo" data-t="tabSolo"></button></div>
       <div id="paneJoin" class="pane">
-        <div class="code-row"><input id="joinCode" class="inp" maxlength="4" placeholder="····" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn gold" id="btnJoin" data-t="join"></button></div>
+        <div class="code-row"><input id="joinCode" class="inp" maxlength="4" placeholder="····" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button class="btn gold" id="btnJoin" data-t="join"></button></div>
         <div class="more" data-t="joinHint"></div>
       </div>
       <div id="paneHost" class="pane" hidden>
@@ -890,6 +936,7 @@ html[lang=en] .res-head .t1{font:var(--dst) 700 30px/1.2 var(--dfam)}
   <div class="wmsg" id="wmsg"></div>
 </section>
 
+<div class="fab" id="fab"><button class="btn gold" id="fabBtn"></button></div>
 <div class="sheet-bg" id="sheetBg" hidden></div>
 <div class="sheet" id="sheet"></div>
 <div id="toast" hidden></div>

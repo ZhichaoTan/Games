@@ -51,6 +51,7 @@ function renderRoom(v, room) {
   } else {
     const w = document.createElement('div'); w.className = 'more'; w.innerHTML = `<div class="spin sm"></div>${T('waitHost')}`; a.appendChild(w);
   }
+  fabWatch();
 }
 $('roomBack').onclick = () => {
   if (!S) return goLobby();

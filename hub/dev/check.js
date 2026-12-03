@@ -119,6 +119,7 @@ async function layout(browser, base, size, lang) {
       nearMoon: ['#hello', '#resume', '#hd .tx', '#sub span'].flatMap(s => all(s)).filter(shown).map(el => [el.id || el.textContent, clear(el)]).filter(e => e[1] < 6).map(e => `${e[0]} (${e[1].toFixed(1)}px)`),
       h1Right: Math.max(...all('#hd .ln').map(el => box(el).r)),
       rail: shown(q('#rail')) ? all('#railSc button').length : -1,
+      rows: [...all('a.game').reduce((m, c) => m.set(c.offsetTop, (m.get(c.offsetTop) || 0) + 1), new Map()).values()],
       text: document.body.innerText, langLbl: q('#langLbl').textContent, brush: all('.brand span,#hd,.w1.br,.tseal').filter(el => getComputedStyle(el).fontFamily.includes('HubBrush')).map(el => el.textContent).join(''),
       fonts: [...document.fonts].filter(f => f.status === 'error' || f.status === 'loading').map(f => f.family + ' ' + f.status),   // a font the page doesn't draw with stays unloaded
     };
@@ -139,6 +140,8 @@ async function layout(browser, base, size, lang) {
   ok(!r.nearMoon.length, `${name}: these come within 6px of the moon: ${r.nearMoon.join(', ')}`);
   ok(r.h1Right <= r.vw, `${name}: the headline runs off the screen`);
   if (SIZES[size][0] < 1080) eq(r.rail, games.length + 1, `${name}: chips in the jump row`); else eq(r.rail, -1, `${name}: the jump row is hidden on a wide screen`);
+  // on the widest screens no card is left alone on the last row when three to a row (in place of four) avoids it
+  if (SIZES[size][0] >= 1400) ok(r.rows[r.rows.length - 1] > 1 || r.rows.length < 2 || games.length % 3 === 1, `${name}: one card stands alone on the last row (${r.rows.join('+')})`);
   // each language shows only its own writing: the one exception is the button that names the other language
   if (lang === 'en') ok(!CJK.test(r.text.replace(r.langLbl, '')), `${name}: Chinese characters on the English page`);
   else ok(CJK.test(r.langLbl) === false, `${name}: the language button should name English`);

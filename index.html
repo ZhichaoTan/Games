@@ -754,6 +754,11 @@ html.modal{overflow:hidden}
   .list{grid-template-columns:repeat(4,1fr);gap:20px}
   .list .more:nth-child(n){grid-column:auto}
   .list .more:nth-child(4n+1){grid-column:1/-1}
+  /* when four columns would leave one card alone on the last row and three would not (nine games, say), the page keeps three columns */
+  :root.three{--maxw:1320px}
+  .three .list{grid-template-columns:repeat(3,1fr);gap:22px}
+  .three .list .more:nth-child(n){grid-column:auto}
+  .three .list .more:nth-child(3n+1){grid-column:1/-1}
 }
 /* the "more games" note: when the last row has room, it takes one cell beside the last card and stands up like a card; when the
    last row is full, it lies flat on a row of its own */
@@ -1325,6 +1330,8 @@ html.modal{overflow:hidden}
   let last = store.get('hub_last');
   const list = $('list'), rail = $('rail'), railSc = $('railSc');
   const byId = id => GAMES.find(g => g.id === id);
+  // on the widest screens the cards stand four to a row, unless that leaves one card alone at the end and three to a row does not
+  document.documentElement.classList.toggle('three', GAMES.length % 4 === 1 && GAMES.length % 3 !== 1);
   const myName = () => { const n = store.get('name'); return typeof n === 'string' ? n.trim().slice(0, 10) : ''; };
   const myAv = () => { const a = store.get('av'); return Number.isInteger(a) && a >= 0 && a < Art.AVATARS.length ? a : -1; };
   const NEW_DAYS = 7;

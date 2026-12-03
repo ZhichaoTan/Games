@@ -23,6 +23,8 @@ const Q = '?ph=127.0.0.1:9000';
   await L.waitFor(B, () => XQAPP.S && XQAPP.S.room && !document.getElementById('room').hidden);
   await L.waitFor(A, () => { const p = XQAPP.S.room.p[1]; return p && p.on; });
   await A.waitForTimeout(500); await L.shot(A, `room-host-${lang}`); await L.shot(B, `room-guest-${lang}`);
+  // the start button is on the first screen at every size (W=375 H=548 node dev/online.js: a small phone with the browser's bars showing)
+  assert.ok(await A.evaluate(() => { const r = document.querySelector('#roomActs .btn').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.height > 30; }), 'the start button of the room is off the screen');
   await A.evaluate(() => document.querySelector('#roomActs .btn').click());
   await L.waitFor(A, () => XQAPP.G.mode == 'net'); await L.waitFor(B, () => XQAPP.G.mode == 'net');
   assert.strictEqual(await A.evaluate(() => XQAPP.G.side), 0); assert.strictEqual(await B.evaluate(() => XQAPP.G.side), 1);

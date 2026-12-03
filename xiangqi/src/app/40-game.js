@@ -13,6 +13,7 @@ const FRAME = 16;
 function sizeGame() {
   const sc = $('game');
   if (isSplit()) {
+    sc.classList.remove('tight');
     const cs = getComputedStyle(sc), px = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), py = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
     if (isLow()) {
       // a phone on its side: the board takes the full height, the column beside it takes what is left
@@ -29,16 +30,26 @@ function sizeGame() {
   }
   // phones: the two name plates sit right above and below the board, and the whole group is centred between the bars.
   // The board takes the height that everything else leaves free.
-  const cs = getComputedStyle(sc), wrap = $('gWrap');
-  let used = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-  for (const c of sc.children) {
-    if (c === wrap || c.hidden) continue;
-    const st = getComputedStyle(c); if (st.display == 'none' || st.position == 'fixed' || st.position == 'absolute') continue;
-    // the two plates have an automatic margin that takes up whatever is left over: that one does not count
-    used += c.offsetHeight + (c.id == 'opBar' ? 0 : parseFloat(st.marginTop) || 0) + (c.id == 'meBar' ? 0 : parseFloat(st.marginBottom) || 0);
-  }
-  const h = sc.clientHeight - used - FRAME - 12, w = sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - FRAME;
-  gb.size(Math.floor(Math.max(220, Math.min(w, 600, h / gb.ratio()))));
+  const wrap = $('gWrap');
+  const fit = () => {
+    const cs = getComputedStyle(sc), ws = getComputedStyle(wrap);
+    let used = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(ws.marginTop) + parseFloat(ws.marginBottom);
+    for (const c of sc.children) {
+      if (c === wrap || c.hidden) continue;
+      const st = getComputedStyle(c); if (st.display == 'none' || st.position == 'fixed' || st.position == 'absolute') continue;
+      // the two plates have an automatic margin that takes up whatever is left over: that one does not count
+      used += c.offsetHeight + (c.id == 'opBar' ? 0 : parseFloat(st.marginTop) || 0) + (c.id == 'meBar' ? 0 : parseFloat(st.marginBottom) || 0);
+    }
+    const w = Math.min(sc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - FRAME, 600);
+    return [Math.min(w, (sc.clientHeight - used) / gb.ratio()), w];
+  };
+  // A short screen (a small phone, or a browser that keeps part of the height for its own bars) leaves the board narrower
+  // than the screen. The bars around the board then get lower (class "tight"), and the board gets that height.
+  sc.classList.remove('tight');
+  let [W, w] = fit();
+  if (W < w - 4) { sc.classList.add('tight'); W = fit()[0]; }
+  // no screen in use is small enough for the lower limit: it only keeps the size from falling to nothing
+  gb.size(Math.floor(Math.max(140, W)));
 }
 function sizeSplit(id, board) {
   const sc = $(id);

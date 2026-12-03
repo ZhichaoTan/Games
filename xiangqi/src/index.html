@@ -320,7 +320,9 @@ html[lang=en] .ladder button{font-size:10px;letter-spacing:-.02em}
 .sdot.k{box-shadow:inset 0 0 0 3px #2a2424}
 .room .opts{margin:18px 4px 0}
 .rules-sum{margin-top:14px;font-size:13px;color:var(--ink2);line-height:1.8;text-align:center}
-.ractions{margin-top:auto;padding-top:22px;display:flex;flex-direction:column;gap:10px}
+.ractions{margin-top:auto;padding-top:22px;display:flex;flex-direction:column;gap:10px;position:sticky;bottom:calc(var(--sab) + 12px);z-index:3}
+/* when the room is taller than the screen (a short phone), the start button stays at the bottom and the rest slides under it */
+.ractions::before{content:"";position:absolute;left:-16px;right:-16px;top:0;bottom:calc(-12px - var(--sab));z-index:-1;background:linear-gradient(180deg,rgba(16,6,10,0),rgba(16,6,10,.94) 46%);pointer-events:none}
 /* the start button catches the light once the other player is in */
 .btn.shine{position:relative;overflow:hidden}
 .btn.shine::after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:46%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:sheen 3.2s ease-in-out .6s infinite;pointer-events:none}
@@ -876,7 +878,11 @@ html[data-fx="0"] .pc.chk .face,html[data-fx="0"] .mk.chk i{animation:none!impor
   .room .opts{grid-area:4/1;margin:14px 4px 0}
   .room .rules-sum{grid-area:5/1;margin-top:10px}
   .room .seats2{grid-area:2/2/5/3;margin-top:10px}
-  .room .ractions{grid-area:5/2;align-self:end;margin-top:0;padding-top:12px}
+  /* the start button takes its place at the bottom of the right column; its area is the whole column, so that it can stay
+     on the screen when the left column is taller than the screen */
+  .room .ractions{grid-area:2/2/6/3;align-self:end;margin-top:0;padding-top:12px;bottom:calc(var(--sab) + 8px)}
+  .room .ractions::before{display:none}
+  @media (max-width:640px){.room .seg button{padding:0 7px;font-size:12.5px}.room .opts{gap:8px 9px}}
   .codebig .c b{width:52px;height:60px;font-size:35px;border-radius:14px}
   .rs{min-height:146px;padding:18px 10px 12px}
   .rs .av{width:62px;height:62px}
@@ -940,6 +946,37 @@ html[data-fx="0"] .pc.chk .face,html[data-fx="0"] .mk.chk i{animation:none!impor
   .result.first .rseal{animation-name:sealInLow}
 }
 @keyframes sealInLow{0%{scale:1.6;opacity:0;rotate:-17deg;translate:0 -4px;animation-timing-function:ease-in}36%{scale:1.4;opacity:.6;animation-timing-function:cubic-bezier(.6,0,1,.6)}68%{scale:.9;opacity:1;rotate:-7deg;translate:0 0;animation-timing-function:ease-out}84%{scale:1.05;animation-timing-function:ease-in-out}100%{scale:1}}
+/* ===== a short upright screen: a small phone, or a phone whose browser keeps part of the height for its own bars =====
+   40-game.js sets "tight" when the bars around the board would leave the board narrower than the screen allows.
+   The bars then get lower, and the board gets larger. */
+#game.tight .plate{min-height:48px;gap:8px}
+#game.tight .plate .avatar{width:42px;height:42px}
+#game.tight .plate .who{gap:8px}
+#game.tight .bubble{left:53px}
+#game.tight .board-wrap{margin:10px 0}
+#game.tight .ticker{height:24px}
+#game.tight .tools{padding:5px 0 calc(5px + var(--sab))}
+#game.tight .tools svg{width:21px;height:21px}
+#game.tight .tools button{gap:2px;font-size:11px}
+#game.tight .expanel{gap:3px}
+#game.tight .ex-chips{min-height:30px}
+#game.tight .cchip{padding:3px 8px;border-radius:10px}
+#game.tight .ex-wait{font-size:11.5px;line-height:1.35}
+/* the waiting room on a short screen: smaller tiles and gaps, so that the room fits, or nearly fits.
+   (Not a phone on its side: that one has its own rules above. The three parts of the query say "not that layout".) */
+@media (max-height:640px) and (max-width:559px),(max-height:640px) and (min-height:521px),(max-height:640px) and (max-aspect-ratio:14999/10000){
+  .room{padding-top:calc(var(--sat) + 8px)}
+  .codebig{padding-top:6px}
+  .codebig .c{margin-top:7px}
+  .codebig .c b{width:52px;height:58px;font-size:35px;border-radius:14px}
+  .share{margin:10px 0 2px}
+  .seats2{margin-top:14px}
+  .rs{min-height:138px;padding:16px 10px 12px;gap:5px}
+  .rs .av{width:60px;height:60px}
+  .room .opts{margin:12px 4px 0;gap:8px 12px}
+  .rules-sum{margin-top:10px;line-height:1.6}
+  .ractions{padding-top:14px}
+}
 </style>
 </head>
 <body>

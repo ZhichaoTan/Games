@@ -14,12 +14,11 @@ function openExplore(moves, cur, flip, from) {
   requestAnimationFrame(() => { sizeExplore(); renderExplore(false); });
 }
 function xBase() { return X.moves.slice(0, X.cur); }
-function renderExplore(animate, keepCands) {
+// mv: the move that was just played or stepped forward to. Returns how long until the piece lands.
+function renderExplore(animate, keepCands, mv, dropped) {
   const p = X.pos; p.fromMoves(xBase());
-  xb.setPosition(p.sq, animate);
-  const last = X.cur ? X.moves[X.cur - 1] : 0;
-  const m = { sel: X.sel, check: p.inCheck() ? p.kingSq[p.sd] : -1, last: last ? [SRC(last), DST(last)] : null };
-  if (X.sel >= 0) m.dots = legalFrom(p, X.sel).map(mv => ({ sq: DST(mv), cap: !!p.sq[DST(mv)] }));
+  const t = xb.setPosition(p.sq, animate, { mv, dropped });
+  const m = gameMarks(p, xBase(), X.sel, 0, t);
   if (X.live && X.cands && X.cands.lines.length) m.arrows = X.cands.lines.slice(0, 3).map((l, i) => ({ mv: l.mv, color: i == 0 ? 'green' : 'blue', op: i == 0 ? .9 : .55, thin: i > 0, dash: i > 0 })).reverse();
   xb.marks(m);
   const end = checkEnd(p);
@@ -31,6 +30,7 @@ function renderExplore(animate, keepCands) {
   renderXMoves();
   if (!keepCands) { X.cands = null; renderCands(); scheduleAnalysis(); }
   else renderCands();
+  return t;
 }
 function renderXMoves() {
   const el = $('xMoves'), p = new E.Position(); p.startpos();
@@ -44,7 +44,7 @@ function renderXMoves() {
   el.innerHTML = h || `<p class="note" style="grid-column:1/4">${T('xEmpty')}</p>`;
   $('xMovesH').textContent = T(X.moves.length > X.cur ? 'xMovesRedo' : 'tabMoves');
   el.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { X.cur = +b.dataset.k; X.sel = -1; AU.select(); renderExplore(true); });
-  const cur = el.querySelector('.cur'); if (cur) scrollInto(isWide() ? el.parentElement : el, cur);
+  const cur = el.querySelector('.cur'); if (cur) scrollInto(isSplit() ? el.parentElement : el, cur);
 }
 function renderCands() {
   const el = $('xCands'), p = X.pos;
@@ -78,28 +78,31 @@ function scheduleAnalysis() {
     });
   }, 220);
 }
-function xPlay(mv) {
-  const p = X.pos, cap = p.sq[DST(mv)];
-  X.moves = xBase().concat(mv); X.cur++; X.sel = -1;
-  setTimeout(() => cap ? AU.capture() : AU.place(), 180);
-  renderExplore(true);
-  if (X.pos.inCheck() && !checkEnd(X.pos)) setTimeout(() => AU.check(), 250);
+// one move forward: the animation and sounds of a real move, without the big words
+function xStep(mv, dropped) {
+  const t = renderExplore(true, false, mv, dropped), cur = X.cur, mvs = X.moves;
+  setTimeout(() => { if (X.moves === mvs && X.cur == cur && !$('explore').hidden) moveFx(xb, X.pos, checkEnd(X.pos), { big: false }); }, t + 30);
 }
-$('xBoard').addEventListener('pointerdown', e => {
-  const sq = xb.hit(e.clientX, e.clientY); if (sq < 0) return;
-  const p = X.pos; if (p.isMate()) return;
-  const pc = p.sq[sq];
-  if (pc && sideOf(pc) == p.sd) { X.sel = X.sel == sq ? -1 : sq; AU.select(); renderExplore(false, true); return; }
-  if (X.sel < 0) { if (pc) toast(T('turnOf', { s: SIDE(p.sd) })); return; }
-  const mv = MOVE(X.sel, sq);
-  if (legalFrom(p, X.sel).indexOf(mv) >= 0) { xPlay(mv); return; }
-  if (p.generate(false).indexOf(mv) >= 0) toast(T('selfCheck'));
-  AU.bad(); X.sel = -1; renderExplore(false, true);
-});
+function xPlay(mv, dropped) {
+  X.moves = xBase().concat(mv); X.cur++; X.sel = -1;
+  xStep(mv, dropped);
+}
+xb.ctl = {
+  can(sq) { const p = X.pos, pc = p.sq[sq]; return !!pc && sideOf(pc) == p.sd && !p.isMate(); },
+  sel() { return X.sel; },
+  select(sq) { X.sel = sq; renderExplore(false, true); if (sq >= 0) AU.select(); },
+  dests(from) { return legalFrom(X.pos, from).map(DST); },
+  move(from, to, dropped) { xPlay(MOVE(from, to), dropped); },
+  other(sq) {
+    const p = X.pos, pc = p.sq[sq]; if (p.isMate()) return;
+    if (X.sel >= 0) { if (p.generate(false).indexOf(MOVE(X.sel, sq)) >= 0) toast(T('selfCheck')); AU.bad(); this.select(-1); return; }
+    if (pc) toast(T('turnOf', { s: SIDE(p.sd) }));
+  }
+};
 $('xPrev').onclick = () => { if (X.cur > 0) { X.cur--; X.sel = -1; AU.select(); renderExplore(true); } };
-$('xNext').onclick = () => { if (X.cur < X.moves.length) { const p = X.pos, cap = p.sq[DST(X.moves[X.cur])]; X.cur++; X.sel = -1; setTimeout(() => cap ? AU.capture() : AU.place(), 180); renderExplore(true); } };
+$('xNext').onclick = () => { if (X.cur < X.moves.length) { X.cur++; X.sel = -1; xStep(X.moves[X.cur - 1]); } };
 $('xFirst').onclick = () => { if (X.cur) { X.cur = 0; X.sel = -1; AU.select(); renderExplore(true); } };
-$('xFlip').onclick = () => { X.flip = !X.flip; xb.setFlip(X.flip); AU.select(); };
+$('xFlip').onclick = () => { X.flip = !X.flip; xb.spinFlip(X.flip); AU.select(); };
 $('xLive').onclick = () => { X.live = !X.live; X.token++; renderExplore(false, !X.live); };
 $('xAi').onclick = () => {
   if (X.thinking) return;

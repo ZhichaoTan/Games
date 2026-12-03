@@ -7,7 +7,8 @@ const SHOTS = process.env.SHOTS || path.join(__dirname, 'shots');
 try { require('fs').mkdirSync(SHOTS, { recursive: true }); } catch (e) {}
 async function launch() { return chromium.launch(); }
 async function open(browser, o = {}) {
-  const w = o.w || 390, h = o.h || 844, lang = o.lang || 'zh';
+  // W and H in the environment set the size for the checks that do not pass one (W=844 H=390 node dev/online.js: a phone on its side)
+  const w = o.w || +process.env.W || 390, h = o.h || +process.env.H || 844, lang = o.lang || 'zh';
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: o.dpr || 2, hasTouch: w < 700, isMobile: w < 700 });
   const p = await ctx.newPage();
   p.errs = [];

@@ -9,6 +9,20 @@ $('sprite').innerHTML = AV.sprite('') + XA.sprite();
     document.documentElement.style.setProperty('--noise', `url(${c.toDataURL()})`);
   } catch (e) {}
 })();
+// the worn ink of a seal: an alpha mask with pinholes and a few thin scratches
+(function grain() {
+  let url = 'linear-gradient(#000,#000)';
+  try {
+    const S0 = 170, c = document.createElement('canvas'); c.width = c.height = S0 * 2;
+    const x = c.getContext('2d'); x.scale(2, 2); x.fillStyle = '#000'; x.fillRect(0, 0, S0, S0);
+    let s = 20261203; const rnd = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+    x.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 300; i++) { x.globalAlpha = .2 + rnd() * .5; x.beginPath(); x.arc(rnd() * S0, rnd() * S0, .3 + rnd() * rnd() * 1.5, 0, 6.3); x.fill(); }
+    for (let i = 0; i < 7; i++) { x.globalAlpha = .25 + rnd() * .3; x.lineWidth = .5 + rnd() * .7; x.beginPath(); const px = rnd() * S0, py = rnd() * S0, a = rnd() * 6.3, l = 8 + rnd() * 22; x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
+    url = `url(${c.toDataURL()})`;
+  } catch (e) {}
+  document.documentElement.style.setProperty('--grain', url);
+})();
 document.addEventListener('keydown', e => {
   if (!$('overlay').hidden || sheetOn || /INPUT|TEXTAREA/.test((e.target || {}).tagName || '')) return;
   if (!$('game').hidden) {
@@ -22,6 +36,7 @@ function relayout() {
   if (!$('game').hidden) { sizeGame(); if (!G.ex) renderSideMoves(); }
   if (!$('review').hidden) { sizeReview(); drawChart(metrics()); }
   if (!$('explore').hidden) sizeExplore();
+  lobbySync();
 }
 window.addEventListener('resize', relayout);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
@@ -46,4 +61,4 @@ show('lobby');
   else KeepAlive.mark('xq_live', null);
 })();
 // for tests and screenshots
-W.XQAPP = { G, R, X, DB, E, PF, Eng, store, gb, rb, xb, get S() { return S; }, startGame, openReview, notation };
+W.XQAPP = { G, R, X, DB, E, PF, Eng, store, gb, rb, xb, get S() { return S; }, startGame, openReview, showResult, notation, DM };

@@ -9,15 +9,28 @@ const L = require('./lib');
   await L.shot(p, `lobby-${tag}`);
   await L.click(p, 'btnSolo'); await p.waitForTimeout(900);
   await L.shot(p, `game0-${tag}`);
+  // The moves are found by a short search, so now and then one side is mated within these 14 moves. The steps below
+  // (hint, take back, resign) need a game that is still going: such a game is closed from its result sheet and played again.
   let n = 0;
-  for (let i = 0; i < 14; i++) {
+  for (let round = 0; round < 5; round++) {
+    n = 0;
+    for (let i = 0; i < 14; i++) {
+      await L.waitFor(p, () => { const G = XQAPP.G; return G.over || (!G.thinking && G.pos.sd == G.side); }, null, 20000);
+      if (await p.evaluate(() => XQAPP.G.over)) break;
+      const mv = await L.anyMove(p); if (!mv) break;
+      await L.move(p, mv); n++;
+      await p.waitForTimeout(350);
+    }
     await L.waitFor(p, () => { const G = XQAPP.G; return G.over || (!G.thinking && G.pos.sd == G.side); }, null, 20000);
-    if (await p.evaluate(() => XQAPP.G.over)) break;
-    const mv = await L.anyMove(p); if (!mv) break;
-    await L.move(p, mv); n++;
-    await p.waitForTimeout(350);
+    if (!(await p.evaluate(() => XQAPP.G.over))) break;
+    console.log('the game ended by itself after', await p.evaluate(() => XQAPP.G.moves.length), 'plies: once more');
+    await L.waitFor(p, () => !!document.getElementById('resAgain'), null, 20000);
+    await p.waitForTimeout(1500); await L.shot(p, `result-early-${tag}`);
+    await L.click(p, 'resAgain');
+    await L.waitFor(p, () => !XQAPP.G.over && XQAPP.G.moves.length < 2, null, 20000);
+    await p.waitForTimeout(900);
   }
-  await L.waitFor(p, () => { const G = XQAPP.G; return G.over || (!G.thinking && G.pos.sd == G.side); }, null, 20000);
+  if (await p.evaluate(() => XQAPP.G.over)) throw new Error('five games in a row ended within 14 moves');
   console.log('my moves', n, 'plies', await p.evaluate(() => XQAPP.G.moves.length));
   await p.waitForTimeout(500); await L.shot(p, `game1-${tag}`);
   // a selected piece with its legal moves

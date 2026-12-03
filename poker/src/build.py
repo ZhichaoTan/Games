@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""把字体、印章、peerjs、engine、art 内联进 index.html，输出 ../index.html（单文件，直接放到 GitHub Pages）"""
+"""把字体、样式、印章、peerjs、engine、art 和这个游戏自己的美术/特效/音效内联进 index.html，输出 ../index.html（单文件，直接放到 GitHub Pages）"""
 import os, base64, json
 here = os.path.dirname(os.path.abspath(__file__))
 rd = lambda f: open(os.path.join(here, f), encoding='utf-8').read()
@@ -17,8 +17,8 @@ fonts = '\n'.join([
     font('PkBrush', 'mashanzheng-poker.woff2', '400'),
 ])
 src = rd('index.html')
-subs = [('/*@@FONTS@@*/', fonts), ('/*@@NOZOOM@@*/', rd('nozoom.js') + '\n' + rd('loading.js')), ('/*@@PEERJS@@*/', rd('peerjs.min.js') + '\n' + rd('keepalive.js')), ('/*@@ENGINE@@*/', rd('engine.js')),
-        ('/*@@ART@@*/', rd('art.js')), ("/*@@SEAL@@*/''", json.dumps(rd('seal.svg')))]
+subs = [('/*@@FONTS@@*/', fonts), ('/*@@STYLE@@*/', rd('style.css')), ('/*@@NOZOOM@@*/', rd('nozoom.js') + '\n' + rd('loading.js')), ('/*@@PEERJS@@*/', rd('peerjs.min.js') + '\n' + rd('keepalive.js')), ('/*@@ENGINE@@*/', rd('engine.js')),
+        ('/*@@ART@@*/', rd('art.js')), ('/*@@GFX@@*/', rd('gfx.js') + '\n' + rd('fx.js') + '\n' + rd('snd.js')), ("/*@@SEAL@@*/''", json.dumps(rd('seal.svg')))]
 for tag, body in subs:
     assert src.count(tag) == 1, tag
     src = src.replace(tag, body.replace('</script', '<\\/script'))

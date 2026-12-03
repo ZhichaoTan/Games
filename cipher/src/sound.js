@@ -81,10 +81,20 @@
     },
     // a guess goes in: a soft tick while everyone holds their breath
     guess(t) { tone(740, t, 0.09, { v: 0.05, type: 'triangle' }); tone(988, t + 0.11, 0.09, { v: 0.04, type: 'triangle' }); },
-    hit(t) {
+    // a tile is cracked: the click of it turning over and three bells. Each hit in a row rings a step higher
+    hit(t, n) {
+      const up = Math.pow(2, Math.min(4, Math.max(0, (n | 0) - 1)) * 2 / 12);
       rec('flip-1', t, 0.8);
-      [1047, 1319, 1568].forEach((f, i) => bell(f, t + 0.03 + i * 0.07, 0.7, 0.09));
+      [1047, 1319, 1568].forEach((f, i) => bell(f * up, t + 0.03 + i * 0.07, 0.7, 0.09));
+      if (n > 1) bell(2093 * up, t + 0.26, 0.6, 0.06);
       tone(196, t, 0.5, { v: 0.14 });
+    },
+    // one of your own tiles is cracked: the same click, but it falls instead of ringing
+    crack(t) {
+      rec('flip-1', t, 0.8, 0.8);
+      noise(t, 0.16, { f: 900, to: 260, q: 1.4, v: 0.2 });
+      [392, 330, 262].forEach((f, i) => tone(f, t + 0.02 + i * 0.09, 0.34, { v: 0.11, type: 'triangle' }));
+      tone(98, t, 0.5, { v: 0.2 });
     },
     miss(t) { tone(196, t, 0.32, { v: 0.2, type: 'triangle', to: 131 }); noise(t, 0.12, { f: 420, q: 1.2, v: 0.12 }); },
     flip(t) { if (!rec('flip-1', t, 0.7, 0.9)) clack(t, 0.6); },
@@ -96,9 +106,9 @@
     ping(t) { bell(1175, t, 0.4, 0.06); bell(1568, t + 0.09, 0.5, 0.05); },
   };
   let gestured = false;
-  function play(k, delay) {
+  function play(k, delay, n) {
     if (!P.on || !gestured || !ac() || !FX[k]) return;
-    try { FX[k](ctx.currentTime + 0.005 + (delay || 0)); } catch (e) {}
+    try { FX[k](ctx.currentTime + 0.005 + (delay || 0), n); } catch (e) {}
   }
   function vib(p) { if (!P.vib || !gestured) return; try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
   function mute(m) {

@@ -16,6 +16,7 @@
       lvDesc: ['Reasons it out loosely and guesses on a whim', 'Works out the whole table and plays it safe', 'Works it all out and presses on when the odds are good', 'Works it all out and thinks one guess ahead'],
       needName: 'Pick a name first', badCode: 'Room codes are four letters or digits',
       howTo: 'How to play', settings: 'Settings',
+      stepDraw: 'Draw a tile', stepGuess: 'Guess a hidden one', stepWin: 'Keep yours hidden to win', changeAv: 'Change your picture',
       foot: 'Two to four players. Send friends the four-letter room code to play together, or practise against bots.',
       resume: 'Resume', rejoin: 'Rejoin', resumeSolo: 'Unfinished practice game · round {n}', resumeHost: 'Room <b>{c}</b> is still open', resumeClient: 'You were in room <b>{c}</b>',
       botNames: ['Ada', 'Max', 'Juno', 'Leo', 'Iris', 'Otto', 'Nova', 'Felix'],
@@ -46,11 +47,12 @@
       pOut: 'You’re out. Stay and see who wins', pPeek: 'Tap any hidden tile to see what it could be',
       notTurn: 'Wait for your turn', leftSec: '{n}s left',
       tDraw: '{n} drew a {c} tile', tHit: '{n} cracked {t} {v}', tMiss: '{n} guessed {v}. Wrong', tFlip: '{n} turned up {v}', tStop: '{n} stopped',
-      tOut: '{n} is out', tWin: '{n} wins!', tPlay: '{n} goes first', youName: 'you', yourTile: 'your', theirTile: '{n}’s',
-      fxOut: 'Out', fxWin: 'You win', fxLose: 'Round over',
+      tOut: '{n} is out', tWin: '{n} wins!', tPlay: '{n} goes first', tOutYou: 'You are out', tWinYou: 'You win!', tPlayYou: 'You go first', youName: 'you', yourTile: 'your', theirTile: '{n}’s',
+      fxOut: 'Out', fxWin: 'You win', fxLose: 'Round over', fxRound: 'Round {n}', fxStreak: '{n} in a row',
+      hLog: 'This round', logEmpty: 'Nothing has happened yet', yourTurn: 'Your turn',
       // results
       resWin: 'You win!', resWho: '{n} wins', rankN: ['1st', '2nd', '3rd', '4th'], ptsN: '+{n}', total: 'Total', ptsShort: 'pts',
-      statLine: '{h} right · {m} wrong', nextRound: 'Next round', waitNext: 'Waiting for the host to start the next round', peek: 'See the table',
+      statHit: '{n} right', statMiss: '{n} wrong', nextRound: 'Next round', waitNext: 'Waiting for the host to start the next round', peek: 'See the table',
       ptsNote: 'A point for every player you outlast.',
       // menu, settings, chat
       menu: 'Menu', autoplay: 'Let a bot play for me', autoplaySub: 'Until you take over again', takeOver: 'Take over', pause: 'Pause', unpause: 'Resume',
@@ -67,15 +69,16 @@
       savedRoom: 'The host saved this game for later', kickQ: 'Remove {n} from the room?', endQ: 'Close the room for everyone?',
       waitFor: 'Waiting for {n}', nextIn: 'Next round in {s}s', backRes: 'Results', resOver: 'Round over',
       hRules: 'How to play',
-      rulesHtml: '<p>There are 24 number tiles, black and white, each colour from 0 to 11, plus two key tiles (the host can leave those out). Everyone can see the colour of every tile; only its owner knows the number.</p>' +
-        '<h4>Setting up</h4><p>With two or three players everyone gets 4 tiles, with four players 3. Your tiles stand in a row from smallest to largest, left to right. When a black and a white tile share a number, the black one goes on the left.</p>' +
+      rulesHtml: '<p>There are 24 number tiles, black and white, each colour from 0 to 11, plus two key tiles (the host can leave those out). Everyone can see the colour of every tile; only its owner knows the number.</p>{figSet}' +
+        '<h4>Setting up</h4><p>With two or three players everyone gets 4 tiles, with four players 3. Your tiles stand in a row from smallest to largest, left to right. When a black and a white tile share a number, the black one goes on the left.</p>{figRow}' +
         '<h4>Your turn</h4><p>Draw a tile from the pool: you choose black or white. Then tap one of an opponent’s hidden tiles and say what number it is.</p>' +
-        '<p><b>Right:</b> that tile is turned face up. Guess again (any opponent), or stop: your new tile then goes into your row face down.</p>' +
-        '<p><b>Wrong:</b> your new tile goes into your row face up and your turn ends. The wrong number is noted under the tile for everyone to see.</p>' +
+        '<p><b>Right:</b> that tile is turned face up. Guess again (any opponent), or stop: your new tile then goes into your row face down.</p>{figHit}' +
+        '<p><b>Wrong:</b> your new tile goes into your row face up and your turn ends. The wrong number is noted under the tile for everyone to see.</p>{figMiss}' +
         '<p><b>Nothing left to draw:</b> just guess. If you’re wrong, turn up one of your own hidden tiles.</p>' +
-        '<h4>Keys</h4><p>A key has no number, so it can stand anywhere in a row; you choose where when you get it. You can guess that a hidden tile is the key.</p>' +
+        '<h4>Keys</h4><p>A key has no number, so it can stand anywhere in a row; you choose where when you get it. You can guess that a hidden tile is the key.</p>{figKey}' +
         '<h4>Winning</h4><p>Once all your tiles are face up, you’re out. The last player with a hidden tile wins the round. Every round scores a point for each player you outlast.</p>' +
         '<h4>Hints</h4><p>Hints are off to start with, since working the numbers out is the game. You can switch them on in Settings: Simple greys out the numbers a tile plainly can’t be, and Exact works through the whole table and shows each number’s chance.</p>',
+      kbdTip: 'With a keyboard: <kbd>←</kbd> <kbd>→</kbd> choose a tile, the digits name a number (<kbd>1</kbd> then <kbd>0</kbd> or <kbd>1</kbd> makes 10 or 11), <kbd>K</kbd> is the key and <kbd>Enter</kbd> guesses. <kbd>B</kbd> and <kbd>W</kbd> draw black and white, <kbd>S</kbd> stops, <kbd>Esc</kbd> lets go.',
     },
     zh: {
       title: '数字密码', titleA: '数字密码', titleB: '', allGames: '全部游戏', rules: '规则', langBtn: 'English',
@@ -91,6 +94,7 @@
       lvDesc: ['大概推一推，猜得比较随性', '整张桌子都会算，打得稳', '全都算清楚，机会好就接着猜', '全都算清楚，还会多想一步'],
       needName: '先起个名字', badCode: '房间码是四位字母或数字',
       howTo: '怎么玩', settings: '设置',
+      stepDraw: '摸一张牌', stepGuess: '猜一张暗牌', stepWin: '暗牌留到最后就赢', changeAv: '换头像',
       foot: '2 到 4 人。把四位房间码发给朋友一起玩，也可以跟电脑练手。',
       resume: '继续', rejoin: '回去', resumeSolo: '有一局练习没打完 · 第 {n} 局', resumeHost: '房间 <b>{c}</b> 还开着', resumeClient: '你刚才在房间 <b>{c}</b>',
       botNames: ['阿青', '老唐', '小满', '豆豆', '七七', '阿哲', '米粒', '大熊'],
@@ -119,10 +123,11 @@
       pOut: '你出局了，留下来看看谁赢', pPeek: '点任意一张暗牌，看看它可能是几',
       notTurn: '还没轮到你', leftSec: '还剩 {n} 秒',
       tDraw: '{n} 摸了一张{c}牌', tHit: '{n} 猜中了 {t}{v}', tMiss: '{n} 猜 {v}，没中', tFlip: '{n} 亮出了 {v}', tStop: '{n} 收手了',
-      tOut: '{n} 出局了', tWin: '{n} 赢了！', tPlay: '{n} 先来', youName: '你', yourTile: '你的', theirTile: '{n} 的',
-      fxOut: '出局', fxWin: '你赢了', fxLose: '本局结束',
+      tOut: '{n} 出局了', tWin: '{n} 赢了！', tPlay: '{n} 先来', tOutYou: '你出局了', tWinYou: '你赢了！', tPlayYou: '你先来', youName: '你', yourTile: '你的', theirTile: '{n} 的',
+      fxOut: '出局', fxWin: '你赢了', fxLose: '本局结束', fxRound: '第 {n} 局', fxStreak: '连中 {n}',
+      hLog: '本局记录', logEmpty: '还没有记录', yourTurn: '轮到你了',
       resWin: '你赢了！', resWho: '{n} 赢了', rankN: ['1', '2', '3', '4'], ptsN: '+{n}', total: '总分', ptsShort: '分',
-      statLine: '猜中 {h} · 猜错 {m}', nextRound: '再来一局', waitNext: '等房主开下一局', peek: '看看牌桌',
+      statHit: '猜中 {n}', statMiss: '猜错 {n}', nextRound: '再来一局', waitNext: '等房主开下一局', peek: '看看牌桌',
       ptsNote: '比几个人坚持得久，就得几分。',
       menu: '菜单', autoplay: '托管', autoplaySub: '让电脑先帮你打，随时可以拿回来', takeOver: '我自己来', pause: '暂停', unpause: '继续',
       players: '玩家', inviteMore: '邀请', endRoom: '解散房间', leaveRoom: '离开房间', leaveQ: '离开房间？',
@@ -138,15 +143,16 @@
       savedRoom: '房主把这局存起来了，下次接着玩', kickQ: '把 {n} 请出房间？', endQ: '解散房间？',
       waitFor: '等 {n}', nextIn: '{s} 秒后开始下一局', backRes: '看结果', resOver: '本局结束',
       hRules: '怎么玩',
-      rulesHtml: '<p>一共 24 张数字牌，黑白两色，每种颜色都是 0 到 11。另外还有黑白两张钥匙牌（房主可以不要）。每张牌的颜色大家都看得到，数字只有主人自己知道。</p>' +
-        '<h4>开局</h4><p>两三个人每人 4 张，四个人每人 3 张。自己的牌从左到右按数字从小到大立好，同一个数字黑的放在白的左边。</p>' +
+      rulesHtml: '<p>一共 24 张数字牌，黑白两色，每种颜色都是 0 到 11。另外还有黑白两张钥匙牌（房主可以不要）。每张牌的颜色大家都看得到，数字只有主人自己知道。</p>{figSet}' +
+        '<h4>开局</h4><p>两三个人每人 4 张，四个人每人 3 张。自己的牌从左到右按数字从小到大立好，同一个数字黑的放在白的左边。</p>{figRow}' +
         '<h4>轮到你</h4><p>先从牌堆里摸一张，黑的白的自己挑。然后点对手的一张暗牌，猜它是几。</p>' +
-        '<p><b>猜中了</b>：那张牌翻开。你可以接着猜（猜谁都行），也可以收手，新摸的牌就扣着放进你的牌里。</p>' +
-        '<p><b>猜错了</b>：新摸的牌要亮着放进你的牌里，这一轮结束。猜错的数字会记在那张牌下面，大家都看得到。</p>' +
+        '<p><b>猜中了</b>：那张牌翻开。你可以接着猜（猜谁都行），也可以收手，新摸的牌就扣着放进你的牌里。</p>{figHit}' +
+        '<p><b>猜错了</b>：新摸的牌要亮着放进你的牌里，这一轮结束。猜错的数字会记在那张牌下面，大家都看得到。</p>{figMiss}' +
         '<p><b>牌堆摸完了</b>：直接猜。猜错的话，从自己的暗牌里挑一张翻开。</p>' +
-        '<h4>钥匙牌</h4><p>钥匙牌没有数字，放在一排里的哪个位置都行，拿到的时候自己决定放哪儿。猜别人的牌时也可以猜“钥匙”。</p>' +
+        '<h4>钥匙牌</h4><p>钥匙牌没有数字，放在一排里的哪个位置都行，拿到的时候自己决定放哪儿。猜别人的牌时也可以猜“钥匙”。</p>{figKey}' +
         '<h4>输赢</h4><p>牌全被翻开就出局，最后一个还留着暗牌的人赢下这一局。每局按名次得分：比几个人坚持得久，就得几分。</p>' +
         '<h4>推理提示</h4><p>推理提示默认是关的，推理本身就是玩法。需要的话可以在设置里打开：简单模式把一眼就能排除的数字变灰，精确模式把整张桌子算一遍，标出每个数字的可能性。</p>',
+      kbdTip: '用键盘：<kbd>←</kbd> <kbd>→</kbd> 选牌，数字键选数字（先按 <kbd>1</kbd> 再按 <kbd>0</kbd> 或 <kbd>1</kbd> 是 10 和 11），<kbd>K</kbd> 是钥匙，<kbd>Enter</kbd> 确认。<kbd>B</kbd> 和 <kbd>W</kbd> 摸黑牌和白牌，<kbd>S</kbd> 收手，<kbd>Esc</kbd> 取消。',
     },
   };
   const read = () => { try { return JSON.parse(localStorage.getItem('mh_lang')); } catch (e) { return null; } };

@@ -1,7 +1,7 @@
 // ===== the host: it keeps the real table, runs the bots and the clocks, and talks to the guests over PeerJS.
 // Practice is a host with no network. Every guest only ever gets view(seat): what that seat is allowed to see =====
 let S = null;
-UI.init({ act: a => (S && S.act ? S.act(a) : false), onEnd: v => showResult(v) });
+UI.init({ act: a => (S && S.act ? S.act(a) : false), onEnd: v => showResult(v), onLog: () => showLog() });
 
 function startHost(o) {
   const solo = !!o.solo;
@@ -342,7 +342,7 @@ function startHost(o) {
     if (!tb.T.R || (tb.T.R.phase === 'end' && !restore)) tb.T.startRound();
     changed();
   } else {
-    overlay(`<div class="spin"></div><b>${T('opening')}</b>`);
+    overlay(`${waitHTML()}<b>${T('opening')}</b>`);
     KeepAlive.mark('mm_live', { kind: 'host' });
     KeepAlive.hold(T('kaTitle', { c: code }));
     openPeer(true);

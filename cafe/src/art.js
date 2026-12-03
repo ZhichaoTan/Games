@@ -700,11 +700,132 @@
     return s;
   }
 
+  /* ---------- UI icons: one drawing style for every button, bubble and tab ----------
+     24 × 24, outline in currentColor (so an icon follows the text colour of its button), flat fills from the game's palette. */
+  var MINT = '#6DBFA8', SOFT = '#FBE7B5', GREY = '#9FB5AD';
+  var SPEAKER = 'M4 9.5h3.2L12 5.5v13l-4.8-4H4z';
+  var ICONS = {
+    sound: '<path d="' + SPEAKER + '" fill="' + YOLK + '"/><path d="M15.4 9.2a4 4 0 0 1 0 5.6M17.9 6.7a7.5 7.5 0 0 1 0 10.6"/>',
+    'sound-fx': '<path d="' + SPEAKER + '" fill="' + YOLK + '"/><path d="M15.4 9.2a4 4 0 0 1 0 5.6"/>',
+    'sound-off': '<path d="' + SPEAKER + '" fill="' + GREY + '"/><path d="M15.6 9.6l4.8 4.8M20.4 9.6l-4.8 4.8"/>',
+    pause: '<rect x="6.2" y="5" width="4.2" height="14" rx="1.3" fill="' + YOLK + '"/><rect x="13.6" y="5" width="4.2" height="14" rx="1.3" fill="' + YOLK + '"/>',
+    play: '<path d="M8 5.2l10.5 6.8L8 18.8z" fill="' + YOLK + '"/>',
+    back: '<path d="M14.5 5.5L8 12l6.5 6.5" stroke-width="2.4"/>',
+    next: '<path d="M5 12h13.5M13 6.5l5.5 5.5-5.5 5.5" stroke-width="2.2"/>',
+    check: '<path d="M5 12.6l4.6 4.6L19 7.4" stroke-width="2.8"/>',
+    cross: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke-width="2.6"/>',
+    plus: '<path d="M12 5.5v13M5.5 12h13" stroke-width="2.4"/>',
+    lock: '<path d="M8.4 10.5V8a3.6 3.6 0 0 1 7.2 0v2.5"/><rect x="5.5" y="10.5" width="13" height="9.6" rx="2.2" fill="' + SOFT + '"/><path d="M12 14v2.6" stroke="' + INK + '" stroke-width="2.2"/>',
+    star: '<path d="M12 3.4l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8z" fill="' + YOLK + '"/>',
+    'star-off': '<path d="M12 3.4l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.2-4.1 5.8-.8z" fill="currentColor" fill-opacity=".12"/>',
+    coin: '<circle cx="12" cy="12" r="8.4" fill="' + YOLK + '"/><rect x="9.6" y="9.6" width="4.8" height="4.8" rx=".8" fill="' + PAPER + '" stroke="' + INK + '"/><path d="M6.6 9.4a6 6 0 0 1 3-3" stroke="' + PAPER + '" stroke-width="1.4" opacity=".8"/>',
+    clock: '<circle cx="12" cy="12" r="8.4" fill="' + PAPER + '"/><path d="M12 7.4V12l3.2 2" stroke="' + INK + '"/>',
+    chef: '<path d="M7 13.4a4 4 0 1 1 1.9-7.5 3.8 3.8 0 0 1 6.2 0A4 4 0 1 1 17 13.4v5.1a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z" fill="' + PAPER + '"/><path d="M7.6 16h8.8" stroke="' + INK + '"/>',
+    cloche: '<path d="M4.4 16.4a7.6 7.6 0 0 1 15.2 0z" fill="' + PAPER + '"/><circle cx="12" cy="7" r="1.5" fill="' + YOLK + '"/><path d="M2.8 19.2h18.4" stroke-width="2.2"/><path d="M8 13a4.4 4.4 0 0 1 2.6-2.4" stroke-width="1.3" opacity=".5"/>',
+    note: '<rect x="5.8" y="4.4" width="12.4" height="16" rx="1.8" fill="' + PAPER + '"/><path d="M9 3v2.8M12 3v2.8M15 3v2.8"/><path d="M9 10.2h6M9 13.4h6M9 16.6h3.4" stroke="' + INK + '" stroke-width="1.5"/>',
+    sponge: '<rect x="4" y="9.5" width="16" height="9" rx="2.6" fill="' + YOLK + '"/><path d="M4 12.1a2.6 2.6 0 0 1 2.6-2.6h10.8a2.6 2.6 0 0 1 2.6 2.6v.5H4z" fill="' + MINT + '"/><circle cx="7.4" cy="5.4" r="1.4" fill="' + PAPER + '" stroke-width="1.3"/><circle cx="11.6" cy="4" r="1" fill="' + PAPER + '" stroke-width="1.3"/>',
+    bag: '<path d="M6.2 8.6h11.6l1.2 11.2H5z" fill="' + SOFT + '"/><path d="M9 11V7.2a3 3 0 0 1 6 0V11"/>',
+    box: '<path d="M4.8 10h14.4l-1.3 9.6H6.1z" fill="' + PAPER + '"/><path d="M3.6 6.6h16.8V10H3.6z" fill="' + TOMATO + '"/><path d="M10 13.6h4" stroke="' + INK + '" stroke-width="1.5"/>',
+    scooter: '<rect x="3.4" y="8.2" width="6.2" height="5" rx="1" fill="' + TOMATO + '"/><path d="M6.6 17.4h7l2.6-8h2.2M14.6 7.4h3.4M4.6 13.2h5.8"/><circle cx="6.6" cy="17.4" r="2.4" fill="' + PAPER + '"/><circle cx="18" cy="17.4" r="2.4" fill="' + PAPER + '"/>',
+    target: '<circle cx="12" cy="12" r="8.4" fill="' + PAPER + '"/><circle cx="12" cy="12" r="5" fill="' + TOMATO + '" stroke="' + INK + '" stroke-width="1.4"/><circle cx="12" cy="12" r="1.7" fill="' + PAPER + '" stroke="' + INK + '" stroke-width="1.2"/>',
+    trophy: '<path d="M7.6 6H5a2.7 2.7 0 0 0 2.9 3.7M16.4 6H19a2.7 2.7 0 0 1-2.9 3.7"/><path d="M7.5 4.4h9v4.3a4.5 4.5 0 0 1-9 0z" fill="' + YOLK + '"/><path d="M12 13.2v3.2"/><path d="M8.4 19.8v-1.4a1.9 1.9 0 0 1 1.9-1.9h3.4a1.9 1.9 0 0 1 1.9 1.9v1.4z" fill="' + YOLK + '"/>',
+    map: '<path d="M3.5 6.6l5.6-2.1 5.8 2.1 5.6-2.1v12.9l-5.6 2.1-5.8-2.1-5.6 2.1z" fill="' + PAPER + '"/><path d="M9.1 5v12M14.9 7v12" stroke="' + INK + '" stroke-width="1.4"/><circle cx="12" cy="11.4" r="1.7" fill="' + TOMATO + '" stroke="' + INK + '" stroke-width="1.2"/>',
+    up: '<circle cx="12" cy="12" r="8.4" fill="' + YOLK + '"/><path d="M12 16.6V8M8.3 11.4L12 7.6l3.7 3.8" stroke="' + INK + '" stroke-width="2.2"/>',
+    flask: '<path d="M10.4 3.6v5.3L5.5 18.2a1.6 1.6 0 0 0 1.4 2.3h10.2a1.6 1.6 0 0 0 1.4-2.3L13.6 8.9V3.6" fill="' + PAPER + '"/><path d="M7.9 15.2h8.2l1.5 3.1a.8.8 0 0 1-.7 1.1H7.1a.8.8 0 0 1-.7-1.1z" fill="' + MINT + '" stroke="none"/><path d="M9.2 3.6h5.6"/><circle cx="11" cy="12.2" r=".9" fill="' + MINT + '" stroke="' + INK + '" stroke-width="1.1"/>',
+    people: '<circle cx="16.6" cy="9" r="2.5" fill="' + SOFT + '"/><path d="M15.6 13.5c3.2-.4 5.2 2 5.2 5.9h-4" fill="' + MINT + '"/><circle cx="9.4" cy="8.2" r="3.1" fill="' + SOFT + '"/><path d="M3.4 19.6a6 6 0 0 1 12 0z" fill="' + YOLK + '"/>',
+    menu: '<rect x="5.4" y="3.6" width="13.2" height="16.8" rx="1.8" fill="' + PAPER + '"/><path d="M5.4 5.4a1.8 1.8 0 0 1 1.8-1.8h9.6a1.8 1.8 0 0 1 1.8 1.8v2.8H5.4z" fill="' + TOMATO + '"/><path d="M8.6 11.6h6.8M8.6 14.4h6.8M8.6 17.2h4" stroke="' + INK + '" stroke-width="1.5"/>',
+    shop: '<path d="M5 10.2v9.4h14v-9.4" fill="' + PAPER + '"/><path d="M3.4 9.8l2.2-5.4h12.8l2.2 5.4a2.6 2.6 0 0 1-4.3.6 2.6 2.6 0 0 1-4.3 0 2.6 2.6 0 0 1-4.3 0 2.6 2.6 0 0 1-4.3-.6z" fill="' + TOMATO + '"/><path d="M10 19.4v-4.8h4v4.8" stroke="' + INK + '"/>',
+    sun: '<circle cx="12" cy="12" r="4.2" fill="' + YOLK + '"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/>',
+    moon: '<path d="M19.4 14.4A8 8 0 0 1 9.6 4.6a8 8 0 1 0 9.8 9.8z" fill="' + SOFT + '"/>',
+    sparkle: '<path d="M11 3.4l1.9 5.9 5.9 1.9-5.9 1.9L11 19l-1.9-5.9-5.9-1.9 5.9-1.9z" fill="' + YOLK + '"/><path d="M18.4 15.2l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="' + PAPER + '" stroke-width="1.2"/>',
+    smile: '<circle cx="12" cy="12" r="8.4" fill="' + YOLK + '"/><g stroke="' + INK + '"><path d="M8.6 13.8a4 4 0 0 0 6.8 0"/><path d="M9.2 9.6v.6M14.8 9.6v.6" stroke-width="2.2"/></g>',
+    meh: '<circle cx="12" cy="12" r="8.4" fill="' + SOFT + '"/><g stroke="' + INK + '"><path d="M9 15h6"/><path d="M9.2 9.8v.6M14.8 9.8v.6" stroke-width="2.2"/></g>',
+    angry: '<circle cx="12" cy="12" r="8.4" fill="#F08A75"/><g stroke="' + INK + '"><path d="M9 16.2a3.6 3.6 0 0 1 6 0"/><path d="M7.8 8.8l2.8 1.4M16.2 8.8l-2.8 1.4"/><path d="M9.6 11.8v.4M14.4 11.8v.4" stroke-width="2.2"/></g>',
+    bell: '<path d="M6.4 16.4v-5.2a5.6 5.6 0 0 1 11.2 0v5.2l1.6 2.2H4.8z" fill="' + YOLK + '"/><path d="M10.4 20.4a1.7 1.7 0 0 0 3.2 0M12 3.4v2.2"/>',
+    phone: '<rect x="6.8" y="2.8" width="10.4" height="18.4" rx="2.4" fill="#17493E"/><rect x="8.6" y="5.6" width="6.8" height="10.6" rx=".8" fill="' + MINT + '" stroke="none"/><path d="M11 18.6h2" stroke="' + PAPER + '" stroke-width="1.6"/>',
+    save: '<path d="M4.8 4.6h11.4l3 3v11.8H4.8z" fill="' + PAPER + '"/><path d="M8 4.6v4.6h7V4.6" fill="' + MINT + '" stroke="' + INK + '"/><rect x="8" y="13.2" width="8" height="6.2" rx=".8" fill="' + SOFT + '" stroke="' + INK + '"/>',
+    eat: '<path d="M14.2 3.4l-3 7M17.8 4.4l-4.6 6"/><path d="M3.8 11h16.4a8.2 8.2 0 0 1-16.4 0z" fill="' + PAPER + '"/><path d="M9.4 20h5.2"/>',
+    heart: '<path d="M12 19.6S4.4 15 4.4 9.5A3.9 3.9 0 0 1 12 8.1a3.9 3.9 0 0 1 7.6 1.4c0 5.5-7.6 10.1-7.6 10.1z" fill="#F08A75"/>',
+    warn: '<path d="M12 4.2l8.8 15.2H3.2z" fill="' + YOLK + '"/><path d="M12 10.2v4.4M12 17v.2" stroke="' + INK + '" stroke-width="2.2"/>',
+    crown: '<path d="M4.6 17.6L3.4 8.4l4.9 3.7L12 5.8l3.7 6.3 4.9-3.7-1.2 9.2z" fill="' + YOLK + '"/><path d="M5 20.2h14"/>',
+    pin: '<path d="M12 21s6.6-6.2 6.6-11.2a6.6 6.6 0 0 0-13.2 0C5.4 14.8 12 21 12 21z" fill="' + TOMATO + '"/><circle cx="12" cy="9.8" r="2.4" fill="' + PAPER + '" stroke="' + INK + '" stroke-width="1.4"/>',
+    chart: '<path d="M4 19.6h16"/><rect x="6" y="11" width="3" height="6" rx=".6" fill="' + MINT + '" stroke-width="1.4"/><rect x="10.5" y="6.6" width="3" height="10.4" rx=".6" fill="' + YOLK + '" stroke-width="1.4"/><rect x="15" y="9" width="3" height="8" rx=".6" fill="' + TOMATO + '" stroke-width="1.4"/>',
+    refresh: '<path d="M18.8 12a6.8 6.8 0 1 1-2.2-5M18.8 4.6v3.6h-3.6" stroke-width="2"/>',
+    copy: '<rect x="8.4" y="8.4" width="11" height="11.6" rx="1.8" fill="' + PAPER + '"/><path d="M15.6 5.8V5.4a1.8 1.8 0 0 0-1.8-1.8H5.8A1.8 1.8 0 0 0 4 5.4v8.4a1.8 1.8 0 0 0 1.8 1.8h.2"/>',
+    code: '<rect x="3.6" y="5" width="16.8" height="14" rx="2" fill="' + PAPER + '"/><path d="M9.4 9.4L6.8 12l2.6 2.6M14.6 9.4l2.6 2.6-2.6 2.6" stroke="' + INK + '" stroke-width="1.6"/>',
+    slots: '<rect x="4" y="4.2" width="16" height="4.6" rx="1.2" fill="' + SOFT + '"/><rect x="4" y="10" width="16" height="4.6" rx="1.2" fill="' + PAPER + '"/><rect x="4" y="15.8" width="16" height="4.6" rx="1.2" fill="' + PAPER + '"/>',
+    info: '<circle cx="12" cy="12" r="8.4" fill="' + PAPER + '"/><path d="M12 11v5.2M12 7.8v.2" stroke="' + INK + '" stroke-width="2.2"/>',
+    vs: '<path d="M5 5l6.2 6.2M4.6 9.4l4.8-4.8M19 5l-9.6 9.6M14.6 4.6l4.8 4.8M7.4 16.6l-2.8 2.8M16.6 16.6l2.8 2.8M9.6 12.6l1.8 1.8M14.4 12.6l-1.8 1.8" stroke-width="1.7"/>',
+    hand: '<path d="M8.2 12.6V6a1.4 1.4 0 0 1 2.8 0v4.6V4.6a1.4 1.4 0 0 1 2.8 0v6V5.8a1.4 1.4 0 0 1 2.8 0v6.4V8.6a1.3 1.3 0 0 1 2.6 0v6.6a6 6 0 0 1-6 6h-1.4a5.6 5.6 0 0 1-4.4-2.2l-3.2-4.4a1.5 1.5 0 0 1 2.3-1.9z" fill="' + SOFT + '"/>',
+    door: '<path d="M6 20.4V4.6a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15.8" fill="#C48A52"/><rect x="8.6" y="6" width="6.8" height="6.6" rx=".8" fill="#CFEFE6" stroke="' + INK + '" stroke-width="1.3"/><circle cx="15.2" cy="14.8" r=".9" fill="' + YOLK + '" stroke="' + INK + '" stroke-width="1.2"/><path d="M3.6 20.4h16.8"/>',
+    flame: '<path d="M12 3.4c.8 3.2-3.6 4.8-3.6 9a4 4 0 0 0 1.6 3.2c-.2-1.8.6-3 1.6-3.8.4 1.8 2 2.4 2 4.4 0 .8-.2 1.4-.6 2A5.4 5.4 0 0 0 17.6 13c0-4.4-4-5.6-5.6-9.6z" fill="#F08A75"/>'
+  };
+  // icon('coin', 16) → '<svg …>'. Without a size the icon is 1em high and sits on the text line (see .ic in base.css).
+  function icon(name, size, cls) {
+    var body = ICONS[name]; if (!body) return '';
+    var sz = size ? ' width="' + size + '" height="' + size + '"' : '';
+    return '<svg class="ic ic-' + name + (cls ? ' ' + cls : '') + '" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"' + sz +
+      ' fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + body + '</svg>';
+  }
+
+  /* ---------- the back wall of the hall: the door and the clock ---------- */
+  // 木门：上半块玻璃，挂一块「营业中」的小红牌（没有字）。门铃是另一个元素，客人进门时摇一下。
+  function door() {
+    return '<svg class="art-door" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 58" aria-hidden="true" focusable="false">' +
+      '<g stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' +
+      '<path d="M2 58 V7 a4 4 0 0 1 4 -4 h32 a4 4 0 0 1 4 4 V58 Z" fill="#6E4424"/>' +
+      '<path d="M6.5 58 V9 a1.5 1.5 0 0 1 1.5 -1.5 h28 a1.5 1.5 0 0 1 1.5 1.5 V58 Z" fill="#C48A52"/>' +
+      F('M6.5 58 V9 a1.5 1.5 0 0 1 1.5 -1.5 h3 V58 Z', '#D9A46C', ' opacity=".7"') +
+      '<rect x="10.5" y="11.5" width="23" height="21" rx="2" fill="#CFEFE6"/>' +
+      F('M13 13.4 L19 13.4 L12.4 26 L12.4 16 Z', '#FFFFFF', ' opacity=".7"') + F('M21.6 13.4 L24.4 13.4 L15 31 L12.6 31 Z', '#FFFFFF', ' opacity=".45"') +
+      '<path d="M22 11.5 V17" stroke-width="1"/>' +
+      '<rect x="15.6" y="17" width="12.8" height="8.4" rx="1.6" fill="' + TOMATO + '" stroke-width="1.3"/>' +
+      L('M18.6 21.2 l2.2 2 l4.2 -4.2', PAPER, 1.6) +
+      '<rect x="10.5" y="37" width="23" height="17" rx="2" fill="#B57A44"/>' +
+      L('M13.6 40.4 H30.4 M13.6 50.6 H30.4', '#8E5A2E', 1.1) +
+      '<circle cx="33.4" cy="35" r="2" fill="' + YOLK + '" stroke-width="1.3"/>' +
+      '</g></svg>';
+  }
+  // 挂钟：两根指针的角度由 CSS 变量 --h / --m 决定，营业画面按当天的进度去拨
+  function wallClock() {
+    var ticks = '';
+    for (var i = 0; i < 12; i++) ticks += '<path d="M20 5.4 V' + (i % 3 ? 7 : 8.6) + '" transform="rotate(' + (i * 30) + ' 20 20)" stroke="' + INK + '" stroke-width="' + (i % 3 ? 1 : 1.6) + '" stroke-linecap="round"/>';
+    return '<svg class="art-clock" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" aria-hidden="true" focusable="false">' +
+      '<circle cx="20" cy="20" r="18" fill="' + JADE + '" stroke="' + INK + '" stroke-width="1.8"/>' +
+      '<circle cx="20" cy="20" r="15" fill="' + PAPER + '" stroke="' + INK + '" stroke-width="1.4"/>' + ticks +
+      '<g stroke-linecap="round" stroke="' + INK + '"><path class="art-clock-h" d="M20 20 V12.4" stroke-width="2.4"/><path class="art-clock-m" d="M20 20 V8.2" stroke-width="1.5"/></g>' +
+      '<circle cx="20" cy="20" r="1.9" fill="' + TOMATO + '" stroke="' + INK + '" stroke-width="1"/></svg>';
+  }
+  // 夜里的街：一排楼的剪影，亮着几扇窗（标题页的背景）。楼的高矮和亮灯的窗由固定的种子决定，每次都一样。
+  function skyline() {
+    var r = rng(20261203), W = 720, H = 220, x = 0, far = '', near = '', wins = '';
+    while (x < W) {
+      var w = 34 + Math.floor(r() * 44), hh = 70 + Math.floor(r() * 110);
+      far += '<rect x="' + x + '" y="' + (H - hh) + '" width="' + (w + 1) + '" height="' + hh + '"/>';
+      for (var wy = H - hh + 10; wy < H - 14; wy += 13) for (var wx = x + 6; wx < x + w - 8; wx += 10) if (r() < 0.2) wins += '<rect x="' + wx + '" y="' + wy + '" width="4.6" height="6.4" rx=".8" opacity="' + (0.45 + r() * 0.5).toFixed(2) + '"/>';
+      x += w;
+    }
+    x = -10;
+    while (x < W) {
+      var w2 = 50 + Math.floor(r() * 60), h2 = 34 + Math.floor(r() * 56);
+      near += '<rect x="' + x + '" y="' + (H - h2) + '" width="' + (w2 + 1) + '" height="' + h2 + '"/>';
+      if (r() < 0.5) near += '<rect x="' + (x + w2 * 0.3) + '" y="' + (H - h2 - 12) + '" width="3" height="12"/><rect x="' + (x + w2 * 0.3 - 5) + '" y="' + (H - h2 - 12) + '" width="13" height="2.4"/>';
+      x += w2;
+    }
+    return '<svg class="art-skyline" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">' +
+      '<g fill="#123F36">' + far + '</g><g fill="#F6C860">' + wins + '</g><g fill="#0A2B25">' + near + '</g></svg>';
+  }
+
   window.Art = {
     person: person,
     tableDeco: tableDeco,
     food: foodSvg,
     scene: scene,
+    icon: icon,
+    icons: Object.keys(ICONS),
+    door: door,
+    wallClock: wallClock,
+    skyline: skyline,
     types: ['student', 'office', 'uncle', 'auntie', 'taxi', 'couple', 'tourist', 'critic', 'influencer', 'tycoon', 'celebrity', 'boss_banquet', 'gourmet_judge'],
     staffTypes: ['waiter', 'chef', 'barista', 'cashier', 'packer', 'manager', 'cleaner'],
     moods: ['neutral', 'happy', 'angry', 'eating', 'sleepy', 'wait']

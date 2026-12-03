@@ -11,10 +11,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 async function launch(o) { return chromium.launch(o); }
-// o: w, h, dpr, touch (default: a page narrower than 700px is a phone), reduced (prefers-reduced-motion), ls (localStorage to seed once), query, hash
+// o: w, h, dpr (or the DPR environment variable, for sharp pictures), touch (default: a page narrower than 700px is a phone),
+//    reduced (prefers-reduced-motion; or the REDUCED environment variable, to run any script that way), ls (localStorage to seed once), query, hash
 async function open(browser, o = {}) {
   const w = o.w || 390, h = o.h || 844, touch = o.touch === undefined ? w < 700 : o.touch;
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: o.dpr || 1, hasTouch: touch, isMobile: touch, reducedMotion: o.reduced ? 'reduce' : 'no-preference' });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: o.dpr || +process.env.DPR || 1, hasTouch: touch, isMobile: touch, reducedMotion: (o.reduced || process.env.REDUCED) ? 'reduce' : 'no-preference' });
   const p = await ctx.newPage();
   p.errs = []; p.touch = touch; p.vw = w; p.vh = h;
   p.on('pageerror', e => p.errs.push('PAGEERROR ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 5).join('\n')));
@@ -25,7 +26,15 @@ async function open(browser, o = {}) {
   await p.waitForTimeout(400);
   return p;
 }
-async function shot(p, name, o = {}) { const f = path.join(SHOTS, name + '.png'); await p.screenshot({ path: f, fullPage: !!o.full }); return f; }
+// A long page scrolls inside <body> (html and body are one screen tall), so for a picture of the whole page the limits are lifted
+// for a moment and the bottom bar is put at the end of the page.
+async function shot(p, name, o = {}) {
+  const f = path.join(SHOTS, name + '.png');
+  if (o.full) await p.evaluate(() => { const s = document.createElement('style'); s.id = 'shot-full'; s.textContent = 'html,body{height:auto!important;overflow:visible!important}.hk-foot{position:static!important}.hk-page{padding-bottom:16px!important}'; document.head.appendChild(s); });
+  await p.screenshot({ path: f, fullPage: !!o.full });
+  if (o.full) await p.evaluate(() => { const s = document.getElementById('shot-full'); if (s) s.remove(); });
+  return f;
+}
 function report(...pages) {
   let bad = 0;
   pages.forEach((p, i) => { if (p.errs.length) { bad++; console.log(`page ${i} errors:\n  ` + [...new Set(p.errs)].join('\n  ')); } });

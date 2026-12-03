@@ -20,6 +20,7 @@ const days = +process.argv[2] || 2, wide = process.argv[3] === 'wide', skill = p
     clearInterval(timer);
     const s = await L.state(p);
     check(s.phase === 'settle', 'day ' + d + ' ends on the receipt (' + s.phase + ')');
+    await p.waitForSelector('.hk-receipt.is-done', { timeout: 8000 }).catch(() => check(false, 'day ' + d + ': the receipt finishes printing'));
     const td = await p.evaluate(() => { const lines = [...document.querySelectorAll('.hk-rc-line')].map(l => l.innerText.replace(/\s+/g, ' ')); return lines.join(' | '); });
     console.log(`day ${d} (${Math.round((Date.now() - t0) / 1000)}s):`, JSON.stringify(did));
     console.log('  receipt:', td);

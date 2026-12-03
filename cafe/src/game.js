@@ -69,6 +69,11 @@
   }
   function gradeOf(s) { try { if (MG() && MG().grade) return MG().grade(s); } catch (e) { } return s >= 0.9 ? 'S' : s >= 0.75 ? 'A' : s >= 0.55 ? 'B' : 'C'; }
   function describe(step) { try { if (MG() && MG().describe) return MG().describe(step); } catch (e) { } return (step.label || step.type || ''); }
+  // 图标：全部按钮、气泡、页签用同一套画法（art.js 的 Art.icon）
+  function ic(name, size, cls) { try { if (window.Art && window.Art.icon) return window.Art.icon(name, size, cls) || ''; } catch (e) { } return ''; }
+  var LOCK = ic('lock') || '🔒 ';
+  var RM = (function () { try { return window.matchMedia('(prefers-reduced-motion: reduce)'); } catch (e) { return null; } })();
+  function rm() { return !!(RM && RM.matches); }
 
   // ================================================================
   // 存档
@@ -83,6 +88,9 @@
   }
   function titleOf(s) { var t = TITLES[0] ? TITLES[0].name : ''; TITLES.forEach(function (x) { if (s >= x.stars) t = x.name; }); return t; }
   function starStr(s) { return '★'.repeat(s) + '☆'.repeat(Math.max(0, MAXSTARS - s)); }
+  // 画出来的星（界面上用）；starStr 是纯文字（存档摘要里用）
+  function starsInner(s) { var h = ''; for (var i = 0; i < MAXSTARS; i++) h += ic(i < s ? 'star' : 'star-off'); return h || starStr(s); }
+  function starsHtml(s, cls) { return '<span class="hk-starrow ' + (cls || '') + '" role="img" aria-label="' + s + ' 星">' + starsInner(s) + '</span>'; }
 
   function defaultMenu(unlocked, slots) {
     var foods = unlocked.filter(function (id) { return !isDrink(REC[id]); });
@@ -177,7 +185,7 @@
     toast('📂 读档成功：第 ' + s.day + ' 天', 'ok');
     if (save.phase === 'hub') enterHub(); else enterMorning();
   }
-  function closeSaveOv() { var o = app.querySelector('.hk-save-ov'); if (o) o.remove(); ui.armed = null; }
+  function closeSaveOv() { var o = app.querySelector('.hk-save-ov'); if (o) o.remove(); ui.armed = null; ui.codeIn = ''; }
   function openSaveOv() {
     closeSaveOv();
     var ov = el('div', 'overlay hk-center hk-save-ov');
@@ -185,30 +193,40 @@
     (app.firstChild || app).appendChild(ov);
     renderSaveOv();
   }
+  // 存档面板分两页：「存档位」存在这台设备上，「存档码」用来换设备
   function renderSaveOv() {
     var ov = app.querySelector('.hk-save-ov'); if (!ov) return;
     var canSave = !!save && phase !== 'biz';
-    var h = '<div class="card hk-modal hk-save-card" role="dialog" aria-label="存档"><div class="display hk-modal-h">💾 存档</div>' +
-      '<p class="hk-muted hk-small">每晚打烊会自动存档。下面的手动存档位保存在这台设备的浏览器里；想换手机/换浏览器继续玩，用最下面的「存档码」。</p>';
-    for (var i = 1; i <= 3; i++) {
-      var o = slotRead(i);
-      var armSave = ui.armed === 'save' + i, armLoad = ui.armed === 'load' + i;
-      h += '<div class="hk-slot"><div class="hk-slot-info"><b>存档 ' + i + '</b><span class="hk-small ' + (o ? '' : 'hk-muted') + '">' + (o ? esc(saveSummary(o)) + (o.savedAt ? '<br><span class="hk-muted">' + esc(o.savedAt) + '</span>' : '') : '空') + '</span></div>' +
-        '<div class="hk-slot-btns">' +
-        '<button class="btn btn-sm ' + (armSave ? 'btn-danger' : 'btn-primary') + '" data-act="slot-save" data-id="' + i + '"' + (canSave ? '' : ' disabled') + '>' + (armSave ? '确定覆盖' : '保存') + '</button>' +
-        '<button class="btn btn-sm ' + (armLoad ? 'btn-danger' : '') + '" data-act="slot-load" data-id="' + i + '"' + (o ? '' : ' disabled') + '>' + (armLoad ? '确定读取' : '读取') + '</button>' +
-        '</div></div>';
+    var tab = ui.saveTab === 'code' ? 'code' : 'slots';
+    var keepIn = ov.querySelector('#hk-code-in'); if (keepIn) ui.codeIn = keepIn.value;
+    var first = !ov.firstChild;
+    var seg = function (id, icn, label) { return '<button class="hk-seg-btn' + (tab === id ? ' is-on' : '') + '" role="tab" aria-selected="' + (tab === id) + '" data-act="save-tab" data-id="' + id + '">' + ic(icn) + label + '</button>'; };
+    var h = '<div class="card hk-modal hk-save-card' + (first ? ' is-in' : '') + '" role="dialog" aria-label="存档"><div class="hk-save-top"><div class="display hk-modal-h">' + ic('save') + '存档</div>' +
+      '<button class="hk-icon-btn hk-save-x" data-act="save-close" aria-label="关闭">' + (ic('cross') || '×') + '</button></div>' +
+      '<div class="hk-seg" role="tablist">' + seg('slots', 'slots', '存档位') + seg('code', 'code', '存档码') + '</div><div class="hk-save-body" data-tab="' + tab + '">';
+    if (tab === 'slots') {
+      h += '<p class="hk-muted hk-small">每晚打烊会自动存档。下面 3 个存档位保存在这台设备的浏览器里。换手机或者换浏览器，请用「存档码」。</p>';
+      for (var i = 1; i <= 3; i++) {
+        var o = slotRead(i);
+        var armSave = ui.armed === 'save' + i, armLoad = ui.armed === 'load' + i;
+        h += '<div class="hk-slot' + (o ? ' is-used' : '') + '"><span class="hk-slot-no num">' + i + '</span><div class="hk-slot-info"><b>存档 ' + i + '</b><span class="hk-small ' + (o ? '' : 'hk-muted') + '">' + (o ? esc(saveSummary(o)) + (o.savedAt ? '<br><span class="hk-muted">' + esc(o.savedAt) + '</span>' : '') : '空') + '</span></div>' +
+          '<div class="hk-slot-btns">' +
+          '<button class="btn btn-sm ' + (armSave ? 'btn-danger' : 'btn-primary') + '" data-act="slot-save" data-id="' + i + '"' + (canSave ? '' : ' disabled') + '>' + (armSave ? '确定覆盖' : '保存') + '</button>' +
+          '<button class="btn btn-sm ' + (armLoad ? 'btn-danger' : '') + '" data-act="slot-load" data-id="' + i + '"' + (o ? '' : ' disabled') + '>' + (armLoad ? '确定读取' : '读取') + '</button>' +
+          '</div></div>';
+      }
+      if (!canSave && phase === 'biz') h += '<p class="hk-small hk-muted">营业结束后才能保存。</p>';
+    } else {
+      var code = canSave ? encodeSave(save) : '';
+      h += '<div class="hk-code"><div class="hk-code-h"><b>' + ic('copy') + '导出</b><span class="hk-small hk-muted">复制保存好，在任何设备粘贴导入</span></div>' +
+        (canSave ? '<div class="hk-code-meta">这段码的进度：<b>' + esc(saveSummary(save)) + '</b><br><span class="hk-muted">复制后可粘贴到备忘录，核对开头结尾：' + esc(code.slice(0, 11)) + '…' + esc(code.slice(-6)) + '</span></div><textarea id="hk-code-out" class="hk-code-ta" readonly rows="3">' + esc(code) + '</textarea><button class="btn btn-sm btn-yolk btn-block" data-act="code-copy">' + ic('copy') + '复制存档码</button>' : '<p class="hk-small hk-muted">' + (save ? '营业结束后才能导出存档码。' : '开始游戏后才有存档码。') + '</p>') +
+        '</div><div class="hk-code hk-code-inbox"><div class="hk-code-h"><b>' + ic('code') + '导入</b><span class="hk-small hk-muted">会替换当前进度</span></div>' +
+        '<textarea id="hk-code-in" class="hk-code-ta" rows="3" placeholder="在这里粘贴存档码（HKD1-开头）"></textarea>' +
+        '<button class="btn btn-sm btn-block ' + (ui.armed === 'import' ? 'btn-danger' : '') + '" data-act="code-import">' + (ui.armed === 'import' ? '确定导入（会替换当前进度）' : '导入存档码') + '</button></div>';
     }
-    var code = canSave ? encodeSave(save) : '';
-    h += '<div class="hk-code"><div class="hk-code-h"><b>存档码</b><span class="hk-small hk-muted">复制保存好，在任何设备粘贴导入</span></div>' +
-      (canSave ? '<div class="hk-code-meta">这段码的进度：<b>' + esc(saveSummary(save)) + '</b><br><span class="hk-muted">复制后可粘贴到备忘录，核对开头结尾：' + esc(code.slice(0, 11)) + '…' + esc(code.slice(-6)) + '</span></div><textarea id="hk-code-out" class="hk-code-ta" readonly rows="3">' + esc(code) + '</textarea><button class="btn btn-sm btn-yolk btn-block" data-act="code-copy">复制存档码</button>' : '<p class="hk-small hk-muted">营业结束后才能导出存档码。</p>') +
-      '<textarea id="hk-code-in" class="hk-code-ta" rows="3" placeholder="在这里粘贴存档码（HKD1-开头）"></textarea>' +
-      '<button class="btn btn-sm btn-block ' + (ui.armed === 'import' ? 'btn-danger' : '') + '" data-act="code-import">' + (ui.armed === 'import' ? '确定导入（会替换当前进度）' : '导入存档码') + '</button>' +
-      (ui.saveMsg ? '<p class="hk-small hk-save-msg">' + esc(ui.saveMsg) + '</p>' : '') +
-      '</div><div class="hk-modal-btns"><button class="btn btn-block" data-act="save-close">关闭</button></div></div>';
-    var keepIn = ov.querySelector('#hk-code-in'); var inVal = keepIn ? keepIn.value : '';
+    h += (ui.saveMsg ? '<p class="hk-small hk-save-msg">' + esc(ui.saveMsg) + '</p>' : '') + '</div></div>';
     ov.innerHTML = h;
-    if (inVal) ov.querySelector('#hk-code-in').value = inVal;
+    var inp = ov.querySelector('#hk-code-in'); if (inp && ui.codeIn) inp.value = ui.codeIn;
     ui.saveMsg = '';
   }
   function saveAction(act, id, t, e) {
@@ -422,7 +440,7 @@
   function goalShort(g, td) {
     var st = goalState(g, td, false);
     var txt = g.type === 'noangry' ? (st.fail ? '有人生气' : '零投诉') : (g.type === 'earn' ? '¥' + Math.round(st.cur) + '/' + g.n : Math.round(st.cur) + '/' + g.n);
-    return { txt: (GOAL_ICON[g.type] || '🎯') + ' ' + txt, cls: st.done ? 'is-done' : st.fail ? 'is-fail' : '' };
+    return { ic: goalIc(g.type), txt: txt, cls: st.done ? 'is-done' : st.fail ? 'is-fail' : '', p: g.type === 'noangry' ? (st.fail ? 0 : 1) : clamp(st.cur / Math.max(1, g.n), 0, 1) };
   }
   function achValue(type) {
     switch (type) {
@@ -455,7 +473,10 @@
   // ================================================================
   var SND = function () { return window.Sound; };
   var muted = false; // true = 音效与音乐全关
-  function audioIcon() { var S = SND(); if (!S) return muted ? '🔇' : '🔊'; return !S.sfxOn() ? '🔇' : (!S.musicOn() ? '🔉' : '🔊'); }
+  function audioIcon() {
+    var S = SND(), n = !S ? (muted ? 'sound-off' : 'sound') : (!S.sfxOn() ? 'sound-off' : (!S.musicOn() ? 'sound-fx' : 'sound'));
+    return ic(n) || (n === 'sound-off' ? '🔇' : n === 'sound-fx' ? '🔉' : '🔊');
+  }
   try { if (SND()) muted = !SND().sfxOn(); } catch (e) { }
   function initAudio() { try { if (SND()) SND().unlock(); } catch (e) { } }
   document.addEventListener('pointerdown', initAudio, { passive: true });
@@ -470,45 +491,114 @@
     else { S.setSfx(true); S.setMusic(true); toast('🔊 音乐与音效已开启'); }
     muted = !S.sfxOn();
     try { if (MG() && typeof MG().setSound === 'function') MG().setSound(S.sfxOn()); } catch (e) { }
-    app.querySelectorAll('[data-act="mute"]').forEach(function (b) { b.textContent = audioIcon(); });
+    app.querySelectorAll('[data-act="mute"]').forEach(function (b) { b.innerHTML = audioIcon(); });
   }
 
   // ================================================================
   // 反馈：飘字、提示、闪光
   // ================================================================
   var fx = el('div', 'hk-fx'); document.body.appendChild(fx);
+  var toasts = el('div', 'hk-toasts'); toasts.setAttribute('aria-live', 'polite'); fx.appendChild(toasts);
   function rectOf(t) { if (!t) return null; if (t.getBoundingClientRect) { var r = t.getBoundingClientRect(); if (!r.width && !r.height) return null; return r; } return t; }
+  // 提示开头的表情单独放进一个小圆牌
+  var EMO = null;
+  try { EMO = new RegExp('^((?:\\p{Extended_Pictographic}|\\p{Regional_Indicator})(?:\\uFE0F|\\u200D\\p{Extended_Pictographic})*)\\s*', 'u'); } catch (e) { EMO = null; }
   function floatText(target, text, cls, dy, delay) {
     if (delay) { setTimeout(function () { floatText(target, text, cls, dy); }, delay); return; }
     var r = rectOf(target); if (!r) return;
-    var f = el('div', 'hk-float ' + (cls || ''), esc(text));
-    f.style.left = (r.left + r.width / 2) + 'px';
+    var pre = cls === 'is-money' ? ic('coin') : (cls === 'is-rep' && /口碑/.test(text)) ? ic('star') : '';
+    var f = el('div', 'hk-float ' + (cls || ''), pre + '<span>' + esc(text) + '</span>');
+    f.style.left = clamp(r.left + r.width / 2, 56, window.innerWidth - 56) + 'px';
     f.style.top = (r.top + r.height * 0.35 + (dy || 0)) + 'px';
     fx.appendChild(f);
     setTimeout(function () { f.remove(); }, 1300);
   }
   function toast(text, cls) {
-    var t = el('div', 'hk-toast ' + (cls || ''), esc(text));
-    fx.appendChild(t);
-    var list = fx.querySelectorAll('.hk-toast');
-    if (list.length > 3) list[0].remove();
+    text = String(text == null ? '' : text);
+    var m = EMO ? EMO.exec(text) : null;
+    var t = el('div', 'hk-toast ' + (cls || ''), (m ? '<span class="hk-toast-ic">' + esc(m[1]) + '</span>' : '') + '<span class="hk-toast-tx">' + esc(m ? text.slice(m[0].length) : text) + '</span>');
+    toasts.appendChild(t);
+    var list = toasts.querySelectorAll('.hk-toast:not(.is-out)');
+    if (list.length > (phase === 'biz' ? 2 : 3)) list[0].remove();
     setTimeout(function () { t.classList.add('is-out'); }, 1900);
     setTimeout(function () { t.remove(); }, 2300);
   }
-  function goldFlash(text) {
-    var f = el('div', 'hk-goldflash', '<span class="display">' + esc(text || 'S 完美！') + '</span>');
-    fx.appendChild(f); setTimeout(function () { f.remove(); }, 1100);
+  // 一把小碎片从一点散开（金星、彩纸、水花）。只动 transform 和 opacity。
+  function burst(x, y, o) {
+    if (rm()) return;
+    o = o || {};
+    var n = o.n || 8;
+    for (var i = 0; i < n; i++) {
+      var s = el('i', 'hk-pt ' + (o.cls || ''), o.html || null);
+      if (o.colors) s.style.background = pick(o.colors);
+      s.style.left = x + 'px'; s.style.top = y + 'px';
+      if (!s.animate) return;
+      fx.appendChild(s);
+      var a = (o.angle != null ? o.angle : rnd(0, 6.283)) + (o.spread != null ? rnd(-o.spread, o.spread) : 0), d = rnd((o.dist || 40) * 0.45, o.dist || 40);
+      var dx = Math.cos(a) * d, dy = Math.sin(a) * d;
+      var an = s.animate([
+        { transform: 'translate(-50%,-50%) scale(' + (o.s0 || 1) + ')', opacity: 1 },
+        { transform: 'translate(calc(-50% + ' + (dx * 0.8).toFixed(1) + 'px), calc(-50% + ' + (dy * 0.8).toFixed(1) + 'px)) scale(1) rotate(' + rnd(-80, 80).toFixed(0) + 'deg)', opacity: 1, offset: 0.55 },
+        { transform: 'translate(calc(-50% + ' + dx.toFixed(1) + 'px), calc(-50% + ' + (dy + (o.gravity || 0)).toFixed(1) + 'px)) scale(' + (o.s1 == null ? 0.3 : o.s1) + ') rotate(' + rnd(-160, 160).toFixed(0) + 'deg)', opacity: 0 }
+      ], { duration: (o.dur || 620) * rnd(0.8, 1.2), delay: o.delay ? rnd(0, o.delay) : 0, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'both' });
+      an.onfinish = (function (s) { return function () { s.remove(); }; })(s);
+    }
   }
+  var CONFETTI = ['#F3B63F', '#D9432B', '#2A8A72', '#FFFDF6', '#F39DB3', '#7FA9DC'];
+  // 「S 完美出品！」：一条金色横幅落在餐厅上方，不再整屏发白
+  function goldFlash(text) {
+    var host = V.hall && V.hall.isConnected ? V.hall.getBoundingClientRect() : null;
+    var x = host ? host.left + host.width / 2 : window.innerWidth / 2;
+    var y = host ? host.top + Math.min(host.height * 0.34, 150) : window.innerHeight * 0.3;
+    var f = el('div', 'hk-banner', '<span class="hk-banner-in display">' + ic('sparkle') + '<b>' + esc(text || 'S 完美！') + '</b>' + ic('sparkle') + '</span>');
+    f.style.left = x + 'px'; f.style.top = y + 'px';
+    fx.appendChild(f); setTimeout(function () { f.remove(); }, 1500);
+    burst(x, y, { n: 18, cls: 'is-confetti', colors: CONFETTI, dist: 150, gravity: 60, dur: 950, spread: 3.2, angle: -1.57 });
+    burst(x, y, { n: 8, cls: 'is-star', html: ic('star', 18), dist: 120, dur: 800, delay: 120 });
+  }
+  function bumpCash() { if (V.cash) { V.cash.classList.remove('is-bump'); void V.cash.offsetWidth; V.cash.classList.add('is-bump'); } }
+  // 收钱：几枚铜钱从卡座飞进现金
   function flyCoin(fromEl, toEl) {
     var a = rectOf(fromEl), b = rectOf(toEl); if (!a || !b) return;
-    var c = el('div', 'hk-coin', '🪙');
-    var x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, x1 = b.left + 20, y1 = b.top + b.height / 2;
+    var x0 = a.left + a.width / 2, y0 = a.top + a.height * 0.6, x1 = b.left + 13, y1 = b.top + b.height / 2;
+    var n = rm() ? 1 : 5;
+    for (var i = 0; i < n; i++) {
+      var c = el('div', 'hk-coin', ic('coin', 22) || '🪙');
+      var sx = x0 + (n > 1 ? rnd(-16, 16) : 0), sy = y0 + (n > 1 ? rnd(-8, 8) : 0);
+      c.style.left = sx + 'px'; c.style.top = sy + 'px';
+      fx.appendChild(c);
+      var done = (function (c) { return function () { c.remove(); bumpCash(); }; })(c);
+      if (c.animate) {
+        var an = c.animate([
+          { transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 },
+          { transform: 'translate(calc(-50% + ' + rnd(-18, 18).toFixed(1) + 'px), calc(-50% - ' + rnd(26, 58).toFixed(1) + 'px)) scale(1.15)', opacity: 1, offset: 0.3 },
+          { transform: 'translate(calc(-50% + ' + (x1 - sx).toFixed(1) + 'px), calc(-50% + ' + (y1 - sy).toFixed(1) + 'px)) scale(.6)', opacity: 0.95 }
+        ], { duration: 640, delay: i * 70, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'both' });
+        an.onfinish = done;
+      } else setTimeout(done, 600);
+    }
+  }
+  // 点单：一张小单子从卡座飞到出菜单
+  function flyNote(fromEl, toEl) {
+    if (rm()) return;
+    var a = rectOf(fromEl), b = rectOf(toEl); if (!a || !b) return;
+    var c = el('div', 'hk-fly', ic('note', 26));
+    var x0 = a.left + a.width / 2, y0 = a.top + a.height * 0.3;
+    var x1 = clamp(b.left + Math.min(b.width, 160) / 2, 24, window.innerWidth - 24), y1 = b.top + 18;
     c.style.left = x0 + 'px'; c.style.top = y0 + 'px';
+    if (!c.animate) return;
     fx.appendChild(c);
-    if (c.animate) {
-      var an = c.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: 'translate(calc(-50% + ' + (x1 - x0) + 'px), calc(-50% + ' + (y1 - y0) + 'px)) scale(.6)', opacity: 0.4 }], { duration: 600, easing: 'cubic-bezier(.5,-0.3,.7,1)' });
-      an.onfinish = function () { c.remove(); if (V.cash) { V.cash.classList.remove('is-bump'); void V.cash.offsetWidth; V.cash.classList.add('is-bump'); } };
-    } else setTimeout(function () { c.remove(); }, 600);
+    var an = c.animate([
+      { transform: 'translate(-50%,-50%) scale(.5) rotate(-12deg)', opacity: 0 },
+      { transform: 'translate(-50%, calc(-50% - 22px)) scale(1.15) rotate(6deg)', opacity: 1, offset: 0.25 },
+      { transform: 'translate(calc(-50% + ' + (x1 - x0).toFixed(1) + 'px), calc(-50% + ' + (y1 - y0).toFixed(1) + 'px)) scale(.7) rotate(0deg)', opacity: 0.9 }
+    ], { duration: 520, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' });
+    an.onfinish = function () { c.remove(); };
+  }
+  // 客人气走：屏幕四边闪一下红
+  function edgePulse() {
+    if (rm()) return;
+    var e = el('div', 'hk-edge'); fx.appendChild(e); setTimeout(function () { e.remove(); }, 700);
   }
 
   // ================================================================
@@ -522,21 +612,49 @@
   var V = {};              // 营业画面 DOM 引用
   var ui = { tab: 'staff', expanded: {}, fireConfirm: null, restartConfirm: false, settle: null };
 
+  var THEME = { title: '#0B2A24', biz: '#0F3D33' };
+  var themeMeta = document.querySelector('meta[name="theme-color"]');
+  var shownPhase = '';
   function setScreen(html, cls) {
     closeFx();
-    app.innerHTML = '<div class="hk-app ' + (cls || '') + '">' + html + '</div>';
+    // 进场动画只在换画面时播；同一个画面里重画（上架一道菜、买一样东西）不再播
+    var enter = shownPhase !== phase;
+    shownPhase = phase;
+    app.innerHTML = '<div class="hk-app ' + (cls || '') + (enter ? ' is-enter' : '') + '">' + html + '</div>';
     V = {};
-    window.scrollTo(0, 0);
+    // 进场动画播完就把记号拿掉：不然别的动画（比如客人气走时卡座晃一下）一结束，进场动画会再播一次
+    if (enter) { var shown = app.firstChild; setTimeout(function () { shown.classList.remove('is-enter'); }, 1700); }
+    document.body.setAttribute('data-phase', phase);
+    if (phase !== 'biz') fx.style.removeProperty('--hud-h');
+    if (themeMeta) themeMeta.setAttribute('content', THEME[phase] || '#E6F0EA');
+    pageTo(0);
     return app.firstChild;
   }
-  function closeFx() { fx.querySelectorAll('.hk-float,.hk-coin').forEach(function (n) { n.remove(); }); }
+  // 长页面是在 body 里滚的（html 和 body 都只有一屏高），所以滚动位置要读写 body
+  function pageY() { return document.body.scrollTop || window.scrollY || 0; }
+  function pageTo(y) { document.body.scrollTop = y; window.scrollTo(0, y); }
+  function closeFx() { fx.querySelectorAll('.hk-float,.hk-coin,.hk-pt,.hk-fly,.hk-banner,.hk-edge').forEach(function (n) { n.remove(); }); }
+  // 数字滚动到目标值（现金、结算）。减弱动效时直接显示结果。
+  function countTo(node, from, to, fmt, ms, done) {
+    if (!node) { if (done) done(); return; }
+    if (rm() || from === to || !window.requestAnimationFrame) { node.textContent = fmt(to); if (done) done(); return; }
+    var t0 = 0;
+    node._count = to;
+    (function step(ts) {
+      if (!node.isConnected || node._count !== to) return;
+      if (!t0) t0 = ts;
+      var k = clamp((ts - t0) / (ms || 600), 0, 1), e = 1 - Math.pow(1 - k, 3);
+      node.textContent = fmt(Math.round(from + (to - from) * e));
+      if (k < 1) requestAnimationFrame(step); else if (done) done();
+    })(performance.now());
+  }
   function rerender() {
-    var y = window.scrollY;
+    var y = pageY();
     if (phase === 'hub') renderHub(true);
     else if (phase === 'morning') renderMorning();
     else if (phase === 'title') renderTitle();
     else return;
-    window.scrollTo(0, y);
+    pageTo(y);
   }
 
   // ---------------- 标题页 ----------------
@@ -546,27 +664,30 @@
     var raw = loadSave();
     var s = raw ? sanitize(raw) : null;
     save = s;
+    var art = '', sky = '';
+    try { if (window.Art) { art = window.Art.scene(); sky = window.Art.skyline(); } } catch (e) { }
     var h = '<div class="hk-title">' +
-      '<a class="hk-allgames" href="../" aria-label="全部游戏">‹ 全部游戏</a>' +
-      '<div class="hk-title-top"><button class="hk-icon-btn" data-act="mute" aria-label="静音">' + audioIcon() + '</button></div>' +
-      '<div class="hk-shopfront">' +
-      '<div class="hk-awning"></div>' +
-      '<div class="hk-neon display"><span>巷口</span><span>茶餐厅</span></div>' +
-      '<div class="hk-window"><span>🍞</span><span>🧋</span><span>🍚</span><span>🥚</span><span>🍋</span></div>' +
-      '</div>' +
+      '<div class="hk-title-sky" aria-hidden="true"><i class="hk-moon"></i></div>' +
+      '<div class="hk-title-bar"><a class="hk-allgames" href="../" aria-label="全部游戏">' + ic('back') + '全部游戏</a>' +
+      '<button class="hk-icon-btn" data-act="mute" aria-label="静音">' + audioIcon() + '</button></div>' +
+      '<div class="hk-title-stage"><div class="hk-title-city" aria-hidden="true">' + sky + '</div><div class="hk-shopfront">' +
+      '<div class="hk-neon display" role="img" aria-label="巷口茶餐厅"><span class="hk-neon-sm">巷口</span><span class="hk-neon-lg">茶餐厅</span></div>' +
+      '<div class="hk-shop-art">' + art + '</div>' +
+      '</div></div>' +
+      '<div class="hk-title-panel">' +
       '<p class="hk-title-sub">冻柠茶、菠萝油、扬州炒饭——<br>从路边摊做起，做成港岛传奇。</p>' +
       '<div class="hk-title-btns">';
     if (s) {
-      h += '<button class="btn btn-primary btn-block hk-big" data-act="continue">继续营业 · 第 <span class="num">' + s.day + '</span> 天</button>' +
-        '<div class="hk-title-meta"><span class="num">' + money(s.money) + '</span> · <span class="hk-stars-sm">' + starStr(starsOf(s.rep)) + '</span> · ' + esc(titleOf(starsOf(s.rep))) + '</div>';
+      h += '<button class="btn btn-primary btn-block hk-big is-cta" data-act="continue">继续营业 · 第 <span class="num">' + s.day + '</span> 天' + ic('next') + '</button>' +
+        '<div class="hk-title-meta"><span class="hk-tm-cash num">' + ic('coin') + money(s.money) + '</span>' + starsHtml(starsOf(s.rep)) + '<span>' + esc(titleOf(starsOf(s.rep))) + '</span></div>';
       if (ui.restartConfirm) {
         h += '<div class="card hk-confirm-box"><p>确定清空存档、从第 1 天重新开始？</p><div class="hk-row-btns"><button class="btn btn-danger" data-act="restart-yes">确定重来</button><button class="btn" data-act="restart-no">取消</button></div></div>';
-      } else h += '<button class="btn btn-block" data-act="restart">重新开始</button>';
+      } else h += '<button class="btn btn-block" data-act="restart">' + ic('refresh') + '重新开始</button>';
     } else {
-      h += '<button class="btn btn-primary btn-block hk-big" data-act="new">新游戏</button>';
+      h += '<button class="btn btn-primary btn-block hk-big is-cta" data-act="new">新游戏' + ic('next') + '</button>';
     }
-    h += '<button class="btn btn-block" data-act="save-open">💾 存档 / 读档 / 存档码</button>';
-    h += '</div><p class="hk-title-tip">提示：营业中点客人卡座点单、点出菜单纸条亲手做菜，做得越好小费越多。</p></div>';
+    h += '<button class="btn btn-block" data-act="save-open">' + ic('save') + '存档 / 读档 / 存档码</button>';
+    h += '</div><p class="hk-title-tip">营业中点客人卡座点单，点出菜单的纸条亲手做菜。做得越好，小费越多。</p></div></div>';
     setScreen(h, 'is-title');
   }
 
@@ -593,28 +714,48 @@
     renderMorning();
     window.scrollTo(0, 0);
   }
+  var GOAL_IC = { earn: 'coin', serve: 'people', perfect: 'sparkle', noangry: 'smile', delivery: 'scooter' };
+  function goalIc(type) { return ic(GOAL_IC[type] || 'target') || GOAL_ICON[type] || '🎯'; }
+  // 今天的事件带来的加成：好的绿色，坏的红色，稀客金色
+  function effChipsHtml(ev) {
+    var e = effOf(ev), out = [];
+    var c = function (label, v) { if (v !== 1) out.push('<span class="chip ' + (v > 1 ? 'hk-chip-up' : 'hk-chip-down') + ' num">' + label + ' ' + mul(v) + '</span>'); };
+    c('客流', e.spawnMul); c('外卖', e.deliveryMul); c('售价', e.priceMul); c('耐心', e.patienceMul);
+    if (e.critic) out.push('<span class="chip hk-chip-yolk">🧐 食评家到访</span>');
+    if (e.influencer) out.push('<span class="chip hk-chip-yolk">📸 网红打卡</span>');
+    if (!out.length) out.push('<span class="chip">一切如常</span>');
+    return out.join('');
+  }
+  // 日历纸：第几天
+  function calHtml(day, sub) {
+    return '<div class="hk-cal" aria-label="第 ' + day + ' 天"><span class="hk-cal-top">第</span><b class="hk-cal-n num' + (day > 99 ? ' is-long' : '') + '">' + day + '</b><span class="hk-cal-bot">' + (sub || '天') + '</span></div>';
+  }
+  function cashPill(cls) {
+    return '<div class="hk-cashbig ' + (cls || '') + (save.money < 0 ? ' is-neg' : '') + '">' + ic('coin') + '<span class="num">' + money(save.money) + '</span></div>';
+  }
   function renderMorning() {
     scene('morning');
     var ev = EVT[save.today.eventId];
     var s = stars();
     var h = '<div class="hk-page hk-morning">' +
-      '<header class="hk-pagehead"><div class="hk-ph-l"><div class="display hk-ph-title">☀️ 第 <span class="num">' + save.day + '</span> 天 · 早晨</div>' +
-      '<div class="hk-ph-sub">' + esc(titleOf(s)) + ' · <span class="hk-stars-sm">' + starStr(s) + '</span></div></div>' +
-      '<div class="hk-ph-r"><div class="hk-cashbig num ' + (save.money < 0 ? 'is-neg' : '') + '">' + money(save.money) + '</div></div></header>';
+      '<header class="hk-pagehead">' + calHtml(save.day, '天') +
+      '<div class="hk-ph-l"><div class="display hk-ph-title">' + ic('sun') + '早晨</div>' +
+      '<div class="hk-ph-sub"><span>' + esc(titleOf(s)) + '</span>' + starsHtml(s) + '</div></div>' +
+      '<div class="hk-ph-r">' + cashPill() + '</div></header>';
     if (ev) {
-      h += '<section class="card hk-news"><div class="hk-news-mast display">巷口日报 <span class="num">' + save.day + '</span></div>' +
-        '<div class="hk-news-body"><div class="hk-news-ic">' + esc(ev.icon) + '</div><div><div class="hk-news-h display">' + esc(ev.name) + '</div><div class="hk-news-p">' + esc(ev.desc) + '</div>' +
-        '<div class="hk-chips">' + effChips(ev).map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('') + '</div></div></div></section>';
+      h += '<section class="card hk-news"><div class="hk-news-mast"><span class="display hk-news-name">巷口日报</span><span class="hk-news-no">第 <b class="num">' + save.day + '</b> 期</span></div>' +
+        '<div class="hk-news-body"><div class="hk-news-ic"><span>' + esc(ev.icon) + '</span></div><div class="hk-news-tx"><div class="hk-news-kick">今日头条</div><div class="hk-news-h display">' + esc(ev.name) + '</div><div class="hk-news-p">' + esc(ev.desc) + '</div></div></div>' +
+        '<div class="hk-chips hk-news-chips">' + effChipsHtml(ev) + '</div></section>';
     }
-    h += '<section class="card hk-sec"><div class="hk-sec-h display">🎯 今日目标</div>';
+    h += '<section class="card hk-sec hk-goals"><div class="hk-sec-h display">' + ic('target') + '今日目标</div>';
     if (!save.today.goals.length) h += '<p class="hk-muted">今天没有目标，随心营业。</p>';
     save.today.goals.forEach(function (g) {
-      h += '<div class="hk-goal-row"><span class="hk-goal-ic">' + (GOAL_ICON[g.type] || '🎯') + '</span><span class="hk-goal-tx">' + esc(g.text) + '</span><span class="chip hk-chip-yolk num">+' + money(g.reward) + '</span></div>';
+      h += '<div class="hk-goal-row"><span class="hk-goal-ic">' + goalIc(g.type) + '</span><span class="hk-goal-tx">' + esc(g.text) + '</span><span class="hk-goal-rw num">+' + money(g.reward) + '</span></div>';
     });
     h += '</section>';
     h += rivalHtml();
-    h += '<section class="card hk-sec"><div class="hk-sec-h display">📜 今日菜单 <span class="chip num">' + save.menu.length + '/' + upgVal('menuSlots') + '</span></div><p class="hk-muted">点一下上架 / 下架。至少要有 1 道食物；饮品可选。</p>' + menuListHtml(true) + '</section>';
-    h += '</div><footer class="hk-foot"><div class="hk-foot-in hk-foot-2"><button class="btn" data-act="to-hub">🏪 经营中心</button><button class="btn btn-primary hk-big" data-act="open"' + (menuFoods().length ? '' : ' disabled') + '>开门营业 →</button></div></footer>';
+    h += '<section class="card hk-sec"><div class="hk-sec-h display">' + ic('menu') + '今日菜单 <span class="chip num">' + save.menu.length + '/' + upgVal('menuSlots') + '</span></div><p class="hk-muted">点一下上架 / 下架。至少要有 1 道食物；饮品可选。</p>' + menuListHtml(true) + '</section>';
+    h += '</div><footer class="hk-foot"><div class="hk-foot-in hk-foot-2"><button class="btn" data-act="to-hub">' + ic('shop') + '经营中心</button><button class="btn btn-primary hk-big is-cta" data-act="open"' + (menuFoods().length ? '' : ' disabled') + '>开门营业' + ic('next') + '</button></div></footer>';
     setScreen(h, 'is-page');
   }
 
@@ -630,10 +771,10 @@
         var on = save.menu.indexOf(r.id) >= 0;
         var lv = mLevel(r.id), c = mCount(r.id), next = MASTERY[lv + 1];
         var dis = !on && save.menu.length >= slots;
-        h += '<button class="hk-menu-item' + (on ? ' is-on' : '') + (dis ? ' is-full' : '') + '" data-act="menu-toggle" data-id="' + esc(r.id) + '" aria-pressed="' + on + '">' +
-          '<span class="hk-mi-check">' + (on ? '✓' : '') + '</span><span class="hk-mi-ic">' + esc(r.icon) + '</span>' +
+        h += '<button class="hk-menu-item' + (on ? ' is-on' : '') + (dis ? ' is-full' : '') + (ui.justMenu === r.id ? ' is-just' : '') + '" data-act="menu-toggle" data-id="' + esc(r.id) + '" aria-pressed="' + on + '">' +
+          '<span class="hk-mi-ic">' + esc(r.icon) + '</span>' +
           '<span class="hk-mi-main"><span class="hk-mi-nm">' + esc(r.name) + '</span><span class="hk-mi-sub">' + (staffCanMake(r) === false ? '<b class="hk-mi-hand">需亲手做</b> · ' : '') + '熟练 Lv' + lv + (next != null ? ' <span class="num">(' + c + '/' + next + ')</span>' : ' 满') + (r.equip && !hasEquip(r.equip) && EQ[r.equip] ? ' · 缺' + esc(EQ[r.equip].name) : '') + '</span></span>' +
-          '<span class="hk-mi-price num">' + money(dishPrice(r.id)) + '</span></button>';
+          '<span class="hk-mi-price num">' + money(dishPrice(r.id)) + '</span><span class="hk-mi-check">' + (on ? ic('check') : '') + '</span></button>';
       });
       h += '</div>';
     });
@@ -1102,7 +1243,8 @@
     var root = V.root || app.firstChild;
     var dim = el('div', 'hk-cook-dim');
     var wrap = el('div', 'hk-cook');
-    wrap.innerHTML = '<div class="sheet hk-cook-sheet" role="dialog" aria-label="亲手做"><div class="hk-cook-head"><span class="display">' + esc(title) + '</span><span class="chip">' + esc(sub) + '</span><span class="hk-cook-hint">⏱ 时间不停，留意上面的客人！</span></div><div class="hk-cook-body"></div></div>';
+    // 菜名在小游戏的标题里已经有了，这里只留「哪张台」和提醒
+    wrap.innerHTML = '<div class="sheet hk-cook-sheet" role="dialog" aria-label="亲手做：' + esc(title) + '"><div class="hk-cook-head"><span class="chip hk-cook-where">' + esc(sub) + '</span><span class="hk-cook-hint">' + ic('clock') + '时间不停，留意上面的客人！</span></div><div class="hk-cook-body"></div></div>';
     root.appendChild(dim); root.appendChild(wrap);
     V.cook = { dim: dim, wrap: wrap };
     fitCookSheet();
@@ -1110,8 +1252,14 @@
   }
   // 手机竖屏：弹层尽量不盖住餐厅区里可见卡座的耐心环（桌多/屏矮时压低弹层，最低 400px）
   function fitCookSheet() {
-    if (!V.cook || !V.tablesWrap || window.innerWidth >= 900) return;
+    if (!V.cook) return;
     var sheet = V.cook.wrap.querySelector('.hk-cook-sheet');
+    if (window.innerWidth >= 900) {   // 电脑：弹层正好盖住右边的出菜单栏，左边的餐厅照常看得见、点得到
+      var side = V.root && V.root.querySelector('.hk-side');
+      sheet.style.height = side ? Math.round(side.getBoundingClientRect().height) + 'px' : '';
+      return;
+    }
+    if (!V.tablesWrap) return;
     var vh = window.innerHeight, hall = V.tablesWrap.getBoundingClientRect(), low = 0;
     V.tableEls.forEach(function (te) {
       var r = te.getBoundingClientRect();
@@ -1187,43 +1335,52 @@
     var n = run.tables.length;
     var colsM = n <= 4 ? 2 : n <= 6 ? 3 : 4;
     var colsD = n <= 4 ? 2 : n <= 6 ? 3 : 4;
-    var h = '<div class="hk-biz">' +
+    var doorArt = '', clockArt = '';
+    try { if (window.Art) { doorArt = window.Art.door(); clockArt = window.Art.wallClock(); } } catch (e) { }
+    var h = '<div class="hk-biz" data-time="day">' +
       '<header class="hk-hud">' +
       '<div class="hk-hud-row">' +
       '<div class="hk-day display">第<span class="num">' + save.day + '</span>天' + (ev ? ' <span class="hk-day-ev" title="' + esc(ev.name) + '">' + esc(ev.icon) + '</span>' : '') + '</div>' +
-      '<div class="hk-timer" role="timer"><i class="hk-timer-fill"></i><span class="hk-timer-txt num"></span></div>' +
+      '<div class="hk-timer" role="timer" style="--lc:' + clamp(1 - 15 / run.len, 0, 1).toFixed(3) + '"><div class="hk-timer-track"><span class="hk-timer-bar"><i class="hk-timer-fill"></i></span><span class="hk-timer-run"><span class="hk-timer-knob">' + ic('sun') + ic('moon') + '</span></span></div><span class="hk-timer-txt num"></span></div>' +
       '<button class="hk-icon-btn" data-act="mute" aria-label="静音">' + audioIcon() + '</button>' +
-      '<button class="hk-icon-btn" data-act="pause" aria-label="暂停">⏸</button>' +
+      '<button class="hk-icon-btn" data-act="pause" aria-label="暂停">' + (ic('pause') || '⏸') + '</button>' +
       '</div>' +
       '<div class="hk-hud-row hk-hud-row2">' +
-      '<div class="hk-cash num"></div>' +
+      '<div class="hk-cash">' + ic('coin') + '<span class="num hk-cash-n"></span></div>' +
       '<div class="hk-rep"><span class="hk-stars"></span><span class="hk-rep-bar"><i></i></span></div>' +
       '<div class="hk-goalbar"></div>' +
       '</div></header>' +
       '<div class="hk-main">' +
       '<section class="hk-hall">' +
-      '<div class="hk-wall"><div class="hk-door"><span class="hk-door-ic" aria-hidden="true">🚪</span><div class="hk-queue"></div></div>' +
+      '<div class="hk-wall"><div class="hk-door"><span class="hk-door-art" aria-hidden="true">' + (doorArt || '🚪') + '<i class="hk-door-bell">' + ic('bell') + '</i></span><div class="hk-queue"></div></div>' +
+      '<div class="hk-wall-deco" aria-hidden="true"><span class="hk-wallmenu"><i></i><i></i><i></i></span><span class="hk-wallclock">' + clockArt + '</span></div>' +
       '<div class="hk-sign display">巷口茶餐厅</div></div>' +
       '<div class="hk-tables" style="--cols-m:' + colsM + ';--cols-d:' + colsD + '" data-n="' + n + '"></div>' +
       '</section>' +
       '<section class="hk-side">' +
-      '<div class="hk-rail-head"><span class="display">🧾 出菜单</span><span class="chip num hk-rail-count">0</span><span class="hk-rail-hint">点「亲手做」开工</span></div>' +
-      '<div class="hk-rail"><div class="hk-rail-empty">暂时没有单——点客人的「点单」气泡接单</div></div>' +
+      '<div class="hk-rail-head"><span class="display hk-rail-title">' + ic('note') + '出菜单</span><span class="chip num hk-rail-count">0</span><span class="hk-rail-hint">点「亲手做」开工</span>' +
+      '<button class="hk-fab" data-act="phone" aria-label="外卖订单"' + (save.delivery ? '' : ' hidden') + '>' + (ic('phone') || '📱') + '<b>外卖</b><span class="badge" hidden>0</span></button></div>' +
+      '<div class="hk-rail"><div class="hk-rail-empty">暂时没有单。点客人的「点单」气泡接单</div></div>' +
       '<div class="hk-staffbar"></div>' +
       '</section></div>' +
-      '<button class="hk-fab" data-act="phone" aria-label="外卖订单"' + (save.delivery ? '' : ' hidden') + '><span>📱</span><span class="badge" hidden>0</span></button>' +
       '</div>';
     var root = setScreen(h, 'is-biz');
     V.root = root;
     V.biz = root.querySelector('.hk-biz');
+    V.hud = root.querySelector('.hk-hud');
+    V.hall = root.querySelector('.hk-hall');
     V.timerFill = root.querySelector('.hk-timer-fill');
+    V.timerRun = root.querySelector('.hk-timer-run');
     V.timerTxt = root.querySelector('.hk-timer-txt');
     V.timer = root.querySelector('.hk-timer');
     V.cash = root.querySelector('.hk-cash');
+    V.cashN = root.querySelector('.hk-cash-n');
     V.stars = root.querySelector('.hk-stars');
     V.repBar = root.querySelector('.hk-rep-bar i');
     V.goalbar = root.querySelector('.hk-goalbar');
     V.queue = root.querySelector('.hk-queue');
+    V.bell = root.querySelector('.hk-door-bell');
+    V.clock = root.querySelector('.hk-wallclock');
     V.tablesWrap = root.querySelector('.hk-tables');
     V.rail = root.querySelector('.hk-rail');
     V.railEmpty = root.querySelector('.hk-rail-empty');
@@ -1233,21 +1390,27 @@
     V.fabBadge = V.fab.querySelector('.badge');
     V.slips = new Map();
     V.tableEls = [];
+    V.notes = [];
     V.bubMax = colsM >= 4 ? 3 : colsM === 3 ? 4 : 5; // 气泡里最多显示几道菜（窄卡座少显示，余下用 +N）
     for (var i = 0; i < n; i++) {
       var t = el('div', 'hk-table is-empty');
       t.setAttribute('role', 'button'); t.tabIndex = 0;
       t.dataset.act = 'table'; t.dataset.i = i;
-      t.innerHTML = '<div class="hk-booth"></div><div class="hk-guests"></div><div class="hk-desk"><span class="hk-desk-in"></span><span class="hk-tno num">' + (i + 1) + '</span></div>' +
-        '<div class="hk-ring"><i></i></div><div class="hk-bubble" hidden></div>';
+      t.style.setProperty('--k', i);
+      t.innerHTML = '<div class="hk-shadow"></div><div class="hk-booth"></div><div class="hk-guests"></div><div class="hk-desk"><span class="hk-desk-in"></span><span class="hk-tno num">' + (i + 1) + '</span></div>' +
+        '<i class="hk-tfx"></i><div class="hk-ring"><i></i></div><div class="hk-bubble" hidden></div><span class="hk-vip" hidden>' + ic('crown') + '</span>';
       t._guests = t.querySelector('.hk-guests'); t._desk = t.querySelector('.hk-desk-in');
-      t._ring = t.querySelector('.hk-ring'); t._bubble = t.querySelector('.hk-bubble');
+      t._ring = t.querySelector('.hk-ring'); t._face = t._ring.firstChild; t._bubble = t.querySelector('.hk-bubble');
+      t._tfx = t.querySelector('.hk-tfx'); t._vip = t.querySelector('.hk-vip');
       t._k = null;
       V.tablesWrap.appendChild(t); V.tableEls.push(t);
     }
-    if (save.day <= 3) V.tablesWrap.appendChild(el('div', 'hk-hall-tip', '玩法：点卡座气泡 <b>📝点单</b> → 点出菜单 <b>✋亲手做</b> → 做好后 <b>🍽上菜</b> → 吃完点 <b>💰收钱</b><br>耐心环变红前要服务到，否则客人会生气走人！'));
+    if (save.day <= 3) {
+      var st = function (icn, a, b2) { return '<span class="hk-tip-step">' + ic(icn) + '<b>' + a + '</b><small>' + b2 + '</small></span>'; };
+      V.tablesWrap.appendChild(el('div', 'hk-hall-tip', '<div class="hk-tip-steps">' + st('note', '点单', '点卡座的气泡') + '<i>›</i>' + st('chef', '亲手做', '点出菜单的菜') + '<i>›</i>' + st('cloche', '上菜', '做好后点卡座') + '<i>›</i>' + st('coin', '收钱', '吃完点卡座') + '</div><p>耐心环变红前要服务到，否则客人会生气走人！</p>'));
+    }
     V.staffEls = [];
-    if (!run.staff.length) V.staffbar.innerHTML = '<div class="hk-staff-none">还没有员工——今天全靠你自己！</div>';
+    if (!run.staff.length) V.staffbar.innerHTML = '<div class="hk-staff-none">还没有员工，今天全靠你自己！</div>';
     run.staff.forEach(function (w) {
       var tp = stType(w.s);
       var c = el('div', 'hk-staff-chip');
@@ -1258,6 +1421,12 @@
     });
     V.last = {};
     updateBiz();
+    // 提示条落在 HUD 下面，不挡住时间和现金
+    try { fx.style.setProperty('--hud-h', Math.round(V.hud.getBoundingClientRect().bottom) + 'px'); } catch (e) { }
+    // 开门：一块牌子落下来，一秒多后自己收走（不挡点击）
+    var op = el('div', 'hk-opening', '<div class="hk-opening-card"><span class="hk-opening-day">第 <b class="num">' + save.day + '</b> 天</span><span class="display hk-opening-h">开门营业</span>' + (ev ? '<span class="hk-opening-ev">' + esc(ev.icon) + ' ' + esc(ev.name) + '</span>' : '') + '</div>');
+    V.hall.appendChild(op);
+    setTimeout(function () { op.remove(); }, 1700);
   }
 
   function partyKey(p, i) {
@@ -1270,14 +1439,14 @@
   function bubbleHtml(p) {
     var claimed = p.claimed ? '<span class="hk-bub-claim">' + esc(staffName(p.claimed)) + '…</span>' : '';
     switch (p.state) {
-      case 'order': return ['is-order', '📝 点单' + claimed];
+      case 'order': return ['is-order', (ic('note') || '📝') + '<b>点单</b>' + claimed];
       case 'wait':
-        if (ready(p.ticket)) return ['is-ready', '🍽 上菜' + claimed];
+        if (ready(p.ticket)) return ['is-ready', (ic('cloche') || '🍽') + '<b>上菜</b>' + claimed];
         var mx = V.bubMax || 5, its = p.ticket.items, shown = its.slice(0, its.length > mx ? mx - 1 : mx).map(function (i) { return '<span class="hk-bub-dish' + (i.st === 'done' ? ' is-done' : '') + '">' + esc(REC[i.rid].icon) + '</span>'; }).join('');
         return ['is-wait', shown + (its.length > mx ? '<span class="hk-bub-more">+' + (its.length - mx + 1) + '</span>' : '')];
-      case 'eat': return ['is-eat', '😋 用餐中<i class="hk-bub-prog"><b></b></i>'];
-      case 'pay': return ['is-pay', '💰 收钱' + claimed];
-      case 'leave': return p.angry ? ['is-angry', '😡 走人！'] : ['is-bye', '👋 多谢！'];
+      case 'eat': return ['is-eat', (ic('eat') || '😋') + '<span class="hk-bub-tx">用餐中</span><i class="hk-bub-prog"><b></b></i>'];
+      case 'pay': return ['is-pay', (ic('coin') || '💰') + '<b>收钱</b>' + claimed];
+      case 'leave': return p.angry ? ['is-angry', (ic('angry') || '😡') + '<b>走人！</b>'] : ['is-bye', (ic('heart') || '👋') + '<b>多谢！</b>'];
     }
     return ['', ''];
   }
@@ -1290,84 +1459,145 @@
     }
   }
   function ringCls(f) { return f > 0.5 ? 'p-ok' : f > 0.25 ? 'p-warn' : 'p-bad'; }
+  var RING_FACE = { 'p-ok': 'smile', 'p-warn': 'meh', 'p-bad': 'angry' };
+  function cashText(m) { return Math.abs(m) >= 100000 ? (m < 0 ? '-¥' : '¥') + (Math.abs(m) / 10000).toFixed(Math.abs(m) >= 1e6 ? 0 : 1) + '万' : money(m); }
+  // 卡座的一次性小动画：放在卡座里单独一层上，重画卡座时不会被打断
+  function tfx(te, name) {
+    var f = te._tfx; if (!f) return;
+    f.className = 'hk-tfx'; void f.offsetWidth; f.className = 'hk-tfx is-' + name;
+  }
+  function ringBell() {
+    var b = V.bell; if (!b) return;
+    b.classList.remove('is-ring'); void b.offsetWidth; b.classList.add('is-ring');
+  }
+  // 卡座从一个状态变到另一个状态时的反馈。只看画面上的前后状态，不碰规则。
+  function tableFx(te, p, prev, now) {
+    if (!prev || run.ending) return;
+    if (prev === 'order' && now === 'wait') { if (p && p.ticket) V.notes.push([te, p.ticket.id]); }
+    else if (now === 'eat') tfx(te, 'served');
+    else if (now === 'pay') tfx(te, 'bill');
+    else if (now === 'leave') tfx(te, 'paid');
+    else if (now === 'angry') { tfx(te, 'angry'); edgePulse(); }
+    else if (prev === 'cleaning' && now === 'empty') {
+      var r = te.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.bottom - r.height * 0.24, { n: 7, cls: 'is-star', html: ic('sparkle', 16), dist: Math.max(34, r.width * 0.42), dur: 650 });
+    }
+  }
 
   function updateBiz() {
     if (!run || !V.root) return;
     var L = V.last;
-    // HUD
+    // HUD：太阳沿着时间条走，走到头就打烊
     var remain = Math.max(0, run.len - run.t);
-    V.timerFill.style.width = (remain / run.len * 100).toFixed(2) + '%';
+    var tp = Math.round(clamp(run.t / run.len, 0, 1) * 1000);
+    if (L.tp !== tp) {
+      L.tp = tp;
+      V.timerFill.style.transform = 'scaleX(' + (tp / 1000) + ')';
+      V.timerRun.style.transform = 'translateX(' + (tp / 10) + '%)';
+      var tod = tp < 700 ? 'day' : tp < 880 ? 'dusk' : 'night';
+      if (L.tod !== tod) { L.tod = tod; V.biz.setAttribute('data-time', tod); }
+      var mins = Math.floor((7 * 60 + tp / 1000 * 15 * 60) / 5) * 5; // 挂钟：早上 7 点开门，晚上 10 点打烊
+      if (L.mins !== mins && V.clock) { L.mins = mins; V.clock.style.setProperty('--h', (mins / 2).toFixed(1) + 'deg'); V.clock.style.setProperty('--m', (mins * 6) + 'deg'); }
+    }
     var tt = run.closing ? '打烊中 · 剩' + closingLeft(run) + '单' : fmtT(remain);
-    if (L.tt !== tt) { L.tt = tt; V.timerTxt.textContent = tt; V.timer.classList.toggle('is-late', remain <= 15); }
+    if (L.tt !== tt) { L.tt = tt; V.timerTxt.textContent = tt; V.timer.classList.toggle('is-late', remain <= 15); V.timer.classList.toggle('is-closing', !!run.closing); }
+    // 现金：数字滚到新的数
     var m = Math.round(save.money);
-    if (L.money !== m) { L.money = m; V.cash.textContent = Math.abs(m) >= 100000 ? (m < 0 ? '-¥' : '¥') + (Math.abs(m) / 10000).toFixed(Math.abs(m) >= 1e6 ? 0 : 1) + '万' : money(m); V.cash.classList.toggle('is-neg', m < 0); }
+    if (L.money !== m) { L.mFrom = (L.mShown == null || rm()) ? m : L.mShown; L.money = m; L.mT0 = performance.now(); V.cash.classList.toggle('is-neg', m < 0); }
+    if (L.mShown !== m) {
+      var mk = clamp((performance.now() - L.mT0) / 480, 0, 1);
+      var msh = Math.round(L.mFrom + (m - L.mFrom) * (1 - Math.pow(1 - mk, 3)));
+      if (msh !== L.mShown) { L.mShown = msh; V.cashN.textContent = cashText(msh); }
+    }
     if (L.rep !== save.rep) {
       L.rep = save.rep; var s = stars();
-      V.stars.textContent = starStr(s); V.repBar.style.width = pct(repProgress(save.rep));
+      if (L.stars !== s) { if (L.stars != null && s > L.stars) { V.stars.classList.remove('is-up'); void V.stars.offsetWidth; V.stars.classList.add('is-up'); } L.stars = s; V.stars.innerHTML = starsInner(s); }
+      V.repBar.style.width = pct(repProgress(save.rep));
     }
-    var gk = (save.today ? save.today.goals : []).map(function (g) { var x = goalShort(g, run.td); return x.cls + ':' + x.txt; }).join('#');
+    var gs = (save.today ? save.today.goals : []).map(function (g) { return goalShort(g, run.td); });
+    var gk = gs.map(function (x) { return x.cls + ':' + x.txt; }).join('#');
     if (L.gk !== gk) {
-      L.gk = gk;
-      V.goalbar.innerHTML = gk ? gk.split('#').map(function (s) { var i = s.indexOf(':'); return '<span class="hk-goalchip ' + s.slice(0, i) + '">' + esc(s.slice(i + 1)) + '</span>'; }).join('') : '';
+      var was = L.gcls || [], fresh = false;
+      V.goalbar.innerHTML = gs.map(function (x, gi2) {
+        var just = L.gk != null && x.cls === 'is-done' && was[gi2] !== 'is-done';
+        if (just) fresh = true;
+        return '<span class="hk-goalchip ' + x.cls + (just ? ' is-just' : '') + '" style="--gp:' + x.p.toFixed(3) + '">' + x.ic + '<span>' + esc(x.txt) + '</span></span>';
+      }).join('');
+      if (fresh) sfx('good');
+      L.gk = gk; L.gcls = gs.map(function (x) { return x.cls; });
     }
     // 门口排队
     var qk = run.queue.map(function (p) { return p.id; }).join(',');
     if (L.qk !== qk) {
       L.qk = qk;
       V.queue.innerHTML = run.queue.length ? run.queue.map(function (p) {
-        return '<span class="hk-qp" data-pid="' + p.id + '"><span class="hk-qp-ic">' + p.icons.map(function (ic, k) { return person(p.seeds ? p.seeds[k] : k, p.cust.id, 'wait', 26) || esc(ic); }).join('') + '</span><i class="hk-qp-bar"><b></b></i></span>';
+        return '<span class="hk-qp" data-pid="' + p.id + '"><span class="hk-qp-ic">' + p.icons.map(function (ic2, k) { return person(p.seeds ? p.seeds[k] : k, p.cust.id, 'wait', 26) || esc(ic2); }).join('') + '</span><i class="hk-qp-bar"><b></b></i></span>';
       }).join('') : '<span class="hk-queue-empty">门口</span>';
     }
     if (run.queue.length) {
       var bars = V.queue.querySelectorAll('.hk-qp-bar b');
       run.queue.forEach(function (p, i) { if (bars[i]) { var f = clamp(p.pLeft / p.pMax, 0, 1); bars[i].style.width = pct(f); bars[i].className = ringCls(f); } });
     }
+    // 有新客人进门：门铃摇一下
+    var topId = 0;
+    for (var pi = 0; pi < run.parties.length; pi++) if (run.parties[pi].id > topId) topId = run.parties[pi].id;
+    if (L.topId != null && topId > L.topId) ringBell();
+    if (L.topId == null || topId > L.topId) L.topId = topId;
     // 卡座
     for (var i = 0; i < V.tableEls.length; i++) {
       var te = V.tableEls[i], p = run.tables[i];
       var k = partyKey(p, i);
       if (te._k !== k) {
         te._k = k;
-        var cls = 'hk-table';
+        var cls = 'hk-table', now, doneN = 0;
         if (!p) {
           te._guests.innerHTML = ''; te._gid = null;
           if (run.dirty[i]) {
+            now = run.cleaning[i] ? 'cleaning' : 'dirty';
             cls += ' is-empty ' + (run.cleaning[i] ? 'is-cleaning' : 'is-dirty');
-            te._desk.innerHTML = run.cleaning[i] ? '<span class="hk-desk-free">擦紧…</span>' : '<span class="hk-dirty-mark">🧽 擦桌</span>';
-          } else { cls += ' is-empty'; te._desk.innerHTML = '<span class="hk-desk-free">空台</span>'; }
-          te._bubble.hidden = true; te._ring.hidden = true;
+            te._desk.innerHTML = run.cleaning[i] ? '<span class="hk-desk-free">擦紧…</span>' : '<span class="hk-dirty-mark">' + (ic('sponge') || '🧽') + '擦桌</span>';
+          } else { now = 'empty'; cls += ' is-empty'; te._desk.innerHTML = '<span class="hk-desk-free">空台</span>'; }
+          te._bubble.hidden = true; te._ring.hidden = true; te._vip.hidden = true;
         } else {
+          now = p.angry ? 'angry' : p.state;
           if (te._gid !== p.id) {
             te._gid = p.id; te._gmood = null;
-            te._guests.innerHTML = p.icons.map(function (ic) { return '<span class="hk-guest">' + esc(ic) + '</span>'; }).join('');
+            te._guests.innerHTML = p.icons.map(function (ic2) { return '<span class="hk-guest">' + esc(ic2) + '</span>'; }).join('');
           }
           if (p.state === 'eat' || p.state === 'pay' || (p.state === 'leave' && p.dishes)) {
             te._desk.innerHTML = (p.dishes || []).slice(0, 6).map(function (rid) { return '<span class="hk-desk-dish">' + esc(REC[rid].icon) + '</span>'; }).join('');
           } else {
             te._desk.innerHTML = '<span class="hk-desk-name">' + (p.tag ? '<b>' + esc(p.tag) + '</b>' + (p.tag !== p.cust.name ? ' ' + esc(p.cust.name) : '') : esc(p.cust.name)) + '</span>';
           }
+          if (p.ticket) p.ticket.items.forEach(function (it) { if (it.st === 'done') doneN++; });
           var b = bubbleHtml(p);
-          te._bubble.className = 'hk-bubble ' + b[0]; te._bubble.innerHTML = b[1]; te._bubble.hidden = false;
+          // 气泡弹一下：状态变了，或者又有一道菜做好了
+          var pop = te._st !== now || te._bcls !== b[0] || doneN > (te._doneN || 0);
+          te._bcls = b[0];
+          te._bubble.className = 'hk-bubble ' + b[0]; te._bubble.innerHTML = '<span class="hk-bub-in' + (pop ? ' is-pop' : '') + '">' + b[1] + '</span>'; te._bubble.hidden = false;
           te._ring.hidden = !(p.state === 'order' || p.state === 'wait' || p.state === 'pay');
+          te._vip.hidden = !p.tag;
           cls += ' st-' + p.state + (p.angry ? ' is-angry' : '') + (p.tag ? ' is-vip' : '');
           if (p.state === 'wait' && ready(p.ticket)) cls += ' is-ready';
           te._eatBar = te._bubble.querySelector('.hk-bub-prog b');
         }
+        te._doneN = doneN;
         te.className = cls;
+        if (te._st !== now) { var prev = te._st; te._st = now; tableFx(te, p, prev, now); }
       }
       if (p && !te._ring.hidden) {
         var f = clamp(p.pLeft / p.pMax, 0, 1);
         te._ring.style.setProperty('--p', f.toFixed(3));
         var rc = ringCls(f);
-        if (te._rc !== rc) { te._rc = rc; te._ring.className = 'hk-ring ' + rc; }
+        if (te._rc !== rc) { te._rc = rc; te._ring.className = 'hk-ring ' + rc; te._face.innerHTML = ic(RING_FACE[rc]); }
       }
       if (p && p.state === 'eat' && te._eatBar) te._eatBar.style.width = pct(clamp(p.eatT / p.eatDur, 0, 1));
       if (p && window.Art) {
         var md = partyMood(p);
         if (te._gmood !== md) {
           te._gmood = md;
-          var gs = te._guests.children;
-          for (var gi = 0; gi < gs.length; gi++) gs[gi].innerHTML = person(p.seeds ? p.seeds[gi] : gi, p.cust.id, md, 40) || esc(p.icons[gi]);
+          var gs2 = te._guests.children;
+          for (var gi = 0; gi < gs2.length; gi++) gs2[gi].innerHTML = person(p.seeds ? p.seeds[gi] : gi, p.cust.id, md, 40) || esc(p.icons[gi]);
         }
       }
     }
@@ -1376,6 +1606,16 @@
     var cnt = run.tickets.length;
     if (L.cnt !== cnt) { L.cnt = cnt; V.railCount.textContent = cnt; V.railEmpty.hidden = cnt > 0; V.biz.classList.toggle('is-rail-empty', cnt === 0); }
     if (V.phone) syncSlips(V.phone.list, V.phone.slips, run.tickets.filter(function (t) { return t.kind === 'delivery'; }), true);
+    // 刚点的单：小单子飞到出菜单；是玩家自己点的，就把那张纸条滚到看得见的地方
+    if (V.notes.length) {
+      V.notes.forEach(function (nt) {
+        var sl = V.slips.get(nt[1]);
+        if (sl && ui.showTicket === nt[1]) { try { sl.scrollIntoView({ behavior: rm() ? 'auto' : 'smooth', block: 'nearest', inline: 'nearest' }); } catch (e) { } }
+        var rr = V.rail.getBoundingClientRect(), sr = sl ? sl.getBoundingClientRect() : rr;
+        flyNote(nt[0], { left: clamp(sr.left, rr.left, rr.right - 60), top: clamp(sr.top, rr.top, rr.bottom - 30), width: Math.min(sr.width, 60), height: 30 });
+      });
+      V.notes.length = 0; ui.showTicket = null;
+    }
     // 员工
     V.staffEls.forEach(function (c) {
       var w = c._w, tk = w.task, key = tk ? tk.kind + (tk.p ? tk.p.id : '') + (tk.item ? tk.item.uid : '') + (tk.ticket ? tk.ticket.id : '') : 'idle';
@@ -1386,8 +1626,8 @@
         c.classList.toggle('is-busy', !!tk && !sl);
         if (c._sl !== sl) {
           c._sl = sl; c.classList.toggle('is-slacking', sl);
-          var ic = c.querySelector('.hk-sc-ic'); var tp2 = stType(w.s);
-          if (window.Art) ic.innerHTML = person(w.uid * 7919, tp2.role, sl ? 'sleepy' : 'neutral', 34);
+          var icn = c.querySelector('.hk-sc-ic'); var tp2 = stType(w.s);
+          if (window.Art) icn.innerHTML = person(w.uid * 7919, tp2.role, sl ? 'sleepy' : 'neutral', 34);
         }
       }
       c._bar.style.width = tk ? pct(clamp(tk.t / tk.dur, 0, 1)) : '0%';
@@ -1395,7 +1635,7 @@
     // 外卖手机
     if (save.delivery) {
       var dn = 0; run.tickets.forEach(function (t) { if (t.kind === 'delivery') dn++; });
-      if (L.dn !== dn) { L.dn = dn; V.fabBadge.textContent = dn; V.fabBadge.hidden = dn === 0; }
+      if (L.dn !== dn) { L.dn = dn; V.fabBadge.textContent = dn; V.fabBadge.hidden = dn === 0; V.fab.classList.toggle('is-has', dn > 0); }
     }
   }
   function staffTaskText(w) {
@@ -1418,9 +1658,9 @@
     var s = el('div', 'hk-slip' + (t.kind === 'delivery' ? ' is-del' : ''));
     s.dataset.tid = t.id;
     var head = t.kind === 'delivery'
-      ? '<span>' + esc((PLAT[t.plat] || { icon: '🛵' }).icon) + ' ' + esc((PLAT[t.plat] || { name: '外卖' }).name) + '</span><span class="num">No.' + pad3(t.no) + '</span>'
-      : '<span class="num">No.' + pad3(t.no) + '</span><span>' + (t.table + 1) + '号台</span>';
-    s.innerHTML = '<div class="hk-slip-head">' + head + '</div>' +
+      ? '<span class="hk-slip-where">' + esc((PLAT[t.plat] || { icon: '🛵' }).icon) + ' ' + esc((PLAT[t.plat] || { name: '外卖' }).name) + '</span><span class="num">No.' + pad3(t.no) + '</span>'
+      : '<span class="num">No.' + pad3(t.no) + '</span><span class="hk-slip-where">' + (t.table + 1) + '号台</span>';
+    s.innerHTML = '<i class="hk-slip-clip"></i><div class="hk-slip-head">' + head + '</div>' +
       (t.kind === 'delivery' ? '<div class="hk-slip-timer"><i></i><span class="num"></span></div>' : '') +
       '<div class="hk-slip-items"></div><div class="hk-slip-foot" hidden></div>';
     var box = s.querySelector('.hk-slip-items');
@@ -1442,7 +1682,7 @@
   }
   function itemStatus(it) {
     switch (it.st) {
-      case 'todo': return '<span class="hk-do">✋ 亲手做</span>';
+      case 'todo': return '<span class="hk-do">' + (ic('chef') || '✋') + '亲手做</span>';
       case 'player': return '<span class="hk-doing">你在做…</span>';
       case 'staff': return '<span class="hk-staffdo">' + esc(staffName(it.by)) + ' 做紧</span>';
       case 'done': return '<span class="hk-stamp g-' + it.grade + '">' + it.grade + '</span>';
@@ -1464,15 +1704,15 @@
       var f = clamp(t.tLeft / t.tMax, 0, 1);
       s._timerBar.style.width = pct(f); s._timerBar.className = ringCls(f);
       var sec = Math.ceil(t.tLeft) + 's';
-      if (s._tsec !== sec) { s._tsec = sec; s._timerTx.textContent = '⏱ ' + sec; }
+      if (s._tsec !== sec) { s._tsec = sec; s._timerTx.textContent = sec; }
     }
     if (s._fk !== fk) {
       s._fk = fk;
       var fh = '';
-      if (fk === 'r') fh = '<button class="btn btn-sm btn-primary hk-slip-btn" data-act="serve" data-tid="' + t.id + '">🍽 上菜</button>';
+      if (fk === 'r') fh = '<button class="btn btn-sm btn-primary hk-slip-btn" data-act="serve" data-tid="' + t.id + '">' + (ic('cloche') || '🍽') + '上菜</button>';
       else if (fk === 'w') fh = '<span class="hk-slip-wait">服务员上菜中…</span>';
-      else if (fk === 'pack') fh = '<button class="btn btn-sm btn-yolk hk-slip-btn" data-act="pack" data-tid="' + t.id + '">📦 打包</button>';
-      else if (fk === 'send') fh = '<button class="btn btn-sm btn-primary hk-slip-btn" data-act="send" data-tid="' + t.id + '">🛵 派送</button>';
+      else if (fk === 'pack') fh = '<button class="btn btn-sm btn-yolk hk-slip-btn" data-act="pack" data-tid="' + t.id + '">' + (ic('box') || '📦') + '打包</button>';
+      else if (fk === 'send') fh = '<button class="btn btn-sm btn-primary hk-slip-btn" data-act="send" data-tid="' + t.id + '">' + (ic('scooter') || '🛵') + '派送</button>';
       else if (fk.indexOf('packing') === 0) fh = '<span class="hk-slip-wait">' + (t.packing === 'player' ? '你在打包…' : esc(staffName(t.packing)) + ' 打包中…') + '</span>';
       s._foot.innerHTML = fh; s._foot.hidden = !fh;
       s.classList.toggle('is-ready', fk === 'r' || fk === 'pack' || fk === 'send');
@@ -1497,8 +1737,8 @@
     closePhone();
     var ov = el('div', 'overlay hk-phone-ov');
     ov.dataset.act = 'phone-close';
-    ov.innerHTML = '<div class="sheet hk-phone" data-stop="1"><div class="hk-phone-head"><span class="display">📱 外卖平台</span><span class="chip">抽成 ' + pct(num(DELIV.platformFee, 0)) + '</span><button class="btn btn-sm" data-act="phone-close">收起</button></div>' +
-      '<div class="hk-phone-list"><div class="hk-phone-empty">暂时没有外卖单，手机响了再看～</div></div></div>';
+    ov.innerHTML = '<div class="sheet hk-phone" data-stop="1"><div class="hk-phone-head"><span class="display">' + (ic('phone') || '📱') + '外卖平台</span><span class="chip">抽成 ' + pct(num(DELIV.platformFee, 0)) + '</span><button class="btn btn-sm" data-act="phone-close">收起</button></div>' +
+      '<div class="hk-phone-list"><div class="hk-phone-empty">' + ic('scooter', 40) + '<span>暂时没有外卖单，手机响了再看～</span></div></div></div>';
     V.root.appendChild(ov);
     V.phone = { ov: ov, list: ov.querySelector('.hk-phone-list'), slips: new Map() };
     updateBiz();
@@ -1511,9 +1751,9 @@
     paused = true;
     mgPause(true);
     var ov = el('div', 'overlay hk-center hk-pause-ov');
-    var gl = (save.today ? save.today.goals : []).map(function (g) { var st = goalState(g, run.td, false); return '<div class="hk-goal-row ' + (st.done ? 'is-done' : '') + '"><span class="hk-goal-ic">' + (st.done ? '✅' : (GOAL_ICON[g.type] || '🎯')) + '</span><span class="hk-goal-tx">' + esc(g.text) + '</span></div>'; }).join('');
-    ov.innerHTML = '<div class="card hk-modal"><div class="display hk-modal-h">⏸ 暂停中</div>' + gl +
-      '<div class="hk-modal-btns"><button class="btn btn-primary btn-block" data-act="resume">继续营业</button><button class="btn btn-block" data-act="totitle">回到标题</button></div><p class="hk-muted hk-small">回到标题会放弃今天的营业进度（存档停在今天早上）。</p></div>';
+    var gl = (save.today ? save.today.goals : []).map(function (g) { var st = goalState(g, run.td, false); return '<div class="hk-goal-row ' + (st.done ? 'is-done' : '') + '"><span class="hk-goal-ic">' + (st.done ? '<span class="hk-tick">' + ic('check') + '</span>' : goalIc(g.type)) + '</span><span class="hk-goal-tx">' + esc(g.text) + '</span></div>'; }).join('');
+    ov.innerHTML = '<div class="card hk-modal hk-pause" role="dialog" aria-label="暂停"><div class="display hk-modal-h">' + ic('pause') + '暂停中</div>' + (gl ? '<div class="hk-pause-goals">' + gl + '</div>' : '') +
+      '<div class="hk-modal-btns"><button class="btn btn-primary btn-block hk-big" data-act="resume">' + ic('play') + '继续营业</button><button class="btn btn-block" data-act="totitle">回到标题</button></div><p class="hk-muted hk-small">回到标题会放弃今天的营业进度（存档停在今天早上）。</p></div>';
     V.root.appendChild(ov); V.pause = ov;
   }
   function resumeGame() {
@@ -1547,86 +1787,138 @@
     scene('settle');
     var S = ui.settle, td = S.td;
     var net = td.income - S.wages - S.rent - S.cost;
-    var line = function (label, val, cls, extra) { return '<div class="hk-rc-line ' + (cls || '') + '"><span>' + label + (extra ? ' <small>' + extra + '</small>' : '') + '</span><span class="num">' + val + '</span></div>'; };
+    var li = 0; // 小票一行一行打出来：每一行排一个号
+    var line = function (label, val, cls, extra) { return '<div class="hk-rc-line ' + (cls || '') + '" style="--i:' + (++li) + '"><span>' + label + (extra ? ' <small>' + extra + '</small>' : '') + '</span><span class="num">' + val + '</span></div>'; };
+    var sec = function (t) { return '<div class="hk-rc-sec" style="--i:' + (++li) + '">' + t + '</div>'; };
     var h = '<div class="hk-page hk-settle">' +
       (S.won ? '<section class="card hk-win"><div class="hk-win-ic">🏯🎉</div><div class="display hk-win-h">全国连锁达成！</div><p>从巷口路边摊，到北京王府井五星旗舰店——' + (save.branches.length + 1) + ' 家巷口茶餐厅遍布全国。</p><p class="hk-muted hk-small">游戏会继续，钱还能越赚越多。</p></section>' : '') +
-      '<div class="hk-receipt"><div class="hk-rc-head"><div class="display hk-rc-shop">' + esc(shopName()) + '</div><div class="hk-rc-sub">打烊结算 · 第 <span class="num">' + S.day + '</span> 天' + (S.forced ? ' · 提前收工' : '') + '</div></div>' +
-      '<div class="hk-rc-sec">收入</div>' +
+      '<div class="hk-printer" aria-hidden="true"><i></i></div>' +
+      '<div class="hk-receipt is-printing" data-act="settle-skip"><div class="hk-rc-head" style="--i:0"><div class="display hk-rc-shop">' + esc(shopName()) + '</div><div class="hk-rc-sub">打烊结算 · 第 <span class="num">' + S.day + '</span> 天' + (S.forced ? ' · 提前收工' : '') + '</div></div>' +
+      sec('收入') +
       line('堂食收入', signed(td.dineIncome, '¥'), 'is-plus', '服务 ' + td.served + ' 位') +
       line('小费', signed(td.tips, '¥'), 'is-plus');
     if (save.delivery || td.delIncome) {
       h += line('外卖收入', signed(td.delIncome, '¥'), 'is-plus', td.deliveries + ' 单') + line('平台抽成', signed(-td.delFee, '¥'), 'is-minus');
     }
-    h += '<div class="hk-rc-sec">支出</div>' +
+    h += sec('支出') +
       line('员工工资', signed(-S.wages, '¥'), 'is-minus', save.staff.length + ' 人') +
       line('房租', signed(-S.rent, '¥'), 'is-minus') +
       line('食材成本', signed(-S.cost, '¥'), 'is-minus', td.dishes + ' 份') +
-      '<div class="hk-rc-total">' + line('今日净利', signed(net, '¥'), net >= 0 ? 'is-plus' : 'is-minus') + '</div>';
+      '<div class="hk-rc-total hk-rc-net" style="--i:' + (li + 1) + '">' + line('今日净利', signed(net, '¥'), net >= 0 ? 'is-plus' : 'is-minus') + '</div>';
     if (S.branchInc) h += line('分店分红', signed(S.branchInc, '¥'), 'is-plus', S.branchRows.length + ' 家分店');
     if (S.goalReward) h += line('目标奖励', signed(S.goalReward, '¥'), 'is-plus');
     var achR = 0; S.achs.forEach(function (a) { achR += num(a.reward, 0); });
     if (achR) h += line('成就奖励', signed(achR, '¥'), 'is-plus');
-    h += '<div class="hk-rc-total big">' + line('现金结余', money(save.money), save.money < 0 ? 'is-minus' : '') + '</div>';
+    h += '<div class="hk-rc-total big hk-rc-cash" style="--i:' + (li + 1) + '">' + line('现金结余', money(save.money), save.money < 0 ? 'is-minus' : '') + '</div>';
     var starUp = S.starsAfter > S.starsBefore, starDown = S.starsAfter < S.starsBefore;
-    h += '<div class="hk-rc-rep"><span>口碑</span><span class="num ' + (S.repDelta >= 0 ? 'is-plus' : 'is-minus') + '">' + signed(S.repDelta) + '</span><span class="hk-stars-sm">' + starStr(S.starsAfter) + '</span>' +
+    h += '<div class="hk-rc-rep" style="--i:' + (++li) + '"><span>口碑</span><span class="num ' + (S.repDelta >= 0 ? 'is-plus' : 'is-minus') + '">' + signed(S.repDelta) + '</span>' + starsHtml(S.starsAfter, starUp ? 'is-up' : '') +
       (starUp ? '<span class="chip hk-chip-yolk">升星！' + esc(titleOf(S.starsAfter)) + '</span>' : starDown ? '<span class="chip hk-chip-bad">掉星</span>' : '') + '</div>';
-    if (td.angry) h += '<div class="hk-rc-note">😡 ' + td.angry + ' 位客人生气离开' + (td.late ? ' · 🛵 ' + td.late + ' 单外卖超时' : '') + '</div>';
-    else if (td.late) h += '<div class="hk-rc-note">🛵 ' + td.late + ' 单外卖超时</div>';
+    if (td.angry) h += '<div class="hk-rc-note" style="--i:' + (++li) + '">' + ic('angry') + td.angry + ' 位客人生气离开' + (td.late ? ' · ' + td.late + ' 单外卖超时' : '') + '</div>';
+    else if (td.late) h += '<div class="hk-rc-note" style="--i:' + (++li) + '">' + ic('scooter') + td.late + ' 单外卖超时</div>';
+    h += '<div class="hk-rc-seal display ' + (net >= 0 ? 'is-win' : 'is-loss') + '" style="--i:' + (++li) + '" aria-hidden="true"><b>' + (net >= 0 ? '盈' : '亏') + '</b></div>';
     h += '<div class="hk-rc-tear"></div></div>';
     if (S.goals.length) {
-      h += '<section class="card hk-sec"><div class="hk-sec-h display">🎯 今日目标</div>';
+      h += '<section class="card hk-sec hk-goals"><div class="hk-sec-h display">' + ic('target') + '今日目标</div>';
       S.goals.forEach(function (x) {
-        h += '<div class="hk-goal-row ' + (x.done ? 'is-done' : 'is-fail') + '"><span class="hk-goal-ic">' + (x.done ? '✅' : '❌') + '</span><span class="hk-goal-tx">' + esc(x.g.text) + '</span><span class="chip num ' + (x.done ? 'hk-chip-yolk' : '') + '">' + (x.done ? '+' + money(x.g.reward) : '未达成') + '</span></div>';
+        h += '<div class="hk-goal-row ' + (x.done ? 'is-done' : 'is-fail') + '"><span class="hk-goal-ic"><span class="hk-tick' + (x.done ? '' : ' is-no') + '">' + (ic(x.done ? 'check' : 'cross') || (x.done ? '✅' : '❌')) + '</span></span><span class="hk-goal-tx">' + esc(x.g.text) + '</span><span class="' + (x.done ? 'hk-goal-rw' : 'chip') + ' num">' + (x.done ? '+' + money(x.g.reward) : '未达成') + '</span></div>';
       });
       h += '</section>';
     }
     if (S.achs.length) {
-      h += '<section class="card hk-sec hk-sec-gold"><div class="hk-sec-h display">🏆 新成就</div>';
-      S.achs.forEach(function (a) { h += '<div class="hk-goal-row is-done"><span class="hk-goal-ic">' + esc(a.icon) + '</span><span class="hk-goal-tx"><b>' + esc(a.name) + '</b> · ' + esc(a.desc) + '</span><span class="chip hk-chip-yolk num">+' + money(a.reward || 0) + '</span></div>'; });
+      h += '<section class="card hk-sec hk-sec-gold"><div class="hk-sec-h display">' + ic('trophy') + '新成就</div>';
+      S.achs.forEach(function (a) { h += '<div class="hk-goal-row is-done"><span class="hk-goal-ic">' + esc(a.icon) + '</span><span class="hk-goal-tx"><b>' + esc(a.name) + '</b> · ' + esc(a.desc) + '</span><span class="hk-goal-rw num">+' + money(a.reward || 0) + '</span></div>'; });
       h += '</section>';
     }
     if (S.ups.length) {
-      h += '<section class="card hk-sec"><div class="hk-sec-h display">📈 熟练度提升</div>';
+      h += '<section class="card hk-sec"><div class="hk-sec-h display">' + ic('up') + '熟练度提升</div>';
       S.ups.forEach(function (u) { h += '<div class="hk-goal-row"><span class="hk-goal-ic">' + esc(u.r.icon) + '</span><span class="hk-goal-tx">' + esc(u.r.name) + ' 升到 Lv' + u.lv + '</span><span class="chip num">售价 +' + (u.lv * 8) + '%</span></div>'; });
       h += '</section>';
     }
     h += '<p class="hk-muted hk-center-t">已自动存档</p></div>' +
-      '<footer class="hk-foot"><div class="hk-foot-in"><button class="btn btn-primary btn-block hk-big" data-act="to-hub">进入经营中心 →</button></div></footer>';
+      '<footer class="hk-foot"><div class="hk-foot-in"><button class="btn btn-primary btn-block hk-big is-cta" data-act="to-hub">进入经营中心' + ic('next') + '</button></div></footer>';
     setScreen(h, 'is-page');
     if (S.achs.length || starUp) setTimeout(function () { sfx('perfect'); }, 400);
+    // 小票一行一行打出来，净利和现金的数字滚出来，最后盖章。点一下小票就直接看结果。
+    var rc = app.querySelector('.hk-receipt');
+    var netEl = rc.querySelector('.hk-rc-net .num'), cashEl = rc.querySelector('.hk-rc-cash .num');
+    var finish = function (quiet) {
+      if (rc._done) return;
+      rc._done = true; netEl._count = cashEl._count = null;
+      netEl.textContent = signed(net, '¥'); cashEl.textContent = money(save.money);
+      rc.classList.remove('is-printing'); rc.classList.add('is-done');
+      if (!quiet && rc.isConnected) sfx('stamp');
+    };
+    rc._finish = function () { finish(true); };
+    if (rm()) finish(true);
+    else {
+      var STEP = 80, at = function (sel) { var n = rc.querySelector(sel); return 200 + (n ? +n.style.getPropertyValue('--i') || 0 : 0) * STEP; };
+      var cash0 = save.money - Math.round(net) - S.branchInc - S.goalReward - achR;
+      netEl.textContent = signed(0, '¥'); cashEl.textContent = money(cash0);
+      setTimeout(function () { if (!rc._done && rc.isConnected) countTo(netEl, 0, Math.round(net), function (v) { return signed(v, '¥'); }, 550); }, at('.hk-rc-net'));
+      setTimeout(function () { if (!rc._done && rc.isConnected) countTo(cashEl, cash0, save.money, money, 650); }, at('.hk-rc-cash'));
+      setTimeout(function () { finish(false); }, at('.hk-rc-seal') + 260);
+    }
   }
 
   // ================================================================
   // 经营中心
   // ================================================================
-  var TABS = [['staff', '👥', '员工'], ['research', '🧪', '研发'], ['upgrade', '🛠️', '升级'], ['menu', '📜', '菜单'], ['delivery', '🛵', '外卖'], ['map', '🗺️', '版图'], ['ach', '🏆', '成就']];
+  var TABS = [['staff', 'people', '员工'], ['research', 'flask', '研发'], ['upgrade', 'up', '升级'], ['menu', 'menu', '菜单'], ['delivery', 'scooter', '外卖'], ['map', 'map', '版图'], ['ach', 'trophy', '成就']];
   function enterHub() {
     phase = 'hub'; stopLoop(); run = null;
     save.phase = 'hub'; persist();
     ui.fireConfirm = null;
     renderHub(false);
   }
+  // 页签上的小黄点：这一页现在有买得起的东西。只是提示，用的判断和各页里的按钮一样。
+  function tabHint(tab) {
+    var st = stars();
+    switch (tab) {
+      case 'staff':
+        return save.staff.some(function (x) { var nx = stType(x).levels[x.level + 1]; return nx && canSpend(nx.upgradeCost || 0); }) ||
+          STAFF.some(function (t) { var have = save.staff.filter(function (x) { return x.typeId === t.id; }).length; return have < staffCap(t) && st >= (t.unlockStars || 0) && !(t.role === 'packer' && !save.delivery) && canSpend(t.hireCost || 0); });
+      case 'research': return RECIPES.some(function (r) { return recipeStatus(r) === 'available' && canSpend((r.research && r.research.cost) || 0); });
+      case 'upgrade':
+        return EQUIP.some(function (e) { return !hasEquip(e.id) && st >= (e.stars || 0) && canSpend(e.cost || 0); }) ||
+          UPGRADES.some(function (u) { var nx = u.levels[upgLevel(u.id)]; return nx && canSpend(nx.cost || 0); });
+      case 'menu': return save.menu.length < upgVal('menuSlots') && save.unlocked.length > save.menu.length;
+      case 'delivery':
+        if (!save.delivery) return st >= DELIV.unlockStars && canSpend(DELIV.unlockCost);
+        return PLATFORMS.some(function (pf) { return save.platforms.indexOf(pf.id) < 0 && st >= (pf.stars || 0) && canSpend(pf.cost || 0); });
+      case 'map': { var c = nextCity(); return !!c && !expandBlock(c) && canSpend(expandCost(c)); }
+    }
+    return false;
+  }
   function renderHub(keep) {
     scene('hub');
     var s = stars();
     var h = '<div class="hk-page hk-hub">' +
-      '<header class="hk-hubhead"><div class="hk-hh-sign display">' + esc(shopName()) + '</div>' +
-      '<div class="hk-hh-row"><span class="chip">' + esc(titleOf(s)) + '</span><span class="hk-hh-day">明天：第 <span class="num">' + save.day + '</span> 天</span><button class="btn btn-sm hk-hh-save" data-act="save-open">💾 存档</button></div>' +
-      '<div class="hk-hh-stats"><div class="hk-hh-cash num ' + (save.money < 0 ? 'is-neg' : '') + '">' + money(save.money) + '</div>' +
-      '<div class="hk-hh-rep"><span class="hk-stars-sm">' + starStr(s) + '</span><span class="hk-rep-bar"><i style="width:' + pct(repProgress(save.rep)) + '"></i></span><span class="hk-hh-reptx num">' + save.rep + (s < MAXSTARS ? '/' + REPSTARS[s + 1] : '') + ' 口碑</span></div></div>' +
-      (save.money < 0 ? '<div class="hk-warnbar">现金为负：暂时不能雇人、研发或升级。先营业赚钱吧！</div>' : '') +
-      '</header><main class="hk-hub-body">' + tabHtml(ui.tab) + '</main></div>' +
+      '<header class="hk-hubhead"><div class="hk-hh-top"><div class="hk-hh-sign display">' + esc(shopName()) + '</div><button class="btn btn-sm hk-hh-save" data-act="save-open">' + ic('save') + '存档</button></div>' +
+      '<div class="hk-hh-row"><span class="chip">' + esc(titleOf(s)) + '</span><span class="hk-hh-day">明天：第 <span class="num">' + save.day + '</span> 天</span></div>' +
+      '<div class="hk-hh-stats"><div class="hk-hh-cash ' + (save.money < 0 ? 'is-neg' : '') + '">' + ic('coin') + '<span class="num">' + money(save.money) + '</span></div>' +
+      '<div class="hk-hh-rep">' + starsHtml(s) + '<span class="hk-rep-bar"><i style="width:' + pct(repProgress(save.rep)) + '"></i></span><span class="hk-hh-reptx num">' + save.rep + (s < MAXSTARS ? '/' + REPSTARS[s + 1] : '') + ' 口碑</span></div></div>' +
+      (save.money < 0 ? '<div class="hk-warnbar">' + ic('warn') + '现金为负：暂时不能雇人、研发或升级。先营业赚钱吧！</div>' : '') +
+      '</header><main class="hk-hub-body' + (ui.tabShown !== ui.tab ? ' is-enter' : '') + '" data-tab="' + ui.tab + '">' + tabHtml(ui.tab) + '</main></div>' +
       '<footer class="hk-foot hk-hubfoot"><div class="hk-foot-in"><nav class="hk-tabs" role="tablist">' +
-      TABS.map(function (t) { return '<button class="hk-tab' + (ui.tab === t[0] ? ' is-on' : '') + '" role="tab" aria-selected="' + (ui.tab === t[0]) + '" data-act="tab" data-id="' + t[0] + '"><span class="hk-tab-ic">' + t[1] + '</span><span>' + t[2] + '</span></button>'; }).join('') +
-      '</nav><button class="btn btn-primary btn-block hk-big hk-start" data-act="start-day"' + (menuFoods().length ? '' : ' disabled') + '>开始营业 →</button></div></footer>';
+      TABS.map(function (t) { return '<button class="hk-tab' + (ui.tab === t[0] ? ' is-on' : '') + '" role="tab" aria-selected="' + (ui.tab === t[0]) + '" data-act="tab" data-id="' + t[0] + '"><span class="hk-tab-ic">' + ic(t[1]) + (ui.tab !== t[0] && tabHint(t[0]) ? '<i class="hk-tab-dot"></i>' : '') + '</span><span>' + t[2] + '</span></button>'; }).join('') +
+      '</nav><button class="btn btn-primary btn-block hk-big hk-start is-cta" data-act="start-day"' + (menuFoods().length ? '' : ' disabled') + '>开始营业' + ic('next') + '</button></div></footer>';
+    var before = ui.hubCash, samePage = shownPhase === 'hub';
+    ui.tabShown = ui.tab;
     setScreen(h, 'is-page is-hub');
+    // 花了钱或者进了账：现金的数字滚到新的数
+    ui.hubCash = save.money;
+    if (samePage && before != null && before !== save.money) {
+      var cn = app.querySelector('.hk-hh-cash .num');
+      countTo(cn, before, save.money, money, 500);
+      var hc = cn && cn.parentNode; if (hc) hc.classList.add(save.money < before ? 'is-spent' : 'is-gain');
+    }
   }
   function tabHtml(tab) {
     switch (tab) {
       case 'staff': return tabStaff();
       case 'research': return tabResearch();
       case 'upgrade': return tabUpgrade();
-      case 'menu': return '<section class="card hk-sec"><div class="hk-sec-h display">📜 上架菜单 <span class="chip num">' + save.menu.length + '/' + upgVal('menuSlots') + '</span></div><p class="hk-muted">点一下上架 / 下架（至少 1 道食物）。出品越多熟练度越高，每级售价 +8%。</p>' + flowHtml() + menuListHtml(false) + '</section>';
+      case 'menu': return '<section class="card hk-sec"><div class="hk-sec-h display">' + ic('menu') + '上架菜单 <span class="chip num">' + save.menu.length + '/' + upgVal('menuSlots') + '</span></div><p class="hk-muted">点一下上架 / 下架（至少 1 道食物）。出品越多熟练度越高，每级售价 +8%。</p>' + flowHtml() + menuListHtml(false) + '</section>';
       case 'delivery': return tabDelivery();
       case 'ach': return tabAch();
       case 'map': return tabMap();
@@ -1649,7 +1941,7 @@
     return '';
   }
   function tabStaff() {
-    var h = '<div class="hk-sec-title display">在职员工 <span class="chip num">' + save.staff.length + '</span><span class="hk-sec-sub">日薪合计 <b class="num">' + money(totalWages()) + '</b></span></div>';
+    var h = '<div class="hk-sec-title display">' + ic('people') + '在职员工 <span class="chip num">' + save.staff.length + '</span><span class="hk-sec-sub">日薪合计 <b class="num">' + money(totalWages()) + '</b></span></div>';
     if (!save.staff.length) h += '<div class="card hk-empty">还没有员工。先自己忙几天，攒够钱就请个帮手吧～</div>';
     save.staff.forEach(function (s) {
       var t = stType(s), L = stLevel(s), next = t.levels[s.level + 1];
@@ -1664,7 +1956,7 @@
           : '<button class="btn btn-sm btn-ghost hk-fire" data-act="fire" data-id="' + s.uid + '">解雇</button>') +
         '</div></div>';
     });
-    h += '<div class="hk-sec-title display">招聘</div><p class="hk-muted hk-small">员工名额随卡座数增加：厨师≈卡座×0.75，服务员≈卡座÷2，饮品师≈卡座÷3；打包员随外卖平台数增加。</p>';
+    h += '<div class="hk-sec-title display">' + ic('plus') + '招聘</div><p class="hk-muted hk-small">员工名额随卡座数增加：厨师≈卡座×0.75，服务员≈卡座÷2，饮品师≈卡座÷3；打包员随外卖平台数增加。</p>';
     var st = stars();
     STAFF.forEach(function (t) {
       var have = save.staff.filter(function (s) { return s.typeId === t.id; }).length;
@@ -1672,8 +1964,8 @@
       var act;
       var cap = staffCap(t);
       if (have >= cap) act = '<span class="chip">已满 ' + have + '/' + cap + '</span>';
-      else if (st < (t.unlockStars || 0)) act = '<span class="chip hk-chip-lock">🔒 需 ' + t.unlockStars + ' 星</span>';
-      else if (t.role === 'packer' && !save.delivery) act = '<span class="chip hk-chip-lock">🔒 先开通外卖</span>';
+      else if (st < (t.unlockStars || 0)) act = '<span class="chip hk-chip-lock">' + LOCK + '需 ' + t.unlockStars + ' 星</span>';
+      else if (t.role === 'packer' && !save.delivery) act = '<span class="chip hk-chip-lock">' + LOCK + '先开通外卖</span>';
       else act = btnSpend('hire', t.id, '雇佣 ' + money(t.hireCost || 0), t.hireCost || 0);
       h += '<div class="card hk-row"><div class="hk-row-ic">' + (person(11, t.role, 'neutral', 44) || esc(t.icon)) + '</div><div class="hk-row-main">' +
         '<div class="hk-row-title">' + esc(t.name) + ' <span class="chip num">' + have + '/' + cap + '</span></div>' +
@@ -1686,7 +1978,7 @@
   function tabResearch() {
     var groups = [], gm = {};
     RECIPES.forEach(function (r) { var c = r.cuisine || '其他'; if (!gm[c]) { gm[c] = []; groups.push(c); } gm[c].push(r); });
-    var h = '<div class="hk-sec-title display">菜品研发 <span class="chip num">' + save.unlocked.length + '/' + RECIPES.length + '</span><span class="hk-sec-sub">当前 ' + stars() + ' 星</span></div>';
+    var h = '<div class="hk-sec-title display">' + ic('flask') + '菜品研发 <span class="chip num">' + save.unlocked.length + '/' + RECIPES.length + '</span><span class="hk-sec-sub">当前 ' + stars() + ' 星</span></div>';
     groups.forEach(function (g) {
       var list = gm[g];
       var un = list.filter(function (r) { return save.unlocked.indexOf(r.id) >= 0; }).length;
@@ -1704,12 +1996,12 @@
       var on = save.menu.indexOf(r.id) >= 0;
       right = '<span class="chip hk-chip-ok">已解锁</span>' + (on ? '<span class="hk-onmenu">已上架</span>' : '');
     } else if (st === 'available') right = btnSpend('research', r.id, '研发 ' + money(res.cost || 0), res.cost || 0);
-    else if (st === 'stars') right = '<span class="chip hk-chip-lock">🔒 还差 ' + ((res.stars || 0) - stars()) + ' 星</span>';
-    else if (st === 'region') right = '<span class="chip hk-chip-lock">🗺️ 在' + esc((CITY[r.region] || {}).short || r.region) + '开店后研发</span>';
-    else if (st === 'equip') { var eq = EQ[r.equip]; right = '<span class="chip hk-chip-lock">🔒 缺' + esc(eq ? eq.icon + eq.name : r.equip) + '</span>'; }
+    else if (st === 'stars') right = '<span class="chip hk-chip-lock">' + LOCK + '还差 ' + ((res.stars || 0) - stars()) + ' 星</span>';
+    else if (st === 'region') right = '<span class="chip hk-chip-lock">' + (ic('pin') || '🗺️ ') + '在' + esc((CITY[r.region] || {}).short || r.region) + '开店后研发</span>';
+    else if (st === 'equip') { var eq = EQ[r.equip]; right = '<span class="chip hk-chip-lock">' + LOCK + '缺' + esc(eq ? eq.icon + eq.name : r.equip) + '</span>'; }
     var h = '<div class="card hk-rcard st-' + st + (open ? ' is-open' : '') + '">' +
       '<button class="hk-rcard-top" data-act="expand" data-id="' + esc(r.id) + '" aria-expanded="' + open + '"><span class="hk-rc-ic">' + esc(r.icon) + '</span>' +
-      '<span class="hk-rc-main"><span class="hk-rc-nm">' + esc(r.name) + '</span><span class="hk-rc-meta"><span class="chip">T' + (r.tier || 1) + '</span><span class="chip">' + (isDrink(r) ? '饮品' : '食物') + '</span><span class="num">' + money(Math.round(r.price * num(cityOf().priceMul, 1))) + '</span></span></span><span class="hk-rc-arrow">' + (open ? '▴' : '▾') + '</span></button>' +
+      '<span class="hk-rc-main"><span class="hk-rc-nm">' + esc(r.name) + '</span><span class="hk-rc-meta"><span class="chip">T' + (r.tier || 1) + '</span><span class="chip">' + (isDrink(r) ? '饮品' : '食物') + '</span><span class="num">' + money(Math.round(r.price * num(cityOf().priceMul, 1))) + '</span></span></span><span class="hk-rc-arrow">' + (ic('back') || (open ? '▴' : '▾')) + '</span></button>' +
       '<div class="hk-rcard-act">' + right + '</div>';
     if (open) {
       h += '<div class="hk-rcard-detail"><p class="hk-rc-desc">' + esc(r.desc || '') + '</p><ol class="hk-steps">' +
@@ -1738,16 +2030,16 @@
   function upgBase(effect) { return { tables: C.startTables || 2, menuSlots: C.startMenuSlots || 4, patience: 1, spawn: 1, ease: 0, chefSpeed: 1, repGain: 1, deliveryRate: 1, deliveryTime: 1, deliverySize: 0 }[effect]; }
   function tabUpgrade() {
     var st = stars();
-    var h = '<div class="hk-sec-title display">厨房设备</div>';
+    var h = '<div class="hk-sec-title display">' + ic('flame') + '厨房设备</div>';
     EQUIP.forEach(function (e) {
       var own = hasEquip(e.id);
       var dishes = RECIPES.filter(function (r) { return r.equip === e.id; });
-      var act = own ? '<span class="chip hk-chip-ok">已购置</span>' : st < (e.stars || 0) ? '<span class="chip hk-chip-lock">🔒 需 ' + e.stars + ' 星</span>' : btnSpend('equip', e.id, '购买 ' + money(e.cost || 0), e.cost || 0);
+      var act = own ? '<span class="chip hk-chip-ok">已购置</span>' : st < (e.stars || 0) ? '<span class="chip hk-chip-lock">' + LOCK + '需 ' + e.stars + ' 星</span>' : btnSpend('equip', e.id, '购买 ' + money(e.cost || 0), e.cost || 0);
       h += '<div class="card hk-row' + (own ? ' is-owned' : '') + '"><div class="hk-row-ic">' + esc(e.icon) + '</div><div class="hk-row-main"><div class="hk-row-title">' + esc(e.name) + '</div><div class="hk-row-sub">' + esc(e.desc || '') + '</div>' +
         (dishes.length ? '<div class="hk-row-sub hk-dishrow">解锁：' + dishes.map(function (r) { return '<span title="' + esc(r.name) + '">' + esc(r.icon) + '</span>'; }).join('') + '</div>' : '') +
         '</div><div class="hk-row-act">' + act + '</div></div>';
     });
-    h += '<div class="hk-sec-title display">店铺升级</div>';
+    h += '<div class="hk-sec-title display">' + ic('up') + '店铺升级</div>';
     UPGRADES.forEach(function (u) {
       var lv = upgLevel(u.id), max = u.levels.length, next = u.levels[lv];
       var cur = lv > 0 ? u.levels[lv - 1].value : upgBase(u.effect);
@@ -1761,23 +2053,23 @@
   }
   function tabDelivery() {
     var st = stars();
-    var h = '<div class="hk-sec-title display">外卖平台</div>';
+    var h = '<div class="hk-sec-title display">' + ic('scooter') + '外卖平台</div>';
     if (!save.delivery) {
       var okStars = st >= DELIV.unlockStars;
-      h += '<div class="card hk-sec hk-deliv-lock"><div class="hk-deliv-ic">🛵</div><p>开通外卖后，营业时右下角的手机会接到外卖单：做好、打包、派送，超时会扣口碑。</p>' +
-        '<div class="hk-goal-row ' + (okStars ? 'is-done' : '') + '"><span class="hk-goal-ic">' + (okStars ? '✅' : '⭐') + '</span><span class="hk-goal-tx">口碑达到 ' + DELIV.unlockStars + ' 星（当前 ' + st + ' 星）</span></div>' +
-        '<div class="hk-goal-row"><span class="hk-goal-ic">💰</span><span class="hk-goal-tx">开通费 <b class="num">' + money(DELIV.unlockCost) + '</b> · 平台抽成 ' + pct(DELIV.platformFee) + ' · 外卖售价 ' + mul(DELIV.priceMul) + '</span></div>' +
-        '<div class="hk-row-act hk-row-act-wide">' + (okStars ? btnSpend('del-unlock', 'x', '开通外卖 ' + money(DELIV.unlockCost), DELIV.unlockCost) : '<span class="chip hk-chip-lock">🔒 还差 ' + (DELIV.unlockStars - st) + ' 星</span>') + '</div></div>';
+      h += '<div class="card hk-sec hk-deliv-lock"><div class="hk-deliv-ic">' + (ic('scooter') || '🛵') + '</div><p>开通外卖后，营业时会接到外卖单。出菜单上的「外卖」按钮会响：做好、打包、派送，超时会扣口碑。</p>' +
+        '<div class="hk-goal-row ' + (okStars ? 'is-done' : '') + '"><span class="hk-goal-ic">' + (okStars ? '<span class="hk-tick">' + ic('check') + '</span>' : (ic('star') || '⭐')) + '</span><span class="hk-goal-tx">口碑达到 ' + DELIV.unlockStars + ' 星（当前 ' + st + ' 星）</span></div>' +
+        '<div class="hk-goal-row"><span class="hk-goal-ic">' + (ic('coin') || '💰') + '</span><span class="hk-goal-tx">开通费 <b class="num">' + money(DELIV.unlockCost) + '</b> · 平台抽成 ' + pct(DELIV.platformFee) + ' · 外卖售价 ' + mul(DELIV.priceMul) + '</span></div>' +
+        '<div class="hk-row-act hk-row-act-wide">' + (okStars ? btnSpend('del-unlock', 'x', '开通外卖 ' + money(DELIV.unlockCost), DELIV.unlockCost) : '<span class="chip hk-chip-lock">' + LOCK + '还差 ' + (DELIV.unlockStars - st) + ' 星</span>') + '</div></div>';
     } else {
       var d = save.dstats;
       h += '<div class="card hk-sec"><div class="hk-statgrid">' +
         '<div><b class="num">' + d.orders + '</b><span>接单</span></div><div><b class="num">' + d.delivered + '</b><span>完成</span></div>' +
         '<div><b class="num">' + d.late + '</b><span>超时</span></div><div><b class="num">' + money(d.income) + '</b><span>净收入</span></div></div>' +
-        '<p class="hk-muted">营业时点右下角 📱 查看订单。平台抽成 ' + pct(DELIV.platformFee) + '，外卖售价 ' + mul(DELIV.priceMul) + '，时限 ' + DELIV.deadline[0] + '~' + DELIV.deadline[1] + ' 秒。雇打包员可自动打包派送。</p></div>';
-      h += '<div class="hk-sec-title display">入驻平台 <span class="chip num">' + save.platforms.length + '/' + PLATFORMS.length + '</span><span class="hk-sec-sub">单量 ' + mul(deliveryRateMul()) + '</span></div>';
+        '<p class="hk-muted">营业时点出菜单上的「外卖」按钮查看订单。平台抽成 ' + pct(DELIV.platformFee) + '，外卖售价 ' + mul(DELIV.priceMul) + '，时限 ' + DELIV.deadline[0] + '~' + DELIV.deadline[1] + ' 秒。雇打包员可自动打包派送。</p></div>';
+      h += '<div class="hk-sec-title display">' + ic('phone') + '入驻平台 <span class="chip num">' + save.platforms.length + '/' + PLATFORMS.length + '</span><span class="hk-sec-sub">单量 ' + mul(deliveryRateMul()) + '</span></div>';
       PLATFORMS.forEach(function (pf) {
         var own = save.platforms.indexOf(pf.id) >= 0;
-        var act = own ? '<span class="chip hk-chip-ok">已入驻</span>' : st < (pf.stars || 0) ? '<span class="chip hk-chip-lock">🔒 需 ' + pf.stars + ' 星</span>' : btnSpend('plat', pf.id, '入驻 ' + money(pf.cost || 0), pf.cost || 0);
+        var act = own ? '<span class="chip hk-chip-ok">已入驻</span>' : st < (pf.stars || 0) ? '<span class="chip hk-chip-lock">' + LOCK + '需 ' + pf.stars + ' 星</span>' : btnSpend('plat', pf.id, '入驻 ' + money(pf.cost || 0), pf.cost || 0);
         h += '<div class="card hk-row' + (own ? ' is-owned' : '') + '"><div class="hk-row-ic">' + esc(pf.icon) + '</div><div class="hk-row-main"><div class="hk-row-title">' + esc(pf.name) + '</div><div class="hk-row-sub">' + esc(pf.desc || '') + '</div><div class="hk-row-sub">订单 +' + mul(num(pf.rate, 1)).slice(1) + ' · 抽成 ' + pct(num(pf.fee, 0.15)) + '</div></div><div class="hk-row-act">' + act + '</div></div>';
       });
       h += '<p class="hk-muted hk-small">外卖单量 = 平台数 × 外卖升级（见「升级」页的满减、保温箱、套餐） × 口碑。外卖不占卡座，是后期的第二条增长线。</p>';
@@ -1786,7 +2078,7 @@
   }
   function tabAch() {
     var n = save.achievements.length;
-    var h = '<div class="hk-sec-title display">成就 <span class="chip num">' + n + '/' + ACHS.length + '</span></div><div class="hk-achs">';
+    var h = '<div class="hk-sec-title display">' + ic('trophy') + '成就 <span class="chip num">' + n + '/' + ACHS.length + '</span></div><div class="hk-achs">';
     ACHS.forEach(function (a) {
       var got = save.achievements.indexOf(a.id) >= 0;
       var cur = a.check ? achValue(a.check.type) : 0, tgt = a.check ? num(a.check.value, 1) : 1;
@@ -1916,7 +2208,7 @@
     var c = nextCity(), block = expandBlock(c), inc = totalBranchIncome();
     var capital = CITIES.filter(function (x) { return x.capital; })[0] || CITIES[CITIES.length - 1];
     var capStars = save.city === capital.id ? stars() : (save.branches.some(function (b) { return b.city === capital.id; }) ? MAXSTARS : 0);
-    var h = '<div class="hk-sec-title display">连锁版图</div>' +
+    var h = '<div class="hk-sec-title display">' + ic('map') + '连锁版图</div>' +
       '<div class="card hk-sec hk-chain"><div class="hk-statgrid">' +
       '<div><b class="num">' + (save.branches.length + 1) + '</b><span>门店</span></div>' +
       '<div><b class="num">' + money(inc) + '</b><span>每晚分红</span></div>' +
@@ -1947,7 +2239,7 @@
             (ui.fireMgr === br.j ? '<span class="hk-inline-confirm"><span>解雇 ' + esc(M.name) + '？没店长时分店没有分红</span><button class="btn btn-sm btn-danger" data-act="mgr-fire-yes" data-id="' + br.j + '">解雇</button><button class="btn btn-sm" data-act="mgr-fire-no">取消</button></span>' : '<button class="btn btn-sm btn-ghost" data-act="mgr-fire" data-id="' + br.j + '">解雇店长</button>') +
             '</div>';
         } else {
-          h += '<div class="hk-branch is-lock">⚠️ 没有店长，这家店今晚没有分红</div><div class="hk-row-act hk-row-act-wide">' + btnSpend('mgr-hire', String(br.j), '聘请新店长 ' + money(BRANCH.managerCost), BRANCH.managerCost) + '</div>';
+          h += '<div class="hk-branch is-lock is-warn">' + (ic('warn') || '⚠️ ') + '没有店长，这家店今晚没有分红</div><div class="hk-row-act hk-row-act-wide">' + btnSpend('mgr-hire', String(br.j), '聘请新店长 ' + money(BRANCH.managerCost), BRANCH.managerCost) + '</div>';
         }
         var sc = leaveMgrCost();
         h += '<div class="hk-row-act hk-row-act-wide">' + (ui.switchArm === br.j
@@ -1955,7 +2247,7 @@
           : '<button class="btn btn-sm" data-act="switch" data-id="' + br.j + '">🚶 回这家店调整</button>') + '</div>';
       } else if (isNext) {
         var cost = expandCost(ct);
-        if (block) h += '<div class="hk-branch is-lock">🔒 ' + esc(block) + '</div>';
+        if (block) h += '<div class="hk-branch is-lock">' + LOCK + esc(block) + '</div>';
         else {
           var est = recentProfit();
           h += '<div class="hk-expand-note">' + (save.curMgr ? '店长' + esc(save.curMgr.name) + '回来接管' : '聘请店长接管') + '「' + esc(cityOf().short || cityOf().name) + '店」，按近 3 天平均利润（约 ' + money(est) + '/天）× 店长能力 × 分红比例，每晚给你分红，分店越开越久分红越高。<br>你带着<b>现金、全部菜谱、设备和熟练度</b>去' + esc(ct.short || ct.name) + '从头开店：口碑、员工、店铺升级、外卖需要重新经营。</div>';
@@ -2085,14 +2377,14 @@
     switch (act) {
       case 'new': startNewGame(); break;
       case 'continue': continueGame(); break;
-      case 'restart': ui.restartConfirm = true; renderTitle(); break;
-      case 'restart-no': ui.restartConfirm = false; renderTitle(); break;
+      case 'restart': ui.restartConfirm = true; rerender(); break;
+      case 'restart-no': ui.restartConfirm = false; rerender(); break;
       case 'restart-yes': clearSave(); startNewGame(); break;
       case 'mute': initAudio(); cycleAudio(); break;
       case 'open': openShop(); break;
       case 'to-hub': enterHub(); break;
       case 'start-day': enterMorning(); break;
-      case 'menu-toggle': toggleMenu(id); break;
+      case 'menu-toggle': ui.justMenu = id; toggleMenu(id); ui.justMenu = null; break;
       case 'tab': ui.tab = id; ui.fireConfirm = null; ui.expandArm = false; ui.fireMgr = null; ui.switchArm = null; renderHub(false); window.scrollTo(0, 0); break;
       case 'hire': hire(id); break;
       case 'upstaff': upStaff(id); break;
@@ -2120,6 +2412,8 @@
       case 'rival-buy': buyRival(); break;
       case 'cele-list': { var ov = t.closest('.overlay'); if (ov) ov.remove(); if (save.menu.indexOf(id) < 0) toggleMenu(id); toast('已上架', 'ok'); break; }
       case 'close-ov': { var o2 = t.closest('.overlay'); if (o2) o2.remove(); break; }
+      case 'save-tab': ui.saveTab = id; ui.armed = null; ui.saveMsg = ''; renderSaveOv(); break;
+      case 'settle-skip': if (t._finish) t._finish(); break;
       // 营业
       case 'pause': pauseGame(); break;
       case 'resume': resumeGame(); break;
@@ -2137,10 +2431,24 @@
   app.addEventListener('keydown', function (e) {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.getAttribute && e.target.getAttribute('role') === 'button') { e.preventDefault(); e.target.click(); }
   });
+  document.addEventListener('keydown', function (e) {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    var tg = e.target, typing = !!tg && (tg.tagName === 'TEXTAREA' || tg.tagName === 'INPUT' || tg.isContentEditable);
+    var toggle = function () { if (paused) resumeGame(); else pauseGame(); };
+    if (e.key === 'Escape') {
+      if (app.querySelector('.hk-save-ov')) { closeSaveOv(); return; }
+      var cel = app.querySelector('.hk-celebrate'); if (cel) { cel.remove(); return; }
+      if (phase !== 'biz' || !run) return;
+      if (V.phone) { closePhone(); return; }
+      toggle();
+    } else if ((e.key === 'p' || e.key === 'P') && !typing && phase === 'biz' && run) toggle();
+  });
+  // 屏幕转向或者窗口变了大小：提示条的位置跟着 HUD 走
+  window.addEventListener('resize', function () { if (phase === 'biz' && V.hud) { try { fx.style.setProperty('--hud-h', Math.round(V.hud.getBoundingClientRect().bottom) + 'px'); fitCookSheet(); } catch (e) { } } });
   function tableTap(i) {
     var p = run.tables[i]; if (!p) { if (run.dirty[i]) playerClean(i); return; }
     var te = V.tableEls[i];
-    if (p.state === 'order') takeOrder(p);
+    if (p.state === 'order') { takeOrder(p); if (p.ticket) ui.showTicket = p.ticket.id; }
     else if (p.state === 'wait') {
       if (ready(p.ticket)) serve(p);
       else {
@@ -2173,7 +2481,10 @@
     pause: pauseGame, resume: resumeGame,
     newGame: startNewGame,
     toHub: function () { if (save && phase !== 'biz') enterHub(); },
-    spawn: function () { if (run) trySpawn(); }
+    spawn: function () { if (run) trySpawn(); },
+    // 给 dev/ 里的截图脚本用：打开和关上真的「亲手做」弹层
+    cookSheet: function (title, sub) { return openCookSheet(title, sub); },
+    closeCook: function () { closeCook(true); }
   };
 
   // ================================================================

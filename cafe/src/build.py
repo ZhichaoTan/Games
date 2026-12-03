@@ -15,7 +15,7 @@ fonts = '\n'.join([
     font('Rubik', 'rubik-500.woff2', '500'),
     font('Rubik', 'rubik-700.woff2', '700'),
 ])
-css = '\n'.join(rd(here, f) for f in ('base.css', 'minigames.css', 'game.css', 'art.css'))
+css = '\n'.join(rd(here, f) for f in ('base.css', 'minigames.css', 'game.css', 'hall.css', 'art.css'))
 src = rd(here, 'index.html')
 subs = [('/*@@FONT@@*/', fonts), ('/*@@NOZOOM@@*/', rd(root, 'nozoom.js') + '\n' + rd(root, 'loading.js')), ('/*@@CSS@@*/', css),
         ('/*@@DATA@@*/', rd(here, 'data.js')), ('/*@@AUDIO@@*/', rd(here, 'audio.js')), ('/*@@ART@@*/', rd(here, 'art.js')),

@@ -130,7 +130,7 @@ function invite(code, share) {
   if (share && navigator.share) { navigator.share({ title: T('title'), text, url: inviteUrl(code) }).catch(() => {}); return; }
   copyText(text).then(ok => toast(ok ? T('copied') : text, 3200));
 }
-function show(id) { for (const x of ['lobby', 'room', 'game']) $(x).hidden = x !== id; if (id !== 'game') { closeSheet(); SND.ambient(-1); const t = $('tip'); if (t) t.classList.remove('on'); } }
+function show(id) { for (const x of ['lobby', 'room', 'game']) $(x).hidden = x !== id; if (id !== 'game') { closeSheet(); SND.ambient(-1); const t = $('tip'); if (t) t.classList.remove('on'); } if (id === 'lobby') fitLobby(); }
 function confirmBox(q, yes) {
   overlay(`<b>${esc(q)}</b>`, [[T('cancel'), 'glass', () => overlay(null)], [T('ok'), 'red', () => { overlay(null); yes(); }]]);
 }

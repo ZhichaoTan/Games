@@ -93,6 +93,62 @@ $('btnSolo').onclick = () => { if (!needName()) return; startHost({ solo: true }
 $('btnRules').onclick = () => showRules();
 $('btnLang').onclick = () => { I18.set(I18.lang === 'zh' ? 'en' : 'zh'); refreshLang(); SND.play('tap'); };
 function refreshLang() { applyStatic(); renderHow(); renderOpts(); renderResume(); if (S && S.view) onView(S.view, S.room, true); }
+// ---- the lobby fits the phone ----
+// a tab's pane as it lies when open, for measuring (a hidden one is copied and laid out unseen in the same box)
+function laid(id, fn) {
+  const p = $(id);
+  if (!p.hidden) return fn(p);
+  const box = p.parentNode, pad = parseFloat(getComputedStyle(box).paddingLeft) || 0, c = p.cloneNode(true);
+  c.hidden = false; c.removeAttribute('id');
+  c.style.cssText = `position:absolute;visibility:hidden;animation:none;left:${pad}px;right:${pad}px`;
+  box.appendChild(c);
+  try { return fn(c); } finally { c.remove(); }
+}
+// The option rows stay on one line each. Where a row would wrap (a narrow phone, the longer words of English), every row
+// gets tighter by the same step, so the buttons keep one size from row to row and from tab to tab.
+const SQS = ['sq1', 'sq2', 'sq3'];
+function fitOpts() {
+  const lob = $('lobby').querySelector('.lob');
+  lob.classList.remove(...SQS);
+  if ($('lobby').hidden) return;
+  const wraps = () => ['paneHost', 'paneSolo'].some(id => laid(id, p => [...p.querySelectorAll('.seg')].some(s => s.lastElementChild.offsetTop > s.firstElementChild.offsetTop + 4)));
+  for (const c of SQS) { if (!wraps()) break; lob.classList.remove(...SQS); lob.classList.add(c); }
+}
+// A phone browser keeps part of the screen for its own bars, so an upright phone often shows less than the lobby needs. The
+// lobby then gives up its picture bit by bit (smaller, then beside the title, then tighter boxes, then no tagline) until the
+// box of the tallest tab fits. The main button of every tab stays on screen, and the page does not jump from tab to tab.
+const FITS = ['fit1', 'fit2', 'fit3'], PANES = ['paneJoin', 'paneHost', 'paneSolo'];
+function fitLobby() {
+  const lob = $('lobby').querySelector('.lob'), box = $('tabs').parentNode;
+  lob.classList.remove('fit0', ...FITS); lob.style.removeProperty('--sh'); lob.style.removeProperty('--sw');
+  fitOpts();
+  if ($('lobby').hidden || !matchMedia('(max-width:699px) and (orientation:portrait)').matches) return;   // big screens and a phone on its side have layouts of their own
+  // how far the box would end below the screen with its tallest tab open (sizes from the layout, so the entrance motion does not count)
+  const over = () => {
+    const act = $(PANES.find(p => !$(p).hidden) || 'paneSolo'), tall = Math.max(...PANES.map(id => laid(id, p => p.offsetHeight)));
+    return box.offsetTop + box.offsetHeight + tall - act.offsetHeight + 10 - $('lobby').clientHeight;
+  };
+  const o = over();
+  if (o <= 0) return;
+  const h = $('scene').offsetHeight;
+  if (h - o >= 100) { lob.classList.add('fit0'); lob.style.setProperty('--sh', Math.floor(h - o) + 'px'); return; }
+  for (const c of FITS) {
+    lob.classList.add(c);
+    const left = -over();
+    if (left < 0) continue;
+    // beside the title with room to spare: the picture takes what is left, as far as the title lets it
+    if (c === 'fit1' && left > 12) {
+      const sc = lob.querySelector('.hero .scene').getBoundingClientRect();
+      const w = Math.min(lob.querySelector('.hero').clientWidth - 8 - lob.querySelector('.title').offsetWidth, 230, sc.width + (left - 6) * sc.width / sc.height);
+      if (w > sc.width + 4) lob.style.setProperty('--sw', Math.floor(w) + 'px');
+    }
+    break;
+  }
+}
+let fitQ = 0;
+// (not while a name or a code is being typed: on some phones the keyboard makes the screen shorter)
+W.addEventListener('resize', () => { cancelAnimationFrame(fitQ); fitQ = requestAnimationFrame(() => { if (!/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) fitLobby(); }); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitLobby);
 const fresh = (x, ms) => x && Date.now() - (x.at || 0) < (ms || 3 * 86400e3);
 function renderResume() {
   const box = $('resumeBox');
@@ -101,7 +157,7 @@ function renderResume() {
   if (fresh(hs) && hs.T) h += `<div class="resume"><div class="tx">${T('resumeHost', { c: esc(hs.code) })}</div><button class="btn gold sm" data-r="host">${T('resume')}</button><button class="btn glass sm" data-x="cd_host">${T('discard')}</button></div>`;
   if (fresh(ss) && ss.T) h += `<div class="resume"><div class="tx">${T('resumeSolo')}</div><button class="btn gold sm" data-r="solo">${T('resume')}</button><button class="btn glass sm" data-x="cd_solo">${T('discard')}</button></div>`;
   if (fresh(cs, 12 * 3600e3) && cs.code) h += `<div class="resume"><div class="tx">${T('resumeClient', { c: esc(cs.code) })}</div><button class="btn gold sm" data-r="client">${T('rejoin')}</button><button class="btn glass sm" data-x="cd_client">✕</button></div>`;
-  box.innerHTML = h; box.hidden = !h;
+  box.innerHTML = h; box.hidden = !h; fitLobby();
   box.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { store.set(b.dataset.x, null); renderResume(); });
   box.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
     if (!needName()) return;

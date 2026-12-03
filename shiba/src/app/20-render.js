@@ -1,4 +1,4 @@
-// ===== drawing: the well (canvas), hold and next, the opponents' small wells, the layout =====
+// ===== drawing: the sky behind the game, the well (canvas), hold and next, the opponents' small wells, the layout =====
 const { W: COLS, H: ROWS, TOP, FACE, BUB, CELLS, SHAPES } = SB;
 const HEAD = 1.5;   // rows of headroom drawn above the well, where new blocks appear
 const R = { c: 24, dpr: 1, wide: false, narrow: false, m: 4 };
@@ -31,13 +31,56 @@ function putCell(x, v, px, py, s, f) {
   else x.drawImage(A.cellImg(t, s), px, py);
 }
 
+// ---------- the sky: night at first, and the further a game gets the nearer the morning ----------
+const SKIES = [
+  { bg: 'radial-gradient(90% 46% at 82% 6%,rgba(255,214,170,.1),transparent 70%),radial-gradient(130% 78% at 50% 0%,#47295c 0%,#2b1840 44%,#170d25 80%,#0d0716 100%)', glow: 'rgba(255,200,150,.11)' },
+  { bg: 'radial-gradient(90% 46% at 18% 4%,rgba(150,190,255,.12),transparent 70%),radial-gradient(130% 78% at 50% 0%,#2b3672 0%,#1d2152 44%,#12112e 80%,#0a0716 100%)', glow: 'rgba(150,185,255,.12)' },
+  { bg: 'radial-gradient(110% 40% at 50% 0%,rgba(120,255,210,.14),transparent 72%),radial-gradient(130% 78% at 50% 0%,#1d5a63 0%,#17384f 44%,#111a30 80%,#090714 100%)', glow: 'rgba(130,255,215,.11)' },
+  { bg: 'radial-gradient(90% 46% at 80% 4%,rgba(255,170,210,.14),transparent 70%),radial-gradient(130% 78% at 50% 0%,#6a2f63 0%,#43204f 44%,#1f1031 80%,#0d0716 100%)', glow: 'rgba(255,165,205,.12)' },
+  { bg: 'radial-gradient(120% 60% at 50% 100%,#c2603f 0%,rgba(150,62,74,.85) 34%,rgba(74,36,84,0) 76%),linear-gradient(180deg,#22143a 0%,#3a1e4c 46%,#6d3152 100%)', glow: 'rgba(255,180,125,.13)' },
+  { bg: 'radial-gradient(120% 66% at 50% 100%,#f5ab4d 0%,rgba(214,96,72,.9) 32%,rgba(110,50,96,0) 78%),linear-gradient(180deg,#2c1a48 0%,#57305f 46%,#a3505a 100%)', glow: 'rgba(255,214,130,.15)' },
+];
+const SKY = { i: -1, on: 0, l: null, t: 0 };
+(function buildSky() {
+  let stars = '';
+  for (let i = 0; i < 44; i++) stars += `<circle cx="${rnd(0, 100).toFixed(1)}%" cy="${(Math.pow(Math.random(), 1.5) * 72).toFixed(1)}%" r="${rnd(0.5, 1.5).toFixed(2)}" fill="#fff" opacity="${rnd(0.22, 0.75).toFixed(2)}"${i % 3 === 0 ? ' class="tw"' : ''}/>`;
+  $('sky').innerHTML = `<div class="sk"></div><div class="sk"></div><svg class="stars">${stars}</svg>` +
+    `<svg class="moon" viewBox="0 0 64 64"><path d="M30 5a27 27 0 1 0 29 37 22 22 0 1 1-29-37z" fill="#f6e3b4"/></svg>${A.backdrop('bd')}<div class="noise"></div>`;
+  SKY.l = $('sky').querySelectorAll('.sk');
+  // the lobby and the room stand in the same garden (shown on a big screen, where there is room for it)
+  document.querySelectorAll('.lobsky').forEach((el, k) => {
+    let st = '';
+    for (let i = 0; i < 30; i++) st += `<circle cx="${rnd(0, 100).toFixed(1)}%" cy="${(Math.pow(Math.random(), 1.4) * 70).toFixed(1)}%" r="${rnd(0.5, 1.4).toFixed(2)}" fill="#fff" opacity="${rnd(0.18, 0.6).toFixed(2)}"${i % 3 === 0 ? ' class="tw"' : ''}/>`;
+    el.innerHTML = `<svg class="stars">${st}</svg>${A.backdrop('lb' + k)}`;
+  });
+})();
+function setSky(i, atOnce) {
+  i = clamp(i | 0, 0, SKIES.length - 1);
+  if (SKY.i === i) return;
+  SKY.i = i; SKY.on = 1 - SKY.on;
+  const el = SKY.l[SKY.on], old = SKY.l[1 - SKY.on];
+  el.style.background = SKIES[i].bg;
+  // the new sky comes in over the old one, which goes once the new one is all there
+  el.style.zIndex = 1; old.style.zIndex = 0;
+  el.style.transition = old.style.transition = atOnce || RM ? 'none' : '';
+  el.classList.add('on');
+  clearTimeout(SKY.t);
+  if (atOnce || RM) old.classList.remove('on'); else SKY.t = setTimeout(() => old.classList.remove('on'), 2100);
+  $('sky').dataset.sky = i;
+  $('game').style.setProperty('--glow', SKIES[i].glow);
+}
+// which sky a game is under
+function skyOf(g) {
+  if (!g) return SKY.i < 0 ? 0 : SKY.i;
+  if (g.mode === 'sprint') return 2;
+  if (g.mode === 'ultra') { const left = SB.ULTRA_MS - g.time; return left <= 30000 ? 5 : left <= 60000 ? 4 : 3; }
+  return Math.min(5, Math.floor((g.level - 1) / 3));
+}
+
 // ---------- the main well ----------
 // fall: rows settling after a clear; rise: bubble rows pushing up; disp: where the falling block is drawn (it glides to where it is)
-const WELL = { cv: $('cvWell'), x: null, st: null, stx: null, key: '', fx: [], flash: [], trail: [], fall: null, rise: null, disp: null, rotAt: -1e9, lt: 0 };
-const RM = !!(W.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const WELL = { cv: $('cvWell'), x: null, st: null, stx: null, key: '', flash: [], trail: [], fall: null, rise: null, disp: null, rotAt: -1e9, lt: 0 };
 const FALL_MS = 200, RISE_MS = 190, DEAD_MS = 720;
-const easeOut = k => 1 - Math.pow(1 - k, 3);
-const easeBack = k => { const c1 = 1.1, c3 = c1 + 1, q = k - 1; return 1 + c3 * q * q * q + c1 * q * q; };
 // after a clear: how many rows each row of the new board came down by
 function startFall(rows) {
   if (RM || !rows || !rows.length) return;
@@ -47,21 +90,44 @@ function startFall(rows) {
   WELL.fall = { at: now(), shift };
 }
 function startRise(n) { if (!RM && n > 0) WELL.rise = { at: now(), n: Math.min(20, n) }; }
-// soft puffs where a dropped block hits the floor or the stack
-function dust(t, x, y, r) {
-  if (RM) return;
-  const c = R.c, cells = CELLS[t][r], low = {}, t0 = now();
-  for (const [cx, cy] of cells) { const xx = x + cx, yy = y + cy; if (low[xx] == null || yy > low[xx]) low[xx] = yy; }
-  const xs = Object.keys(low).map(Number), x0 = Math.min(...xs), x1 = Math.max(...xs);
-  for (const xx of xs) {
-    const py = (HEAD + low[xx] - TOP + 1) * c - c * 0.08;
-    const edge = xx === x0 ? -1 : xx === x1 ? 1 : 0;
-    for (let i = 0; i < 2; i++) {
-      const dir = edge || (i ? 1 : -1);
-      WELL.fx.push({ at: t0, life: 300 + Math.random() * 160, x: (xx + 0.5 + dir * 0.3) * c, y: py, vx: dir * c * (1.6 + Math.random() * 2.2), vy: -c * (0.4 + Math.random() * 0.8), g: 0, r: c * (0.13 + Math.random() * 0.1), col: 'rgba(255,240,225,.6)', kind: 'dust', rot: 0, spin: 0 });
+// where the well is on the screen (for the effects drawn over the page)
+const wellRect = () => WELL.cv.getBoundingClientRect();
+
+// the landing guide: the block's shape as one glowing outline with a faint fill, drawn once per block, turn and size
+const ghostCache = new Map();
+function ghostImg(t, r, s) {
+  const key = t + ':' + r + ':' + s;
+  let o = ghostCache.get(key);
+  if (o) return o;
+  if (ghostCache.size > 60) ghostCache.clear();
+  const cs = CELLS[t][r], col = A.COL[t], own = new Set(cs.map(q => q.join()));
+  const xs = cs.map(q => q[0]), ys = cs.map(q => q[1]), minx = Math.min(...xs), miny = Math.min(...ys);
+  const pad = Math.ceil(s * 0.3), w = (Math.max(...xs) - minx + 1) * s + pad * 2, h = (Math.max(...ys) - miny + 1) * s + pad * 2;
+  // the cells joined into one shape, drawn d pixels inside its edge
+  const round = (g, x, y, w, h, r) => { g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  const shape = (g, d) => {
+    g.beginPath();
+    for (const [cx, cy] of cs) {
+      const px = pad + (cx - minx) * s, py = pad + (cy - miny) * s, rad = Math.max(1, s * 0.25 - d * 0.5);
+      round(g, px + d, py + d, s - 2 * d, s - 2 * d, rad);
+      if (own.has((cx + 1) + ',' + cy)) g.rect(px + s / 2, py + d, s, s - 2 * d);
+      if (own.has(cx + ',' + (cy + 1))) g.rect(px + d, py + s / 2, s - 2 * d, s);
+      if (own.has((cx + 1) + ',' + cy) && own.has(cx + ',' + (cy + 1)) && own.has((cx + 1) + ',' + (cy + 1))) g.rect(px + s / 2, py + s / 2, s, s);
     }
-  }
+  };
+  const k = Math.max(1, s * 0.07), lw = Math.max(1.2, s * 0.065);
+  const line = offscreen(w, h), lx = line.getContext('2d');
+  lx.fillStyle = col.c; shape(lx, k); lx.fill();
+  lx.globalCompositeOperation = 'destination-out'; shape(lx, k + lw); lx.fill();
+  const cv = offscreen(w, h), g = cv.getContext('2d');
+  g.fillStyle = A.rgba(col.a, 0.17); shape(g, k + lw); g.fill();
+  g.shadowColor = A.rgba(col.a, 0.9); g.shadowBlur = s * 0.22;
+  g.globalAlpha = 0.92; g.drawImage(line, 0, 0);
+  o = { cv, pad, minx, miny };
+  ghostCache.set(key, o);
+  return o;
 }
+
 // src: { cell(x, y) -> value for rows TOP-2..ROWS-1, cur: {t,x,y,r} or null, ghost: y or null, clr: Set of rows clearing, clrT: 0..1, danger, key }
 function drawWell(src, tnow) {
   const c = R.c, s = Math.round(c * DPR), x = WELL.x; if (!x) return;
@@ -78,20 +144,31 @@ function drawWell(src, tnow) {
     }
     if (src.dead) deadK = RM ? 1 : clamp((tnow - src.dead) / DEAD_MS, 0, 1);
   }
-  // the still part (grid and resting blocks) is drawn once per change
+  // the still part (the floor, the grid and the resting blocks) is drawn once per change
   const key = src.key + '|' + s + '|' + (src.danger ? 1 : 0) + '|' + (src.clr ? [...src.clr].join(',') : '') + '|' + deadK;
   if (WELL.key !== key || !WELL.st || off) {
     WELL.key = off ? '' : key;
     if (!WELL.st || WELL.st.width !== cw || WELL.st.height !== ch) { WELL.st = offscreen(cw, ch); WELL.stx = WELL.st.getContext('2d'); }
-    const g = WELL.stx;
+    const g = WELL.stx, rad = Math.round(c * 0.4 * DPR), lw = Math.max(1, Math.round(DPR * 0.5));
     g.clearRect(0, 0, cw, ch);
-    // the well's floor and a faint grid
+    // the floor: dark glass the sky shows through a little, every other column a touch lighter, and a faint grid
     const bg = g.createLinearGradient(0, y0, 0, ch);
-    bg.addColorStop(0, 'rgba(16,8,26,.78)'); bg.addColorStop(1, 'rgba(26,12,38,.86)');
-    g.fillStyle = bg; A.rr(g, 0, y0, cw, ch - y0, Math.round(c * 0.4 * DPR)); g.fill();
-    g.fillStyle = 'rgba(255,240,230,.035)';
-    for (let i = 1; i < COLS; i++) g.fillRect(i * s - Math.max(1, DPR * 0.5) / 2, y0, Math.max(1, DPR * 0.5), ch - y0);
-    for (let j = 1; j < 20; j++) g.fillRect(0, y0 + j * s - Math.max(1, DPR * 0.5) / 2, cw, Math.max(1, DPR * 0.5));
+    bg.addColorStop(0, 'rgba(13,7,22,.72)'); bg.addColorStop(1, 'rgba(24,11,36,.88)');
+    g.save();
+    A.rr(g, 0, y0, cw, ch - y0, rad); g.fillStyle = bg; g.fill(); g.clip();
+    g.fillStyle = 'rgba(255,240,230,.022)';
+    for (let i = 0; i < COLS; i += 2) g.fillRect(i * s, y0, s, ch - y0);
+    g.fillStyle = 'rgba(255,240,230,.04)';
+    for (let i = 1; i < COLS; i++) g.fillRect(i * s - lw / 2, y0, lw, ch - y0);
+    g.fillStyle = 'rgba(255,240,230,.026)';
+    for (let j = 1; j < 20; j++) g.fillRect(0, y0 + j * s - lw / 2, cw, lw);
+    if (src.danger) {
+      // the stack is near the top: the top of the well glows red
+      const dg = g.createLinearGradient(0, y0, 0, y0 + s * 6);
+      dg.addColorStop(0, 'rgba(255,70,60,.24)'); dg.addColorStop(1, 'rgba(255,70,60,0)');
+      g.fillStyle = dg; g.fillRect(0, y0, cw, s * 6);
+    }
+    g.restore();
     const f = src.danger ? 'worry' : 'sleep';
     for (let y = TOP - 2; y < ROWS; y++) {
       if (src.clr && src.clr.has(y)) continue;   // rows being cleared are drawn every frame below
@@ -118,13 +195,13 @@ function drawWell(src, tnow) {
         const v = src.cell(xx, y); if (!v) continue;
         const d = Math.abs(xx + 0.5 - COLS / 2) / (COLS / 2) * 0.42;
         const q = RM ? k : clamp((k - d) / 0.58, 0, 1);
-        const sc = RM ? 1 : q < 0.32 ? 1 + 0.14 * easeOut(q / 0.32) : 1.14 * (1 - Math.pow((q - 0.32) / 0.68, 1.6));
+        const sc = RM ? 1 : q < 0.32 ? 1 + 0.16 * easeOut(q / 0.32) : 1.16 * (1 - Math.pow((q - 0.32) / 0.68, 1.6));
         const al = q < 0.55 ? 1 : 1 - (q - 0.55) / 0.45;
         if (sc <= 0.03 || al <= 0) continue;
         const w = Math.round(s * sc), cx0 = xx * s + s / 2, cy0 = py + s / 2;
         x.globalAlpha = al;
         x.drawImage((v & FACE) && s >= 9 ? faceCell(v & 15, s, 'squish') : A.cellImg(v & 15, s), Math.round(cx0 - w / 2), Math.round(cy0 - w / 2), w, w);
-        x.globalAlpha = al * Math.min(1, q * 1.8) * 0.58; x.fillStyle = '#fffaf0';
+        x.globalAlpha = al * Math.min(1, q * 1.8) * 0.6; x.fillStyle = '#fffaf0';
         A.rr(x, cx0 - w / 2 + w * 0.05, cy0 - w / 2 + w * 0.05, w * 0.9, w * 0.9, w * 0.26); x.fill();
       }
       x.globalAlpha = 1;
@@ -154,48 +231,57 @@ function drawWell(src, tnow) {
       if (Math.abs(cur.x - D.x) > 3) D.x = cur.x;
       if (cur.y - D.y > 3) D.y = cur.y - 0.5;
     }
-    dx = D.x; dy = D.y; born = clamp((tnow - D.at) / 90, 0, 1);
+    dx = D.x; dy = D.y; born = clamp((tnow - D.at) / 130, 0, 1);
     const rk = (tnow - WELL.rotAt) / 120;
     if (rk >= 0 && rk < 1) rotS = 1 - 0.09 * Math.pow(1 - rk, 2);
   } else if (!cur) WELL.disp = null;
   const pxX = v => Math.round((dx + v) * s), pxY = v => Math.round(y0 + (dy + v - TOP) * s);
-  // the landing guide
+  const cs = cur ? CELLS[cur.t][cur.r] : null, col = cur ? A.COL[cur.t] : null;
   if (cur && src.ghost != null && src.ghost > cur.y && P.ghost) {
-    const col = A.COL[cur.t];
-    x.save(); x.lineWidth = Math.max(1, s * 0.07); x.setLineDash([s * 0.18, s * 0.12]); x.strokeStyle = col.a; x.fillStyle = col.a;
-    for (const [cx, cy] of CELLS[cur.t][cur.r]) {
-      const yy = src.ghost + cy; if (yy < TOP - 2) continue;
-      const px = pxX(cx), py = rowY(yy), k = s * 0.12;
-      x.globalAlpha = 0.13; A.rr(x, px + k, py + k, s - 2 * k, s - 2 * k, s * 0.22); x.fill();
-      x.globalAlpha = 0.75; x.stroke();
+    // a soft light down the columns the block will fall through
+    const low = {}, top = {};
+    for (const [cx, cy] of cs) { if (low[cx] == null || cy > low[cx]) low[cx] = cy; if (top[cx] == null || cy < top[cx]) top[cx] = cy; }
+    for (const k in low) {
+      const cx = +k, ya = Math.max(y0, pxY(low[cx] + 1)), yb = rowY(src.ghost + top[cx]);
+      if (yb - ya < s * 0.4) continue;
+      const gr = x.createLinearGradient(0, ya, 0, yb);
+      gr.addColorStop(0, A.rgba(col.c, 0)); gr.addColorStop(1, A.rgba(col.c, 0.11));
+      x.fillStyle = gr; x.fillRect(pxX(cx) + s * 0.06, ya, s * 0.88, yb - ya);
     }
-    x.restore();
+    // the landing guide
+    const G = ghostImg(cur.t, cur.r, s);
+    x.drawImage(G.cv, pxX(G.minx) - G.pad, rowY(src.ghost + G.miny) - G.pad);
   }
   // hard drop trails
-  WELL.trail = WELL.trail.filter(t => tnow - t.at < 220);
+  WELL.trail = WELL.trail.filter(t => tnow - t.at < 240);
   for (const t of WELL.trail) {
-    const k = (tnow - t.at) / 220, col = A.COL[t.t];
+    const k = (tnow - t.at) / 240, tc = A.COL[t.t];
     for (const cx of t.cols) {
       const top = rowY(t.from), bot = rowY(t.to);
       if (bot <= top) continue;
       const gr = x.createLinearGradient(0, top, 0, bot);
-      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, col.c);
-      x.globalAlpha = 0.45 * (1 - k); x.fillStyle = gr;
-      x.fillRect(cx * s + s * 0.2, top, s * 0.6, bot - top);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(1, tc.c);
+      x.globalAlpha = 0.5 * (1 - k) * (1 - k); x.fillStyle = gr;
+      x.fillRect(cx * s + s * 0.14, top, s * 0.72, bot - top);
     }
     x.globalAlpha = 1;
   }
   // the falling block, awake, with its ears up and its eyes on where it is going
   if (cur) {
-    const cs = CELLS[cur.t][cur.r], fi = SHAPES[cur.t].face, own = new Set(cs.map(q => q.join()));
+    const fi = SHAPES[cur.t].face, own = new Set(cs.map(q => q.join()));
+    let mx = 0, my = 0; for (const [cx, cy] of cs) { mx += cx + 0.5; my += cy + 0.5; }
+    const ox = (dx + mx / 4) * s, oy = y0 + (dy + my / 4 - TOP) * s;
     x.save();
-    if (born < 1) x.globalAlpha = 0.55 + 0.45 * born;
-    if (rotS < 1) {
-      // a little squeeze on each turn, around the block's middle
-      let mx = 0, my = 0; for (const [cx, cy] of cs) { mx += cx + 0.5; my += cy + 0.5; }
-      const ox = (dx + mx / 4) * s, oy = y0 + (dy + my / 4 - TOP) * s;
-      x.translate(ox, oy); x.scale(rotS, rotS); x.translate(-ox, -oy);
+    if (src.own) {
+      // a glow of its own colour behind it, so it stands out from the stack
+      const gr = x.createRadialGradient(ox, oy, 0, ox, oy, s * 2.7);
+      gr.addColorStop(0, A.rgba(col.a, 0.26)); gr.addColorStop(1, A.rgba(col.a, 0));
+      x.fillStyle = gr; x.fillRect(ox - s * 2.7, oy - s * 2.7, s * 5.4, s * 5.4);
     }
+    // it pops in when it is new, and squeezes a little on each turn, around its middle
+    const sc = rotS * (born < 1 ? 0.7 + 0.3 * easeBack(born) : 1);
+    if (born < 1) x.globalAlpha = 0.45 + 0.55 * born;
+    if (sc !== 1) { x.translate(ox, oy); x.scale(sc, sc); x.translate(-ox, -oy); }
     for (let i = 0; i < 4; i++) {
       const [cx, cy] = cs[i], yy = cur.y + cy; if (yy < TOP - 2) continue;
       x.drawImage(A.cellImg(cur.t, s), pxX(cx), pxY(cy));
@@ -208,46 +294,31 @@ function drawWell(src, tnow) {
     }
     x.restore();
   }
-  // blocks that just landed glow for a moment
-  WELL.flash = WELL.flash.filter(f => tnow - f.at < 170);
-  for (const f of WELL.flash) {
-    x.fillStyle = `rgba(255,255,255,${0.42 * (1 - (tnow - f.at) / 170)})`;
-    for (const [cx, cy] of f.cells) if (cy >= TOP - 2) { A.rr(x, cx * s + s * 0.05, rowY(cy) + s * 0.05, s * 0.9, s * 0.9, s * 0.24); x.fill(); }
-  }
-  // sparkles and paw prints from cleared rows
-  if (WELL.fx.length) {
-    const live = [];
-    for (const p of WELL.fx) {
-      const age = tnow - p.at; if (age > p.life) continue;
-      live.push(p);
-      const k = age / p.life, dt = age / 1000;
-      const px = p.x + p.vx * dt, py = p.y + p.vy * dt + 700 * dt * dt * p.g;
-      x.globalAlpha = Math.max(0, 1 - k * k);
-      x.fillStyle = p.col;
-      const r = p.r * (1 - k * 0.4) * DPR;
-      x.save(); x.translate(px * DPR, py * DPR); x.rotate(p.rot + k * p.spin);
-      if (p.kind === 'dust') { x.globalAlpha *= 0.75; x.beginPath(); x.arc(0, 0, r * (1 + k * 0.9), 0, 7); x.fill(); }
-      else if (p.kind === 'paw') { x.beginPath(); x.ellipse(0, r * 0.35, r * 0.62, r * 0.5, 0, 0, 7); x.fill(); for (const [a, b] of [[-0.62, -0.32], [-0.22, -0.66], [0.22, -0.66], [0.62, -0.32]]) { x.beginPath(); x.arc(a * r, b * r, r * 0.22, 0, 7); x.fill(); } }
-      else { x.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, rr = i % 2 ? r * 0.38 : r; x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath(); x.fill(); }
-      x.restore();
+  // a block that just landed: its face squeezes its eyes shut for a moment, and the block glows
+  if (WELL.flash.length) {
+    WELL.flash = WELL.flash.filter(f => tnow - f.at < 240);
+    for (const f of WELL.flash) {
+      const k = (tnow - f.at) / 240;
+      if (f.face && k < 0.8 && s >= 9 && f.face[1] >= TOP - 2 && !(src.clr && src.clr.has(f.face[1]))) x.drawImage(faceCell(f.t, s, 'squish'), f.face[0] * s, rowY(f.face[1]));
+      x.fillStyle = `rgba(255,255,255,${0.5 * (1 - k) * (1 - k)})`;
+      for (const [cx, cy] of f.cells) if (cy >= TOP - 2 && !(src.clr && src.clr.has(cy))) { A.rr(x, cx * s + s * 0.04, rowY(cy) + s * 0.04, s * 0.92, s * 0.92, s * 0.25); x.fill(); }
     }
-    x.globalAlpha = 1;
-    WELL.fx = live;
   }
 }
-// confetti for cleared rows (css px inside the well canvas)
-function burst(rows, big) {
-  const c = R.c, t0 = now();
-  const cols = ['#fff3b0', '#ffd9e8', '#d6f7dc', '#d2ecff', '#ffdcad', '#fff'];
-  for (const y of rows) {
-    const py = (HEAD + y - TOP + 0.5) * c;
-    const n = big ? 9 : 6;
-    for (let i = 0; i < n; i++) {
-      const px = (i + 0.5 + Math.random() * 0.6 - 0.3) * (c * 10 / n);
-      WELL.fx.push({ at: t0, life: 650 + Math.random() * 450, x: px, y: py, vx: (Math.random() - 0.5) * c * 6, vy: -c * (3 + Math.random() * 5), g: 1.2, r: c * (0.16 + Math.random() * 0.14), col: cols[(Math.random() * cols.length) | 0], kind: Math.random() < 0.3 ? 'paw' : 'star', rot: Math.random() * 6, spin: (Math.random() - 0.5) * 6 });
+// soft puffs where a dropped block hits the floor or the stack
+function dust(t, x, y, r) {
+  if (RM) return;
+  const c = R.c, cells = CELLS[t][r], low = {}, wr = wellRect();
+  for (const [cx, cy] of cells) { const xx = x + cx, yy = y + cy; if (low[xx] == null || yy > low[xx]) low[xx] = yy; }
+  const xs = Object.keys(low).map(Number), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  for (const xx of xs) {
+    const py = wr.top + (HEAD + low[xx] - TOP + 1) * c - c * 0.08;
+    const edge = xx === x0 ? -1 : xx === x1 ? 1 : 0;
+    for (let i = 0; i < 2; i++) {
+      const dir = edge || (i ? 1 : -1);
+      FX.add({ kind: 'puff', x: wr.left + (xx + 0.5 + dir * 0.3) * c, y: py, vx: dir * c * rnd(1.6, 3.8), vy: -c * rnd(0.4, 1.2), g: 0, r: c * rnd(0.13, 0.23), life: rnd(300, 460), col: 'rgba(255,240,225,.55)' });
     }
   }
-  if (WELL.fx.length > 140) WELL.fx.splice(0, WELL.fx.length - 140);
 }
 
 // ---------- hold and next ----------
@@ -269,8 +340,6 @@ function drawPiece(x, t, cx, cy, cs, o) {
   x.globalAlpha = 1;
 }
 const SIDE = { hk: '', nk: '', next: '' };
-// a short move on a box when what is in it changes (Web Animations; nothing happens where they are missing)
-const nudge = (el, frames, ms) => { if (!RM && el && el.animate) try { el.animate(frames, { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' }); } catch (e) {} };
 // the side column's width and the size of the blocks in hold and next
 const sideW = () => R.c * (R.narrow ? 2.1 : 2.75);
 function drawHold(t, used) {
@@ -293,6 +362,12 @@ function drawNext(q) {
   if (was && ls && was !== ls && was.slice(1, 5) === ls.slice(0, 4)) nudge(cv, [{ transform: `translateY(${step}px)`, opacity: 0.55 }, { transform: 'none', opacity: 1 }], 200);
   SIDE.next = ls;
   x.clearRect(0, 0, cv.width, cv.height);
+  // the one that comes next sits on a soft light
+  if (list.length) {
+    const gy = R.c * k0 * 1.45 * DPR, gr = x.createRadialGradient(cv.width / 2, gy, 0, cv.width / 2, gy, cv.width * 0.6);
+    gr.addColorStop(0, A.rgba(A.COL[list[0]].a, 0.2)); gr.addColorStop(1, A.rgba(A.COL[list[0]].a, 0));
+    x.fillStyle = gr; x.fillRect(0, 0, cv.width, gy * 2);
+  }
   list.forEach((t, i) => drawPiece(x, t, w / 2, R.c * k0 * 1.45 + i * step + (i ? R.c * 0.1 : 0), R.c * (i ? k1 : k0)));
 }
 
@@ -301,6 +376,7 @@ function drawMini(cv, snap, m) {
   const w = COLS * m, h = 20 * m, x = sizeCanvas(cv, w, h), s = Math.max(2, Math.round(m * DPR));
   x.clearRect(0, 0, cv.width, cv.height);
   x.fillStyle = 'rgba(14,7,22,.82)'; x.fillRect(0, 0, cv.width, cv.height);
+  if (s >= 5) { x.fillStyle = 'rgba(255,240,230,.03)'; for (let i = 0; i < COLS; i += 2) x.fillRect(i * s, 0, s, cv.height); }
   if (!snap) return;
   const rows = SB.unsnap(snap.b);
   for (let y = 2; y < 22; y++) for (let xx = 0; xx < COLS; xx++) { const v = rows[y][xx]; if (v) putCell(x, v, xx * s, (y - 2) * s, s, 'sleep'); }
@@ -325,16 +401,17 @@ function layout() {
     R.m = (n === 1 ? 6 : n === 2 ? 5 : 4) + (vh >= 760 && n > 1 ? 1 : 0) - (vh < 620 ? 1 : 0);
     minis();
   }
-  const ktip = !$('ktip').hidden ? 22 : 0;
-  let sw, sh, oppW, availW, availH, per, c;
+  let sw, sh, oppW, availW, availH, per, c, ktip;
   const fit = () => {
     sw = stage.clientWidth; sh = stage.clientHeight;
+    // the key tips at the bottom of a computer screen take one line, or two in a narrow window
+    ktip = $('ktip').hidden ? 0 : $('ktip').offsetHeight + 8;
     // phones held upright: one narrow column on the right, so the well can be as big as possible
     R.narrow = !R.wide && sw < 640;
     oppW = R.wide && n ? clamp(Math.round(sw * 0.3), 200, 460) : 0;
     availW = sw - (R.narrow ? 10 : 16) - (oppW ? oppW + 24 : 0); availH = sh - 8 - ktip;
     per = R.narrow ? 12.96 : 16.5;
-    c = clamp(Math.floor(Math.min(availW / per, availH / 21.8)), 11, R.wide ? 38 : 40);
+    c = clamp(Math.floor(Math.min(availW / per, availH / 21.8)), 11, R.wide ? 46 : 40);
   };
   fit();
   // a tall screen (a tablet held upright) where the well is already as big as it gets: the room left over goes to the small wells
@@ -347,25 +424,26 @@ function layout() {
   let cols = 1;
   if (R.wide && n) {
     // the other wells to the right, in as many columns as makes them biggest
-    const remW = Math.min(560, sw - 16 - c * per - 24), hTop = c * HEAD + 22;
+    const remW = Math.min(Math.max(560, sw * 0.56), sw - 16 - c * per - 24), hTop = c * HEAD + 22;
     let best = null;
     for (let k = 1; k <= n; k++) {
       const rows = Math.ceil(n / k);
-      const mW = Math.floor(((remW - (k - 1) * 12) / k - 16) / 10);
-      const mH = Math.floor((availH - hTop - rows * 62 - (rows - 1) * 12) / (20 * rows));
+      const mW = Math.floor(((remW - (k - 1) * 12) / k - 18) / 10);
+      const mH = Math.floor((availH - hTop - rows * 70 - (rows - 1) * 12) / (20 * rows));
       const m = Math.min(mW, mH, Math.round(c * 0.62));
       if (!best || m > best.m) best = { k, m };
     }
-    cols = best.k; R.m = clamp(best.m, 5, 22);
-    oppW = cols * (10 * R.m + 16) + (cols - 1) * 12;
+    cols = best.k; R.m = clamp(best.m, 5, 26);
+    oppW = cols * (10 * R.m + 18) + (cols - 1) * 12;
   }
   const play = $('play');
   play.classList.toggle('narrow', R.narrow);
+  gm.classList.toggle('tight', R.narrow);
   play.style.setProperty('--c', c + 'px');
   // hold, the numbers and the shiba go to the left column, or under next in the narrow one
   const L = play.querySelector('.side.l'), Rt = play.querySelector('.side.r');
-  if (R.narrow) { Rt.prepend($('holdBox')); Rt.append($('stats'), $('pup')); }
-  else { L.append($('holdBox'), $('stats'), $('pup')); }
+  if (R.narrow) { Rt.prepend($('holdBox')); Rt.append($('stats'), $('runs'), $('pup')); }
+  else { L.append($('holdBox'), $('stats'), $('runs'), $('pup')); }
   const playW = c * per;
   const total = playW + (oppW ? 24 + oppW : 0);
   const left = Math.max(R.narrow ? 4 : 8, (sw - total) / 2);
@@ -376,9 +454,19 @@ function layout() {
   SIDE.hk = SIDE.nk = '';
   if (R.wide && n) {
     const top = stage.offsetTop + parseFloat(play.style.top) + c * HEAD;
-    opps.style.cssText = `left:${left + playW + 24}px;top:${top}px;width:${oppW}px;grid-template-columns:repeat(${cols},${10 * R.m + 16}px)`;
+    opps.style.cssText = `left:${left + playW + 24}px;top:${top}px;width:${oppW}px;grid-template-columns:repeat(${cols},${10 * R.m + 18}px)`;
+    opps.style.setProperty('--om', COLS * R.m + 'px');
     opps.querySelectorAll('canvas').forEach(cv => { cv.style.width = COLS * R.m + 'px'; cv.style.height = 20 * R.m + 'px'; });
   }
-  U.minisDirty = true;
+  // the moon goes where there is room beside the play area (a phone has none)
+  const moon = $('sky').querySelector('.moon');
+  if (moon) {
+    const ms = clamp(Math.min(vw, vh) * 0.11, 72, 128), roomL = left, roomR = sw - left - total;
+    const mx = roomL >= ms + 48 ? Math.max(20, left - ms - Math.min(130, (roomL - ms) / 2)) : roomR >= ms + 48 ? left + total + Math.min(130, (roomR - ms) / 2) : -1;
+    moon.style.visibility = mx < 0 ? 'hidden' : '';
+    if (mx >= 0) moon.style.left = Math.round(mx) + 'px';
+  }
+  U.minisDirty = true; U.meterKey = '';
+  FX.size();
 }
 addEventListener('resize', () => { layout(); });

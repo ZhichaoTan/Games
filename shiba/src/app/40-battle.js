@@ -20,7 +20,10 @@ function battle(v, room) {
   if (U.rid !== rd.id) {
     // a new round
     U.rid = rd.id; U.resShown = false; U.outPlace = 0; U.watch = -1; S.aim = -1; S.snaps = {};
-    WELL.fx = []; WELL.flash = []; WELL.trail = []; U.ver++;
+    FX.clear(); WELL.flash = []; WELL.trail = []; WELL.fall = WELL.rise = WELL.disp = null; U.ver++;
+    U.b2b = 0; U.runKey = ''; U.inc = []; U.clearAt = 0; U.deadAt = 0; U.mood = ''; U.moodT = 0;
+    $('pops').innerHTML = '';
+    $('wellbox').querySelectorAll('.pts,.banner').forEach(d => d.remove());
     if (sheetOn) closeSheet();
     const pk = $('peekBack'); if (pk) pk.hidden = true;
     U.g = null;
@@ -59,11 +62,12 @@ function battle(v, room) {
     if (U.g && !U.g.over) U.g.end('win', true);
     drain();
     SND.music.stop();
+    $('wellbox').querySelectorAll('.banner').forEach(b => b.remove());
     const won = rd.win === v.me;
-    if (won) { SND.play('win'); setMood('proud', 4000); }
+    if (won) { SND.play('win'); setMood('proud', 4000); cheer(true); retrig($('pup'), 'jump'); }
     else if (playing(v)) SND.play('lose', 300);
     msg(rd.win < 0 ? `<div class="h">${esc(T('draw'))}</div>` : won ? `<div class="h">${esc(T('youWin'))}</div>` : `<div class="h">${esc(T('roundOver'))}</div><div class="s">${esc(T('theyWin', { n: nameOf(v, rd.win) }))}</div>`, true);
-    setTimeout(() => { if (U.rid === rd.id && S.view.rd && S.view.rd.phase === 'over') showBattleResults(); }, 1700);
+    setTimeout(() => { if (U.rid === rd.id && S.view.rd && S.view.rd.phase === 'over') showBattleResults(); }, won ? 2100 : 1700);
   }
 }
 function pickWatch() {
@@ -78,41 +82,68 @@ function pickWatch() {
 function oppSeats(v) { return v.rd ? v.rd.pl.filter(s => s !== v.me) : []; }
 function buildOpps(v) {
   const box = $('opps'); box.innerHTML = '';
+  const ic = k => `<svg viewBox="0 0 24 24"><use href="#i-${k}"/></svg>`;
   for (const s of oppSeats(v)) {
     const d = document.createElement('div');
     d.className = 'opp'; d.dataset.s = s; d.style.setProperty('--pc', pcOf(s));
-    d.innerHTML = `<canvas></canvas><div class="inf"><div class="who"><span class="av"></span><span class="nm"></span></div><div class="st"></div></div><span class="tg"><svg viewBox="0 0 24 24"><use href="#i-target"/></svg></span><span class="pl"></span>`;
+    // the small well (with the bubble rows waiting for that player along its side, and where they finished over it), who it is, what they did
+    d.innerHTML = `<div class="mw"><canvas></canvas><i class="mq"></i><span class="pl"></span></div>` +
+      `<div class="inf"><div class="who"><span class="av"></span><span class="nm"></span></div><div class="st"><span>${ic('send')}<b>0</b></span><span class="k">${ic('ko')}<b>0</b></span></div></div>` +
+      `<span class="tg">${ic('target')}</span>`;
     d.onclick = () => tapOpp(s);
     box.appendChild(d);
   }
   U.minisDirty = true; U.miniKey = {};
   layout();
 }
+// a number on a card: it hops when it goes up
+function cardNum(b, n) {
+  const t = String(n); if (b.textContent === t) return;
+  const up = +t > +b.textContent; b.textContent = t;
+  if (up) nudge(b, [{ transform: 'scale(1)' }, { transform: 'scale(1.5)', color: '#ffd76a', offset: 0.35 }, { transform: 'scale(1)' }], 380);
+}
 function paintOpps(v) {
   const rd = v.rd; if (!rd) return;
+  const mine = aliveIn(v, v.me) && !!U.g && !U.g.over;
   $('opps').querySelectorAll('.opp').forEach(d => {
     const s = +d.dataset.s, p = v.seats[s], st = rd.st[s] || {};
     const av = d.querySelector('.av'), key = p ? (p.bot ? 'b' + p.lv : 'a' + p.av) + ':' + s : 'x';
     if (av.dataset.k !== key) { av.dataset.k = key; av.innerHTML = p ? avSvg(p, s) : ''; }
-    d.querySelector('.nm').textContent = nameOf(v, s);
-    const ko = st.ko || 0;
-    d.querySelector('.st').innerHTML = `<span>${esc(T('sent'))} <b>${st.sent || 0}</b></span><span>${esc(T('kos'))} <b>${ko}</b></span>`;
+    const nm = d.querySelector('.nm'), name = nameOf(v, s);
+    if (nm.textContent !== name) nm.textContent = name;
+    const nums = d.querySelectorAll('.st b');
+    cardNum(nums[0], st.sent || 0); cardNum(nums[1], st.ko || 0);
+    // out just now: the card flashes and lets go a few sparks
+    const was = d.dataset.o, out = st.out ? '1' : '0';
+    d.dataset.o = out;
     d.classList.toggle('out', !!st.out);
-    const pl = d.querySelector('.pl');
-    pl.textContent = st.out ? (T('placeN')[st.place] || '') : '';
-    const cv = d.querySelector('canvas'); pl.style.width = cv.style.width; pl.style.height = cv.style.height;
-    d.classList.toggle('aim', S.aim === s && !st.out && aliveIn(v, v.me) && !!U.g && !U.g.over);
+    if (was === '0' && out === '1') outFx(d, s);
+    const won = rd.phase === 'over' && rd.win === s;
+    d.classList.toggle('won', won);
+    const pl = d.querySelector('.pl'), pt = st.out || won ? (T('placeN')[st.place] || '') : '';
+    if (pl.textContent !== pt) pl.textContent = pt;
+    d.classList.toggle('aim', S.aim === s && !st.out && mine);
     d.classList.toggle('watch', U.watch === s && (!U.g || U.g.over));
   });
 }
+function outFx(d, s) {
+  retrig(d, 'hit');
+  if (RM || document.hidden) return;
+  const r = d.querySelector('.mw').getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  FX.ring(cx, cy, 4, Math.max(r.width, 40), pcOf(s), 4, 520);
+  FX.burst(cx, cy, 12, { speed: 200, r: 5, paws: true });
+}
 function tapOpp(s) {
   const v = S.view; if (!v || !v.rd) return;
+  const d = cardOf(s);
   if (aliveIn(v, v.me) && U.g && !U.g.over) {
     if (!aliveIn(v, s)) return;
+    // the chip at the top and the card's gold edge say who it is
     S.aim = S.aim === s ? -1 : s;
     SND.play('aim');
-    toast(S.aim >= 0 ? T('aimAt', { n: nameOf(v, s) }) : T('aimAuto'), 1500);
   } else if (aliveIn(v, s) || (S.snaps && S.snaps[s])) { U.watch = s; U.ver++; SND.play('tap'); }
+  else return;
+  nudge(d, [{ transform: 'scale(1)' }, { transform: 'scale(.95)', offset: 0.4 }, { transform: 'scale(1)' }], 220);
   paintOpps(v); tbInfo();
 }
 // each frame: redraw the small wells whose picture changed
@@ -121,25 +152,52 @@ function drawMinis() {
   const keys = U.miniKey || (U.miniKey = {});
   $('opps').querySelectorAll('.opp').forEach(d => {
     const s = +d.dataset.s, sn = S.snaps && S.snaps[s];
-    const k = (sn ? sn.b + (sn.p || '') : '-') + ':' + R.m + ':' + DPR;
+    const k = (sn ? sn.b + (sn.p || '') + ':' + (sn.q || 0) : '-') + ':' + R.m + ':' + DPR;
     if (keys[s] === k && !U.minisDirty) return;
     keys[s] = k;
     drawMini(d.querySelector('canvas'), sn, R.m);
+    // a stack near the top glows red; the strip at the side is the bubble rows waiting for that player
+    const top = sn ? sn.b.search(/[^0]/) : -1;
+    d.classList.toggle('hot', top >= 0 && top < 80);
+    d.querySelector('.mq').style.height = (sn ? Math.min(20, sn.q || 0) * R.m : 0) + 'px';
   });
   U.minisDirty = false;
 }
-// rows flying from one well to another
+// ---------- rows on their way from one well to another: lights fly from the clear to the well they are for ----------
 function cardOf(s) { const v = S.view; if (!v) return null; if (s === v.me) return $('wellbox'); return $('opps').querySelector(`.opp[data-s="${s}"]`); }
+// is this player's well the big one right now (my own, or the one I watch once I'm out)?
+const bigWell = (v, s) => (s === v.me ? !!U.g && !(U.g.over && U.watch >= 0) : U.watch === s && (!U.g || U.g.over));
+function fromPt(v, s) {
+  if (bigWell(v, s)) {
+    const wr = wellRect();
+    return { x: wr.left + wr.width / 2, y: s === v.me && now() - U.clearAt < 700 ? U.clearY : wr.top + wr.height * 0.5, w: wr.width * 0.28 };
+  }
+  const d = cardOf(s), m = d && d.querySelector('.mw'); if (!m) return null;
+  const r = m.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height * 0.6, w: r.width * 0.25 };
+}
+function toPt(v, s) {
+  if (bigWell(v, s)) {
+    // the top of the bar of waiting rows beside the well
+    const r = $('meter').getBoundingClientRect(), sn = S.snaps && S.snaps[s];
+    const q = s === v.me ? U.g.pendingRows() : sn ? sn.q || 0 : 0;
+    return { x: r.left + r.width / 2, y: Math.max(r.top + R.c, r.bottom - Math.min(20, q) * R.c), big: true };
+  }
+  const d = cardOf(s), m = d && d.querySelector('.mw'); if (!m) return null;
+  const r = m.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height * 0.55, card: d };
+}
 function orb(a, b, n) {
-  const ea = cardOf(a), eb = cardOf(b); if (!ea || !eb) return;
-  const ra = ea.getBoundingClientRect(), rb = eb.getBoundingClientRect();
-  const o = document.createElement('div'); o.className = 'orb';
-  const sz = clamp(10 + n * 2.5, 12, 30); o.style.width = o.style.height = sz + 'px'; o.style.margin = `${-sz / 2}px 0 0 ${-sz / 2}px`;
-  o.style.transform = `translate(${ra.left + ra.width / 2}px,${ra.top + ra.height * 0.45}px)`;
-  document.body.appendChild(o);
-  requestAnimationFrame(() => requestAnimationFrame(() => { o.style.transform = `translate(${rb.left + rb.width / 2}px,${rb.top + rb.height * 0.5}px)`; }));
-  setTimeout(() => { o.style.opacity = '0'; if (eb.classList.contains('opp')) { eb.classList.remove('hit'); void eb.offsetWidth; eb.classList.add('hit'); } }, 480);
-  setTimeout(() => o.remove(), 720);
+  const v = S && S.view; if (!v || !v.rd || screenOn !== 'game' || !U.battle || document.hidden) return;
+  const from = fromPt(v, a), to = toPt(v, b); if (!from || !to) return;
+  const col = pcOf(a), k = clamp(Math.ceil(n / 2), 1, 4), r = clamp(R.c * 0.2 + n * 0.5, 5, 11);
+  for (let i = 0; i < k; i++) {
+    FX.comet(from.x + (i ? rnd(-1, 1) * from.w : 0), from.y + (i ? rnd(-0.6, 0.6) * from.w : 0), to.x, to.y, col, {
+      // rows for me show in the bar as the first light lands (see the 'incoming' event)
+      delay: i * 65, ms: to.big ? 420 - (i ? 40 : 0) : 0, r: i ? r * 0.72 : r,
+      done: i || !to.card ? null : () => { if (to.card.isConnected) retrig(to.card, 'hit'); },
+    });
+  }
 }
 // top bar: round, room, who my rows go to
 function battleInfo(box) {
@@ -160,24 +218,35 @@ function myStatOf() { const v = S.view; return v && v.rd && v.rd.st[v.me] ? v.rd
 function showBattleResults() {
   const v = S.view, rd = v.rd, room = S.room || {};
   if (!rd) return;
-  const won = rd.win === v.me;
+  const won = rd.win === v.me, first = U.resFor !== rd.id;
+  U.resFor = rd.id;
+  const ic = k => `<svg viewBox="0 0 24 24"><use href="#i-${k}"/></svg>`;
+  const winsOf = s => (v.seats[s] && v.seats[s].wins) || 0;
   const t1 = rd.win < 0 ? T('draw') : won ? T('youWin') : T('roundOver');
   const t2 = (rd.win >= 0 && !won ? T('theyWin', { n: nameOf(v, rd.win) }) + ' · ' : '') + T('round', { n: rd.n });
   let h = `<div class="res-head"><div class="pupr">${A.shiba('rb')}</div><div class="t1">${esc(t1)}</div><div class="t2">${esc(t2)}</div></div>`;
   const order = rd.pl.slice().sort((a, b) => (rd.st[a].place || 9) - (rd.st[b].place || 9));
   for (const s of order) {
     const st = rd.st[s], p = v.seats[s] || { bot: true, lv: 2 };
-    const w = (v.seats[s] && v.seats[s].wins) || 0;
-    h += `<div class="rrow${st.place === 1 ? ' win' : ''}" style="--pc:${pcOf(s)}"><span class="rk">${st.place || '·'}</span><span class="av">${avSvg(p, s)}</span>` +
-      `<div class="bd"><div class="nm">${esc(nameOf(v, s))}${s === v.me ? `<small>${esc(T('youTag'))}</small>` : ''}</div><div class="dt">${esc(T('sentN', { n: st.sent || 0 }))} · ${esc(T(st.ko === 1 ? 'koN' : 'koNs', { n: st.ko || 0 }))}</div></div>` +
-      `<div class="w"><b>${w}</b><small>${esc(T(w === 1 ? 'winLbl' : 'winsLbl'))}</small></div></div>`;
+    const w = winsOf(s), pl = st.place || 0;
+    // the first three wear a medal; the winner's count of wins goes up by one in front of you
+    h += `<div class="rrow${pl === 1 ? ' win' : pl === 2 ? ' p2' : pl === 3 ? ' p3' : ''}${s === v.me ? ' me' : ''}" style="--pc:${pcOf(s)}"><span class="rk">${pl === 1 ? ic('crown') : pl || '·'}</span><span class="av">${avSvg(p, s)}</span>` +
+      `<div class="bd"><div class="nm">${esc(nameOf(v, s))}${s === v.me ? `<small>${esc(T('youTag'))}</small>` : ''}</div><div class="dt"><span>${ic('send')}${esc(T('sentN', { n: st.sent || 0 }))}</span><span>${ic('ko')}${esc(T(st.ko === 1 ? 'koN' : 'koNs', { n: st.ko || 0 }))}</span></div></div>` +
+      `<div class="w"><b>${first && !RM && pl === 1 && w > 0 ? w - 1 : w}</b><small>${esc(T(w === 1 ? 'winLbl' : 'winsLbl'))}</small></div></div>`;
   }
   h += '<div class="resfoot" id="resFoot"></div>';
   const sh = sheet(h, { id: 'result', lock: true });
   A.mood(sh.querySelector('.pupr svg'), won ? 'proud' : playing(v) ? 'sad' : 'happy');
-  if (won) confetti(sh.querySelector('.res-head'), 28);
+  if (first && !RM && rd.win >= 0) setTimeout(() => {
+    const b = sh.querySelector('.rrow.win .w b');
+    if (!b || !b.isConnected || sheetOn !== 'result' || !S || !S.view || !S.view.rd || S.view.rd.id !== rd.id) return;
+    b.textContent = winsOf(rd.win);
+    nudge(b, [{ transform: 'scale(1)' }, { transform: 'scale(1.6)', offset: 0.35 }, { transform: 'scale(1)' }], 460);
+    if (won) SND.play('tap');
+  }, 800);
+  if (won && first) setTimeout(() => { if (sheetOn === 'result') confetti(sh.querySelector('.res-head'), 34); }, 380);
   const f = $('resFoot');
-  const btn = (txt, cls, fn, ic) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.innerHTML = (ic ? `<svg class="ic" viewBox="0 0 24 24"><use href="#i-${ic}"/></svg>` : '') + esc(txt); b.onclick = fn; return b; };
+  const btn = (txt, cls, fn, icon) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.innerHTML = (icon ? `<svg class="ic" viewBox="0 0 24 24"><use href="#i-${icon}"/></svg>` : '') + esc(txt); b.onclick = fn; return b; };
   if (S.isHost) {
     f.appendChild(btn(T('nextRound'), 'gold', () => { closeSheet(); S.start(); }, 'again'));
     const r2 = document.createElement('div'); r2.className = 'row2';
@@ -193,6 +262,6 @@ function showBattleResults() {
 function peekBtn() {
   let b = $('peekBack');
   if (!b) { b = document.createElement('button'); b.id = 'peekBack'; b.className = 'btn gold sm peekbtn'; document.body.appendChild(b); }
-  b.textContent = T('results'); b.hidden = false;
+  b.innerHTML = `<svg class="ic" viewBox="0 0 24 24"><use href="#i-trophy"/></svg>${esc(T('results'))}`; b.hidden = false;
   b.onclick = () => { b.hidden = true; if (S && S.view && S.view.rd && S.view.rd.phase === 'over') showBattleResults(); };
 }

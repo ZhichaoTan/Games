@@ -1,40 +1,43 @@
 // ===== sheets: the menu and settings, chat, rules =====
 $('btnMenu').onclick = () => showMenu();
 $('btnChat').onclick = () => showChat();
-const togRow = (lab, on, id) => `<div class="mrow"><span class="grow">${esc(lab)}</span><button class="tog${on ? ' on' : ''}" data-tog="${id}" aria-label="${esc(lab)}"><i></i></button></div>`;
-const segHtml = (lab, id, vals, cur, txt) => `<div class="mrow"><span class="grow">${esc(lab)}</span><div class="seg">${vals.map(x => `<button data-${id}="${x}" class="${cur === x ? 'on' : ''}">${esc(txt(x))}</button>`).join('')}</div></div>`;
+const rowIc = k => (k ? `<svg class="ic" viewBox="0 0 24 24"><use href="#i-${k}"/></svg>` : '');
+const togRow = (lab, on, id, icon) => `<div class="mrow">${rowIc(icon)}<span class="grow">${esc(lab)}</span><button class="tog${on ? ' on' : ''}" data-tog="${id}" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(lab)}"><i></i></button></div>`;
+const segHtml = (lab, id, vals, cur, txt, icon) => `<div class="mrow">${rowIc(icon)}<span class="grow">${esc(lab)}</span><div class="seg">${vals.map(x => `<button data-${id}="${x}" class="${cur === x ? 'on' : ''}">${esc(txt(x))}</button>`).join('')}</div></div>`;
 function showMenu() {
   if (!S) return;
-  const solo = S.mode === 'solo', battle = U.battle, v = S.view, room = S.room || {};
+  const solo = S.mode === 'solo', battle = U.battle, v = S.view;
   if (S.canPause && live()) pausePlay();
   let h = head(T('menu'));
-  if (!solo) h += `<div class="mrow"><span class="grow">${esc(T('roomChip', { c: S.code }))}</span><button class="btn glass sm" id="mInv"><svg class="ic" viewBox="0 0 24 24"><use href="#i-share"/></svg>${esc(T('share'))}</button></div>`;
+  if (!solo) h += `<div class="mcard"><div class="mrow">${rowIc('room')}<span class="grow">${esc(T('roomChip', { c: S.code }))}</span><button class="btn glass sm" id="mInv"><svg class="ic" viewBox="0 0 24 24"><use href="#i-share"/></svg>${esc(T('share'))}</button></div></div>`;
   if (battle && v) {
-    h += `<div class="mhd">${esc(T('players'))}</div>`;
+    h += `<div class="mhd">${esc(T('players'))}</div><div class="mcard">`;
     v.seats.forEach((p, s) => {
       if (!p) return;
       const rd = v.rd, st = rd && rd.st[s];
-      let tag = !p.bot && !p.conn ? T('offline') : st ? (st.out ? T('outTag') : T('inRound')) : rd && rd.phase !== 'over' ? T('watchTag') : '';
+      const tag = !p.bot && !p.conn ? T('offline') : st ? (st.out ? T('outTag') : T('inRound')) : rd && rd.phase !== 'over' ? T('watchTag') : '';
       let right = '';
       if (S.isHost && s !== 0 && !p.bot && S.mode === 'host') right = `<button class="btn glass sm" data-kick="${s}">${esc(T('kick'))}</button>`;
       if (p.bot) right = `<span class="lvb">${esc(T('lv')[p.lv])}</span>`;
       h += `<div class="mrow"><span class="av" style="--pc:${pcOf(s)}">${avSvg(p, s)}</span><span class="grow">${esc(p.bot ? botName(p) : p.name)}${s === v.me ? ` <small>${esc(T('youTag'))}</small>` : ''} <small>${esc(tag)}</small></span>${right}</div>`;
     });
+    h += '</div>';
   }
-  h += `<div class="mhd">${esc(T('soundH'))}</div>`;
-  h += togRow(T('sound'), SND.prefs.on && SND.prefs.sfx, 'sfx');
-  h += togRow(T('music'), SND.prefs.on && SND.prefs.music, 'music');
-  if ('vibrate' in navigator) h += togRow(T('vib'), SND.prefs.vib, 'vib');
-  h += `<div class="mhd">${esc(T('ctlH'))}</div>`;
+  h += `<div class="mhd">${esc(T('soundH'))}</div><div class="mcard">`;
+  h += togRow(T('sound'), SND.prefs.on && SND.prefs.sfx, 'sfx', 'sound');
+  h += togRow(T('music'), SND.prefs.on && SND.prefs.music, 'music', 'music');
+  if ('vibrate' in navigator) h += togRow(T('vib'), SND.prefs.vib, 'vib', 'vib');
+  h += `</div><div class="mhd">${esc(T('ctlH'))}</div><div class="mcard">`;
   if (touchy) {
-    h += segHtml(T('controls'), 'ctl', ['swipe', 'pad'], P.ctl, x => T(x === 'pad' ? 'ctlPad' : 'ctlSwipe'));
+    h += segHtml(T('controls'), 'ctl', ['swipe', 'pad'], P.ctl, x => T(x === 'pad' ? 'ctlPad' : 'ctlSwipe'), 'touch');
     h += `<div class="mnote">${esc(T('ctlTip')[P.ctl])}</div>`;
-    if (P.ctl === 'swipe') h += segHtml(T('sens'), 'sens', ['lo', 'mid', 'hi'], P.sens, x => T(x === 'lo' ? 'sensLo' : x === 'hi' ? 'sensHi' : 'sensMid'));
+    if (P.ctl === 'swipe') h += segHtml(T('sens'), 'sens', ['lo', 'mid', 'hi'], P.sens, x => T(x === 'lo' ? 'sensLo' : x === 'hi' ? 'sensHi' : 'sensMid'), 'swipe');
   }
-  if (!touchy || P.ctl === 'pad') h += segHtml(T('das'), 'das', ['slow', 'mid', 'fast'], P.das, x => T(x === 'slow' ? 'dasSlow' : x === 'fast' ? 'dasFast' : 'dasMid'));
-  h += togRow(T('ghost'), P.ghost, 'ghost');
-  h += `<div class="mrow"><span class="grow">${esc(T('lang'))}</span><div class="seg"><button data-lang="en" class="${I18.lang === 'en' ? 'on' : ''}">English</button><button data-lang="zh" class="${I18.lang === 'zh' ? 'on' : ''}">中文</button></div></div>`;
-  if (!touchy) h += `<div class="mnote" style="border:0;padding-top:10px">${esc(T('keysTip'))}</div>`;
+  if (!touchy || P.ctl === 'pad') h += segHtml(T('das'), 'das', ['slow', 'mid', 'fast'], P.das, x => T(x === 'slow' ? 'dasSlow' : x === 'fast' ? 'dasFast' : 'dasMid'), 'speed');
+  h += togRow(T('ghost'), P.ghost, 'ghost', 'ghost');
+  h += `<div class="mrow">${rowIc('globe')}<span class="grow">${esc(T('lang'))}</span><div class="seg"><button data-lang="en" class="${I18.lang === 'en' ? 'on' : ''}">English</button><button data-lang="zh" class="${I18.lang === 'zh' ? 'on' : ''}">中文</button></div></div>`;
+  h += '</div>';
+  if (!touchy) h += `<div class="keys">${keysHtml()}</div>`;
   h += '<div class="mgrid">';
   h += `<button class="btn glass" id="mRules"><svg class="ic" viewBox="0 0 24 24"><use href="#i-rule"/></svg>${esc(T('rules'))}</button>`;
   if (solo && !battle) h += `<button class="btn glass" id="mRestart"><svg class="ic" viewBox="0 0 24 24"><use href="#i-again"/></svg>${esc(T('restart'))}</button>`;
@@ -46,18 +49,21 @@ function showMenu() {
   else h += `<button class="btn red" id="mLeave">${esc(T('leaveRoom'))}</button>`;
   h += '</div>';
   const sh = sheet(h, { id: 'menu' });
+  // one button on its own takes the whole row
+  const g1 = sh.querySelector('.mgrid'); if (g1 && g1.children.length < 2) g1.classList.add('one');
   sh.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => {
     const k = b.dataset.tog, on = !b.classList.contains('on');
-    b.classList.toggle('on', on); SND.play('tap');
+    b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); SND.play('tap');
     if (k === 'ghost') { P.ghost = on; saveP(); U.ver++; return; }
     if (on && (k === 'sfx' || k === 'music') && !SND.prefs.on) { SND.set('on', true); paintSound(); }
     SND.set(k, on);
+    if (k === 'sfx' && on) SND.play('tap');
     if (k === 'vib' && on) SND.vibrate(40);
   });
-  sh.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { I18.set(b.dataset.lang); refreshLang(); showMenu(); });
-  sh.querySelectorAll('[data-ctl]').forEach(b => b.onclick = () => { P.ctl = b.dataset.ctl; saveP(); $('pad').hidden = !(touchy && P.ctl === 'pad'); layout(); showMenu(); });
-  sh.querySelectorAll('[data-sens]').forEach(b => b.onclick = () => { P.sens = b.dataset.sens; saveP(); showMenu(); });
-  sh.querySelectorAll('[data-das]').forEach(b => b.onclick = () => { P.das = b.dataset.das; saveP(); showMenu(); });
+  sh.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { if (I18.lang === b.dataset.lang) return; I18.set(b.dataset.lang); SND.play('tap'); refreshLang(); showMenu(); });
+  sh.querySelectorAll('[data-ctl]').forEach(b => b.onclick = () => { P.ctl = b.dataset.ctl; saveP(); SND.play('tap'); $('pad').hidden = !(touchy && P.ctl === 'pad'); layout(); if (U.paused) pauseMsg(); showMenu(); });
+  sh.querySelectorAll('[data-sens]').forEach(b => b.onclick = () => { P.sens = b.dataset.sens; saveP(); SND.play('tap'); showMenu(); });
+  sh.querySelectorAll('[data-das]').forEach(b => b.onclick = () => { P.das = b.dataset.das; saveP(); SND.play('tap'); showMenu(); });
   sh.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => { S.kick(+b.dataset.kick); setTimeout(showMenu, 80); });
   const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
   on('mInv', () => invite(S.code, true));
@@ -71,10 +77,16 @@ function showMenu() {
   });
   on('mEnd', () => { closeSheet(); confirmBox(T('confirmEnd'), async () => { await S.leave('end'); goLobby(); }); });
 }
+// the language changed: everything on the screen that is made of words is written again
 U.refresh = () => {
   if (!S) return;
-  if (screenOn === 'game') { $('ktip').textContent = T('keysTip'); SIDE.hk = SIDE.nk = ''; U.statKey = ''; tbInfo(); if (U.battle && S.view) paintOpps(S.view); }
-  else if (screenOn === 'room' && S.view) renderRoom(S.view, S.room);
+  if (screenOn === 'game') {
+    $('ktip').innerHTML = keysHtml(); SIDE.hk = SIDE.nk = ''; U.statKey = ''; U.runKey = '';
+    tbInfo();
+    if (U.battle && S.view) paintOpps(S.view);
+    if (U.paused) pauseMsg();
+    layout();
+  } else if (screenOn === 'room' && S.view) renderRoom(S.view, S.room);
 };
 
 // ---------- chat ----------
@@ -101,15 +113,22 @@ function showRules() {
     return pic(A.block(t, 0, 4, s, { p: 'sb', face: 'awake' }), w, hh + 4);
   }).join('');
   const bub = pic([0, 1, 2, 3, 5, 6, 7, 8, 9].map(x => A.cell(8, x * 12, 0, 12, { p: 'sb' })).join('') + [0, 1, 2, 3, 4, 5, 7, 8, 9].map(x => A.cell(8, x * 12, 12, 12, { p: 'sb' })).join(''), 120, 24);
+  // what a finger does, one line each
+  const G = T('gest'), gest = `<div class="gest">${[['swipe', G.move], ['tap', G.turn], ['down', G.soft], ['flickd', G.drop], ['flicku', G.hold]].map(([ic, l]) => `<div><svg viewBox="0 0 24 24"><use href="#i-${ic}"/></svg>${esc(l)}</div>`).join('')}</div>`;
+  // which clear sends how many bubble rows: a little picture of the rows cleared, the number sent, and its name
+  const rowsPic = (n, cols) => pic(Array.from({ length: n }, (q, y) => [0, 1, 2, 3].map(x => A.cell(cols[(x + y * 3) % cols.length], x * 8, (4 - n + y) * 8, 8, { p: 'sb' })).join('')).join(''), 32, 32);
+  const tPic = pic(A.block(3, 4, 12, 8, { p: 'sb', face: 'awake' }), 32, 32);
+  const ST = T('sendT'), tab = [[rowsPic(2, [1, 6]), SB.SEND.none[2], ST[0]], [rowsPic(3, [2, 4, 5]), SB.SEND.none[3], ST[1]], [rowsPic(4, [7, 1, 3, 6]), SB.SEND.none[4], ST[2]], [tPic, SB.SEND.full[3], ST[3]]];
+  const sendtab = `<div class="sendtab">${tab.map(([p, n, l]) => `<div class="${n ? '' : 'no'}">${p}<b>${n ? '+' + n : '0'}</b><span>${esc(l)}</span></div>`).join('')}</div>`;
   let h = head(T('rulesTitle'));
   h += '<div class="rules-txt">';
   h += `<h4>${esc(T('rWellH'))}</h4><div class="pics">${seven}</div><p>${esc(T('rWell'))}</p>`;
   h += `<h4>${esc(T('rCtlH'))}</h4>`;
-  if (touchy) h += `<p>${esc(T('rCtlSwipe'))}</p><p>${esc(T('rCtlPad'))}</p>`;
-  h += `<p>${esc(T('rCtlKeys'))}</p>`;
+  if (touchy) h += `${gest}<p>${esc(T('rCtlPad'))}</p>`;
+  h += `<div class="keys">${keysHtml()}</div>`;
   h += `<h4>${esc(T('rGhostH'))}</h4><p>${esc(T('rGhost'))}</p>`;
   h += `<h4>${esc(T('rScoreH'))}</h4><p>${esc(T('rScore'))}</p>`;
-  h += `<h4>${esc(T('rVsH'))}</h4><div class="pics">${bub}</div><p>${esc(T('rVs'))}</p>`;
+  h += `<h4>${esc(T('rVsH'))}</h4><div class="pics">${bub}</div><p>${esc(T('rVs'))}</p>${sendtab}<p>${esc(T('rVs2'))}</p>`;
   h += `<h4>${esc(T('rAimH'))}</h4><p>${esc(T('rAim'))}</p>`;
   h += `<h4>${esc(T('rModesH'))}</h4><p>${esc(T('rModes'))}</p>`;
   h += '</div>';

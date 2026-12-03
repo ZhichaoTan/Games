@@ -9,6 +9,8 @@ const hc = (location.hash || '').replace('#', '').toUpperCase();
 if (/^[A-Z0-9]{4}$/.test(hc)) { setTab('join'); $('joinCode').value = hc; if (myName) setTimeout(() => $('btnJoin').click(), 200); }
 else setTab(P.tab || 'solo');
 show('lobby');
+fabWatch();
+heroPlay();
 // the browser threw the page away in the background and it's being reopened: go straight back to the room
 const liveMark = KeepAlive.marked(LIVE);
 if (liveMark && myName && !/^[A-Z0-9]{4}$/.test(hc)) {

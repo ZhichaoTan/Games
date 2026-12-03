@@ -71,7 +71,11 @@
       const n = (a && a.n) || 1, c = Math.min(6, Math.max(0, (a && a.c) || 0));
       for (let i = 0; i < n; i++) bell(BELL[c + i * 2], t + i * 0.06, { vol: 0.12 });
       noise(t, 0.25, { ft: 'highpass', f: 5000, vol: 0.035, a: 0.02 });
-      if (n >= 4) { for (const [k, d] of [[BELL[Math.min(13, c + 7)], 0.26], [BELL[Math.min(13, c + 9)], 0.34]]) bell(k, t + d, { vol: 0.1, dur: 0.8 }); SFX.yip(t + 0.42); }
+      if (n >= 4) {
+        for (const [k, d] of [[BELL[Math.min(13, c + 7)], 0.26], [BELL[Math.min(13, c + 9)], 0.34]]) bell(k, t + d, { vol: 0.1, dur: 0.8 }); SFX.yip(t + 0.42);
+        // four rows at once land with a low thump under the bells
+        tone(120, t, 0.34, { f2: 44, vol: 0.34 }); noise(t, 0.24, { ft: 'lowpass', f: 340, f2: 90, vol: 0.24 });
+      }
     },
     tspin: t => { noise(t, 0.2, { f: 700, f2: 3200, q: 2, vol: 0.12, a: 0.03 }); bell(79, t + 0.08, { vol: 0.1 }); bell(84, t + 0.16, { vol: 0.1 }); },
     b2b: t => { for (let k = 0; k < 4; k++) tone(NOTE(96 + [0, 4, 7, 12][k]), t + k * 0.045, 0.35, { vol: 0.035, vib: 7, vibAmt: 12 }); },
@@ -91,6 +95,14 @@
     best: t => { [[77, 0], [81, 0.1], [84, 0.2], [89, 0.34]].forEach(([n, d]) => bell(n, t + d, { vol: 0.11, dur: 0.8 })); },
     chat: t => tone(1046, t, 0.12, { vol: 0.08 }),
     aim: t => { tone(1320, t, 0.05, { vol: 0.07, type: 'triangle' }); tone(1760, t + 0.05, 0.07, { vol: 0.06, type: 'triangle' }); },
+    // the last seconds of Two Minutes
+    tick: t => { tone(1480, t, 0.04, { vol: 0.09, type: 'triangle' }); tone(740, t, 0.05, { vol: 0.05 }); },
+    // hold asked for a second time with the same block
+    nope: t => { tone(233, t, 0.07, { vol: 0.08, type: 'square' }); tone(196, t + 0.085, 0.1, { vol: 0.08, type: 'square' }); },
+    // a clear took rows off the bar of waiting bubble rows
+    cancel: t => { tone(620, t, 0.11, { f2: 1240, vol: 0.08, type: 'triangle' }); noise(t, 0.09, { ft: 'highpass', f: 4200, vol: 0.04 }); },
+    // the record has just been passed, in the middle of a game
+    beat: t => { [[84, 0], [88, 0.07], [91, 0.14], [96, 0.23]].forEach(([n, d]) => bell(n, t + d, { vol: 0.1, dur: 0.6 })); },
   };
   function play(k, delay, arg) {
     if (!prefs.on || !prefs.sfx) return;

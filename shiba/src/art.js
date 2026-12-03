@@ -14,6 +14,11 @@
     { a: '#a3aec6', b: '#6c7894', c: '#eef2f9' },
   ];
   const INK = '#2a1c1a', BLUSH = '#ff8f86', FUR = '#f29a45', FUR2 = '#d67a2c', CREAM = '#fff3df', EARIN = '#f7c2a4';
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const mix = (h1, h2, k) => { const a = hex(h1), b = hex(h2); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+  const rgba = (h, al) => { const a = hex(h); return `rgba(${a[0]},${a[1]},${a[2]},${al})`; };
+  // two more tones for each colour: l, the lit top of a block, and d, the shade under its bottom edge
+  for (const c of COL) if (c) { c.l = mix(c.a, c.c, 0.42); c.d = mix(c.b, '#22102c', 0.4); }
 
   // ---------- the shiba (viewBox 0 0 120 120); every face it can pull is a group switched on by mood() ----------
   function shiba(id) {
@@ -30,6 +35,9 @@
       `<path d="M45 113c0-17 6-29 15-29s15 12 15 29z" fill="url(#${p}-cr)"/>` +
       `<ellipse cx="48" cy="112" rx="8.6" ry="5.4" fill="${CREAM}"/><ellipse cx="72" cy="112" rx="8.6" ry="5.4" fill="${CREAM}"/>` +
       `<path d="M46 110v3.4M50 110v3.4M70 110v3.4M74 110v3.4" stroke="#e2c6a2" stroke-width="1.2" stroke-linecap="round"/>` +
+      // a red collar with a little gold tag
+      `<path d="M39.5 78.5Q60 91.5 80.5 78.5" fill="none" stroke="#c9341f" stroke-width="6.4" stroke-linecap="round"/><path d="M39.5 77.6Q60 90.6 80.5 77.6" fill="none" stroke="#ee5a3c" stroke-width="4.2" stroke-linecap="round"/>` +
+      `<circle cx="60" cy="90.4" r="4.6" fill="#ffd76a" stroke="#c9952b" stroke-width="1.1"/><circle cx="58.6" cy="89" r="1.3" fill="#fff" opacity=".8"/>` +
       `</g>` +
       `<g class="head">` +
       `<g class="ear el"><path d="M28.5 33.5 33 9.5 51.5 24z" fill="url(#${p}-fur)" stroke="${FUR}" stroke-width="4.5" stroke-linejoin="round"/><path d="M34.5 28 36.4 16.2 45.4 24z" fill="${EARIN}"/></g>` +
@@ -79,20 +87,28 @@
   }
 
   // ---------- a block cell in SVG (for the lobby picture, the rules and the hub card) ----------
+  // each block is a glossy sweet: lit from the upper left, shaded under its bottom edge, a bright rim and a streak of light
   function defs(p) {
     p = p || 'sb';
-    return COL.map((c, i) => c ? `<linearGradient id="${p}-g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.c}"/><stop offset=".26" stop-color="${c.a}"/><stop offset="1" stop-color="${c.b}"/></linearGradient>` : '').join('');
+    return COL.map((c, i) => c ? `<linearGradient id="${p}-g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.l}"/><stop offset=".42" stop-color="${c.a}"/><stop offset="1" stop-color="${c.b}"/></linearGradient>` : '').join('') +
+      `<radialGradient id="${p}-li" cx=".28" cy=".2" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".26"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>` +
+      `<linearGradient id="${p}-sd" x1="0" y1="0" x2="0" y2="1"><stop offset=".6" stop-color="#3a1438" stop-opacity="0"/><stop offset="1" stop-color="#3a1438" stop-opacity=".34"/></linearGradient>` +
+      `<linearGradient id="${p}-rm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".5" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#3a1438" stop-opacity=".4"/></linearGradient>` +
+      `<linearGradient id="${p}-gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
   }
+  const n2 = v => +v.toFixed(2);
   // one cell at (x, y), size s; face: 'awake', 'sleep' or none; ears: the two little ears on top (only on a face)
   function cell(t, x, y, s, o) {
     o = o || {};
-    const c = COL[t], p = o.p || 'sb', r = s * 0.27, k = s * 0.045;
-    let h = `<g transform="translate(${x} ${y})">`;
+    const p = o.p || 'sb', k = s * 0.035, w = s - 2 * k, r = w * 0.27, lw = Math.max(0.6, s * 0.04);
+    const R = (xx, yy, ww, hh, rad, rest) => `<rect x="${n2(xx)}" y="${n2(yy)}" width="${n2(ww)}" height="${n2(hh)}" rx="${n2(rad)}" ${rest}/>`;
+    let h = `<g transform="translate(${n2(x)} ${n2(y)})">`;
     if (o.ears) h += ears(t, s);
-    h += `<rect x="${k}" y="${k}" width="${s - 2 * k}" height="${s - 2 * k}" rx="${r}" fill="url(#${p}-g${t})"/>` +
-      `<rect x="${k + s * 0.02}" y="${k + s * 0.02}" width="${s - 2 * k - s * 0.04}" height="${s - 2 * k - s * 0.04}" rx="${r * 0.92}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="${s * 0.03}"/>` +
-      `<ellipse cx="${s * 0.4}" cy="${s * 0.25}" rx="${s * 0.25}" ry="${s * 0.09}" fill="#fff" opacity=".42"/>`;
-    if (t === 8) h += `<circle cx="${s * 0.68}" cy="${s * 0.62}" r="${s * 0.12}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="${s * 0.035}"/><circle cx="${s * 0.36}" cy="${s * 0.7}" r="${s * 0.07}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="${s * 0.03}"/>`;
+    h += R(k, k, w, w, r, `fill="url(#${p}-g${t})"`) + R(k, k, w, w, r, `fill="url(#${p}-li)"`) + R(k, k, w, w, r, `fill="url(#${p}-sd)"`) +
+      R(k + lw / 2, k + lw / 2, w - lw, w - lw, r - lw / 2, `fill="none" stroke="url(#${p}-rm)" stroke-width="${n2(lw)}"`) +
+      R(k + w * 0.15, k + w * 0.085, w * 0.7, w * 0.3, w * 0.15, `fill="url(#${p}-gl)"`);
+    if (s >= 16) h += `<ellipse cx="${n2(k + w * 0.23)}" cy="${n2(k + w * 0.19)}" rx="${n2(w * 0.05)}" ry="${n2(w * 0.035)}" fill="#fff" opacity=".92" transform="rotate(-28 ${n2(k + w * 0.23)} ${n2(k + w * 0.19)})"/>`;
+    if (t === 8) h += `<circle cx="${n2(s * 0.66)}" cy="${n2(s * 0.62)}" r="${n2(s * 0.13)}" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-opacity=".75" stroke-width="${n2(s * 0.035)}"/><circle cx="${n2(s * 0.35)}" cy="${n2(s * 0.7)}" r="${n2(s * 0.075)}" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-opacity=".65" stroke-width="${n2(s * 0.03)}"/>`;
     if (o.face) h += faceSvg(s, o.face, o.look || 0);
     return h + '</g>';
   }
@@ -124,32 +140,37 @@
     const order = cs.map((c, i) => i).sort((a, b) => (a === fi) - (b === fi));
     for (const i of order) {
       const [cx, cy] = cs[i], isF = i === fi && o.face;
-      h += cell(t, x + (cx - minx) * s, y + (cy - miny) * s, s, { p: o.p, face: isF ? o.face : null, ears: isF && o.face === 'awake' && !own.has(cx + ',' + (cy - 1)), look: o.look });
+      const one = cell(t, x + (cx - minx) * s, y + (cy - miny) * s, s, { p: o.p, face: isF ? o.face : null, ears: isF && o.face === 'awake' && !own.has(cx + ',' + (cy - 1)), look: o.look });
+      h += o.wrap ? o.wrap(one, cx - minx, cy - miny) : one;
     }
     return h;
   }
 
   // ---------- the lobby picture: a night garden, a tower of sleeping blocks, one falling, and the shiba watching ----------
+  // The page plays it: the falling block drops into the gap, the two rows it fills pop, and what is left comes down.
+  // For that every cell sits in a group of its own (sc-cell, with its column), the two rows that pop are sc-row groups, the
+  // landing guide is sc-ghost and a light over the two rows is sc-flash (not seen until the page lights it, so the picture
+  // is also right where nothing plays it, as on the home page).
   function scene(p) {
     p = p || 'sc';
     const s = 24, gx = 44, gy = 202;   // cells; the ground line
-    const B = (t, cx, cy, o) => block(t, gx + cx * s, gy - (cy + 1) * s, s, Object.assign({ p }, o));
-    const C = (t, cx, cy, o) => cell(t, gx + cx * s, gy - (cy + 1) * s, s, Object.assign({ p }, o));
-    let blocks = '';
+    const C = (t, cx, cy, o) => `<g class="sc-cell" data-x="${cx}">${cell(t, gx + cx * s, gy - (cy + 1) * s, s, Object.assign({ p }, o))}</g>`;
     // a little stack, three rows high, with a gap where the T will go
-    blocks += C(8, 0, 0) + C(8, 1, 0) + C(8, 2, 0) + C(1, 3, 0) + C(1, 4, 0) + C(1, 5, 0) + C(1, 6, 0, { face: 'sleep' });
-    blocks += C(2, 0, 1) + C(2, 1, 1, { face: 'sleep' }) + C(2, 0, 2) + C(2, 1, 2) + C(4, 4, 1) + C(4, 5, 1, { face: 'sleep' }) + C(4, 5, 2) + C(4, 6, 2);
-    blocks += C(6, 6, 1) + C(7, 2, 1) + C(7, 2, 2, { face: 'sleep' });
-    const gh = (cx, cy) => `<rect x="${gx + cx * s + 2.5}" y="${gy - (cy + 1) * s + 2.5}" width="${s - 5}" height="${s - 5}" rx="7" fill="rgba(245,154,191,.12)" stroke="#f59abf" stroke-opacity=".7" stroke-width="1.6" stroke-dasharray="4 3"/>`;
-    const ghost = gh(3, 1) + gh(3, 2) + gh(3, 3) + gh(4, 2);
-    const fall = `<g class="fall">${block(3, gx + 3 * s, gy - 7.75 * s, s, { p, r: 1, face: 'awake', look: 0 })}` +
-      `<path d="M${gx + 3.25 * s} ${gy - 8 * s}v-${s * 0.45}M${gx + 3.6 * s} ${gy - 8.05 * s}v-${s * 0.3}" stroke="#ffd9e8" stroke-opacity=".4" stroke-width="2" stroke-linecap="round"/></g>`;
+    const row0 = C(8, 0, 0) + C(8, 1, 0) + C(8, 2, 0) + C(1, 3, 0) + C(1, 4, 0) + C(1, 5, 0) + C(1, 6, 0, { face: 'sleep' });
+    const row1 = C(2, 0, 1) + C(2, 1, 1, { face: 'sleep' }) + C(7, 2, 1) + C(4, 4, 1) + C(4, 5, 1, { face: 'sleep' }) + C(6, 6, 1);
+    const row2 = C(2, 0, 2) + C(2, 1, 2) + C(7, 2, 2, { face: 'sleep' }) + C(4, 5, 2) + C(4, 6, 2);
+    // the landing guide: one outline around where the T will sit (column 3 rows 1 to 3, and the cell beside its middle)
+    const gi = 2.5, gr = 6, gL = gx + 3 * s + gi, gR = gx + 4 * s - gi, gR2 = gx + 5 * s - gi, gT = gy - 4 * s + gi, gB = gy - s - gi, gNT = gy - 3 * s + gi, gNB = gy - 2 * s - gi;
+    const ghost = `<path class="sc-ghost" d="M${gL + gr} ${gT}H${gR - gr}Q${gR} ${gT} ${gR} ${gT + gr}V${gNT}H${gR2 - gr}Q${gR2} ${gNT} ${gR2} ${gNT + gr}V${gNB - gr}Q${gR2} ${gNB} ${gR2 - gr} ${gNB}H${gR}V${gB - gr}Q${gR} ${gB} ${gR - gr} ${gB}H${gL + gr}Q${gL} ${gB} ${gL} ${gB - gr}V${gT + gr}Q${gL} ${gT} ${gL + gr} ${gT}Z" fill="rgba(245,154,191,.13)" stroke="#ffd9e8" stroke-opacity=".8" stroke-width="1.5" stroke-linejoin="round"/>`;
+    const flash = `<rect class="sc-flash" x="${gx - 4}" y="${gy - 3 * s - 2}" width="${7 * s + 8}" height="${2 * s + 4}" rx="10" fill="#fff8e4" opacity="0"/>`;
+    const fall = `<g class="fall">${block(3, gx + 3 * s, gy - 7.75 * s, s, { p, r: 1, face: 'awake', look: 0, wrap: (h, lx, ly) => `<g class="sc-cell" data-x="${3 + lx}" data-y="${ly}">${h}</g>` })}` +
+      `<path class="sc-wind" d="M${gx + 3.25 * s} ${gy - 8 * s}v-${s * 0.45}M${gx + 3.6 * s} ${gy - 8.05 * s}v-${s * 0.3}" stroke="#ffd9e8" stroke-opacity=".4" stroke-width="2" stroke-linecap="round"/></g>`;
     const stars = [[300, 26, 1.4], [252, 14, 1], [342, 62, 1.1], [16, 70, .9], [200, 40, .8], [120, 18, 1.2], [176, 8, .9]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${.35 + (i % 3) * .15}"${i % 2 ? ' class="tw"' : ''}/>`).join('');
     const moon = `<path d="M31 20a16 16 0 1 0 19 22 13 13 0 1 1-19-22z" fill="#f6e3b4" opacity=".92"/>`;
     const grass = `<path d="M0 ${gy + 1}h360" stroke="rgba(255,236,200,.16)" stroke-width="1.5"/><ellipse cx="170" cy="${gy + 6}" rx="170" ry="7" fill="#000" opacity=".18"/>`;
     const paws = [[214, 212], [196, 216], [178, 212]].map(([x, y]) => `<g transform="translate(${x} ${y}) scale(.8)" fill="rgba(255,236,200,.13)"><ellipse cx="0" cy="3" rx="4.4" ry="3.6"/><circle cx="-4.6" cy="-2.4" r="1.7"/><circle cx="-1.6" cy="-4.6" r="1.7"/><circle cx="1.8" cy="-4.6" r="1.7"/><circle cx="4.8" cy="-2.4" r="1.7"/></g>`).join('');
-    return `<svg class="scene" viewBox="0 0 360 222" aria-hidden="true"><defs>${defs(p)}</defs>${stars}${moon}${grass}${paws}<g class="stack">${ghost}${blocks}</g>${fall}` +
-      `<g class="pup" transform="translate(222 84)">${shiba(p + 'd').replace('<svg class="shiba" viewBox="0 0 120 120" aria-hidden="true">', '<svg class="shiba" viewBox="0 0 120 120" width="120" height="120" aria-hidden="true" data-mood="happy">')}</g>` +
+    return `<svg class="scene" viewBox="0 0 360 222" aria-hidden="true"><defs>${defs(p)}</defs>${stars}${moon}${grass}${paws}<g class="stack">${ghost}<g class="sc-base">${row0}</g><g class="sc-row">${row1}</g><g class="sc-row">${row2}</g></g>${fall}${flash}` +
+      `<g class="pup" transform="translate(222 84)"><g class="pj">${shiba(p + 'd').replace('<svg class="shiba" viewBox="0 0 120 120" aria-hidden="true">', '<svg class="shiba" viewBox="0 0 120 120" width="120" height="120" aria-hidden="true" data-mood="happy">')}</g></g>` +
       `<g class="kk" fill="#fff3b0" opacity=".9"><path d="M206 64l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z"/><path d="M344 120l1.2 3 3 1.2-3 1.2-1.2 3-1.2-3-3-1.2 3-1.2z"/></g></svg>`;
   }
   // the picture with the shiba's moods set (the lobby shows the happy face; the hub can't run scripts on it, so it is baked in)
@@ -157,6 +178,49 @@
     const s = scene(p);
     const on = new Set(MOODS.happy);
     return s.replace(/<g class="v v-(\w+)"/g, (m, k) => (on.has(k) ? m : m + ' style="display:none"'));
+  }
+
+  // ---------- the garden behind the game: two hills, pines, a gate far off and a stone lantern with a warm light ----------
+  // The hills stretch to the width of the screen; the pines, the gate and the lantern keep their shape and stand on the
+  // hills' edges wherever those end up (so each is an svg of its own, placed in percent).
+  function backdrop(p) {
+    p = p || 'bd';
+    const VW = 800, VH = 260;
+    // a hill's edge: quadratic curves joined smoothly, [x0, y0, cx, cy, x1, y1, x2, y2, ...] as in an SVG path "M Q T T"
+    const hill = a => {
+      const seg = []; let x0 = a[0], y0 = a[1], cx = a[2], cy = a[3];
+      for (let i = 4; i < a.length; i += 2) { seg.push([x0, y0, cx, cy, a[i], a[i + 1]]); cx = 2 * a[i] - cx; cy = 2 * a[i + 1] - cy; x0 = a[i]; y0 = a[i + 1]; }
+      const d = `M${a[0]} ${a[1]}Q${a[2]} ${a[3]} ${a[4]} ${a[5]}` + a.slice(6).reduce((q, v, i) => q + (i % 2 ? ' ' + v : 'T' + v), '');
+      const yAt = x => {
+        const g = seg.find(q => x <= q[4]) || seg[seg.length - 1];
+        let lo = 0, hi = 1;
+        for (let i = 0; i < 24; i++) { const t = (lo + hi) / 2, xx = (1 - t) * (1 - t) * g[0] + 2 * (1 - t) * t * g[2] + t * t * g[4]; if (xx < x) lo = t; else hi = t; }
+        const t = (lo + hi) / 2; return (1 - t) * (1 - t) * g[1] + 2 * (1 - t) * t * g[3] + t * t * g[5];
+      };
+      return { d, yAt };
+    };
+    const far = hill([0, 150, 120, 100, 260, 128, 520, 104, 800, 140]), near = hill([0, 206, 150, 152, 330, 190, 620, 170, 800, 200]);
+    // something standing at x on a hill, sunk a little into it: a class, its viewBox and what is drawn in it
+    const stand = (h, x, sink, cls, vb, inner) => { const b = vb.split(' ').map(Number); return `<svg class="pr ${cls}" viewBox="${vb}" style="left:${n2(x / VW * 100)}%;bottom:${n2((VH - h.yAt(x) - sink) / VH * 100)}%;--ar:${n2(b[2] / b[3])}">${inner}</svg>`; };
+    const pine = '<path d="M0-46 11-26H5l10 16H7l11 17H-18l11-17h-8l10-16h-6z"/><rect x="-2.2" y="6" width="4.4" height="9"/>';
+    const gate = '<rect x="-17" y="-22" width="4" height="34"/><rect x="13" y="-22" width="4" height="34"/><path d="M-25-27Q0-33 25-27l-1.5 5Q0-27-23.5-22z"/><rect x="-20" y="-16" width="40" height="3.4"/>';
+    const lantern = `<circle class="lglow" cx="0" cy="-27" r="58" fill="url(#${p}-lg)"/>` +
+      `<g fill="#0c0613"><rect x="-9" y="-4" width="18" height="5" rx="1.5"/><rect x="-3.2" y="-18" width="6.4" height="15"/><rect x="-8" y="-21" width="16" height="3.4" rx="1"/><rect x="-8.5" y="-35" width="17" height="14" rx="1.5"/><path d="M-15-35Q0-48 15-35l-2 2.6h-26z"/><circle cx="0" cy="-45" r="2.4"/></g>` +
+      `<rect x="-4.6" y="-32" width="9.2" height="8.6" rx="1.2" fill="#ffd27a"/><path d="M0-32v8.6" stroke="#0c0613" stroke-width="1"/>`;
+    const bush = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="${r * 1.5}" ry="${r}"/><ellipse cx="${x - r * 1.1}" cy="${y + r * 0.25}" rx="${r}" ry="${r * 0.75}"/><ellipse cx="${x + r * 1.2}" cy="${y + r * 0.3}" rx="${r * 0.9}" ry="${r * 0.7}"/>`;
+    const tuft = x => `<path vector-effect="non-scaling-stroke" d="M${x} ${n2(near.yAt(x) + 2)}q-2-7-6-9M${x + 1} ${n2(near.yAt(x) + 2)}q0-8 2-12M${x + 3} ${n2(near.yAt(x) + 2)}q2-6 6-8"/>`;
+    return `<div class="hills" aria-hidden="true"><svg class="hl" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="none"><defs>` +
+      `<linearGradient id="${p}-h1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a173f" stop-opacity=".9"/><stop offset="1" stop-color="#150b22" stop-opacity=".9"/></linearGradient>` +
+      `<linearGradient id="${p}-h2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#190e29"/><stop offset="1" stop-color="#0b0612"/></linearGradient></defs>` +
+      `<path d="${far.d}V${VH}H0Z" fill="url(#${p}-h1)"/><path d="${far.d}" fill="none" stroke="#ffdcb4" stroke-opacity=".1" stroke-width="1.4" vector-effect="non-scaling-stroke"/>` +
+      `<path d="${near.d}V${VH}H0Z" fill="url(#${p}-h2)"/><path d="${near.d}" fill="none" stroke="#ffdcb4" stroke-opacity=".13" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` +
+      `<g fill="#0e0817">${bush(52, near.yAt(52) + 4, 13)}${bush(742, near.yAt(742) + 5, 15)}${bush(300, near.yAt(300) + 3, 8)}</g>` +
+      `<g fill="none" stroke="#2b1a3c" stroke-width="1.6" stroke-linecap="round">${tuft(176)}${tuft(470)}${tuft(560)}${tuft(232)}</g></svg>` +
+      `<svg width="0" height="0" style="position:absolute"><defs><radialGradient id="${p}-lg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd58a" stop-opacity=".55"/><stop offset=".4" stop-color="#ffb968" stop-opacity=".16"/><stop offset="1" stop-color="#ffb968" stop-opacity="0"/></radialGradient></defs></svg>` +
+      stand(far, 96, 3, 'pine', '-19 -47 38 63', `<g fill="#1d1030">${pine}</g>`) + stand(far, 132, 2, 'pine s', '-19 -47 38 63', `<g fill="#1d1030">${pine}</g>`) +
+      stand(far, 640, 3, 'pine', '-19 -47 38 63', `<g fill="#1d1030">${pine}</g>`) + stand(far, 408, 2, 'gate', '-27 -34 54 47', `<g fill="#1d1030">${gate}</g>`) +
+      stand(near, 690, 2, 'lantern', '-60 -88 120 94', lantern) + stand(near, 92, 2, 'lantern alt', '-60 -88 120 94', lantern) +
+      `</div>`;
   }
 
   // ---------- icons (24×24, drawn with the line style the other games use) ----------
@@ -182,7 +246,20 @@
       I('ghost', '<rect x="5" y="5" width="6" height="6" rx="1.6" stroke-dasharray="2.2 1.8"/><rect x="13" y="5" width="6" height="6" rx="1.6" stroke-dasharray="2.2 1.8"/><rect x="13" y="13" width="6" height="6" rx="1.6" stroke-dasharray="2.2 1.8"/>') +
       I('again', '<path d="M5 12a7 7 0 0 1 12-4.9L19 9"/><path d="M19 4.5V9h-4.5"/><path d="M19 12a7 7 0 0 1-12 4.9L5 15"/><path d="M5 19.5V15h4.5"/>') +
       I('eye', '<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/>') +
-      I('room', '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M9 5v14M4 12h5"/>');
+      I('room', '<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M9 5v14M4 12h5"/>') +
+      I('send', '<path d="M12 19V6M6.5 11.5 12 6l5.5 5.5"/><path d="M6 19.5h12" opacity=".55"/>') +
+      I('ko', '<path d="M12 3.5l2 5 5.3.4-4.1 3.4 1.3 5.2L12 14.7 7.5 17.5l1.3-5.2-4.1-3.4 5.3-.4z"/>') +
+      I('crown', '<path d="M4.5 17.5 3.5 8l4.6 3.6L12 5.5l3.9 6.1L20.5 8l-1 9.5z"/><path d="M5 20h14"/>') +
+      I('flame', '<path d="M12 3.5c.6 3.2 4.8 4.6 4.8 9.2a4.8 4.8 0 0 1-9.6 0c0-1.7.8-2.9 1.7-3.8.3 1.3 1 2 1.8 2.3C10.2 8.6 10.8 5.6 12 3.5z"/>') +
+      I('bolt', '<path d="M13.2 3.5 6 13.2h5l-1 7.3 7.2-9.7h-5z"/>') +
+      I('edit', '<path d="M5 19l.8-3.6L15.7 5.5a1.8 1.8 0 0 1 2.6 0l.2.2a1.8 1.8 0 0 1 0 2.6L8.6 18.2z"/><path d="M14 7.2l2.8 2.8"/>') +
+      I('check', '<path d="M5 12.5l4.5 4.5L19 7.5"/>') +
+      I('swipe', '<circle cx="12" cy="13" r="3.2"/><path d="M3.5 13h3M5.5 10.5 3 13l2.5 2.5M20.5 13h-3M18.5 10.5 21 13l-2.5 2.5"/>') +
+      I('tap', '<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7" opacity=".6" stroke-dasharray="3 2.6"/>') +
+      I('flickd', '<circle cx="12" cy="6.5" r="3"/><path d="M12 11.5v8M8.5 16.5 12 20l3.5-3.5"/>') +
+      I('flicku', '<circle cx="12" cy="17.5" r="3"/><path d="M12 12.5v-8M8.5 7.5 12 4l3.5 3.5"/>') +
+      I('keys', '<rect x="3" y="6.5" width="18" height="11" rx="2.5"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M8 14h8"/>') +
+      I('speed', '<path d="M5 16a7 7 0 1 1 14 0"/><path d="M12 16l3.5-5"/><path d="M4.5 19.5h15" opacity=".55"/>');
   }
 
   // ---------- drawing on a canvas: one cached image per colour and size, faces drawn over them ----------
@@ -192,20 +269,43 @@
     const key = t + ':' + px + (dim ? 'd' : '');
     let cv = cache.get(key);
     if (cv) return cv;
-    if (cache.size > 120) cache.clear();
+    if (cache.size > 160) cache.clear();
     cv = (typeof OffscreenCanvas !== 'undefined') ? new OffscreenCanvas(px, px) : Object.assign(document.createElement('canvas'), { width: px, height: px });
-    const x = cv.getContext('2d'), c = COL[t], k = Math.max(1, px * 0.045), r = px * 0.27, s = px;
-    const g = x.createLinearGradient(0, 0, 0, s);
-    g.addColorStop(0, c.c); g.addColorStop(0.26, c.a); g.addColorStop(1, c.b);
-    rr(x, k, k, s - 2 * k, s - 2 * k, r); x.fillStyle = g; x.fill();
-    x.lineWidth = Math.max(1, s * 0.03); x.strokeStyle = 'rgba(255,255,255,.35)';
-    rr(x, k + s * 0.02, k + s * 0.02, s - 2 * k - s * 0.04, s - 2 * k - s * 0.04, r * 0.92); x.stroke();
-    x.fillStyle = 'rgba(255,255,255,.42)'; x.beginPath(); x.ellipse(s * 0.4, s * 0.25, s * 0.25, s * 0.09, 0, 0, Math.PI * 2); x.fill();
-    if (t === 8) {
-      x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = Math.max(1, s * 0.035);
-      x.beginPath(); x.arc(s * 0.68, s * 0.62, s * 0.12, 0, Math.PI * 2); x.stroke();
-      x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = Math.max(1, s * 0.03);
-      x.beginPath(); x.arc(s * 0.36, s * 0.7, s * 0.07, 0, Math.PI * 2); x.stroke();
+    const x = cv.getContext('2d'), c = COL[t], s = px, k = Math.max(0.5, s * 0.035), w = s - 2 * k, r = w * 0.27;
+    let g;
+    if (s < 9) {
+      // a very small cell (the other players' wells on a phone): the colour and a lighter top are all that reads
+      x.fillStyle = c.a; rr(x, k, k, w, w, Math.max(1, r)); x.fill();
+      x.fillStyle = rgba(c.c, 0.6); x.fillRect(k + w * 0.16, k + w * 0.1, w * 0.68, Math.max(1, w * 0.24));
+    } else {
+      g = x.createLinearGradient(0, k, 0, k + w);
+      g.addColorStop(0, c.l); g.addColorStop(0.42, c.a); g.addColorStop(1, c.b);
+      rr(x, k, k, w, w, r); x.fillStyle = g; x.fill();
+      x.save(); rr(x, k, k, w, w, r); x.clip();
+      // lit from the upper left, shaded under the bottom edge
+      g = x.createRadialGradient(k + w * 0.28, k + w * 0.2, 0, k + w * 0.28, k + w * 0.2, w * 0.75);
+      g.addColorStop(0, 'rgba(255,255,255,.26)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g; x.fillRect(0, 0, s, s);
+      g = x.createLinearGradient(0, k + w * 0.6, 0, k + w);
+      g.addColorStop(0, rgba(c.d, 0)); g.addColorStop(1, rgba(c.d, 0.6));
+      x.fillStyle = g; x.fillRect(0, 0, s, s);
+      x.restore();
+      // the rim: bright on top, dark underneath
+      const lw = Math.max(1, s * 0.04);
+      g = x.createLinearGradient(0, k, 0, k + w);
+      g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(0.5, 'rgba(255,255,255,.18)'); g.addColorStop(1, rgba(c.d, 0.55));
+      x.strokeStyle = g; x.lineWidth = lw; rr(x, k + lw / 2, k + lw / 2, w - lw, w - lw, Math.max(1, r - lw / 2)); x.stroke();
+      // a streak of light across the top, and one bright spot
+      g = x.createLinearGradient(0, k + w * 0.085, 0, k + w * 0.385);
+      g.addColorStop(0, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g; rr(x, k + w * 0.15, k + w * 0.085, w * 0.7, w * 0.3, w * 0.15); x.fill();
+      if (s >= 16) { x.fillStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.ellipse(k + w * 0.23, k + w * 0.19, w * 0.05, w * 0.035, -0.5, 0, 7); x.fill(); }
+      if (t === 8) {
+        x.fillStyle = 'rgba(255,255,255,.12)'; x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = Math.max(1, s * 0.035);
+        x.beginPath(); x.arc(s * 0.66, s * 0.62, s * 0.13, 0, 7); x.fill(); x.stroke();
+        x.strokeStyle = 'rgba(255,255,255,.65)'; x.lineWidth = Math.max(1, s * 0.03);
+        x.beginPath(); x.arc(s * 0.35, s * 0.7, s * 0.075, 0, 7); x.fill(); x.stroke();
+      }
     }
     if (dim) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(30,22,40,.55)'; x.fillRect(0, 0, s, s); }
     cache.set(key, cv);
@@ -260,5 +360,5 @@
     x.restore();
   }
   const PC = ['#ffb35c', '#6fd0c4', '#b79bff', '#ff8fb1'];   // player colours, seat by seat
-  G.SBArt = { COL, PC, shiba, MOODS, mood, defs, cell, block, scene, sceneBaked, icons, cellImg, face, ears: earsC, rr };
+  G.SBArt = { COL, PC, mix, rgba, shiba, MOODS, mood, defs, cell, block, scene, sceneBaked, backdrop, icons, cellImg, face, ears: earsC, rr };
 })(typeof window !== 'undefined' ? window : globalThis);

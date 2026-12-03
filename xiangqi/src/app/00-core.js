@@ -18,11 +18,21 @@ const zh = () => I18.lang === 'zh';
 let DB = { settings: {}, stats: {}, history: [], current: null };
 { const s = store.get('xq_db'); if (s && typeof s === 'object') DB = Object.assign(DB, s); }
 DB.settings = Object.assign({ level: 2, side: 0, sound: true, voice: true, mode: 'ai', engine: 'muyi', advPf: false, facing: false, pvBoth: false,
-  tab: '', pieces: 'auto', board: 'night', hostSide: 'rand', hostClock: 0 }, DB.settings);
+  tab: '', pieces: 'auto', board: 'night', fx: 'full', hostSide: 'rand', hostClock: 0 }, DB.settings);
+if (!['night', 'wood', 'jade'].includes(DB.settings.board)) DB.settings.board = 'night';
+if (!['full', 'lite', 'off'].includes(DB.settings.fx)) DB.settings.fx = 'full';
 if (!Array.isArray(DB.history)) DB.history = [];
 if (!DB.stats || typeof DB.stats !== 'object') DB.stats = {};
 function save() { store.set('xq_db', DB); }
 const statKey = (lv, eng) => ((eng || DB.settings.engine) == 'pf' ? 'pf' : '') + lv;
+// effects: 2 full, 1 lighter (no shake, no flashes, fewer particles), 0 off. "Reduce motion" on the device turns them off.
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const fxLv = () => RM.matches || DB.settings.fx == 'off' ? 0 : DB.settings.fx == 'lite' ? 1 : 2;
+// the styles follow the effects setting too (html[data-fx="0"] turns the decorative animations off)
+const paintFx = () => { document.documentElement.dataset.fx = fxLv(); };
+paintFx(); if (RM.addEventListener) RM.addEventListener('change', paintFx);
+// how much a piece weighs, for the size of a capture's effects (general, advisor, elephant, horse, chariot, cannon, soldier)
+const PVAL = [10, 2, 2, 4, 9, 4.5, 1];
 
 let token = store.get('token'); if (!token) { token = rid(16); store.set('token', token); }
 let myName = store.get('name') || '';
@@ -41,8 +51,8 @@ const sqOf = (r, c) => (r + 3) * 16 + c + 3;
 // characters or figurines: a setting; "auto" follows the language so an English screen shows no Chinese
 const figMode = () => DB.settings.pieces == 'fig' || (DB.settings.pieces != 'han' && !zh());
 const glyph = pc => figMode() ? `<svg class="g" viewBox="0 0 24 24"><use href="#fg${pc & 7}"/></svg>` : `<span class="g">${GLYPH[pc]}</span>`;
-const pcHTML = (pc, cls) => `<div class="pc ${sideOf(pc) ? 'k' : 'r'}${cls ? ' ' + cls : ''}"><div class="face">${glyph(pc)}</div></div>`;
-const capHTML = (pc, fresh) => `<span class="cap${sideOf(pc) ? '' : ' r'}${fresh ? ' new' : ''}">${figMode() ? `<svg viewBox="0 0 24 24"><use href="#fg${pc & 7}"/></svg>` : GLYPH[pc]}</span>`;
+const pcHTML = (pc, cls) => `<div class="pc ${sideOf(pc) ? 'k' : 'r'}${cls ? ' ' + cls : ''}"><i class="sh"></i><div class="face">${glyph(pc)}</div></div>`;
+const capHTML = (pc, fresh, wait) => `<span class="cap${sideOf(pc) ? '' : ' r'}${fresh ? ' new' : ''}${wait ? ' wait' : ''}" data-pc="${pc}">${figMode() ? `<svg viewBox="0 0 24 24"><use href="#fg${pc & 7}"/></svg>` : GLYPH[pc]}</span>`;
 const pcName = pc => zh() ? NN[pc] : T('pn')[pc & 7];
 const SIDE = sd => T(sd ? 'black' : 'red');
 const sideDot = sd => `<i class="sdot${sd ? ' k' : ''}"></i>`;
@@ -55,6 +65,12 @@ const mv2uci = mv => { const f = s => String.fromCharCode(97 + (s & 15) - 3) + (
 const uci2mv = s => E.iccs(s);
 const mvStr = ms => (ms || []).map(mv2uci).join('');
 const strMv = t => (String(t || '').match(/.{4}/g) || []).map(uci2mv);
+// the pieces that give check to the side to move
+function checkers(pos) {
+  if (!pos.inCheck()) return [];
+  const c = pos.clone(), k = pos.kingSq[pos.sd]; c.nullMove();
+  return [...new Set(c.generate(true).filter(mv => DST(mv) == k).map(SRC))];
+}
 
 // Chinese: the standard four-character notation. Red counts files 一~九 from its right, black 1~9 from its right;
 // tandem pieces on one file use 前/后 (three: 前/中/后, more pawns: 一二三四五 from the front); when pawns are
@@ -120,7 +136,10 @@ const mateTxt = m => m == 1 ? T('mate1') : T('mateN', { n: m });
 
 // ---------------- small UI helpers ----------------
 let toastT = 0;
-function toast(html, ms) { const t = $('toast'); t.innerHTML = html; t.hidden = false; t.style.animation = 'none'; t.offsetWidth; t.style.animation = ''; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 2200); }
+function toast(html, ms) {
+  const t = $('toast'); t.innerHTML = html; t.hidden = false; t.classList.remove('out'); t.style.animation = 'none'; t.offsetWidth; t.style.animation = '';
+  clearTimeout(toastT); toastT = setTimeout(() => { t.classList.add('out'); toastT = setTimeout(() => { t.hidden = true; t.classList.remove('out'); }, 220); }, ms || 2200);
+}
 let ovTag = '';
 function overlay(html, btns, tag) {
   const o = $('overlay'), c = $('ovCard');
@@ -191,25 +210,52 @@ function scrollInto(box, el, horiz) {
   if (r.top < b.top) box.scrollTop += r.top - b.top; else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
 }
 const SCREENS = ['lobby', 'room', 'game', 'review', 'explore'];
-function show(id) { for (const x of SCREENS) $(x).hidden = x !== id; }
+function show(id) {
+  const was = screen();
+  for (const x of SCREENS) $(x).hidden = x !== id;
+  if (was != id && !RM.matches) { const s = $(id); s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); clearTimeout(show.t); show.t = setTimeout(() => s.classList.remove('enter'), 700); }
+  lobbySync(); if (id == 'lobby') setTimeout(dockSync, 900);
+}
 const screen = () => SCREENS.find(x => !$(x).hidden);
-const isWide = () => matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)').matches;
+// Three layouts. Upright phones: one column. "Wide" (a desktop, a tablet on its side): the lobby in two columns.
+// "Low" (a phone on its side): too short for one column. In the last two the game, the review and the explore
+// screens are "split": the board on the right at full height, everything else in a column beside it.
+const MQW = matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)'), MQL = matchMedia('(min-width: 560px) and (max-height: 520px) and (min-aspect-ratio: 3/2)');
+const isWide = () => MQW.matches, isLow = () => MQL.matches, isSplit = () => MQW.matches || MQL.matches;
+// the roomy version of the split layout, with the list of moves beside the board
+const isDesk = () => MQW.matches && !MQL.matches;
 function fmtDate(t) { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
 const rounds = n => Math.ceil(n / 2);
-// a big word across the screen: check, checkmate
-function bigFx(txt) { const f = $('fx'); f.innerHTML = `<div class="vig"></div><div class="big">${esc(txt)}</div>`; clearTimeout(bigFx.t); bigFx.t = setTimeout(() => { f.innerHTML = ''; }, 1300); }
-// a short shower of paper confetti in red and gold, for a win
+// ---------------- the big moments across the screen ----------------
+// kind: '' check (red), 'mate', 'soft' (stalemate, a draw). The word sits over the given element (the board) when there is one.
+function bigFx(txt, kind, over) {
+  const lv = fxLv(); if (!lv) return;
+  kind = kind || '';
+  const f = $('fx');
+  let x = innerWidth / 2, y = innerHeight / 2;
+  if (over && over.getBoundingClientRect) { const r = over.getBoundingClientRect(); if (r.width) { x = r.left + r.width / 2; y = r.top + r.height / 2; } }
+  f.style.setProperty('--fx-x', x.toFixed(0) + 'px'); f.style.setProperty('--fx-y', y.toFixed(0) + 'px');
+  let h = '';
+  if (kind == 'mate' && lv > 1) h += '<div class="flash" style="--fo:.7"></div><div class="lines"></div>';
+  // Chinese: one span for each character, so they can come down one after the other
+  const sp = /^[\u4e00-\u9fff]+$/.test(txt);
+  h += `<div class="vig ${kind}"></div><div class="word ${kind}"><i class="swash"></i><i class="swash s2"></i><b class="big${sp ? ' sp' : ''}">${sp ? [...txt].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('') : esc(txt)}</b></div>`;
+  f.innerHTML = h;
+  clearTimeout(bigFx.t); bigFx.t = setTimeout(() => { f.innerHTML = ''; }, kind == 'mate' ? 2400 : kind == 'soft' ? 1800 : 1500);
+}
+function screenFlash(op) { if (fxLv() < 2) return; const f = $('fx'), d = document.createElement('div'); d.className = 'flash'; d.style.setProperty('--fo', op || .35); f.appendChild(d); setTimeout(() => d.remove(), 520); }
+// a shower of paper confetti in red and gold, for a win
 function confetti() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!fxLv()) return;
   const cv = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1), Wd = innerWidth, Ht = innerHeight;
   cv.className = 'confetti'; cv.width = Wd * dpr; cv.height = Ht * dpr; document.body.appendChild(cv);
   const x = cv.getContext('2d'); if (!x) { cv.remove(); return; }
   x.scale(dpr, dpr);
-  const COL = ['#e8c67b', '#f6e2b0', '#e2574a', '#c22a20', '#fff3d6', '#3fb884'], N = Math.min(150, Math.round(Wd / 3.2));
+  const COL = ['#e8c67b', '#f6e2b0', '#e2574a', '#c22a20', '#fff3d6', '#3fb884', '#ffffff'], N = Math.min(170, Math.round(Wd / 3));
   const P = []; for (let i = 0; i < N; i++) {
     const fromL = i % 2 == 0, ang = (52 + Math.random() * 26) * Math.PI / 180, v = (9 + Math.random() * 9) * Math.min(1.4, Math.max(.8, Ht / 800));
     P.push({ x: fromL ? -10 : Wd + 10, y: Ht * (.55 + Math.random() * .2), vx: (fromL ? 1 : -1) * Math.cos(ang) * v * Math.min(1.6, Wd / 420), vy: -Math.sin(ang) * v * 1.25,
-      w: 6 + Math.random() * 6, h: 3 + Math.random() * 4, r: Math.random() * 6, vr: (Math.random() - .5) * .35, c: COL[i % COL.length], f: Math.random() * 6 });
+      w: 6 + Math.random() * 6, h: 3 + Math.random() * 4, r: Math.random() * 6, vr: (Math.random() - .5) * .35, c: COL[i % COL.length], f: Math.random() * 6, round: i % 7 == 3 });
   }
   const t0 = performance.now();
   (function frame(t) {
@@ -217,7 +263,9 @@ function confetti() {
     for (const p of P) {
       p.vx *= .985; p.vy = p.vy * .985 + .32; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.f += .12;
       x.save(); x.globalAlpha = Math.max(0, Math.min(1, 3.2 - k)); x.translate(p.x, p.y); x.rotate(p.r); x.scale(1, Math.cos(p.f));
-      x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore();
+      x.fillStyle = p.c;
+      if (p.round) { x.beginPath(); x.arc(0, 0, p.w * .45, 0, 6.3); x.fill(); } else x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      x.restore();
     }
     if (k < 3.2) requestAnimationFrame(frame); else cv.remove();
   })(t0);
@@ -225,38 +273,50 @@ function confetti() {
 
 // ---------------- sound: everything is synthesised ----------------
 const AU = {
-  ctx: null, nb: null, ks: {},
+  ctx: null, nb: null, ks: {}, out: null,
   ok() {
     if (!DB.settings.sound) return false;
     if (!this.ctx) {
       try {
-        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const sr = this.ctx.sampleRate, len = sr * 0.3 | 0;
-        this.nb = this.ctx.createBuffer(1, len, sr);
+        const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const sr = c.sampleRate, len = sr * 1.6 | 0;
+        this.nb = c.createBuffer(1, len, sr);
         const d = this.nb.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      } catch (e) { return false; }
+        // everything goes through one compressor, so a big impact never clips
+        this.out = c.createDynamicsCompressor(); this.out.threshold.value = -12; this.out.knee.value = 8; this.out.ratio.value = 5; this.out.attack.value = .002; this.out.release.value = .2;
+        this.out.connect(c.destination);
+      } catch (e) { this.ctx = null; return false; }
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
     return true;
   },
-  env(g, t, peak, dec) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dec); },
-  clack(vol = 1, freq = 1600, delay = 0, body = 240) {
-    const c = this.ctx, t = c.currentTime + delay;
-    const n = c.createBufferSource(); n.buffer = this.nb;
-    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 2.4;
-    const g = c.createGain(); this.env(g, t, 0.95 * vol, 0.07);
-    n.connect(bp).connect(g).connect(c.destination); n.start(t); n.stop(t + 0.1);
-    const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(body, t); o.frequency.exponentialRampToValueAtTime(body * 0.42, t + 0.09);
-    const g2 = c.createGain(); this.env(g2, t, 0.6 * vol, 0.13);
-    o.connect(g2).connect(c.destination); o.start(t); o.stop(t + 0.15);
-    const o2 = c.createOscillator(); o2.type = 'triangle'; o2.frequency.value = freq * 1.9;
-    const g3 = c.createGain(); this.env(g3, t, 0.12 * vol, 0.03);
-    o2.connect(g3).connect(c.destination); o2.start(t); o2.stop(t + 0.05);
+  now(d) { return this.ctx.currentTime + (d || 0); },
+  env(g, t, peak, dec, att) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + (att || 0.003)); g.gain.exponentialRampToValueAtTime(0.0001, t + dec); },
+  noise(t, o) {
+    const c = this.ctx, n = c.createBufferSource(); n.buffer = this.nb;
+    const fl = c.createBiquadFilter(); fl.type = o.type || 'bandpass'; fl.frequency.setValueAtTime(o.f || 1000, t); if (o.f1) fl.frequency.exponentialRampToValueAtTime(o.f1, t + o.dec); fl.Q.value = o.q || 1;
+    const g = c.createGain(); this.env(g, t, o.vol || .5, o.dec || .1, o.att);
+    n.connect(fl).connect(g).connect(this.out); n.start(t, Math.random() * .3); n.stop(t + (o.dec || .1) + .05);
   },
-  drum(delay = 0) {
-    const c = this.ctx, t = c.currentTime + delay;
-    const o = c.createOscillator(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.4);
-    const g = c.createGain(); this.env(g, t, 0.9, 0.5); o.connect(g).connect(c.destination); o.start(t); o.stop(t + 0.55);
+  // o.gt: how long the pitch takes to slide from f to f1 (the whole note when left out)
+  tone(t, o) {
+    const c = this.ctx, os = c.createOscillator(); os.type = o.type || 'sine'; os.frequency.setValueAtTime(o.f, t); if (o.f1) os.frequency.exponentialRampToValueAtTime(o.f1, t + (o.gt || o.dec));
+    const g = c.createGain(); this.env(g, t, o.vol || .4, o.dec || .2, o.att);
+    let node = os; if (o.lp) { const l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = o.lp; os.connect(l); node = l; }
+    node.connect(g).connect(this.out); os.start(t); os.stop(t + o.dec + .05);
+  },
+  // a wooden piece set down hard on a wooden board
+  tok(vol = 1, pitch = 1, delay = 0) {
+    const t = this.now(delay);
+    this.noise(t, { f: 1500 * pitch, q: 2.8, vol: .9 * vol, dec: .05 });
+    this.tone(t, { f: 310 * pitch, f1: 118 * pitch, vol: .55 * vol, dec: .09 });
+    this.tone(t, { type: 'triangle', f: 2500 * pitch, vol: .1 * vol, dec: .025 });
+    this.tone(t, { f: 660 * pitch, f1: 590 * pitch, vol: .15 * vol, dec: .055 });
+  },
+  // a gong: a handful of partials that are not in tune with each other; glide > 1 slides the pitch up (the small opera gong), < 1 down (the big one)
+  gong(t, f, glide, dec, vol) {
+    [[1, 1], [1.48, .55], [2.09, .42], [2.74, .28], [3.51, .16], [4.4, .1]].forEach(([m, a], i) => this.tone(t, { f: f * m, f1: f * m * glide, gt: .2, vol: vol * a, dec: dec * (1 - i * .11), att: .004 }));
+    this.noise(t, { f: f * 3.2, q: .8, vol: vol * .55, dec: .09 });
   },
   pluck(freq, delay = 0, vol = 0.45, dur = 1.8) {
     const c = this.ctx, sr = c.sampleRate, key = freq.toFixed(1);
@@ -270,17 +330,74 @@ const AU = {
     const s = c.createBufferSource(); s.buffer = buf;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
     const g = c.createGain(); g.gain.value = vol;
-    s.connect(lp).connect(g).connect(c.destination); s.start(c.currentTime + delay);
+    s.connect(lp).connect(g).connect(this.out); s.start(c.currentTime + delay);
   },
   vib(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} },
-  select() { if (this.ok()) this.clack(0.35, 2600, 0, 420); },
-  place() { if (this.ok()) { this.clack(1, 1500); this.vib(8); } },
-  capture() { if (this.ok()) { this.clack(1.25, 1100, 0, 170); this.clack(0.7, 2100, 0.045, 300); this.vib([10, 30, 14]); } },
-  bad() { if (this.ok()) this.clack(0.4, 500, 0, 120); },
-  check() { if (this.ok()) this.drum(0.05); },
-  start() { if (this.ok()) { this.pluck(293.66, 0); this.pluck(440, 0.16); } },
+  select() { if (this.ok()) this.tok(.3, 1.9); },
+  // a move: every kind of piece has its own weight (t = piece type, 0 general … 6 soldier)
+  move(t) {
+    if (!this.ok()) return;
+    t = t == null ? 5 : t & 7;
+    const P = [[1.05, .8], [.85, 1.12], [1.05, .86], [.95, 1.05], [1.1, .92], [1, .97], [.8, 1.2]][t];
+    this.tok(P[0], P[1]);
+    if (t == 0 || t == 2) this.tone(this.now(), { f: 112, f1: 50, vol: .36, dec: .17 });
+    this.vib(8);
+  },
+  place() { this.move(); },
+  // a capture: piece on piece, a thump underneath, and wood cracking for the big ones; the cannon goes off
+  capture(cap, mover) {
+    if (!this.ok()) return;
+    const v = cap ? PVAL[cap & 7] || 1 : 2, s = this.now();
+    this.tok(1.25, .8); this.tok(.6, 1.3, .055);
+    this.tone(s, { f: 128, f1: 38, vol: .6 + Math.min(.3, v * .04), dec: .2 + v * .025 });
+    this.noise(s, { type: 'lowpass', f: 2600, f1: 380, vol: .4 + Math.min(.25, v * .03), dec: .1 + v * .02 });
+    if (v >= 4) {
+      this.noise(s + .01, { type: 'highpass', f: 3600, vol: .2, dec: .28 });
+      for (let i = 0; i < 4; i++) this.tok(.16, 1.6 + Math.random() * 1.2, .05 + Math.random() * .16);
+    }
+    if (mover != null && (mover & 7) == 5) this.boom(s);
+    this.vib(v >= 4 ? [18, 40, 30] : [12, 30, 16]);
+  },
+  boom(s) {
+    this.tone(s, { f: 96, f1: 30, vol: .95, dec: .6 });
+    this.noise(s, { type: 'lowpass', f: 1500, f1: 110, vol: .6, dec: .5 });
+    this.noise(s + .015, { f: 3000, q: .7, vol: .2, dec: .2 });
+    for (let i = 0; i < 6; i++) this.noise(s + .1 + Math.random() * .34, { type: 'highpass', f: 4200, vol: .05, dec: .045 });
+  },
+  whoosh() { if (this.ok()) this.noise(this.now(), { f: 420, f1: 2000, q: .8, vol: .09, dec: .2, att: .08 }); },
+  // crossing the river
+  splash() {
+    if (!this.ok()) return;
+    const s = this.now();
+    this.noise(s, { f: 950, f1: 300, q: 1.1, vol: .1, dec: .34, att: .03 });
+    this.tone(s + .05, { f: 1250, f1: 700, vol: .05, dec: .07 }); this.tone(s + .13, { f: 1500, f1: 820, vol: .04, dec: .06 });
+  },
+  // check: a drum and the small gong
+  check() {
+    if (!this.ok()) return;
+    const s = this.now(.02);
+    this.tone(s, { f: 150, f1: 48, vol: .9, dec: .45 });
+    this.noise(s, { type: 'lowpass', f: 900, f1: 200, vol: .35, dec: .14 });
+    this.gong(s + .03, 640, 1.09, .75, .2);
+    this.vib([20, 40, 20]);
+  },
+  // checkmate: a deep boom, a rumble and the big gong
+  mate() {
+    if (!this.ok()) return;
+    const s = this.now(.02);
+    this.tone(s, { f: 96, f1: 26, vol: 1, dec: 1.3 });
+    this.noise(s, { type: 'lowpass', f: 900, f1: 60, vol: .55, dec: 1.1 });
+    this.noise(s, { type: 'highpass', f: 3000, vol: .2, dec: .45 });
+    this.gong(s + .04, 172, .95, 3, .3);
+    this.vib([30, 50, 60]);
+  },
+  drop(i) { if (this.ok()) this.tok(.4, 1.06 + (i % 3) * .06); },
+  tick() { if (this.ok()) this.tok(.2, 2.6); },
+  stamp() { if (this.ok()) { const s = this.now(); this.tone(s, { f: 130, f1: 40, vol: .8, dec: .26 }); this.noise(s, { type: 'lowpass', f: 1800, f1: 260, vol: .5, dec: .13 }); } },
+  bad() { if (this.ok()) { this.tok(.3, .5); this.tone(this.now(), { type: 'square', f: 140, f1: 90, vol: .07, dec: .12, lp: 900 }); } },
+  start() { if (this.ok()) { this.pluck(293.66, 0); this.pluck(440, 0.15); this.pluck(587.33, 0.3, 0.32); } },
   ping() { if (this.ok()) { this.pluck(587.33, 0, 0.3, 0.8); this.pluck(880, 0.09, 0.25, 0.8); } },
-  win() { if (this.ok()) [293.66, 329.63, 369.99, 440, 493.88, 587.33].forEach((f, i) => this.pluck(f, i * 0.13, 0.5)); },
+  win() { if (this.ok()) { [293.66, 329.63, 369.99, 440, 493.88, 587.33].forEach((f, i) => this.pluck(f, i * 0.13, 0.5)); this.gong(this.now(.8), 520, 1.06, 1.4, .12); } },
   lose() { if (this.ok()) [440, 369.99, 329.63, 246.94].forEach((f, i) => this.pluck(f, i * 0.22, 0.45)); },
   say(text) {
     if (!DB.settings.voice || !DB.settings.sound || !window.speechSynthesis || !text) return;

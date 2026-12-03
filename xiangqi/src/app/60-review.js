@@ -1,6 +1,6 @@
 // ===== review: every position analysed, a win-rate curve, graded moves, best lines to step through =====
-const rb = Board($('rBoard'));
-const R = { rec: null, moves: [], ply: 0, ana: [], token: 0, tab: 'chart', preview: null, playT: 0, deep: false, eng: 'muyi', verifying: false };
+const rb = Board($('rBoard'), { fxCap: 1 });
+const R = { rec: null, moves: [], ply: 0, ana: [], token: 0, tab: 'chart', preview: null, playT: 0, deep: false, eng: 'muyi', verifying: false, fxKey: 0 };
 function sizeReview() { sizeSplit('review', rb); }
 const anaMs = () => R.deep ? 1100 : (Eng.adv() == 'pf' ? 400 : 300);
 function paintReviewHead() {
@@ -108,13 +108,15 @@ function setEval(prefix, w, rs) {
   if (m < 0) { id('R').textContent = r; id('B').textContent = T('evMate', { n: -m }) + ' ' + b; return; }
   id('R').textContent = r + ' ' + pctTxt(w); id('B').textContent = pctTxt(1 - w) + ' ' + b;
 }
-function renderReview(animate = true) {
+// mv: the move that was just stepped forward to (it is played with its animation and its sound)
+function renderReview(animate = true, mv) {
   const p = new E.Position(); let base = R.moves.slice(0, R.ply);
   if (R.preview) base = R.moves.slice(0, R.preview.base).concat(R.preview.line.slice(0, R.preview.k));
   p.fromMoves(base);
-  rb.setPosition(p.sq, animate);
+  const t = rb.setPosition(p.sq, animate, { mv }), key = ++R.fxKey;
+  if (mv && animate) setTimeout(() => { if (R.fxKey == key && !$('review').hidden) moveFx(rb, p, p.isMate() ? { reason: p.inCheck() ? 'mate' : 'stale' } : null, { big: false }); }, t + 30);
   const M = metrics();
-  const m = { check: p.inCheck() ? p.kingSq[p.sd] : -1 };
+  const m = { sel: -1, check: p.inCheck() ? p.kingSq[p.sd] : -1, land: t };
   const lastMv = base[base.length - 1];
   if (lastMv) m.last = [SRC(lastMv), DST(lastMv)];
   if (!R.preview && R.ply > 0) {
@@ -147,20 +149,17 @@ function refreshPanels(M) {
 function previewTo(k) {
   const P = R.preview; k = Math.max(0, Math.min(P.line.length, k));
   if (k == P.k) return;
-  const fwd = k == P.k + 1;
-  let cap = 0;
-  if (fwd) { const p = new E.Position(); p.fromMoves(R.moves.slice(0, P.base).concat(P.line.slice(0, P.k))); cap = p.sq[DST(P.line[P.k])]; }
-  P.k = k; renderReview(true);
-  if (fwd) setTimeout(() => cap ? AU.capture() : AU.place(), 180); else AU.select();
+  const fwd = k == P.k + 1, mv = fwd ? P.line[P.k] : 0;
+  P.k = k; renderReview(true, mv);
+  if (!fwd) AU.select();
 }
 function goPly(k, anim = true) {
   if (R.preview) { previewTo(k - R.ply + R.preview.k); return; }
   k = Math.max(0, Math.min(R.moves.length, k));
   if (k == R.ply) return;
-  const fwd = k == R.ply + 1, mv = R.moves[R.ply];
-  const cap = fwd ? (() => { const p = new E.Position(); p.fromMoves(R.moves.slice(0, R.ply)); return p.sq[DST(mv)]; })() : 0;
-  R.ply = k; renderReview(anim);
-  if (fwd) setTimeout(() => cap ? AU.capture() : AU.place(), 180); else AU.select();
+  const fwd = k == R.ply + 1, mv = fwd ? R.moves[R.ply] : 0;
+  R.ply = k; renderReview(anim, mv);
+  if (!fwd || !anim) AU.select();
 }
 function updPreviewBar(pb) {
   pb = pb || document.querySelector('.preview-bar'); if (!pb || !R.preview) return;
@@ -419,7 +418,7 @@ function renderMoves(M) {
   h += '</div>';
   el.innerHTML = R.moves.length ? h : `<p class="note">${T('noMovesPlayed')}</p>`;
   el.querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { stopPlay(); exitPreview(true); goPly(+b.dataset.k); });
-  const box = el.querySelector('.moves'), cur = el.querySelector('.cur'); if (cur) scrollInto(isWide() ? el : box, cur);
+  const box = el.querySelector('.moves'), cur = el.querySelector('.cur'); if (cur) scrollInto(isSplit() ? el : box, cur);
 }
 function renderReport(M) {
   const el = $('p-report'), pvp = R.rec.mode == 'pvp', me = pvp ? 0 : R.rec.side;

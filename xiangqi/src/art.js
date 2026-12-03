@@ -197,6 +197,8 @@
     sym += I('home', '<path d="M4.5 11.5L12 5l7.5 6.5"/><path d="M6.5 10.5v8.5h11v-8.5"/>');
     sym += I('eye', '<path d="M3 12s3.3-6 9-6 9 6 9 6-3.3 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/>');
     sym += I('trash', '<path d="M5 7h14M9.5 7V5h5v2M7 7l.8 12h8.4L17 7"/>');
+    sym += I('list', '<path d="M8.5 7h10.5M8.5 12h10.5M8.5 17h10.5"/><path d="M4.6 7h.1M4.6 12h.1M4.6 17h.1" stroke-width="2.4"/>');
+    sym += I('down', '<path d="M6 9.5l6 6 6-6"/>');
     sym += I('door', '<path d="M13.5 4.5h4a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5h-4"/><path d="M4.5 12h10M11 8.5l3.5 3.5-3.5 3.5"/>');
     return `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${sym}</defs></svg>`;
   }

@@ -366,12 +366,13 @@ function resumeSession() {
 }
 function netBegin(room, me, mvs) {
   Eng.cancel(); exClose(); closeSheet();
-  Object.assign(G, { mode: 'net', moves: mvs.slice(), level: 0, side: me == room.red ? 0 : 1, over: false, rec: null, thinking: false, sel: -1, hint: 0, token: G.token + 1,
+  Object.assign(G, { mode: 'net', moves: mvs.slice(), level: 0, side: me == room.red ? 0 : 1, over: false, rec: null, thinking: false, sel: -1, hint: 0, token: G.token + 1, animEnd: 0,
     base: 0, hints: 0, undos: 0, id: room.gid, t: Date.now(), engine: null });
   G.pos.fromMoves(G.moves);
-  setPlates(); show('game');
+  setPlates(); resetCaps(); show('game');
   gb.clear(); gb.setFlip(G.side == 1); $('gBoard').classList.remove('facing');
-  requestAnimationFrame(() => { sizeGame(); renderGame(false); });
+  const fresh = !mvs.length && !room.over;
+  requestAnimationFrame(() => { sizeGame(); renderGame(false); if (fresh) gb.dropIn(); });
   setTicker(-1);
   if (!room.over) { AU.start(); toast(T(G.side == 0 ? 'youRed' : 'youBlack'), 2800); }
 }
@@ -418,17 +419,20 @@ function handleAsk(room, me) {
 function renderRoom(room, me) {
   show('room'); closeSheet();
   if (ovTag == 'net') overlay(null);
-  $('roomCode').textContent = room.code;
   const host = S.isHost, guest = room.p[1] && !room.p[1].gone ? room.p[1] : null;
+  // the code as four tiles (they come in once); the other seat pops when somebody sits down
+  const rc = $('roomCode'), was = renderRoom.st || {}, same = was.code == room.code, fresh = same && !was.guest && !!guest;
+  if (rc.dataset.code != room.code) { rc.dataset.code = room.code; rc.innerHTML = [...room.code].map((c, i) => `<b style="--i:${i}">${esc(c)}</b>`).join(''); rc.classList.toggle('new', !same); }
+  renderRoom.st = { code: room.code, guest: !!guest };
   const seat = i => {
     const p = i == 0 ? room.p[0] : guest;
-    if (!p) return `<div class="rs empty"><div class="spin sm"></div><div class="nm">${T('seatOpen')}</div><div class="sub">${T('seatWait')}</div></div>`;
+    if (!p) return `<div class="rs empty"><div class="av"><i></i></div><div class="nm">${T('seatOpen')}</div><div class="sub">${T('seatWait')}<span class="dots"><b></b><b></b><b></b></span></div></div>`;
     const sd = room.opt.side == 'rand' ? -1 : (room.opt.side == 'red') == (i == 0) ? 0 : 1;
-    return `<div class="rs${p.on === false ? ' off' : ''}">${i == 0 ? `<span class="tag">${T('hostTag')}</span>` : ''}<div class="av">${avSvg(p.av)}</div>
+    return `<div class="rs s${sd < 0 ? 'x' : sd}${p.on === false ? ' off' : ''}${i == 1 && fresh ? ' in' : ''}">${i == 0 ? `<span class="tag">${T('hostTag')}</span>` : ''}<div class="av">${avSvg(p.av)}</div>
       <div class="nm">${esc(p.name)}${i == me ? ` (${T('you')})` : ''}</div><div class="sub">${p.on === false ? T('offline') : sd < 0 ? T('oRand') : sideDot(sd) + SIDE(sd)}</div>
       ${host && i == 1 ? `<button class="x" id="kickBtn" aria-label="${esc(T('kick'))}"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>` : ''}</div>`;
   };
-  $('seats2').innerHTML = seat(0) + '<span class="vs">vs</span>' + seat(1);
+  $('seats2').innerHTML = seat(0) + `<span class="vs${guest ? ' on' : ''}${fresh ? ' hit' : ''}">VS</span>` + seat(1);
   const kb = $('kickBtn'); if (kb) kb.onclick = () => { AU.select(); S.kick(); };
   const box = $('optsRoom'); box.innerHTML = ''; box.hidden = !host;
   if (host) {
@@ -440,7 +444,7 @@ function renderRoom(room, me) {
     : `${T('sumSide', { s: o.side == 'rand' ? T('oRand') : SIDE(o.side == 'red' ? 0 : 1) })} · ${o.clock ? T('sumClock', { n: o.clock }) : T('sumNoClock')}<br>${T('sumSwap')}`;
   const a = $('roomActs'); a.innerHTML = '';
   if (host) {
-    const b = document.createElement('button'); b.className = 'btn gold'; b.textContent = T('start'); b.disabled = !(guest && guest.on);
+    const b = document.createElement('button'); b.disabled = !(guest && guest.on); b.className = 'btn gold' + (b.disabled ? '' : ' shine'); b.textContent = T('start');
     b.onclick = () => { AU.select(); S.start(); };
     a.appendChild(b);
   } else {
@@ -449,5 +453,5 @@ function renderRoom(room, me) {
 }
 $('roomBack').onclick = () => leaveRoom(true);
 $('roomRules').onclick = () => showRules();
-$('btnCopy').onclick = () => S && invite(S.code, false);
+$('btnCopy').onclick = $('roomCode').onclick = () => S && invite(S.code, false);
 $('btnShare').onclick = () => S && invite(S.code, true);

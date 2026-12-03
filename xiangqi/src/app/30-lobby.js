@@ -3,6 +3,7 @@ function applyStatic() {
   document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = T(el.dataset.t); });
   $('nick').placeholder = T('namePh');
   $('btnLang').querySelector('span').textContent = T('langBtn');
+  $('meAv').setAttribute('aria-label', T('pickAv'));
   document.title = T('title');
   paintHero();
 }
@@ -12,18 +13,54 @@ function paintHero() {
   h.querySelectorAll('.hp').forEach(x => x.remove());
   [20, 8, 13].forEach((pc, i) => { h.insertAdjacentHTML('beforeend', pcHTML(pc, 'hp h' + i)); });
 }
-function paintMe() {
-  $('meAv').innerHTML = avSvg(myAv);
+// a tap on one of the three pieces makes it jump, with the sound of that piece being put down
+$('hart').addEventListener('click', e => {
+  const p = e.target.closest('.hp'); if (!p) return;
+  p.classList.remove('tap'); void p.offsetWidth; p.classList.add('tap'); AU.move(p.classList.contains('h0') ? 4 : p.classList.contains('h1') ? 0 : 5);
+  clearTimeout(p.tapT); p.tapT = setTimeout(() => p.classList.remove('tap'), 700);
+});
+// slow specks of gold dust drifting up behind the lobby
+(function motes() {
+  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  let h = ''; for (let i = 0; i < 11; i++) h += `<i style="--x:${(4 + r() * 92).toFixed(1)}%;--s:${(3 + r() * 5).toFixed(1)}px;--d:${(15 + r() * 14).toFixed(1)}s;--dl:${(-r() * 26).toFixed(1)}s;--o:${(.22 + r() * .4).toFixed(2)};--dx:${(r() * 80 - 40).toFixed(0)}px"></i>`;
+  $('motes').innerHTML = h;
+})();
+function paintMe(pop) {
+  const m = $('meAv');
+  m.innerHTML = avSvg(myAv) + '<i class="me-edit"><svg viewBox="0 0 24 24"><use href="#i-down"/></svg></i>';
+  m.setAttribute('aria-label', T('pickAv')); m.setAttribute('aria-expanded', $('meCard').classList.contains('open'));
+  if (pop) { m.classList.remove('pop'); void m.offsetWidth; m.classList.add('pop'); }
   const g = $('avs'); g.innerHTML = '';
   AV.AVATARS.forEach((a, i) => {
     const b = document.createElement('button');
     b.className = i === myAv ? 'on' : '';
     b.setAttribute('aria-label', a.en);
     b.innerHTML = avSvg(i);
-    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); AU.select(); };
+    b.onclick = () => { if (myAv == i) return; myAv = i; store.set('av', i); paintMe(true); AU.select(); };
     g.appendChild(b);
   });
 }
+// the avatars are open on a first visit (no name yet) and folded away after that
+$('meCard').classList.toggle('open', !myName);
+$('meAv').onclick = () => { const o = $('meCard').classList.toggle('open'); $('meAv').setAttribute('aria-expanded', o); AU.select(); setTimeout(dockSync, 380); };
+// The main button of the open pane (start, open a room) stays in reach: while its own place is below the screen,
+// a copy of it floats at the bottom. The two meet exactly when the real one scrolls into view.
+const dockReal = () => [$('btnSolo'), $('btnPvp'), $('btnCreate')].find(b => b.offsetParent !== null);
+function dockSync() {
+  const d = $('dock'), real = screen() == 'lobby' ? dockReal() : null;
+  if (!real) { d.classList.remove('on'); return; }
+  const r = real.getBoundingClientRect(), box = real.closest('.box').getBoundingClientRect(), pad = parseFloat(getComputedStyle(d).paddingBottom) || 12;
+  const need = r.bottom > innerHeight - pad + 1;
+  if (need) {
+    d.style.left = box.left + 'px'; d.style.right = 'auto'; d.style.width = box.width + 'px'; d.style.setProperty('--dp', (r.left - box.left) + 'px');
+    const b = $('dockBtn'); if (b.textContent != real.textContent) b.textContent = real.textContent;
+  }
+  d.classList.toggle('on', need);
+}
+$('dockBtn').onclick = () => { const real = dockReal(); if (real) real.click(); };
+$('lobby').addEventListener('scroll', () => { if (dockSync.q) return; dockSync.q = 1; requestAnimationFrame(() => { dockSync.q = 0; dockSync(); }); }, { passive: true });
+// everything in the lobby that depends on the size of the screen or on what is showing
+function lobbySync() { demoSync(); dockSync(); }
 $('nick').value = myName;
 $('nick').addEventListener('input', () => { $('lobErr').textContent = ''; myName = $('nick').value.trim().slice(0, 10); store.set('name', myName || null); });
 function needName() {
@@ -59,7 +96,7 @@ function setTab(k) {
   $('tabs').querySelector('.pill').style.transform = `translateX(${i * 100}%)`;
   $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === k));
   $('paneJoin').hidden = k !== 'join'; $('paneHost').hidden = k !== 'host'; $('paneSolo').hidden = k !== 'solo';
-  $('lobErr').textContent = '';
+  $('lobErr').textContent = ''; dockSync();
 }
 $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { setTab(b.dataset.tab); AU.select(); });
 $('joinCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); $('lobErr').textContent = ''; });
@@ -73,6 +110,45 @@ $('btnJoin').onclick = () => {
 $('btnCreate').onclick = () => { if (!needName()) return; startHost({}); };
 $('btnRules').onclick = () => showRules();
 $('btnLang').onclick = () => { I18.setLang(zh() ? 'en' : 'zh'); refreshLang(); AU.select(); };
+
+// ---- wide screens: a small board under the title plays a short game by itself (no sound) ----
+const DEMO_LINE = 'h2e2h9g7h0g2i9h9i0h0b9c7b0c2b7a7a0a1g6g5h0h4g9e7a1d1c7e8b2b8h7h6d1d7e8g9b8d8g7f5e2e6f9e8h4f4h6h2f4f5h2c2d7e7c2e2g0e2a7d7f5f8a9a8e7e8';
+const DM = { b: null, W: 0, on: false, t: 0, t2: 0, i: 0, pos: null, moves: null };
+function demoReset(drop) {
+  const B = DM.b; DM.i = 0; DM.pos = new E.Position(); DM.pos.startpos();
+  B.setPosition(DM.pos.sq, false); B.marks({ sel: -1, check: -1, last: null }); $('demoCap').innerHTML = '';
+  if (drop) B.dropIn(true);
+}
+function demoStep() {
+  clearTimeout(DM.t); if (!DM.on) return;
+  const B = DM.b, p = DM.pos;
+  if (DM.i >= DM.moves.length) { DM.t = setTimeout(() => { if (!DM.on) return; demoReset(true); DM.t = setTimeout(demoStep, 2000); }, 4600); return; }
+  const mv = DM.moves[DM.i], red = p.sd == 0, cap = p.sq[DST(mv)], txt = notation(p, mv), no = (DM.i >> 1) + 1;
+  if (!p.makeMove(mv)) { DM.i = DM.moves.length; DM.t = setTimeout(demoStep, 600); return; }
+  DM.i++;
+  const chk = p.inCheck(), mate = chk && p.isMate(), k = p.kingSq[p.sd], n = DM.i;
+  const land = B.setPosition(p.sq, true, { mv, sound: false });
+  B.marks({ sel: -1, check: chk ? k : -1, last: [SRC(mv), DST(mv)], land });
+  if (chk) { clearTimeout(DM.t2); DM.t2 = setTimeout(() => { if (DM.on && DM.i == n) B.checkFx(k, checkers(p), mate); }, land + 40); }
+  $('demoCap').innerHTML = `<i>${no}.</i><b class="${red ? 'r' : 'k'}">${txt}</b>${mate ? `<em>${T('reasons').mate}</em>` : chk ? `<em>${T('chkChip')}</em>` : ''}`;
+  DM.t = setTimeout(demoStep, 1300 + (cap ? 250 : 0) + (chk ? 350 : 0));
+}
+// called when a screen is shown, the window changes size, the tab is hidden, or a setting changes
+function demoSync() {
+  const el = $('demo'), want = screen() == 'lobby' && isWide() && fxLv() > 0 && !document.hidden;
+  if (!want) { DM.on = false; clearTimeout(DM.t); if (!isWide() || !fxLv()) el.hidden = true; return; }
+  el.hidden = false;
+  // as wide as the room under the tagline allows; no demo if that is too small to read
+  if (!DM.b) DM.b = Board($('dBoard'), { fxCap: 1 });
+  // (offsets, not client rects: those move while the lobby's entrance animation runs)
+  const hero = el.parentElement, top = Math.max(parseFloat(getComputedStyle(hero).top) || 0, hero.offsetTop - $('lobby').scrollTop) + el.offsetTop;
+  const W = Math.floor(Math.min(340, (innerHeight - top - 58) / DM.b.ratio()));
+  if (W < 232) { el.hidden = true; DM.on = false; clearTimeout(DM.t); return; }
+  if (!DM.moves) DM.moves = DEMO_LINE.match(/.{4}/g).map(E.iccs);
+  if (DM.W != W) { DM.W = W; DM.b.size(W); if (!DM.pos) demoReset(false); else DM.b.setPosition(DM.pos.sq, false); }
+  if (!DM.on) { DM.on = true; clearTimeout(DM.t); DM.t = setTimeout(demoStep, DM.i ? 700 : 1500); }
+}
+document.addEventListener('visibilitychange', demoSync);
 
 // ---- practice: the computer opponent ----
 const lvLadder = $('ladder');
@@ -108,12 +184,25 @@ function renderHome() {
   $('record').innerHTML = `<div><b>${s.w}</b><small>${T('recW')}</small></div><div><b>${s.d}</b><small>${T('recD')}</small></div><div><b>${s.l}</b><small>${T('recL')}</small></div><div><b>${n ? Math.round(s.w / n * 100) + '%' : '—'}</b><small>${T('recRate')}</small></div>`;
   $('duoR').firstElementChild.innerHTML = mascot(0); $('duoB').firstElementChild.innerHTML = mascot(1);
   $('facingTgl').querySelector('.sw').classList.toggle('on', !!st.facing);
-  renderOpts(); renderEngineNote(); renderResume();
+  renderOpts(); renderEngineNote(); renderResume(); dockSync();
 }
 function setLevel(lv) {
-  DB.settings.level = clamp(lv, 0, 6); save(); renderHome(); AU.select();
-  const a = $('homeAva'); a.classList.remove('happy'); a.offsetWidth; a.classList.add('happy'); clearTimeout(setLevel.t); setLevel.t = setTimeout(() => a.classList.remove('happy'), 1100);
+  const old = DB.settings.level; lv = clamp(lv, 0, 6);
+  DB.settings.level = lv; save(); renderHome(); AU.select();
+  const a = $('homeAva'), o = a.parentElement;
+  // the next opponent slides in from the side it was picked on
+  if (lv != old) { o.classList.remove('to-l', 'to-r'); void o.offsetWidth; o.classList.add(lv > old ? 'to-l' : 'to-r'); }
+  a.classList.remove('happy'); a.offsetWidth; a.classList.add('happy'); clearTimeout(setLevel.t); setLevel.t = setTimeout(() => a.classList.remove('happy'), 1100);
 }
+// phones: swipe the opponent card sideways to change the level
+(function () {
+  const c = $('homeAva').closest('.opp-card'); let x0 = null, y0 = 0;
+  c.addEventListener('touchstart', e => { x0 = e.touches.length == 1 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
+  c.addEventListener('touchend', e => {
+    if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.6) setLevel(DB.settings.level + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+})();
 $('lvPrev').onclick = () => setLevel(DB.settings.level - 1);
 $('lvNext').onclick = () => setLevel(DB.settings.level + 1);
 lvLadder.onclick = e => { const b = e.target.closest('button'); if (b) setLevel(+b.dataset.lv); };
@@ -219,7 +308,7 @@ function openCode() {
     confirmBox(T('codeLoad'), T('codeConfirm', { t: fmtDate(d.t), n: d.history.length }), T('codeDo'), () => {
       closeSheet(); Eng.cancel();
       Object.assign(DB.settings, d.settings); DB.stats = d.stats; DB.history = d.history.slice(0, 40); DB.current = d.current;
-      save(); if (Eng.wantPf()) PF.load(); renderHome(); toast(T('codeDone'), 2200);
+      save(); if (Eng.wantPf()) PF.load(); refreshLang(); toast(T('codeDone'), 2200);
     }, 'gold');
   };
 }
@@ -229,7 +318,8 @@ function settingsHTML() {
   const st = DB.settings;
   return `<div class="list">${toggleHTML('sound', T('sSound'), T('sSoundSub'), st.sound)}${toggleHTML('voice', T('sVoice'), T('sVoiceSub'), st.voice)}
     <div class="item"><span class="grow">${T('sPieces')}</span>${segHTML('pieces', [['auto', T('sAuto')], ['han', T('sHan')], ['fig', T('sFig')]], st.pieces)}</div>
-    <div class="item"><span class="grow">${T('sBoard')}</span>${segHTML('board', [['night', T('sNight')], ['wood', T('sWood')]], st.board)}</div>
+    <div class="item"><span class="grow">${T('sBoard')}</span>${segHTML('board', [['night', T('sNight')], ['wood', T('sWood')], ['jade', T('sJade')]], st.board)}</div>
+    <div class="item"><span class="grow">${T('sFx')}<small>${T('sFxSub')}</small></span>${segHTML('fx', [['full', T('sFxFull')], ['lite', T('sFxLite')], ['off', T('sFxOff')]], st.fx)}</div>
     <div class="item"><span class="grow">${T('sLang')}</span>${segHTML('lang', [['en', 'English'], ['zh', '中文']], I18.lang)}</div></div>`;
 }
 function bindSettings(sh, again) {
@@ -260,11 +350,11 @@ function showRules() {
 
 // language, piece style or board colour changed: repaint whatever is on screen
 function refreshLang() {
-  applyStatic(); renderHome(); paintSound();
+  paintFx(); applyStatic(); renderHome(); paintSound(); lobbySync();
   BOARDS.forEach(b => b.restyle());
   const s = screen();
   if (s == 'room' && S && S.room) renderRoom(S.room, S.me);
-  if (s == 'game') { setPlates(); setTicker(-1); if (G.ex) renderEx(false); else renderGame(false); }
+  if (s == 'game') { setPlates(); resetCaps(); setTicker(-1); if (G.ex) { renderCaps(G.pos, false, 0); renderEx(false); } else renderGame(false); }
   if (s == 'review') { paintReviewHead(); LX.gen++; LX.cache = {}; R.preview = null; renderReview(false); updateProgress(); }
   if (s == 'explore') { LX.gen++; LX.cache = {}; renderExplore(false, true); }
 }

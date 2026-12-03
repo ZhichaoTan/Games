@@ -116,7 +116,7 @@ const PF = {
   flush() { const q = this.q; this.q = []; q.forEach(j => j.res(null)); },
   posCmd(moves) { return 'position startpos' + (moves.length ? ' moves ' + moves.map(mv2uci).join(' ') : ''); },
   parse(lines) {
-    const by = {}; let best = null;
+    const by = {}, full = {}; let best = null;
     for (const l of lines || []) {
       if (l.startsWith('info ') && l.indexOf(' pv ') > 0) {
         const sc = l.match(/score (cp|mate) (-?\d+)/); if (!sc) continue;
@@ -129,11 +129,15 @@ const PF = {
         if (sc[1] == 'cp') vl = +sc[2];
         else { const n = +sc[2]; vl = n > 0 ? MATE - (2 * n - 1) : -MATE + (-2 * n); w = n > 0 ? 1 : 0; }
         if (wdl && w == null) w = (+wdl[1] + (+wdl[2]) / 2) / 1000;
-        if (!by[k] || !bound || by[k].bound || depth > by[k].depth) by[k] = { vl, w, pv, mv: pv[0], depth, bound };
+        const cur = { vl, w, pv, mv: pv[0], depth, bound };
+        if (!bound) full[pv[0]] = cur;
+        if (!by[k] || !bound || by[k].bound || depth > by[k].depth) by[k] = cur;
       }
       if (l.startsWith('bestmove')) { const b = l.split(/\s+/)[1]; if (b && b != '(none)') best = uci2mv(b); }
     }
-    const list = Object.keys(by).sort((a, b) => a - b).map(k => by[k]);
+    // The time can run out in the middle of a round of the search. The last word on a move is then only a bound, with a line
+    // of one or two moves. The last full result for that same move says more, when it is at most two rounds older.
+    const list = Object.keys(by).sort((a, b) => a - b).map(k => { const x = by[k], f = x.bound && full[x.mv]; return f && f.depth >= x.depth - 2 ? f : x; });
     return { list, best };
   },
   async analyze(moves, ms, multi = 1, only) {

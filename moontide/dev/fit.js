@@ -1,16 +1,19 @@
-// The lobby and the waiting room on the screens phones really give a page (a browser keeps part of the screen for its own bars):
+// The lobby and the waiting room on the screens phones really give a page, upright and on its side (a browser keeps part of the
+// screen for its own bars):
 // the main button of every lobby tab and the room's Start button are on screen without scrolling, and no option row wraps.
-//   node dev/fit.js [zh|en|both] [390x664,375x548,...] [folder for screenshots]
+//   node dev/fit.js [zh|en|both] [390x664,375x548,... or "" for the usual list] [folder for screenshots]
 //   (needs: python3 -m http.server 8080 --bind 127.0.0.1  and  npx -p peer peerjs --port 9000 --host 127.0.0.1)
 const L = require('./lib');
-const SIZES = '390x844,390x800,390x760,390x730,390x700,390x664,412x780,430x740,360x740,360x670,375x667,375x548,320x568';
+const SIZES = '390x844,390x800,390x760,390x730,390x700,390x664,412x780,430x740,360x740,360x670,375x667,375x548,320x568'   // upright
+  + ',844x390,844x340,740x320,667x320';   // on its side
 (async () => {
-  const [lg = 'both', sizes = SIZES, dir = ''] = process.argv.slice(2);
+  const [lg = 'both', sz, dir = ''] = process.argv.slice(2), sizes = sz || SIZES;
   const b = await L.launch();
   let bad = 0;
   const fail = (line, why) => { bad++; return `${line}  <<< ${why}`; };
   for (const lang of lg === 'both' ? ['zh', 'en'] : [lg]) for (const [w, h] of sizes.split(',').map(s => s.split('x').map(Number))) {
-    const p = await L.open(b, { lang, w, h, dpr: 2, query: '?ph=127.0.0.1:9000' });
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });   // a phone, also on its side
+    const p = await L.open(b, { ctx, lang, query: '?ph=127.0.0.1:9000' });
     await p.waitForTimeout(600);
     const rows = [];
     for (const tab of ['solo', 'host', 'join']) {
@@ -45,7 +48,7 @@ const SIZES = '390x844,390x800,390x760,390x730,390x700,390x664,412x780,430x740,3
     } catch (e) { rows.push(fail('room: not opened', 'is the local PeerServer running?')); }
     console.log(`== ${w}x${h} ${lang}\n  ` + rows.join('\n  '));
     bad += L.report(p);
-    await p.close();
+    await ctx.close();
   }
   await b.close();
   console.log(bad ? `${bad} problem(s)` : 'ALL FIT');

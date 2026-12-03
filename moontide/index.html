@@ -926,15 +926,75 @@ html[lang=en] .res-hero .t1{font:italic 700 30px/1.2 "Fraunces",Georgia,serif}
   .rail{font-size:11.5px}
   .rail .ph{padding:0 6px}
   .rail .sep{margin:0 1px 0 -2px}
-  .lob{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,48%);column-gap:22px;align-items:start;padding-left:calc(var(--sal) + 18px);padding-right:calc(var(--sar) + 18px)}
-  .lob>.lobtop{grid-column:1/-1}
-  .lob>.hero{grid-column:1;grid-row:2/span 7;position:sticky;top:6px;padding-top:0}
-  .lob>:not(.lobtop):not(.hero):not(.stars){grid-column:2}
-  .lob>.lobtop+.hero~.box:first-of-type{margin-top:6px}
-  .hero .scene{max-width:min(300px,60vh)}
-  .hero .title .w1{font-size:46px}
-  html[lang=en] .hero .title .w1{font-size:42px}
-  .hero .tagline{font-size:12.5px;margin-top:6px}
+  /* the lobby: the title, the picture and the name on the left, the tabs with their main button on the right, all on one screen */
+  .lob{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,48%);grid-template-rows:repeat(5,auto) minmax(0,1fr);column-gap:20px;align-items:start;padding:calc(var(--sat) + 8px) calc(var(--sar) + 16px) calc(var(--sab) + 12px) calc(var(--sal) + 16px)}
+  .lob>.lobtop{grid-column:1;grid-row:1}
+  .lob>.hero{grid-column:1;grid-row:2;display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:10px;padding:6px 0 0}
+  .lob>#wxTip{grid-column:1;grid-row:3;margin-top:8px}
+  .lob>#resumeBox{grid-column:1;grid-row:4}
+  .lob>#boxMe{grid-column:1;grid-row:5}
+  .lob>#boxTabs{grid-column:2;grid-row:1/span 6;margin-top:0}
+  .lob>.how{grid-column:1/-1;grid-row:7}
+  .lob>.foot{grid-column:1/-1;grid-row:8}
+  .hero .scene{width:clamp(110px,calc(52vw - 215px),200px);max-width:none;margin:0}
+  .hero .title{margin-top:0}
+  .hero .title .w1{font-size:44px}
+  html[lang=en] .hero .title .w1{font-size:34px}
+  .hero .title .w2{font-size:10px;letter-spacing:.42em;padding-left:.42em;margin-top:3px;white-space:nowrap}
+  .hero .seal{font-size:17px;padding:6px 5px}
+  .hero .tagline{grid-column:1/-1;font-size:12.5px;line-height:1.5;margin-top:4px;max-width:none}
+  .lob .box{margin-top:8px;padding:10px 14px}
+  .lob .me-av{width:46px;height:46px}
+  .lob #nick{height:40px}
+  .lob .tabs{margin-bottom:10px}
+  .lob .tabs button{height:36px}
+  .lob .opts{row-gap:7px}
+  .lob .seg button{height:32px}
+  .lob .pane{gap:10px}
+  .lob .pane .btn.gold{height:46px}
+  .lob .code-row .inp{height:46px}
+  .lob .err{margin-top:4px}
+  /* the waiting room: the seats on the left; the code, the invite and Start on the right, all on one screen */
+  .room{max-width:none;min-height:100%;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:repeat(4,auto) minmax(0,1fr);column-gap:16px;padding:calc(var(--sat) + 8px) calc(var(--sar) + 16px) calc(var(--sab) + 10px) calc(var(--sal) + 16px)}
+  .room>.rhead{grid-column:1/-1;grid-row:1;height:36px}
+  .room>.seats4{grid-column:1;grid-row:2/span 4;margin-top:8px;gap:8px;grid-auto-rows:minmax(0,1fr)}
+  .room>.codebig{grid-column:2;grid-row:2;margin:8px 0 0;display:flex;align-items:center;justify-content:center;gap:10px}
+  .room>.share{grid-column:2;grid-row:3;margin:8px 0 0}
+  .room>.rules-sum{grid-column:2;grid-row:4;margin-top:8px}
+  .room>.ractions{grid-column:2;grid-row:5;align-self:end;margin-top:10px;gap:6px}
+  .codebig .c{margin-top:0;gap:6px;font-size:27px}
+  .codebig .c i{width:42px;height:46px;border-radius:12px}
+  .share .btn.sm{height:34px}
+  .rs{min-height:0;padding:8px 8px 6px;gap:3px;border-radius:16px}
+  .rs .av{width:44px;height:44px}
+  .rs .nm{font-size:14px}
+  .rs .sub{min-height:18px}
+  .rs.empty .slot{width:30px;height:30px}
+  .rs .btn.sm{height:32px;font-size:13px}
+  .ractions .btn{height:46px}
+  .ractions .btn.glass{height:42px}
+  .ractions .more{padding:0;font-size:12px}
+  .codebig .l{white-space:nowrap}
+  .room>.stars{height:auto;bottom:0;max-height:360px}
+  /* notes in the room go to the free middle of its top row, clear of the seats, the code and the buttons below */
+  #room:not([hidden])~#toast{top:calc(var(--sat) + 6px);bottom:auto;animation-name:tIn;max-width:min(calc(100vw - 200px),430px)}
+}
+/* a small phone on its side: the same two columns with less in them */
+@media (max-height:520px) and (min-aspect-ratio:5/4) and (max-width:700px){
+  .lobtop{gap:6px}
+  .lobtop .pillbtn{padding:0 10px;gap:4px}
+  .lobtop .pillbtn.home{padding:0 10px 0 6px}
+  .room>.codebig{gap:8px}
+  .codebig .l{letter-spacing:1px}
+  .codebig .c{gap:4px}
+  .codebig .c i{width:40px}
+}
+@media (max-height:520px) and (min-aspect-ratio:5/4) and (max-width:600px){
+  .lobtop .pillbtn.home span{display:none}
+  .lobtop .pillbtn.home{padding:0 9px}
+  .lob>.hero #scene{display:none}
+  .room>.codebig{display:block}
+  .codebig .c{margin-top:2px}
 }
 
 /* ===== polish: motion and feel ===== */
@@ -1029,13 +1089,13 @@ html[lang=en] .res-hero .t1{font:italic 700 30px/1.2 "Fraunces",Georgia,serif}
     </div>
     <div id="wxTip" class="wx" hidden data-t="wx"></div>
     <div class="box" id="resumeBox" hidden></div>
-    <div class="box">
+    <div class="box" id="boxMe">
       <div class="me-row">
         <button class="me-av" id="meAv"></button>
         <div class="fld"><label class="lbl" for="nick" data-t="yourName"></label><input id="nick" class="inp" maxlength="10" autocomplete="off" spellcheck="false"></div>
       </div>
     </div>
-    <div class="box">
+    <div class="box" id="boxTabs">
       <div class="tabs" id="tabs"><span class="pill"></span><button data-tab="join"><svg class="ic" viewBox="0 0 24 24"><use href="#i-key"/></svg><span data-t="tabJoin"></span></button><button data-tab="host"><svg class="ic" viewBox="0 0 24 24"><use href="#i-flag"/></svg><span data-t="tabHost"></span></button><button data-tab="solo"><svg class="ic" viewBox="0 0 24 24"><use href="#i-bot"/></svg><span data-t="tabSolo"></span></button></div>
       <div id="paneJoin" class="pane">
         <div class="code-row"><input id="joinCode" class="inp" maxlength="4" placeholder="····" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn gold" id="btnJoin" data-t="join"></button></div>

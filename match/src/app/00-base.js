@@ -219,7 +219,7 @@ function invite(code, share) {
   copyText(text).then(ok => toast(ok ? T('copied') : text, 3200));
 }
 let screenOn = 'lobby';
-function show(id) { screenOn = id; document.body.dataset.scr = id; for (const x of ['lobby', 'map', 'room', 'game']) $(x).hidden = x !== id; if (id !== 'game') { closeSheet(); SND.music.stop(); } skyFor(id); }
+function show(id) { screenOn = id; document.body.dataset.scr = id; for (const x of ['lobby', 'map', 'room', 'game']) $(x).hidden = x !== id; if (id !== 'game') { closeSheet(); SND.music.stop(); } skyFor(id); fabWatch(); }
 function confirmBox(q, yes, no) {
   overlay(`<b>${esc(q)}</b>`, [[T('cancel'), 'glass', () => { overlay(null); if (no) no(); }], [T('ok'), 'red', () => { overlay(null); yes(); }]]);
 }

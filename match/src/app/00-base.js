@@ -107,7 +107,8 @@ const fmtT = ms => { const s = Math.ceil(Math.max(0, ms || 0) / 1000); return Ma
 
 // ---------- toast, overlay, bottom sheet ----------
 let toastT = 0;
-function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 2400); }
+// a short note at the top of the screen. While it shows, the page has the class tst (in a game the note lies over the top bar's labels, which step aside)
+function toast(msg, ms) { const t = $('toast'), B = document.body.classList; t.textContent = msg; t.hidden = false; B.add('tst'); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; B.remove('tst'); }, ms || 2400); }
 function overlay(html, btns) {
   const o = $('overlay'), c = $('ovCard');
   if (!html) { o.hidden = true; return; }
@@ -140,12 +141,31 @@ function confetti(n) {
   }
   setTimeout(() => box.remove(), 3400);
 }
+// a small burst of sparks from the middle of an element (a star as it lights up, the winner's medal)
+function burstAt(el, n, cols) {
+  if (calm() || !el || !el.isConnected) return;
+  const r = el.getBoundingClientRect();
+  if (!r.width) return;
+  const box = document.createElement('div'); box.className = 'burst';
+  box.style.left = (r.left + r.width / 2).toFixed(1) + 'px'; box.style.top = (r.top + r.height / 2).toFixed(1) + 'px';
+  cols = cols || ['#ffe27a', '#ffffff', '#ffb84a'];
+  n = n || 10;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.6, d = r.width * (0.7 + Math.random() * 0.6), w = 4 + Math.random() * 4, e = document.createElement('i');
+    e.style.cssText = `--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d).toFixed(0)}px;width:${w.toFixed(1)}px;height:${w.toFixed(1)}px;background:${cols[i % cols.length]}`;
+    box.appendChild(e);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 900);
+}
+const CROWN = '<svg class="crown" viewBox="0 0 24 16" aria-hidden="true"><path d="M2.5 14.5h19l1.3-9.6-5.6 4.2L12 1.6 6.8 9.1 1.2 4.9z" fill="url(#starg)" stroke="#a8690a" stroke-width="1.3" stroke-linejoin="round"/></svg>';
 let sheetOn = null, sheetLock = false, sheetClose = null;
 function sheet(html, opt) {
   opt = opt || {};
   const sh = $('sheet'), bg = $('sheetBg');
-  sh.innerHTML = html;
-  sh.className = 'sheet' + (opt.cls ? ' ' + opt.cls : '');
+  sh.innerHTML = (opt.lock ? '' : '<div class="grab"></div>') + html;
+  sh.className = 'sheet' + (opt.cls ? ' ' + opt.cls : '') + (opt.lock ? ' lock' : '');
+  sh.style.transform = '';
   sheetOn = opt.id || 'x'; sheetLock = !!opt.lock; sheetClose = opt.onClose || null;
   bg.hidden = false; requestAnimationFrame(() => { bg.classList.add('on'); sh.classList.add('on'); });
   sh.scrollTop = 0;
@@ -160,6 +180,32 @@ function closeSheet() {
   if (f) f();
 }
 $('sheetBg').onclick = () => { if (!sheetLock) closeSheet(); };
+// a sheet that came up from the bottom can be pulled down by its top edge to close it, and Escape closes a sheet too
+// (not a result card: that one closes with its own buttons)
+(() => {
+  const sh = $('sheet');
+  let d = null;
+  sh.addEventListener('pointerdown', e => {
+    if (sheetLock || !sheetOn || e.pointerType === 'mouse' || (innerWidth >= 700 && innerHeight >= 520)) return;
+    const t = e.target;
+    if (!t.closest || !t.closest('.grab,h3') || t.closest('button')) return;
+    d = { y: e.clientY, id: e.pointerId, dy: 0 };
+  });
+  sh.addEventListener('pointermove', e => {
+    if (!d || e.pointerId !== d.id) return;
+    d.dy = Math.max(0, e.clientY - d.y);
+    if (d.dy > 3) { sh.classList.add('drag'); sh.style.transform = `translateY(${d.dy.toFixed(0)}px)`; }
+  });
+  const end = e => {
+    if (!d || e.pointerId !== d.id) return;
+    const dy = d.dy; d = null;
+    sh.classList.remove('drag'); sh.style.transform = '';
+    if (dy > 70 && e.type === 'pointerup') closeSheet();
+  };
+  sh.addEventListener('pointerup', end);
+  sh.addEventListener('pointercancel', end);
+})();
+addEventListener('keydown', e => { if (e.key === 'Escape' && sheetOn && !sheetLock && $('overlay').hidden) { e.preventDefault(); closeSheet(); } });
 const head = (title, x) => `<h3>${title}<span class="grow"></span>${x === false ? '' : '<button class="x" data-close aria-label="close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>'}</h3>`;
 function copyText(s) {
   if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(s).then(() => true, () => fallback());
@@ -173,7 +219,7 @@ function invite(code, share) {
   copyText(text).then(ok => toast(ok ? T('copied') : text, 3200));
 }
 let screenOn = 'lobby';
-function show(id) { screenOn = id; for (const x of ['lobby', 'map', 'room', 'game']) $(x).hidden = x !== id; if (id !== 'game') { closeSheet(); SND.music.stop(); } }
+function show(id) { screenOn = id; document.body.dataset.scr = id; for (const x of ['lobby', 'map', 'room', 'game']) $(x).hidden = x !== id; if (id !== 'game') { closeSheet(); SND.music.stop(); } skyFor(id); }
 function confirmBox(q, yes, no) {
   overlay(`<b>${esc(q)}</b>`, [[T('cancel'), 'glass', () => { overlay(null); if (no) no(); }], [T('ok'), 'red', () => { overlay(null); yes(); }]]);
 }

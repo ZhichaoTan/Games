@@ -70,6 +70,7 @@ function showMenu() {
 function setTheme(t) {
   if (!THEMES.includes(t) || t === P.theme) return;
   P.theme = t; saveP(); applyTheme();
+  skyFor(screenOn);
   SND.play('tap');
   $('scene').innerHTML = A.scene('sc');
   applyStatic(); paintMe(); renderModes(); renderOpts(); renderResume();
@@ -113,6 +114,9 @@ function showRules() {
   let h = head(T('rulesTitle'));
   h += '<div class="rules-txt">';
   h += `<h4>${esc(T('rBasicH'))}</h4><div class="pics">${[0, 0, 0].map((c, k) => pic('m', 0, k === 1 ? 'happy' : 'idle')).join('')}<span style="width:10px"></span>${[3, 3, 3].map(c => pic('m', c, 'idle')).join('')}</div><p>${esc(T('rBasic'))}</p>`;
+  // with a keyboard and a mouse: how the keys play
+  let fine = false; try { fine = matchMedia('(hover:hover) and (pointer:fine)').matches; } catch (e) {}
+  if (fine) h += `<div class="keys"><span class="kcaps" aria-hidden="true"><i>↑</i><i>←</i><i>↓</i><i>→</i></span><p>${esc(T('rKeys'))}</p></div>`;
   h += `<h4>${esc(T('rSpecH'))}</h4>`;
   h += row(pic('rh'), T('rSpecRocket')) + row(pic('kl'), T('rSpecLantern')) + row(pic('fc'), T('rSpecCracker')) + row(pic('fw'), T('rSpecFirework'));
   h += `<p>${esc(T('rSpecUse'))}</p>`;

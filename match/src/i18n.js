@@ -60,6 +60,7 @@
       comboCall: { rr: 'Cross fire!', rf: 'Big rockets!', ff: 'Mega blast!', kk: 'Three lanterns!', kr: 'Lantern rocket!', kf: 'Lantern blast!', ww: 'Lantern Festival!', wr: 'Rocket rain!', wf: 'Cracker rain!', wk: 'Lantern rain!' },
       shuffle: 'No moves left: shuffling', lastMoves: '{n} moves left!', oneMove: 'Last move!', lastSecs: '10 seconds!',
       finale: 'Bonus time!', levelDone: 'Level complete!', outMoves: 'Out of moves', timeUp: "Time's up!",
+      chain: 'Chain',
       // results
       resScore: 'Score', resBest: 'Best', resMoves: 'Moves used', resLeft: 'Goals left', resSpecials: 'Specials', resCombo: 'Longest chain', resCleared: 'Mochi popped', resLevel: 'Level',
       newBest: 'New best!', again: 'Play again', retry: 'Try again', next: 'Next level', toMap: 'Levels', backLobby: 'Back to lobby',
@@ -81,6 +82,7 @@
       chatPh: 'Say something', send: 'Send',
       // rules
       rulesTitle: 'How to play',
+      rKeys: 'The keyboard plays too: the arrow keys move a cursor, Enter picks the piece there, and an arrow then swaps it that way. H takes the hammer, Esc puts things down.',
       rBasicH: 'Matching', rBasic: 'Drag a mochi into the next cell (or tap one, then its neighbour) to swap them. A swap only counts if it lines up three or more of one kind, or makes a 2×2 square. The matched mochi pop, the ones above drop down, and new ones fall in from the top. Anything that lines up as they land pops too, and each wave of a chain scores more.',
       rSpecH: 'Specials', rSpecRocket: 'Four in a line make a rocket. It clears its whole row or column.', rSpecLantern: 'A 2×2 square makes a sky lantern. It pops the four cells around it, then flies to a cell that helps your goal.', rSpecCracker: 'An L or T shape makes a firecracker. It blasts the cells around it.', rSpecFirework: 'Five in a line make a firework. Swap it with a mochi to clear every mochi of that colour.',
       rSpecUse: 'Specials have no colour. Tap one to set it off, or swap it with a neighbour. A special caught in a blast goes off too.',
@@ -146,6 +148,7 @@
       comboCall: { rr: '十字火箭！', rf: '超级火箭！', ff: '超级大爆炸！', kk: '三盏孔明灯！', kr: '孔明灯带火箭！', kf: '孔明灯带鞭炮！', ww: '元宵大烟花！', wr: '火箭雨！', wf: '鞭炮雨！', wk: '孔明灯雨！' },
       shuffle: '没有能走的了，重新洗牌', lastMoves: '还剩 {n} 步！', oneMove: '最后一步！', lastSecs: '最后 10 秒！',
       finale: '奖励时间！', levelDone: '过关！', outMoves: '步数用完了', timeUp: '时间到！',
+      chain: '连锁',
       resScore: '分数', resBest: '最高', resMoves: '用了几步', resLeft: '还差', resSpecials: '特殊块', resCombo: '最长连锁', resCleared: '消掉团子', resLevel: '关卡',
       newBest: '新纪录！', again: '再来一局', retry: '再试一次', next: '下一关', toMap: '关卡', backLobby: '回大厅',
       allDone: '60 关全部通关！试试每关都拿三颗星。',
@@ -163,6 +166,7 @@
       phrases: ['漂亮！', '差一点！', '哎呀！', '看我的！', '手下留情', '再来？', '打得好！', '竹笼好多…'],
       chatPh: '说点什么', send: '发送',
       rulesTitle: '怎么玩',
+      rKeys: '用键盘也可以玩：方向键移动光标，回车选中这一个，再按方向键把它换过去。H 拿锤子，Esc 放下。',
       rBasicH: '消除', rBasic: '把一个团子拖到旁边的格子（或者先点一个，再点它旁边的），两个就换位置。换完要有三个以上一样的连成一排，或者四个摆成方块，才算数。连上的团子会消掉，上面的往下落，顶上再掉新的下来。落下来又连上的也会消，连锁越长分越高。',
       rSpecH: '特殊块', rSpecRocket: '四个连成一排，变成火箭，清掉一整排或一整列。', rSpecLantern: '四个摆成方块，变成孔明灯，先炸开身边四格，再飞去一个对目标有用的格子。', rSpecCracker: '摆成 L 形或 T 形，变成鞭炮，炸开周围一片。', rSpecFirework: '五个连成一排，变成烟花。把它和一个团子换一下，这种颜色的团子全部消掉。',
       rSpecUse: '特殊块没有颜色。点一下就能用，也可以和旁边的换位置。被炸到的特殊块也会跟着炸。',

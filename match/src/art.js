@@ -162,6 +162,27 @@
       { d: star(9, 30, 4.6) + star(91, 70, 4.6) + star(86, 31, 3), f: '#fff3b0', o: 0.95 },
     ];
   }
+  // half of a rocket in flight, pointing right: the gold cone, a short red tube and two fins (the flame is drawn on the board)
+  function rocketHead() {
+    return [
+      { d: 'M38 39L22 27V44zM38 61L22 73V56z', f: GOLD, s: '#c27d12', w: 1.4, j: 1 },
+      { d: RR(32, 37.5, 44, 25, 8), f: RED, s: '#9c1d1b', w: 1.5 },
+      { d: 'M97 50L74 34.5V65.5z', f: GOLD, s: '#c27d12', w: 1.5, j: 1 },
+      { d: 'M62 37.5v25', s: '#ffd255', w: 4.4 }, { d: 'M62 37.5v25', s: '#fff3c0', w: 1.2, o: 0.8 },
+      { d: RR(37, 41, 34, 5, 2.5), f: '#fff', o: 0.42 },
+    ];
+  }
+  // the hammer on the board: a wooden mallet standing up, held at (50, 94)
+  function mallet() {
+    return [
+      { d: RR(44.5, 40, 11, 55, 5), f: { l: [44, 0, 56, 0], st: [[0, '#dba25c'], [0.5, '#b97a3e'], [1, '#8f5a28']] }, s: '#6b4220', w: 1.4 },
+      { d: RR(44.5, 82, 11, 5, 2), f: '#ffd24a', s: '#b8770f', w: 0.9 },
+      { d: RR(14, 8, 72, 38, 12), f: { l: [0, 8, 0, 46], st: [[0, '#ffe6b8'], [0.5, '#f2b869'], [1, '#c98a3c']] }, s: '#8f5a28', w: 1.8 },
+      { d: RR(14, 8, 14, 38, 7), f: GOLD, s: '#b8770f', w: 1.2 }, { d: RR(72, 8, 14, 38, 7), f: GOLD, s: '#b8770f', w: 1.2 },
+      { d: RR(31, 12.5, 38, 6, 3), f: '#fff', o: 0.5 },
+      { d: star(50, 29, 7, 0.4), f: '#fff8d8', o: 0.95 },
+    ];
+  }
   function cracker() {
     // a bundle of three firecrackers tied with gold, the fuse lit
     const stick = (x, y, h) => [{ d: RR(x, y, 15, h, 4.5), f: { l: [x, 0, x + 15, 0], st: [[0, '#ff8a6e'], [0.5, '#e8382f'], [1, '#a81f1d']] }, s: '#8e1a18', w: 1.2 },
@@ -308,6 +329,8 @@
     else if (k === 'frost') p = frost(c);
     else if (k === 'cage') p = cage();
     else if (k === 'box') p = box(c);
+    else if (k === 'rk') p = rocketHead();
+    else if (k === 'ham') p = mallet();
     else p = [];
     partCache.set(key, p);
     return p;
@@ -343,6 +366,7 @@
   let scene = function (p) {
     p = p || 'sc';
     const at = (parts, x, y, s, extra) => `<g transform="translate(${x} ${y}) scale(${s / 100})"${extra || ''}>${toSvg(parts, p)}</g>`;
+    const pet = (c, h) => `<g class="pet" data-c="${c}">${h}</g>`;   // a friend you can tap (the lobby makes it jump)
     const stars = [[22, 30, 1.2], [70, 14, 0.9], [128, 40, 1.1], [168, 12, 1.3], [206, 50, 0.8], [238, 20, 1], [18, 92, 0.9], [342, 128, 1.1], [328, 96, 0.8], [112, 82, 0.8]]
       .map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity="${0.4 + (i % 3) * 0.18}"${i % 2 ? ' class="tw"' : ''}/>`).join('');
     const moon = `<circle cx="292" cy="62" r="54" fill="url(#${p}-mglow)"/><circle cx="292" cy="62" r="34" fill="url(#${p}-moon)"/>` +
@@ -359,7 +383,7 @@
     const kl = `<g class="drift">${at(partsOf(4, 0), 40, 52, 46)}</g>`;
     // the bowl: mochi sitting in the soup, the bowl's front over them, steam rising
     const bx = 180, by = 168;
-    const inBowl = at(partsOf(0, 1, 'idle'), bx - 82, by - 40, 50) + at(partsOf(0, 5, 'blink'), bx - 34, by - 46, 52) + at(partsOf(0, 4, 'happy'), bx + 12, by - 44, 50) + at(partsOf(0, 3, 'idle'), bx + 50, by - 38, 46);
+    const inBowl = pet(1, at(partsOf(0, 1, 'idle'), bx - 82, by - 40, 50)) + pet(5, at(partsOf(0, 5, 'blink'), bx - 34, by - 46, 52)) + pet(4, at(partsOf(0, 4, 'happy'), bx + 12, by - 44, 50)) + pet(3, at(partsOf(0, 3, 'idle'), bx + 50, by - 38, 46));
     const bowl = `<ellipse cx="${bx}" cy="${by}" rx="104" ry="15" fill="url(#${p}-soup)"/>` + inBowl +
       `<path d="M${bx - 108} ${by}C${bx - 104} ${by + 46} ${bx - 60} ${by + 62} ${bx} ${by + 62}C${bx + 60} ${by + 62} ${bx + 104} ${by + 46} ${bx + 108} ${by}C${bx + 70} ${by + 16} ${bx - 70} ${by + 16} ${bx - 108} ${by}z" fill="url(#${p}-bowl)"/>` +
       `<path d="M${bx - 94} ${by + 22}C${bx - 64} ${by + 34} ${bx + 64} ${by + 34} ${bx + 94} ${by + 22}" stroke="#4f78c9" stroke-width="3" fill="none" opacity=".75"/>` +
@@ -369,8 +393,8 @@
       `<path d="M${bx - 92} ${by + 12}C${bx - 88} ${by + 36} ${bx - 66} ${by + 48} ${bx - 40} ${by + 54}" stroke="#fff" stroke-width="5" fill="none" opacity=".35" stroke-linecap="round"/>`;
     const steam = `<g class="steam" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".22"><path d="M${bx - 30} ${by - 52}c-8-10 8-16 0-28"/><path class="s2" d="M${bx + 8} ${by - 56}c-8-10 8-16 0-28"/><path d="M${bx + 44} ${by - 48}c-8-10 8-16 0-26"/></g>`;
     // the bunny hopping out of the bowl and the chick on the rim
-    const hop = `<g class="hop"><path d="M${bx - 128} ${by - 4}q8-16 22-8" stroke="#fff" stroke-width="2" fill="none" opacity=".3" stroke-dasharray="3 4"/>${at(partsOf(0, 0, 'happy'), bx - 150, by - 64, 54)}</g>`;
-    const chick = `<g class="peck">${at(partsOf(0, 2, 'wow'), bx + 82, by - 52, 44)}</g>`;
+    const hop = `<g class="hop"><path d="M${bx - 128} ${by - 4}q8-16 22-8" stroke="#fff" stroke-width="2" fill="none" opacity=".3" stroke-dasharray="3 4"/>${pet(0, at(partsOf(0, 0, 'happy'), bx - 150, by - 64, 54))}</g>`;
+    const chick = pet(2, `<g class="peck">${at(partsOf(0, 2, 'wow'), bx + 82, by - 52, 44)}</g>`);
     const kk = `<g class="kk" fill="#fff3b0"><path d="${star(70, 120, 5)}"/><path d="${star(330, 158, 4.4)}"/><path d="${star(256, 112, 3.4)}"/></g>`;
     return `<svg class="scene" viewBox="0 0 360 240" aria-hidden="true"><defs>` +
       `<radialGradient id="${p}-mglow"><stop offset="0" stop-color="#ffe9b0" stop-opacity=".5"/><stop offset=".55" stop-color="#ffd27a" stop-opacity=".12"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>` +
@@ -401,9 +425,10 @@
     // a basket and a plate of berries
     const basket = `<g transform="translate(248 140)"><path d="M-22 8h44l-6 22h-32z" fill="#e0a25a" stroke="#9b6532" stroke-width="2" stroke-linejoin="round"/><path d="M-17 15h34M-15 22h30" stroke="#b97a3e" stroke-width="1.6"/><path d="M-16 8c0-18 32-18 32 0" fill="none" stroke="#9b6532" stroke-width="3"/><circle cx="-6" cy="6" r="4.2" fill="#ff6b6b"/><circle cx="3" cy="5" r="4.2" fill="#ff8a5b"/><circle cx="10" cy="7" r="3.6" fill="#ffd25a"/></g>`;
     const sparkles = `<g class="kk" fill="#fff"><path d="${star(64, 64, 4.4)}"/><path d="${star(208, 34, 3.6)}"/><path d="${star(344, 120, 3.4)}"/></g>`;
-    const pals = at(CRF(3, 'idle'), 92, 116, 58) + at(CRF(1, 'happy'), 148, 102, 64) + at(CRF(4, 'blink'), 204, 110, 60, '', true) +
-      at(CRF(0, 'happy'), 104, 156, 62, 'peck') + at(CRF(5, 'idle'), 176, 160, 60) +
-      `<g class="hop">${at(CRF(2, 'wow'), 286, 140, 50)}</g>`;
+    const pet = (c, h) => `<g class="pet" data-c="${c}">${h}</g>`;   // a friend you can tap (the lobby makes it jump)
+    const pals = pet(3, at(CRF(3, 'idle'), 92, 116, 58)) + pet(1, at(CRF(1, 'happy'), 148, 102, 64)) + pet(4, at(CRF(4, 'blink'), 204, 110, 60, '', true)) +
+      pet(0, at(CRF(0, 'happy'), 104, 156, 62, 'peck')) + pet(5, at(CRF(5, 'idle'), 176, 160, 60)) +
+      `<g class="hop">${pet(2, at(CRF(2, 'wow'), 286, 140, 50))}</g>`;
     return `<svg class="scene" viewBox="0 0 360 240" aria-hidden="true"><defs>` +
       `<radialGradient id="${p}-sun"><stop offset="0" stop-color="#fff2b0" stop-opacity=".9"/><stop offset=".6" stop-color="#ffe9a0" stop-opacity=".25"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>` +
       `<clipPath id="${p}-bl"><path d="${bl}"/></clipPath>` +

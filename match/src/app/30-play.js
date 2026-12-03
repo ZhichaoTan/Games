@@ -29,15 +29,26 @@ stageEl.addEventListener('pointerdown', e => {
   if (!ready()) return;
   DR = { i, x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
   const pc = V.g.pc[i];
-  V.press = pc && V.g.movable(i) ? { id: V.cell[i] || pc.id, t0: V.clock, up: -1, dx: 0, dy: 0 } : null;
+  V.press = pc && V.g.movable(i) ? { id: V.cell[i] || pc.id, t0: V.clock, up: -1, dx: 0, dy: 0, nb: 0 } : null;
+  if (V.press) SND.vibrate(4);
+  V.kc = -1;
   try { stageEl.setPointerCapture(e.pointerId); } catch (x) {}
 });
 stageEl.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse' && !DR) { const h = cellAt(e); if (h !== V.hover) { V.hover = h; stageEl.style.cursor = h >= 0 ? 'pointer' : ''; } }
   if (!DR || e.pointerId !== DR.id || DR.moved) return;
   const dx = e.clientX - DR.x, dy = e.clientY - DR.y;
-  // before the drag counts, the piece leans along the stronger direction
+  // before the drag counts, the piece follows the finger along the stronger direction, and the neighbour it is heading for leans back
   const pr = V.press;
-  if (pr && pr.up < 0) { const ax = Math.abs(dx) > Math.abs(dy), lean = v => clamp(v / R.c * 0.4, -0.13, 0.13); pr.dx = ax ? lean(dx) : 0; pr.dy = ax ? 0 : lean(dy); }
+  if (pr && pr.up < 0) {
+    const ax = Math.abs(dx) > Math.abs(dy), lean = v => clamp(v / R.c * 0.62, -0.2, 0.2);
+    pr.dx = ax ? lean(dx) : 0; pr.dy = ax ? 0 : lean(dy);
+    const a0 = DR.i, c0 = a0 % V.W, r0 = (a0 / V.W) | 0;
+    let nb = -1;
+    if (ax) { if (dx > 0 && c0 < V.W - 1) nb = a0 + 1; else if (dx < 0 && c0 > 0) nb = a0 - 1; }
+    else if (dy > 0 && r0 < V.H - 1) nb = a0 + V.W; else if (dy < 0 && r0 > 0) nb = a0 - V.W;
+    pr.nb = nb >= 0 && !V.hole[nb] && V.g.movable(nb) && Math.max(Math.abs(dx), Math.abs(dy)) > R.c * 0.08 ? V.cell[nb] : 0;
+  }
   if (Math.max(Math.abs(dx), Math.abs(dy)) < R.c * 0.32) return;
   DR.moved = true;
   pressUp();
@@ -52,7 +63,40 @@ function pressUp() { if (V.press && V.press.up < 0) V.press.up = V.clock; }
 const endDrag = e => { if (!DR || e.pointerId !== DR.id) return; pressUp(); const d = DR; DR = null; if (!d.moved && e.type === 'pointerup') tapCell(d.i); };
 stageEl.addEventListener('pointerup', endDrag);
 stageEl.addEventListener('pointercancel', endDrag);
+stageEl.addEventListener('pointerleave', () => { V.hover = -1; });
 function setSel(i) { V.sel = i; V.selId = i >= 0 && V.g && V.g.pc[i] ? V.g.pc[i].id : -1; }
+// the keyboard: arrows (or WASD) move a cursor, Enter or Space picks the piece there, and an arrow then swaps it that way.
+// Shift with an arrow swaps straight away. Enter on a special sets it off. H takes the hammer, Escape puts things down.
+addEventListener('keydown', e => {
+  if (screenOn !== 'game' || sheetOn || !$('overlay').hidden || e.metaKey || e.ctrlKey || e.altKey || !V.g) return;
+  const tag = (e.target && e.target.tagName) || ''; if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  const D = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] }[key];
+  if (D) {
+    e.preventDefault(); poke();
+    if (V.kc < 0) { V.kc = V.sel >= 0 ? V.sel : V.hover >= 0 ? V.hover : midCell(); return; }
+    const x0 = V.kc % V.W, y0 = (V.kc / V.W) | 0, nx = x0 + D[0], ny = y0 + D[1], nb = nx >= 0 && ny >= 0 && nx < V.W && ny < V.H && !V.hole[ny * V.W + nx] ? ny * V.W + nx : -1;
+    if ((e.shiftKey || V.sel === V.kc) && nb >= 0) { setSel(-1); trySwap(V.kc, nb); return; }
+    // the cursor steps to the next cell that way, over any gap in the board
+    let x = nx, y = ny;
+    while (x >= 0 && y >= 0 && x < V.W && y < V.H && V.hole[y * V.W + x]) { x += D[0]; y += D[1]; }
+    if (x >= 0 && y >= 0 && x < V.W && y < V.H) { V.kc = y * V.W + x; setSel(-1); SND.play('tap'); }
+    return;
+  }
+  if (key === 'Enter' || key === ' ') {
+    if (e.target && e.target.tagName === 'BUTTON') return;
+    e.preventDefault(); poke();
+    if (V.kc < 0) { V.kc = midCell(); return; }
+    if (U.ham) useHammer(V.kc); else tapCell(V.kc);
+  } else if (key === 'h') { if (U.kind === 'level') toggleHammer(); }
+  else if (key === 'Escape') { if (U.ham) toggleHammer(); else if (V.sel >= 0) setSel(-1); else V.kc = -1; }
+});
+// the cell nearest the middle of the board
+function midCell() {
+  let best = 0, bd = 1e9;
+  for (let i = 0; i < V.W * V.H; i++) { if (V.hole[i]) continue; const dd = Math.hypot(i % V.W - (V.W - 1) / 2, ((i / V.W) | 0) - (V.H - 1) / 2); if (dd < bd) { bd = dd; best = i; } }
+  return best;
+}
 function tapCell(i) {
   const g = ready(); if (!g) return;
   const s = V.sel;
@@ -92,7 +136,7 @@ function renderTools() {
   if (U.kind !== 'level' || !U.g) { box.innerHTML = ''; U.toolsKey = ''; return; }
   const key = [U.ham, U.hamUsed, I18.lang].join();
   if (key === U.toolsKey) return; U.toolsKey = key;
-  box.innerHTML = `<button class="tool${U.ham ? ' on' : ''}${U.hamUsed ? ' used' : ''}" id="tHam"><svg viewBox="0 0 24 24"><use href="#i-hammer"/></svg><span>${esc(T('hammer'))}</span><span class="n">${U.hamUsed ? 0 : 1}</span></button>`;
+  box.innerHTML = `<button class="tool${U.ham ? ' on' : ''}${U.hamUsed ? ' used' : ''}" id="tHam"><span class="ti">${A.svg('ham', 0, '', 'tl' + (picN++).toString(36))}</span><span>${esc(T('hammer'))}</span><span class="n">${U.hamUsed ? 0 : 1}</span></button>`;
   $('tHam').onclick = toggleHammer;
 }
 
@@ -241,6 +285,7 @@ function paint(t) {
     if (idle()) {
       if (g.busy > 0) g.busy = 0;   // the picture is done: the player may move again
       if (!V.flyers.length && !V.texts.length && !V.drops.length) { V.score = g.score; V.have = g.goals.map(x => x.have); }
+      if (V.fin == null) V.used = g.used;
     }
     U.hintOn = P.hints || !!U.tut;
     tutTick();
@@ -277,9 +322,10 @@ function onShowEv(e) {
     case 'special': if (e.kind !== 'combo') budFace('wow', 800); break;
     case 'combo': pop(T('comboCall')[e.type], 'big'); V.shake = Math.max(V.shake, 9); V.flash = Math.max(V.flash, 0.35); SND.vibrate([20, 30, 40]); budFace('happy', 1800, true); break;
     case 'shuffle': pop(T('shuffle'), 'sm'); SND.play('shuffle'); budFace('wow', 900); break;
-    case 'finale': pop(T('finale'), 'big'); SND.play('combo'); budFace('happy', 0, true); break;
+    case 'finale': V.fin = e.left; V.used = g.moves - e.left; pop(T('finale'), 'big'); SND.play('combo'); budFace('happy', 0, true); break;
     case 'caged': if (U.battle) { pop(T('cagedYou'), 'sm'); SND.vibrate([30, 40, 30]); budFace('wow', 1200, true); } break;
     case 'move':
+      V.used = e.n;
       if (g.mode === 'level' && !g.won) { const left = g.moves - e.n; if (left === 5 || left === 1) pop(left === 1 ? T('oneMove') : T('lastMoves', { n: left }), 'sm'); }
       break;
   }
@@ -308,6 +354,8 @@ function pop(text, cls) {
 function msg(html, dim) { const m = $('wmsg'); m.innerHTML = html || ''; m.classList.toggle('dim', !!dim && !!html); }
 
 // ---------- the numbers above the board ----------
+// where the second star sits on the score bar (%): by its score, but never on top of the first or the third
+const starAt = s => clamp(s[1] / (s[2] || 1) * 100, 32, 68);
 const short = n => (n >= 10000 ? Math.round(n / 1000) + 'k' : n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'k' : String(n));
 function hud() {
   const g = U.g, box = $('hud');
@@ -325,7 +373,7 @@ function hud() {
     box.innerHTML = h;
     if (lvl) {
       const s = g.stars, u = box.querySelectorAll('.sbar u');
-      u[0].style.left = '6%'; u[1].style.left = clamp(s[1] / (s[2] || 1) * 100, 20, 90) + '%'; u[2].style.left = '96%';
+      u[0].style.left = '6%'; u[1].style.left = starAt(s) + '%'; u[2].style.left = '96%';
     }
   }
   // the score rolls up to its new value instead of jumping, and its box gives a small pulse when points come in
@@ -335,7 +383,7 @@ function hud() {
   U.shownG = g; U.rollT = want > U.shown ? 1 : 0;
   const score = U.shown;
   if (lvl) {
-    const left = g.moves - g.used, have = g.goals.map((x, k) => (x.t === 'score' ? Math.max(0, x.n - score) : Math.max(0, x.n - (V.have[k] | 0))));
+    const left = V.g !== g ? g.moves - g.used : V.fin != null ? V.fin : g.moves - Math.min(g.used, V.used), have = g.goals.map((x, k) => (x.t === 'score' ? Math.max(0, x.n - score) : Math.max(0, x.n - (V.have[k] | 0))));
     const vals = [left, score, have.join(), g.over].join('|');
     if (vals === U.hudVals) return; U.hudVals = vals;
     const mv = box.querySelector('.hb.mv'), mb = mv.querySelector('b');
@@ -351,7 +399,8 @@ function hud() {
     });
     const sc = box.querySelector('.hb.sc'), s = g.stars;
     sc.querySelector('b').textContent = fmtN(score);
-    sc.querySelector('.sbar i').style.width = clamp(score / (s[2] || 1) * 100, 0, 100) + '%';
+    const p1 = starAt(s);   // the bar reaches the second star at its score and the third at its score
+    sc.querySelector('.sbar i').style.width = clamp(score >= s[2] ? 100 : score <= s[1] ? score / (s[1] || 1) * p1 : p1 + (score - s[1]) / (s[2] - s[1] || 1) * (96 - p1), 0, 100) + '%';
     const u = sc.querySelectorAll('.sbar u'), goalsDone = have.every(x => x <= 0);
     [goalsDone, goalsDone && score >= s[1], goalsDone && score >= s[2]].forEach((on, j) => { if (on && !u[j].classList.contains('on') && U.hudPrev === g) bumpEl(u[j], 'lit'); u[j].classList.toggle('on', on); });
     U.hudPrev = g;
@@ -397,6 +446,7 @@ function setupScreen(o) {
   $('netDot').hidden = true;
   const gm = $('game');
   gm.className = 'screen' + (o.ch != null ? ' ch' + o.ch : '');
+  skyGame = o.sky != null ? o.sky : o.ch != null ? o.ch : 3;
   show('game');
   if (U.g) syncAll(U.g);
   setSel(-1);
@@ -405,11 +455,14 @@ function setupScreen(o) {
   renderTools(); tbInfo(); paintSound();
   startLoop();
 }
-// the pieces pop in, in a wave from the top left
+// the opening: the tray settles in and the pieces drop into it from above, the bottom row first
 function introPop() {
-  const t0 = V.clock + 80;
-  for (const v of V.pcs.values()) { v.born = t0 + (v.x + v.y) * 34 + Math.random() * 30; v.s = 0; }
-  SND.play('make', 120);
+  V.intro = V.clock;
+  if (calm()) return;
+  const t0 = V.clock + 140;
+  for (const v of V.pcs.values()) v.drop = { t0: t0 + (V.H - 1 - v.y) * 44 + v.x * 13 + Math.random() * 22, d: 220 + v.y * 15, h: v.y + 1.7 };
+  SND.play('make', 140);
+  for (let k = 0; k < 3; k++) SND.play('land', 400 + k * 150, { n: 4 - k, q: 1 + k * 0.4 });
 }
 function pausePlay() {
   if (!S || !S.canPause || U.paused || !U.g || U.g.over) return;
@@ -482,6 +535,7 @@ function levelOver(n, g, e) {
   SND.music.stop();
   const won = !!e.won, stars = won ? g.starsOf(g.score) : 0, i = n - 1;
   let nb = false;
+  const firstWin = won && !(PROG.stars[i] | 0);
   if (won) {
     for (let k = 0; k < i; k++) if (PROG.stars[k] == null) PROG.stars[k] = 0;
     PROG.stars[i] = Math.max(PROG.stars[i] | 0, stars);
@@ -490,27 +544,33 @@ function levelOver(n, g, e) {
   }
   SND.play(won ? (nb ? 'best' : 'win') : 'lose');
   SND.vibrate(won ? [20, 40, 30] : [40, 60, 90]);
+  if (won) V.cheer = V.clock; else V.sad = V.clock;
   msg(`<div class="h">${esc(T(won ? 'levelDone' : 'outMoves'))}</div>`, true);
-  setTimeout(() => { if (S && S.kind === 'level' && U.g === g) levelResults(n, g, won, stars, nb); }, 1300);
+  setTimeout(() => { if (S && S.kind === 'level' && U.g === g) levelResults(n, g, won, stars, nb, firstWin); }, 1300);
 }
-function levelResults(n, g, won, stars, nb) {
+function levelResults(n, g, won, stars, nb, firstWin) {
   const ch = LV.chapterOf(n);
-  let h = `<div class="res-head"><div class="mo">${pic('m', chPet(ch), won ? 'happy' : 'sleep')}</div><div class="t1">${esc(T(won ? 'levelDone' : 'outMoves'))}</div>`;
-  if (won) h += `<div class="bigstars">${[0, 1, 2].map(k => STAR(k < stars)).join('')}</div>`;
+  let h = `<div class="res-head ${won ? 'win' : 'lost'}"><div class="mo">${won ? '<i class="rays"></i>' : ''}${pic('m', chPet(ch), won ? 'happy' : 'sleep')}</div><div class="t1">${esc(T(won ? 'levelDone' : 'outMoves'))}</div>`;
+  if (won) h += `<div class="bigstars arc">${[0, 1, 2].map(k => STAR(k < stars)).join('')}</div>`;
   h += `<div class="t2"><span class="num">${esc(T('levelN', { n }))} · ${fmtN(g.score)}</span></div>${nb ? `<div class="t3">${esc(T('newBest'))}</div>` : ''}</div>`;
-  if (!won) h += `<div class="leftg">${g.goals.map(x => { const left = g.goalLeft(x); return left > 0 ? `<div class="goal">${goalPic(x)}<b class="num">${x.t === 'score' ? short(left) : left}</b></div>` : ''; }).join('')}</div>`;
+  if (!won) h += `<div class="leftg"><span class="lbl">${esc(T('resLeft'))}</span>${g.goals.map(x => { const left = g.goalLeft(x); return left > 0 ? `<div class="goal">${goalPic(x)}<b class="num">${x.t === 'score' ? short(left) : left}</b></div>` : ''; }).join('')}</div>`;
   const made = g.stats.made.slice(1, 6).reduce((a, b) => a + b, 0);
   const cells = [[T('resScore'), fmtN(g.score)], [T('resBest'), fmtN(Math.max(g.score, PROG.best[n - 1] | 0))], [T('resMoves'), `${won && g.wonAt != null ? g.wonAt : g.used} / ${g.moves}`], [T('resSpecials'), made], [T('resCombo'), g.stats.maxWave + 1], [T('resCleared'), fmtN(g.stats.cleared)]];
-  h += `<div class="rgrid">${cells.map(([l, v], k) => `<div class="${k === 0 ? 'hi' : ''}"><span>${esc(l)}</span><b${k === 0 ? ` data-to="${g.score}"` : ''}>${esc(v)}</b></div>`).join('')}</div>`;
+  h += `<div class="rgrid">${cells.map(([l, v], k) => `<div class="${k === 0 ? 'hi' : ''}" style="--i:${k}"><span>${esc(l)}</span><b${k === 0 ? ` data-to="${g.score}"` : ''}>${esc(v)}</b></div>`).join('')}</div>`;
   const next = won && n < LV.COUNT;
   h += '<div class="resfoot">' + (next ? `<button class="btn gold" id="rsNext"><svg class="ic" viewBox="0 0 24 24"><use href="#i-play"/></svg>${esc(T('next'))}</button>` : '') +
     `<div class="row2"><button class="btn ${next ? 'glass' : 'gold'}" id="rsRetry"><svg class="ic" viewBox="0 0 24 24"><use href="#i-again"/></svg>${esc(T('retry'))}</button><button class="btn glass" id="rsMap"><svg class="ic" viewBox="0 0 24 24"><use href="#i-map"/></svg>${esc(T('toMap'))}</button></div></div>`;
   const sh = sheet(h, { id: 'result', lock: true });
   countUp(sh);
-  if (won) { setTimeout(() => { for (let k = 0; k < stars; k++) SND.play('star', k * 250, { n: k + 1 }); }, 120); confetti(stars >= 3 ? 64 : 44); }
+  if (won) {
+    // each star pops in its turn, with its note and a few sparks
+    const st = sh.querySelectorAll('.bigstars svg');
+    for (let k = 0; k < stars; k++) setTimeout(() => { if (sheetOn === 'result' && st[k].isConnected) { SND.play('star', 0, { n: k + 1 }); burstAt(st[k], k === 2 ? 14 : 10); } }, 560 + k * 280);
+    confetti(stars >= 3 ? 64 : 44);
+  }
   if (next) $('rsNext').onclick = () => { SND.play('tap'); startLevel(n + 1); };
   $('rsRetry').onclick = () => { SND.play('tap'); startLevel(n); };
-  $('rsMap').onclick = () => { SND.play('tap'); leaveSolo(); showMap(won ? Math.min(LV.COUNT, n + 1) : n); };
+  $('rsMap').onclick = () => { SND.play('tap'); leaveSolo(); showMap(won ? Math.min(LV.COUNT, n + 1) : n, won ? { won: n, fresh: firstWin && n < LV.COUNT ? n + 1 : 0 } : null); };
 }
 
 // ---------- Time Rush: ninety seconds, as many points as you can ----------
@@ -522,7 +582,7 @@ function startRush(restore) {
   store.set('tt_solo', null);
   S = { mode: 'solo', kind: 'rush', canPause: true };
   U.g = g;
-  setupScreen({ kind: 'rush', ch: 0 });
+  setupScreen({ kind: 'rush', ch: 0, sky: 4 });
   const save = () => { if (S && S.kind === 'rush' && U.g === g && g.started && !g.over && !g.ending) store.set('tt_solo', { kind: 'rush', G: g.toJSON(), at: Date.now() }); };
   S.save = save;
   S.onPause = on => { if (on) save(); };
@@ -540,14 +600,15 @@ function rushOver(g) {
   let nb = false;
   if (g.score > PROG.rush) { nb = PROG.rush > 0; PROG.rush = g.score; saveProg(); }
   SND.play(nb ? 'best' : 'win');
+  V.cheer = V.clock;
   msg(`<div class="h">${esc(T('timeUp'))}</div>`, true);
   setTimeout(() => { if (S && S.kind === 'rush' && U.g === g) rushResults(g, nb); }, 1300);
 }
 function rushResults(g, nb) {
-  let h = `<div class="res-head"><div class="mo">${pic('m', 2, 'happy')}</div><div class="t1">${esc(T('timeUp'))}</div><div class="t2"><span class="num" data-to="${g.score}">${fmtN(g.score)}</span></div>${nb ? `<div class="t3">${esc(T('newBest'))}</div>` : ''}</div>`;
+  let h = `<div class="res-head win"><div class="mo"><i class="rays"></i>${pic('m', 2, 'happy')}</div><div class="t1">${esc(T('timeUp'))}</div><div class="t2"><span class="num" data-to="${g.score}">${fmtN(g.score)}</span></div>${nb ? `<div class="t3">${esc(T('newBest'))}</div>` : ''}</div>`;
   const made = g.stats.made.slice(1, 6).reduce((a, b) => a + b, 0);
   const cells = [[T('resScore'), fmtN(g.score)], [T('resBest'), fmtN(PROG.rush)], [T('resMoves'), g.stats.moves], [T('resSpecials'), made], [T('resCombo'), g.stats.maxWave + 1], [T('resCleared'), fmtN(g.stats.cleared)]];
-  h += `<div class="rgrid">${cells.map(([l, v], k) => `<div class="${k === 0 ? 'hi' : ''}"><span>${esc(l)}</span><b${k === 0 ? ` data-to="${g.score}"` : ''}>${esc(v)}</b></div>`).join('')}</div>`;
+  h += `<div class="rgrid">${cells.map(([l, v], k) => `<div class="${k === 0 ? 'hi' : ''}" style="--i:${k}"><span>${esc(l)}</span><b${k === 0 ? ` data-to="${g.score}"` : ''}>${esc(v)}</b></div>`).join('')}</div>`;
   h += `<div class="resfoot"><button class="btn gold" id="rsAgain"><svg class="ic" viewBox="0 0 24 24"><use href="#i-again"/></svg>${esc(T('again'))}</button><button class="btn glass" id="rsLobby">${esc(T('backLobby'))}</button></div>`;
   countUp(sheet(h, { id: 'result', lock: true }));
   if (nb) confetti(52);

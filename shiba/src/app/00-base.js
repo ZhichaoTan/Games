@@ -88,7 +88,17 @@ const bestTxt = m => (m === 'sprint' ? (BEST.sprint ? fmtT(BEST.sprint, true) : 
 
 // ---------- toast, overlay, bottom sheet ----------
 let toastT = 0;
-function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 2400); }
+// a note of two sentences is cut between the sentences when it needs two lines, not in the middle of one
+function toastText(t, msg) {
+  const parts = String(msg).match(/[\s\S]*?(?:[。！？]+|[.!?]+(?=\s)|$)\s*/g).filter(x => x.trim());
+  if (parts.length < 2) { t.textContent = msg; return; }
+  t.textContent = '';
+  parts.forEach((x, i) => {
+    if (i && /\s$/.test(parts[i - 1])) t.appendChild(document.createTextNode(' '));
+    const sp = document.createElement('span'); sp.textContent = x.trim(); t.appendChild(sp);
+  });
+}
+function toast(msg, ms) { const t = $('toast'); toastText(t, msg); t.hidden = false; t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 2400); }
 function overlay(html, btns) {
   const o = $('overlay'), c = $('ovCard');
   if (!html) { o.hidden = true; return; }

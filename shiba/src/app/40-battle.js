@@ -234,7 +234,7 @@ function showBattleResults() {
       `<div class="bd"><div class="nm">${esc(nameOf(v, s))}${s === v.me ? `<small>${esc(T('youTag'))}</small>` : ''}</div><div class="dt"><span>${ic('send')}${esc(T('sentN', { n: st.sent || 0 }))}</span><span>${ic('ko')}${esc(T(st.ko === 1 ? 'koN' : 'koNs', { n: st.ko || 0 }))}</span></div></div>` +
       `<div class="w"><b>${first && !RM && pl === 1 && w > 0 ? w - 1 : w}</b><small>${esc(T(w === 1 ? 'winLbl' : 'winsLbl'))}</small></div></div>`;
   }
-  h += '<div class="resfoot" id="resFoot"></div>';
+  h += '<div class="resfoot vs" id="resFoot"></div>';
   const sh = sheet(h, { id: 'result', lock: true });
   A.mood(sh.querySelector('.pupr svg'), won ? 'proud' : playing(v) ? 'sad' : 'happy');
   if (first && !RM && rd.win >= 0) setTimeout(() => {

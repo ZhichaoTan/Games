@@ -207,6 +207,7 @@ const UI = (function () {
       if (!best || (best.tw < 46 && tw >= best.tw * 1.22)) best = { tw, per, lines };
     }
     best.tw = Math.max(18, best.tw);
+    best.ok = rowH(best.tw, best.lines) + extra(best.tw) <= ah + 0.5 && widthOf(best.per, best.tw, hold) <= aw + 0.5;
     return best;
   }
   // the fewest lines a row of n tiles (and hold tiles beside it) needs at size tw
@@ -228,7 +229,21 @@ const UI = (function () {
   // one line) when that gives clearly bigger tiles: three opponents on a phone or a tablet. That choice is only looked at
   // again when the screen, the players or the longest row change, so it never flips back and forth during a turn.
   // On a wide screen two or three opponents stand side by side across the top instead, each in a tray of their own.
+  // A phone on its side has no height for any of that: there the opponents take the left half and the piles, your own
+  // row and the buttons the right half (flat).
   let sideOn = false, sideKey = '';
+  // where the table scrolls, a new move brings what it is about into view once: the opponents when you guess, your own row
+  // when you place a key or turn a tile up. After that the scrolling is the player's.
+  let aimKey = '';
+  function aimView(v, game, on) {
+    const o = on && v.opt ? v.opt.k : '';
+    const k = !o ? '' : o === 'place' || o === 'reveal' || (o === 'decide' && st.stop) ? 'mine' : o === 'guess' || o === 'decide' ? 'opps' : '';
+    if (k === aimKey) return;
+    aimKey = k;
+    if (!k) return;
+    const top = k === 'mine' ? game.scrollHeight - game.clientHeight : 0;
+    if (Math.abs(game.scrollTop - top) > 2) game.scrollTo({ top, behavior: calm() ? 'auto' : 'smooth' });
+  }
   function layout(v) {
     v = v || V; const R = v && v.R; if (!R) return;
     const tbl = $('tbl'), oppsEl = $('opps'), padOn = tbl.classList.contains('padon'), play = R.phase === 'play';
@@ -236,11 +251,28 @@ const UI = (function () {
     const tight = padOn && !(wide && vh >= 760);   // on a tall wide screen the piles stay in view while the pad is open
     // a phone on its side (or a short window): the opponents stand on the left, the piles, your row and the buttons on the right
     const flat = !wide && vh <= 560 && vw >= 600 && vw >= vh * 1.2;
-    $('game').classList.toggle('flat', flat);
+    const game = $('game');
+    game.classList.toggle('flat', flat);
+    game.classList.toggle('short', !wide && vh < 600);
     const opps = [...blocks.values()], nO = opps.length;
     const cols = wide && nO >= 2 && (vw >= 1100 || vw >= vh * 1.2);   // also a tablet on its side: stacked, three rows would be tiny there
     tbl.classList.toggle('c2', cols && nO === 2); tbl.classList.toggle('c3', cols && nO >= 3);
     oppsEl.classList.toggle('cols', cols);
+    // a short screen (a small phone with the browser's bars showing, half of a split screen): your own row gives way first,
+    // so that each opponent keeps OPP_OK of height (tiles around 30px beside their name). When the screen can't even give
+    // them OPP_MIN (tiles around 24px) the table keeps the height it needs and the page scrolls
+    const OPP_MIN = 76, OPP_OK = 86, MINE_MIN = 111;
+    let ahMax = Infinity;
+    if (!wide && !flat && nO) {
+      tbl.style.minHeight = '';
+      const mid = $('mid'), midH = mid.offsetParent ? mid.offsetHeight : 0, dockH = $('dock').offsetHeight;
+      const gaps = 6 * (nO - 1), rest = gaps + MINE_MIN + midH + dockH, has = tbl.clientHeight;
+      const scroll = has < OPP_MIN * nO + rest, need = OPP_OK * nO + rest;   // once it has to scroll, the rows get the comfortable height
+      game.classList.toggle('scrolly', scroll);
+      if (scroll) tbl.style.minHeight = need + 'px';
+      ahMax = Math.max(44, (scroll ? need : has) - midH - dockH - (OPP_OK * nO + gaps) - 66);
+      aimView(v, game, scroll);
+    } else if (game.classList.contains('scrolly')) { game.classList.remove('scrolly'); tbl.style.minHeight = ''; aimKey = ''; }
     if (R.ps.includes(v.me)) {
       const row = $('myRow'), hold = $('myHold');
       const Wm = $('mine').clientWidth - 20;
@@ -253,7 +285,7 @@ const UI = (function () {
         const mid = $('mid'), midH = mid.offsetParent ? mid.offsetHeight : 0;
         ah = clamp(tbl.clientHeight - midH - $('dock').offsetHeight - 30 - 12 - 26, 44, 110);
       }
-      const f = fit(n, Wm, ah, cap, { hold: nHold });
+      const f = fit(n, Wm, Math.min(ah, ahMax), cap, { hold: nHold });
       sizeRow(row, hold, f);
       $('mine').style.setProperty('--mb', Math.round(notesH(f.tw) + (vh < 700 ? 8 : 14)) + 'px');
     }
@@ -288,7 +320,8 @@ const UI = (function () {
       if (key !== sideKey) {
         sideKey = key;
         const st = Math.min(...fits.map(x => x.stack.tw)), sd = Math.min(...fits.map(x => x.side.tw));
-        sideOn = sideOn ? sd + 3 > st : sd >= st + 4;
+        // (18 is as small as tiles go: a row that doesn't fit even then loses to one that does)
+        sideOn = !fits.every(x => x.stack.ok) && sd >= st ? true : sideOn ? sd + 3 > st : sd >= st + 4;
       }
     }
     // every opponent's tiles the same size: the smallest any of them needs

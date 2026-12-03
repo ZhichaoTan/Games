@@ -410,13 +410,13 @@ html[lang=en] .title .w1{font:italic 600 60px/.98 var(--display);letter-spacing:
 .rcode .tile .n{font-size:calc(var(--tw)*.6);letter-spacing:0;transform:none}
 .share{display:flex;gap:10px;justify-content:center;margin:12px 0 4px}
 .seats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-.rs{position:relative;padding:14px 10px 12px;border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--cardline),0 8px 22px rgba(0,0,0,.2);text-align:center;min-height:136px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0}
+.rs{position:relative;padding:18px 10px 12px;border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--cardline),0 8px 22px rgba(0,0,0,.2);text-align:center;min-height:136px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-width:0}
 .rs .av{width:56px;height:56px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,240,214,.16),0 6px 14px rgba(0,0,0,.35)}
 .rs.me .av{box-shadow:0 0 0 2.5px var(--gold),0 6px 14px rgba(0,0,0,.35)}
 .rs .av svg{width:100%;height:100%;display:block;border-radius:50%}
 .rs .nm{font-size:15px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;line-height:1.3}
 .rs .sub{font-size:12px;color:var(--ink3);display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:center}
-.rs.empty{background:none;box-shadow:inset 0 0 0 1.5px rgba(255,236,200,.08);border:0;color:var(--ink3);background-image:repeating-linear-gradient(135deg,rgba(255,240,214,.025) 0 8px,transparent 8px 16px)}
+.rs.empty{justify-content:center;padding-top:14px;background:none;box-shadow:inset 0 0 0 1.5px rgba(255,236,200,.08);border:0;color:var(--ink3);background-image:repeating-linear-gradient(135deg,rgba(255,240,214,.025) 0 8px,transparent 8px 16px)}
 .rs.off .av{filter:grayscale(1) brightness(.6)}
 .rs .x{position:absolute;right:7px;top:7px;width:28px;height:28px;border-radius:50%;background:rgba(10,5,2,.4);display:flex;align-items:center;justify-content:center;color:var(--ink3)}
 .rs .x svg{width:15px;height:15px}
@@ -430,6 +430,7 @@ html[lang=en] .title .w1{font:italic 600 60px/.98 var(--display);letter-spacing:
 .rs .wait i:nth-child(2){animation-delay:.16s}.rs .wait i:nth-child(3){animation-delay:.32s}
 .rs .lvs{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;margin-top:2px}
 .rs .lvs button{font-size:11px;font-weight:700;padding:3px 6px;border-radius:8px;background:rgba(10,5,2,.3);color:var(--ink3);box-shadow:inset 0 0 0 1px rgba(255,236,200,.07)}
+html[lang=en] .rs .lvs{display:grid;grid-template-columns:repeat(2,auto);justify-content:center}
 .rs .lvs button.on{color:var(--gold-hi);box-shadow:inset 0 0 0 1px rgba(232,194,122,.65);background:rgba(232,194,122,.14)}
 .rs.pop{animation:rspop .5s var(--spring)}
 @keyframes rspop{0%{transform:scale(.86)}}
@@ -446,6 +447,9 @@ html[lang=en] .title .w1{font:italic 600 60px/.98 var(--display);letter-spacing:
 
 /* ===== the table ===== */
 #game{display:flex;flex-direction:column;align-items:center;overflow:hidden}
+#game.scrolly{overflow-y:auto;-webkit-overflow-scrolling:touch}   /* a window too short for the table: see layout() */
+#game.scrolly .dock{position:sticky;bottom:0;z-index:4;width:100%;background:#0d0805}   /* the buttons stay in reach while the table scrolls under them */
+#game.scrolly .dock::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:14px;background:linear-gradient(180deg,rgba(13,8,5,0),#0d0805);pointer-events:none}
 .topbar{position:relative;z-index:5;width:100%;max-width:640px;display:flex;align-items:center;gap:8px;padding:calc(var(--sat) + 8px) max(12px,var(--sar)) 4px max(12px,var(--sal));flex:none}
 .tb-info{flex:1;min-width:0;display:flex;justify-content:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink2)}
 .tb-info span{padding:6px 12px;border-radius:99px;background:rgba(10,5,2,.36);box-shadow:inset 0 0 0 1px rgba(255,236,200,.08);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -559,7 +563,7 @@ html[lang=en] .stampfx{font:italic 700 28px/1.15 var(--display);letter-spacing:.
 .mine .rowwrap{margin:0 0 var(--mb,20px)}
 .mine .plate{height:30px}
 .dock{flex:none;min-height:96px;padding:12px 2px calc(var(--sab) + 12px);display:flex;flex-direction:column;justify-content:center;gap:10px}
-.prompt{display:flex;align-items:center;justify-content:center;gap:8px;min-height:22px;text-align:center;font-size:14px;font-weight:700;color:var(--ink);line-height:1.35;padding:0 6px}
+.prompt{display:flex;align-items:center;justify-content:center;gap:8px;min-height:22px;text-align:center;font-size:14px;font-weight:700;color:var(--ink);line-height:1.35;padding:0 6px;text-wrap:balance}
 .prompt.dim{color:var(--ink3);font-weight:600}
 .prompt .sec{font:800 12px var(--ui);color:var(--gold);padding:3px 8px;border-radius:8px;background:rgba(232,194,122,.14);white-space:nowrap;font-variant-numeric:tabular-nums}
 .prompt .sec.low{color:#ffab98;background:rgba(226,88,63,.2);animation:secp 1s ease-in-out infinite}
@@ -760,6 +764,7 @@ html[lang=en] .res-head .big{font:italic 600 42px/1.1 var(--display);letter-spac
 .ovb .btn{flex:1;min-width:96px}
 #toast{position:fixed;left:50%;top:calc(var(--sat) + 58px);z-index:80;transform:translateX(-50%);max-width:calc(100vw - 32px);background:rgba(24,14,8,.92);color:var(--ink);padding:10px 17px;border-radius:99px;font-size:14px;font-weight:600;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(232,194,122,.38),0 10px 24px rgba(0,0,0,.45);text-align:center;animation:toast .32s var(--spring);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #toast b{color:var(--gold)}
+body[data-screen=room] #toast{top:calc(var(--sat) + 13px)}   /* in the waiting room it goes in the top bar, clear of the room code */
 @keyframes toast{from{opacity:0;transform:translateX(-50%) translateY(-12px) scale(.94)}}
 .floatbtn{position:fixed;left:50%;bottom:calc(var(--sab) + 18px);transform:translateX(-50%);z-index:45;width:auto!important;padding:0 22px;box-shadow:0 8px 24px rgba(0,0,0,.5);animation:rise .3s var(--ease)}
 .floatbtn:active{transform:translateX(-50%) scale(.97)}
@@ -836,23 +841,31 @@ html[lang=en] .res-head .big{font:italic 600 42px/1.1 var(--display);letter-spac
   .mid{min-height:72px;padding:4px}
   .acts .btn.dk,.acts .btn.dw{height:48px}
 }
-/* a phone on its side, or a short window: the opponents on the left; the piles, your row and the buttons on the right */
-#game.flat .topbar{max-width:none;padding-top:calc(var(--sat) + 4px);padding-bottom:2px}
-#game.flat .tb-btn{width:34px;height:34px;border-radius:11px}
-#game.flat .tb-info span{padding:4px 11px}
+/* a short screen (a small phone with the browser's bars showing, a phone on its side): everything around the tiles gets
+   smaller, so the tiles don't have to */
+#game.short .topbar{padding-top:calc(var(--sat) + 4px);padding-bottom:2px}
+#game.short .tb-btn{width:36px;height:36px;border-radius:12px}
+#game.short .tb-info span{padding:5px 11px}
+#game.short .mid{min-height:60px;padding:0 4px 6px}
+#game.short .pile{width:46px;height:56px}
+#game.short .pile .tile{--tw:32px}
+#game.short .pile .tile:nth-child(1){top:10px}
+#game.short .pile .tile:nth-child(2){top:6px}
+#game.short .pile .cnt{right:-6px;bottom:-1px;min-width:22px;height:22px;padding:0 5px;font-size:12px;line-height:22px}
+#game.short .dock{min-height:84px;padding:6px 2px calc(var(--sab) + 8px);gap:6px}
+#game.short .pk{height:40px}
+#game.short .pk b{font-size:19px}
+#game.short .acts .btn{height:44px}
+#game.short .bar{min-height:36px}
+#game.short .mine{padding:6px 10px 4px}
+/* a phone on its side, or a short wide window: the opponents on the left; the piles, your row and the buttons on the right */
+#game.flat .topbar{max-width:none}
 #game.flat .tbl{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:12px;max-width:1100px}
 #game.flat .opps{grid-column:1;grid-row:1/-1;padding:0 0 6px}
-#game.flat .mid{grid-column:2;grid-row:1;min-height:60px;padding:0 4px 6px}
-#game.flat .mine{grid-column:2;grid-row:2;display:flex;flex-direction:column;justify-content:center;padding:6px 10px 4px}
-#game.flat .dock{grid-column:2;grid-row:3;min-height:84px;padding:6px 2px calc(var(--sab) + 8px);gap:6px}
-#game.flat .pile{width:46px;height:56px}
-#game.flat .pile .tile{--tw:32px}
-#game.flat .pile .tile:nth-child(1){top:10px}
-#game.flat .pile .tile:nth-child(2){top:6px}
+#game.flat .mid{grid-column:2;grid-row:1}
+#game.flat .mine{grid-column:2;grid-row:2;display:flex;flex-direction:column;justify-content:center}
+#game.flat .dock{grid-column:2;grid-row:3}
 #game.flat .pk{height:38px}
-#game.flat .pk b{font-size:19px}
-#game.flat .acts .btn{height:44px}
-#game.flat .bar{min-height:36px}
 @media (min-height:380px){#game.flat .tbl.padon .mid{display:flex}}   /* room to keep the piles in view while the number pad is open */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -2961,6 +2974,7 @@ const UI = (function () {
       if (!best || (best.tw < 46 && tw >= best.tw * 1.22)) best = { tw, per, lines };
     }
     best.tw = Math.max(18, best.tw);
+    best.ok = rowH(best.tw, best.lines) + extra(best.tw) <= ah + 0.5 && widthOf(best.per, best.tw, hold) <= aw + 0.5;
     return best;
   }
   // the fewest lines a row of n tiles (and hold tiles beside it) needs at size tw
@@ -2982,7 +2996,21 @@ const UI = (function () {
   // one line) when that gives clearly bigger tiles: three opponents on a phone or a tablet. That choice is only looked at
   // again when the screen, the players or the longest row change, so it never flips back and forth during a turn.
   // On a wide screen two or three opponents stand side by side across the top instead, each in a tray of their own.
+  // A phone on its side has no height for any of that: there the opponents take the left half and the piles, your own
+  // row and the buttons the right half (flat).
   let sideOn = false, sideKey = '';
+  // where the table scrolls, a new move brings what it is about into view once: the opponents when you guess, your own row
+  // when you place a key or turn a tile up. After that the scrolling is the player's.
+  let aimKey = '';
+  function aimView(v, game, on) {
+    const o = on && v.opt ? v.opt.k : '';
+    const k = !o ? '' : o === 'place' || o === 'reveal' || (o === 'decide' && st.stop) ? 'mine' : o === 'guess' || o === 'decide' ? 'opps' : '';
+    if (k === aimKey) return;
+    aimKey = k;
+    if (!k) return;
+    const top = k === 'mine' ? game.scrollHeight - game.clientHeight : 0;
+    if (Math.abs(game.scrollTop - top) > 2) game.scrollTo({ top, behavior: calm() ? 'auto' : 'smooth' });
+  }
   function layout(v) {
     v = v || V; const R = v && v.R; if (!R) return;
     const tbl = $('tbl'), oppsEl = $('opps'), padOn = tbl.classList.contains('padon'), play = R.phase === 'play';
@@ -2990,11 +3018,28 @@ const UI = (function () {
     const tight = padOn && !(wide && vh >= 760);   // on a tall wide screen the piles stay in view while the pad is open
     // a phone on its side (or a short window): the opponents stand on the left, the piles, your row and the buttons on the right
     const flat = !wide && vh <= 560 && vw >= 600 && vw >= vh * 1.2;
-    $('game').classList.toggle('flat', flat);
+    const game = $('game');
+    game.classList.toggle('flat', flat);
+    game.classList.toggle('short', !wide && vh < 600);
     const opps = [...blocks.values()], nO = opps.length;
     const cols = wide && nO >= 2 && (vw >= 1100 || vw >= vh * 1.2);   // also a tablet on its side: stacked, three rows would be tiny there
     tbl.classList.toggle('c2', cols && nO === 2); tbl.classList.toggle('c3', cols && nO >= 3);
     oppsEl.classList.toggle('cols', cols);
+    // a short screen (a small phone with the browser's bars showing, half of a split screen): your own row gives way first,
+    // so that each opponent keeps OPP_OK of height (tiles around 30px beside their name). When the screen can't even give
+    // them OPP_MIN (tiles around 24px) the table keeps the height it needs and the page scrolls
+    const OPP_MIN = 76, OPP_OK = 86, MINE_MIN = 111;
+    let ahMax = Infinity;
+    if (!wide && !flat && nO) {
+      tbl.style.minHeight = '';
+      const mid = $('mid'), midH = mid.offsetParent ? mid.offsetHeight : 0, dockH = $('dock').offsetHeight;
+      const gaps = 6 * (nO - 1), rest = gaps + MINE_MIN + midH + dockH, has = tbl.clientHeight;
+      const scroll = has < OPP_MIN * nO + rest, need = OPP_OK * nO + rest;   // once it has to scroll, the rows get the comfortable height
+      game.classList.toggle('scrolly', scroll);
+      if (scroll) tbl.style.minHeight = need + 'px';
+      ahMax = Math.max(44, (scroll ? need : has) - midH - dockH - (OPP_OK * nO + gaps) - 66);
+      aimView(v, game, scroll);
+    } else if (game.classList.contains('scrolly')) { game.classList.remove('scrolly'); tbl.style.minHeight = ''; aimKey = ''; }
     if (R.ps.includes(v.me)) {
       const row = $('myRow'), hold = $('myHold');
       const Wm = $('mine').clientWidth - 20;
@@ -3007,7 +3052,7 @@ const UI = (function () {
         const mid = $('mid'), midH = mid.offsetParent ? mid.offsetHeight : 0;
         ah = clamp(tbl.clientHeight - midH - $('dock').offsetHeight - 30 - 12 - 26, 44, 110);
       }
-      const f = fit(n, Wm, ah, cap, { hold: nHold });
+      const f = fit(n, Wm, Math.min(ah, ahMax), cap, { hold: nHold });
       sizeRow(row, hold, f);
       $('mine').style.setProperty('--mb', Math.round(notesH(f.tw) + (vh < 700 ? 8 : 14)) + 'px');
     }
@@ -3042,7 +3087,8 @@ const UI = (function () {
       if (key !== sideKey) {
         sideKey = key;
         const st = Math.min(...fits.map(x => x.stack.tw)), sd = Math.min(...fits.map(x => x.side.tw));
-        sideOn = sideOn ? sd + 3 > st : sd >= st + 4;
+        // (18 is as small as tiles go: a row that doesn't fit even then loses to one that does)
+        sideOn = !fits.every(x => x.stack.ok) && sd >= st ? true : sideOn ? sd + 3 > st : sd >= st + 4;
       }
     }
     // every opponent's tiles the same size: the smallest any of them needs

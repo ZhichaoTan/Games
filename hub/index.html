@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a0e13">
-<meta name="description" content="Card, tile and board games to play with friends on your phones: Midnight Hold'em, Sichuan Mahjong, Xiangqi (Chinese chess), Cipher (number tiles), Moontide (island escape), Shiba Stack (falling blocks), Puffy Pals (match three) and Chess. No sign-up, just a room code.">
+<meta name="description" content="Card, tile and board games to play with friends on your phones: Midnight Hold'em, Sichuan Mahjong, Xiangqi (Chinese chess), Cipher (number tiles), Moontide (island escape), Shiba Stack (falling blocks), Puffy Pals (match three), Chess, and Corner Café, a Hong Kong diner to run on your own. No sign-up, just a room code.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Games</title>
@@ -287,8 +287,21 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
 .game:active .mxfan .mx-bud,.g-match:hover .mxfan .mx-bud{translate:0 -7px}
 .lock .w1.br.n5{font-size:35px;letter-spacing:2px}
 
+/* ----- Corner Café: the shop window at night, guests and the waiter in the booths, tea and buns on the counter ----- */
+.g-cafe{--glow:rgba(40,160,132,.4);background:linear-gradient(172deg,#2a8271 0%,#144c43 46%,#07241f 100%)}
+.g-cafe .art::before{background:repeating-linear-gradient(90deg,rgba(214,244,232,.07) 0 1px,transparent 1px 26px),repeating-linear-gradient(0deg,rgba(214,244,232,.07) 0 1px,transparent 1px 26px)}
+.g-cafe .art .glow{top:58%;background:radial-gradient(closest-side,rgba(255,214,128,.26),transparent)}
+.cffan{position:absolute;left:50%;top:1px;width:300px;margin-left:-150px}
+.cffan .cf-art-scene{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 12px 14px rgba(0,0,0,.4))}
+.cffan .cf-art-hop{transition:translate .6s cubic-bezier(.2,.8,.2,1)}
+.game:active .cffan .cf-art-hop,.g-cafe:hover .cffan .cf-art-hop{translate:0 -5px}
+.game:active .cffan .cf-art-hop2,.g-cafe:hover .cffan .cf-art-hop2{translate:0 -8px}
+
 @media (prefers-reduced-motion:no-preference){
-  .pfan,.mfan,.xfan,.cfan,.mtfan,.sbfan,.mxfan{animation:float 6s ease-in-out infinite}
+  .pfan,.mfan,.xfan,.cfan,.mtfan,.sbfan,.mxfan,.cffan{animation:float 6s ease-in-out infinite}
+  .cffan{animation-delay:-2.8s}
+  .cffan .cf-art-steam{animation:cfsteam 2.6s ease-in-out infinite}
+  .cffan .cf-art-neon{animation:cfneon 5.5s linear infinite}
   .mfan{animation-delay:-3s}
   .xfan{animation-delay:-1.5s}
   .cfan{animation-delay:-4.5s}
@@ -327,6 +340,8 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
 @keyframes mxhop{0%,50%,100%{transform:translateY(0)}64%{transform:translateY(-5px)}78%{transform:translateY(0)}86%{transform:translateY(-2px)}}
 @keyframes mxglow{0%,100%{opacity:.5}64%{opacity:1}}
 @keyframes mxbud{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes cfsteam{0%,100%{opacity:.35;transform:translateY(1.5px)}50%{opacity:.9;transform:translateY(-2px)}}
+@keyframes cfneon{0%,91%,95%,100%{opacity:1}93%{opacity:.5}97%{opacity:.75}}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}}
 @keyframes moonin{from{opacity:0;transform:translate(-14px,10px) scale(.86)}}
 @keyframes moonglow{50%{filter:drop-shadow(0 0 18px rgba(246,227,180,.6)) drop-shadow(0 0 54px rgba(246,227,180,.26))}}
@@ -361,6 +376,7 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
   .list{grid-template-columns:1fr 1fr;gap:22px;margin-top:36px}
   .art{height:206px}
   .sbfan,.mxfan{width:330px;margin-left:-165px}
+  .cffan{width:322px;margin-left:-161px}
   .lock .w1.br.n5{font-size:40px;letter-spacing:3px}
   .hero p{max-width:46ch}
   /* the "more games" note fills the empty cell beside an odd last card, or takes a row of its own */
@@ -428,6 +444,8 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
     /*@@CHART@@*/'' +
     I('h-people', '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.4-3.2 2.6-5 5.5-5s5.1 1.8 5.5 5"/><path d="M15.5 5.6a3 3 0 0 1 0 5.8M17.8 14.3c1.6.7 2.6 2.3 2.8 4.7"/>') +
     I('h-online', '<path d="M4.2 9.6a11 11 0 0 1 15.6 0"/><path d="M7.1 12.6a6.8 6.8 0 0 1 9.8 0"/><path d="M10 15.6a2.7 2.7 0 0 1 4 0"/><circle cx="12" cy="18.6" r=".6" fill="currentColor"/>') +
+    I('h-save', '<path d="M5.5 4.5h10.2l2.8 2.8v12.2h-13z"/><path d="M8.5 4.5v4.6h6V4.5M8.5 19.5v-5.6h7v5.6"/>') +
+    I('h-solo', '<circle cx="12" cy="8.3" r="3.3"/><path d="M5.8 19.2c.5-3.4 3-5.3 6.2-5.3s5.7 1.9 6.2 5.3"/>') +
     I('h-bot', '<rect x="5" y="8" width="14" height="11" rx="3.5"/><path d="M12 8V5"/><path d="M9.5 13h.01M14.5 13h.01" stroke-width="2.6"/>') +
     I('h-more', '<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><path d="M16.75 13.8v5.9M13.8 16.75h5.9"/>') +
     I('h-go', '<path d="M5 12h13.5M13 6.5l5.5 5.5-5.5 5.5"/>') +
@@ -479,6 +497,8 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
   const SBSCENE = /*@@SBART@@*/'';
   // the Puffy Pals picture, drawn by match/src/art.js (no words in it)
   const MXSCENE = /*@@MXART@@*/'';
+  // the café picture, drawn by cafe/src/art.js (no words in it)
+  const CFSCENE = /*@@CFART@@*/'';
   const tile = (cls, t) => `<div class="mt ${cls}"><i class="tb"></i><i class="tf">${t == null ? '' : `<svg viewBox="0 0 60 80"><use href="#t${t}"/></svg>`}</i></div>`;
 
   // ----- the games. To add one: give it a folder at the top of the repo, an entry here, and its art below. -----
@@ -542,6 +562,16 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
       art: () => `<div class="glow"></div><div class="chfloor"></div><div class="chfan">${[['w2', 'h0'], ['b6', 'h1'], ['w5', 'h2']].map(([s, c]) => `<svg class="chp ${c}" viewBox="0 0 100 100"><use href="#chp-${s}"/></svg>`).join('')}</div>`,
       en: { name: 'Chess', desc: 'Chess with the full rules. Play a friend online with a room code and a clock, or take on seven levels of computer, then go over every move with the engine.', players: '2 players' },
       zh: { name: '国际象棋', desc: '规则完整的国际象棋。发个房间码就能和朋友联机下，还可以计时；也能跟七档电脑练手，下完用引擎逐步复盘。', players: '2 人' } },
+    { id: 'cafe', href: 'cafe/', c: '#ffcf66', short: { en: 'Corner Café', zh: '巷口茶餐厅' },
+      // 中文名五个字，字号小一点，不放印章（同萌宠消消乐）
+      lock: zh => zh ? `<span class="w"><span class="w1 br n5">巷口茶餐厅</span></span>`
+        : `<span class="w"><span class="w1">Corner Café</span><span class="w2">HONG KONG DINER</span></span>`,
+      // 跟游戏里是同一批人：夜里亮着灯的橱窗，卡座里的街坊、学生和伙计，台面上是奶茶、冻柠茶、菠萝油和蛋挞；画里没有字，两种语言通用
+      art: () => `<div class="glow"></div><div class="cffan">${CFSCENE}</div>`,
+      // 一个人玩的游戏：不显示“联机”“机器人”，换成“自动存档”；英文页面注明游戏本身是中文的
+      chips: { en: [['h-save', 'Auto-save'], ['i-globe', 'In Chinese']], zh: [['h-save', '自动存档']] },
+      en: { name: 'Corner Café', desc: 'Run a Hong Kong diner on your own. Take orders, cook each dish in a quick mini-game, serve, and grow from two booths into a chain across six cities. The game itself is in Chinese.', players: '1 player' },
+      zh: { name: '巷口茶餐厅', desc: '一个人玩的茶餐厅经营游戏。点单、亲手做菜、上菜、收钱，请伙计、研发新菜，从两张卡座一路开到全国连锁。', players: '1 人' } },
   ];
 
   const S = {
@@ -561,9 +591,8 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
       (g.id === last ? `<span class="last" aria-hidden="true">${esc(s.last)}</span>` : '') + '<span class="shine" aria-hidden="true"></span>' +
       `<div class="info"><div class="head"><h2 class="lock">${g.lock(zh)}</h2><span class="go">${esc(s.play)}<svg viewBox="0 0 24 24"><use href="#h-go"/></svg></span></div>` +
       `<p class="desc">${esc(t.desc)}</p>` +
-      `<div class="chips"><span class="chip"><svg viewBox="0 0 24 24"><use href="#h-people"/></svg>${esc(t.players)}</span>` +
-      `<span class="chip"><svg viewBox="0 0 24 24"><use href="#h-online"/></svg>${esc(s.online)}</span>` +
-      `<span class="chip"><svg viewBox="0 0 24 24"><use href="#h-bot"/></svg>${esc(s.bots)}</span></div></div></a>`;
+      `<div class="chips"><span class="chip"><svg viewBox="0 0 24 24"><use href="#${g.chips ? 'h-solo' : 'h-people'}"/></svg>${esc(t.players)}</span>` +
+      (g.chips ? g.chips[lang] : [['h-online', s.online], ['h-bot', s.bots]]).map(([ic, tx]) => `<span class="chip"><svg viewBox="0 0 24 24"><use href="#${ic}"/></svg>${esc(tx)}</span>`).join('') + '</div></div></a>';
   }
   function paintMe() {
     const n = store.get('name'), av = store.get('av'), el = $('me');

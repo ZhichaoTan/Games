@@ -32,6 +32,7 @@ function renderExplore(animate, keepCands, info) {
   if (X.live && X.cands && X.cands.lines.length && !st)
     m.arrows = X.cands.lines.slice(0, 3).map((l, i) => ({ from: uFrom(l.mv), to: uTo(l.mv), color: i == 0 ? 'green' : 'blue', op: i == 0 ? .9 : .5, thin: i > 0, dash: i > 0 })).reverse();
   xb.marks(m);
+  xb.turn(st ? '' : p.side == (xb.flip ? 1 : 0) ? 'b' : 't');
   $('xTurn').textContent = st ? endTxt(st) : T('turnOf', { s: SIDE(p.side) }) + ' · ' + T('moveN', { n: fullMove(X.cur) });
   $('xTitle').textContent = T('explore');
   const o = openingOf(base);
@@ -138,7 +139,7 @@ xb.ctl = {
     if (X.sel >= 0) {
       const buf = [], n = p.gen(buf, true); let pseudo = false;
       for (let i = 0; i < n; i++) if (FROM(buf[i]) == X.sel && TO(buf[i]) == sq) pseudo = true;
-      if (pseudo) { toast(T(p.inCheck() ? 'inCheckNow' : 'selfCheck')); AU.bad(); }
+      if (pseudo) { toast(T(p.inCheck() ? 'inCheckNow' : 'selfCheck')); AU.bad(); xb.nope(X.sel); }
       this.select(-1); return;
     }
     if (pc && sideOf(pc) != p.side) toast(T('turnOf', { s: SIDE(p.side) }));

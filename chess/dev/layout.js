@@ -35,6 +35,25 @@ const SIZES = [[375, 667], [390, 844], [430, 932], [360, 740], [820, 1180], [118
     await p.evaluate(() => { CHAPP.Eng.cancel(); });
     bad += L.report(p); await p.close();
   }
+  // The lobby on a phone, at the heights a browser really leaves (its own bars take a good part of the screen). The button
+  // that starts a game is held at the bottom while its own place is below the fold: all of it shows, with a strip of its
+  // pane above it. On a very short screen it waits (hidden) until the pane has been scrolled up far enough.
+  for (const [w, h, want] of [[390, 844, 'stuck'], [390, 664, 'stuck'], [360, 670, 'stuck'], [375, 548, 'peek']]) {
+    const p = await L.open(b, { lang: w % 2 ? 'en' : 'zh', w, h, dpr: 1 });
+    await p.evaluate(() => { document.querySelector('#tabs [data-tab=solo]').click(); document.querySelector('#modeSeg [data-mode=ai]').click(); document.getElementById('lobby').scrollTo(0, 0); });
+    await p.waitForTimeout(1000);
+    const st = async () => { await p.waitForTimeout(350); return p.evaluate(() => { const c = document.getElementById('btnSolo'), r = c.getBoundingClientRect(), pn = c.parentElement.getBoundingClientRect(); return { cls: ['stuck', 'peek'].filter(k => c.classList.contains(k)).join(' '), top: Math.round(r.top), bottom: Math.round(r.bottom), room: Math.round(r.top - pn.top), shown: getComputedStyle(c).opacity == '1', scrim: c.previousElementSibling.classList.contains('on') }; }); };
+    const say = (ok, m, s) => { if (!ok) { probs++; console.log(`${w}x${h} lobby: ${m} ${JSON.stringify(s)}`); } };
+    let s = await st();
+    if (want == 'stuck') say(s.cls == 'stuck' && s.shown && s.scrim && s.bottom <= h - 10 && s.room >= 60, 'the start button should be held at the bottom, whole, with room above it', s);
+    else say(s.cls == 'peek' && !s.shown && !s.scrim, 'the start button should wait until its pane has come up the screen', s);
+    await p.evaluate(() => document.getElementById('lobby').scrollBy(0, 130)); s = await st();
+    say(s.cls == 'stuck' && s.shown && s.scrim && s.bottom <= h - 10, 'after a short scroll the start button is held at the bottom', s);
+    await p.evaluate(() => document.getElementById('lobby').scrollTo(0, 99999)); s = await st();
+    say(s.cls == '' && s.shown && !s.scrim && s.bottom <= h + 1 && s.top >= 0, 'at the end of the page the start button is in its own place', s);
+    await L.shot(p, `layout-lobby-${w}x${h}`);
+    bad += L.report(p); await p.close();
+  }
   await b.close();
   console.log(bad || probs ? `FAILED (${probs} layout problems)` : 'layout ok'); process.exit(bad || probs ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

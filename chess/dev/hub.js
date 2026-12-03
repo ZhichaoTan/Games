@@ -1,7 +1,21 @@
 // The home page with the chess card: node dev/hub.js
+// The home page's build (hub/build.py) takes three piece symbols out of the sprite of src/art.js and gives their ids its own
+// prefix. It knows two forms of id, c<w|b><n> and cg<w|b><n>, and stops if anything else starting with "cg", or a link to
+// another symbol, is left. Checked here too, so a change to the pieces does not break the home page's build.
 const L = require('./lib');
+function spriteFits() {
+  globalThis.window = globalThis; require('../src/art.js');
+  const s = globalThis.CHArt.sprite(); let bad = 0;
+  for (const k of ['w2', 'b6', 'w5']) {
+    const m = s.match(new RegExp(`<symbol id="c${k}".*?</symbol>`));
+    if (!m) { console.log('no symbol c' + k); bad++; continue; }
+    const t = m[0].replace(/id="c(g?[wb]\d)"/g, 'id="chp-$1"').replace(/url\(#c(g[wb]\d)\)/g, 'url(#chp-$1)');
+    if (/href="#|url\(#cg|id="cg/.test(t)) { console.log('symbol c' + k + ' has ids the home page build does not know'); bad++; }
+  }
+  return bad;
+}
 (async () => {
-  const b = await L.launch(); let bad = 0;
+  const b = await L.launch(); let bad = spriteFits();
   for (const [lang, w, h] of [['zh', 390, 844], ['en', 390, 844], ['en', 1440, 900]]) {
     const p = await L.open(b, { lang, w, h });
     await p.goto('http://127.0.0.1:8080/index.html'); await p.waitForTimeout(900);

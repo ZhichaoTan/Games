@@ -191,7 +191,17 @@ function scrollInto(box, el, horiz) {
   if (r.top < b.top) box.scrollTop += r.top - b.top; else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
 }
 const SCREENS = ['lobby', 'room', 'game', 'review', 'explore'];
-function show(id) { for (const x of SCREENS) $(x).hidden = x !== id; }
+// coming to another screen plays its entrance (the .enter rules in the style sheet); onShow: told about every change
+const onShow = [];
+function show(id) {
+  const was = SCREENS.find(x => !$(x).hidden);
+  for (const x of SCREENS) $(x).hidden = x !== id;
+  if (was !== id) {
+    const el = $(id); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
+    clearTimeout(show.t); show.t = setTimeout(() => el.classList.remove('enter'), 900);
+  }
+  onShow.forEach(f => f(id, was));
+}
 const screen = () => SCREENS.find(x => !$(x).hidden);
 const isWide = () => matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)').matches;
 // the game screen goes side by side sooner (a phone held sideways)

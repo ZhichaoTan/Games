@@ -16,6 +16,7 @@ document.addEventListener('keydown', e => {
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() == 'z') { e.preventDefault(); $('tUndo').click(); }
     else if (e.key == 'Escape' && G.sel >= 0 && !gb.promoOpen) gb.ctl.select(-1);
   }
+  if (!$('lobby').hidden && !$('paneSolo').hidden && !$('paneAi').hidden) { if (e.key == 'ArrowLeft') $('lvPrev').click(); if (e.key == 'ArrowRight') $('lvNext').click(); }
   if (!$('review').hidden) { if (e.key == 'ArrowLeft') $('rPrev').click(); if (e.key == 'ArrowRight') $('rNext').click(); }
   if (!$('explore').hidden) { if (e.key == 'ArrowLeft') $('xPrev').click(); if (e.key == 'ArrowRight') $('xNext').click(); }
 });

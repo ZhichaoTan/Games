@@ -12,18 +12,24 @@ function paintHero() {
   h.querySelectorAll('.hp').forEach(x => x.remove());
   [2, 14, 5].forEach((pc, i) => h.insertAdjacentHTML('beforeend', `<div class="hp h${i}">${pcSvg(pc)}</div>`));
 }
+// my avatar opens and closes the grid of avatars to choose from. On a phone it is closed once there is a name, so the
+// buttons that start a game are not pushed off the screen (wide screens always show it: the style sheet sees to that)
+function setAvOpen(on) { $('meBox').classList.toggle('open', on); $('meAv').setAttribute('aria-expanded', on ? 'true' : 'false'); }
+$('meAv').onclick = () => { setAvOpen(!$('meBox').classList.contains('open')); AU.select(); };
 function paintMe() {
-  $('meAv').innerHTML = avSvg(myAv);
+  $('meAv').innerHTML = avSvg(myAv) + '<i class="edit"><svg viewBox="0 0 24 24"><use href="#i-pen"/></svg></i>';
+  $('meAv').setAttribute('aria-label', T('pickAv'));
   const g = $('avs'); g.innerHTML = '';
   AV.AVATARS.forEach((a, i) => {
     const b = document.createElement('button');
     b.className = i === myAv ? 'on' : '';
     b.setAttribute('aria-label', a.en);
     b.innerHTML = avSvg(i);
-    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); AU.select(); };
+    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); AU.select(); clearTimeout(paintMe.t); if (myName) paintMe.t = setTimeout(() => setAvOpen(false), 320); };
     g.appendChild(b);
   });
 }
+setAvOpen(!myName);
 $('nick').value = myName;
 $('nick').addEventListener('input', () => { $('lobErr').textContent = ''; myName = $('nick').value.trim().slice(0, 10); store.set('name', myName || null); });
 function needName() {
@@ -63,6 +69,7 @@ function setTab(k) {
   $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === k));
   $('paneJoin').hidden = k !== 'join'; $('paneHost').hidden = k !== 'host'; $('paneSolo').hidden = k !== 'solo';
   $('lobErr').textContent = '';
+  ctaAsk();
 }
 $('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { setTab(b.dataset.tab); AU.select(); });
 $('joinCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); $('lobErr').textContent = ''; });
@@ -99,14 +106,61 @@ function renderHome() {
   $('record').innerHTML = `<div><b>${s.w}</b><small>${T('recW')}</small></div><div><b>${s.d}</b><small>${T('recD')}</small></div><div><b>${s.l}</b><small>${T('recL')}</small></div><div><b>${n ? Math.round(s.w / n * 100) + '%' : '—'}</b><small>${T('recRate')}</small></div>`;
   $('duoW').firstElementChild.innerHTML = mascot(0); $('duoB').firstElementChild.innerHTML = mascot(1);
   $('flipTgl').querySelector('.sw').classList.toggle('on', !!st.flipEach);
-  renderOpts(); renderResume();
+  renderOpts(); renderResume(); ctaAsk();
 }
 function setLevel(lv) {
-  DB.settings.level = clamp(lv, 0, 6); save(); renderHome(); AU.select();
+  const old = DB.settings.level; lv = clamp(lv, 0, 6);
+  DB.settings.level = lv; save(); renderHome(); AU.select();
   const a = $('homeAva'); a.classList.remove('happy'); a.offsetWidth; a.classList.add('happy'); clearTimeout(setLevel.t); setLevel.t = setTimeout(() => a.classList.remove('happy'), 1100);
+  // the name and the line under it come in from the side the new opponent is on
+  if (lv != old) { const o = a.parentElement; o.classList.remove('from-l', 'from-r'); void o.offsetWidth; o.classList.add(lv > old ? 'from-r' : 'from-l'); }
 }
 $('lvPrev').onclick = () => setLevel(DB.settings.level - 1);
 $('lvNext').onclick = () => setLevel(DB.settings.level + 1);
+// a swipe across the opponent's card also changes the level
+(function () {
+  const c = $('homeAva').closest('.opp-card'); let x0 = null, y0 = 0;
+  c.addEventListener('touchstart', e => { if (e.touches.length != 1) { x0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  c.addEventListener('touchend', e => {
+    if (x0 == null) return;
+    const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
+    if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy) * 1.5) setLevel(DB.settings.level + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+})();
+// The main button of each pane stays at the bottom of the screen while its own place is still below the fold (the style
+// sheet does that with position:sticky). What is looked after here: while the button is held there a patch of the card's
+// colour lies under it, so what scrolls behind does not show round its edges; and on a very short screen, where the pane
+// has not come far enough up for the whole button to show with a strip of the pane above it, the button is hidden until
+// it has (the button would otherwise cover the first lines of the pane, or be cut off by the edge of the screen).
+const CTAS = [...document.querySelectorAll('.cta')].map(b => {
+  const end = document.createElement('i'), sc = document.createElement('i');
+  end.className = 'cta-end'; sc.className = 'cta-scrim'; b.after(end); b.before(sc);
+  return { b, end, sc };
+});
+function ctaSync() {
+  ctaSync.q = 0;
+  const vb = $('lobby').getBoundingClientRect().bottom;
+  for (const { b, end, sc } of CTAS) {
+    const r = b.getBoundingClientRect();
+    if (!r.width) continue;                                   // its pane is not showing
+    // held: the style sheet has moved it up from its own place. room: all of it shows, with a good strip of its pane above it
+    const held = end.getBoundingClientRect().top - r.bottom > 1, room = r.bottom <= vb + 1 && r.top - b.parentElement.getBoundingClientRect().top >= 60;
+    b.classList.toggle('stuck', held && room); b.classList.toggle('peek', held && !room); sc.classList.toggle('on', held && room);
+  }
+}
+function ctaAsk() { if (!ctaSync.q) ctaSync.q = requestAnimationFrame(ctaSync); }
+$('lobby').addEventListener('scroll', ctaAsk, { passive: true });
+$('lobby').addEventListener('animationend', ctaAsk);
+window.addEventListener('resize', ctaAsk);
+if ('ResizeObserver' in window) new ResizeObserver(ctaSync).observe($('lobby').firstElementChild);
+onShow.push(ctaAsk);
+// with a mouse, the picture above the title leans a little towards the pointer
+if (matchMedia('(hover:hover) and (pointer:fine)').matches) $('lobby').addEventListener('pointermove', e => {
+  if (RM.matches || e.pointerType != 'mouse') return;
+  const h = $('hart'), r = h.getBoundingClientRect();
+  h.style.setProperty('--px', clamp((e.clientX - r.left - r.width / 2) / innerWidth * 2, -1, 1).toFixed(3));
+  h.style.setProperty('--py', clamp((e.clientY - r.top - r.height / 2) / innerHeight * 2, -1, 1).toFixed(3));
+});
 lvLadder.onclick = e => { const b = e.target.closest('button'); if (b) setLevel(+b.dataset.lv); };
 $('modeSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; DB.settings.mode = b.dataset.mode; save(); renderHome(); AU.select(); };
 $('flipTgl').onclick = () => { DB.settings.flipEach = !DB.settings.flipEach; save(); renderHome(); AU.select(); };
@@ -217,7 +271,7 @@ function settingsHTML() {
   const st = DB.settings;
   return `<div class="list">${toggleHTML('sound', T('sSound'), T('sSoundSub'), st.sound)}${toggleHTML('voice', T('sVoice'), T('sVoiceSub'), st.voice)}
     <div class="item"><span class="grow">${T('sFx')}<small>${T('sFxSub')}</small></span>${segHTML('fx', [['full', T('sFxFull')], ['lite', T('sFxLite')], ['off', T('sFxOff')]], st.fx)}</div>
-    <div class="item"><span class="grow">${T('sBoard')}</span>${segHTML('board', [['night', T('sNight')], ['wood', T('sWood')], ['jade', T('sJade')]], st.board)}</div>
+    <div class="item col"><span>${T('sBoard')}</span><div class="tpick" data-seg="board">${Object.keys(THEMES).map(k => `<button data-v="${k}" class="${themeOf(st.board) == k ? 'on' : ''}">${themeSwatch(k)}${T('sLooks')[k]}</button>`).join('')}</div></div>
     ${toggleHTML('coords', T('sCoords'), T('sCoordsSub'), st.coords)}${toggleHTML('dots', T('sDots'), T('sDotsSub'), st.dots)}
     <div class="item"><span class="grow">${T('sLang')}</span>${segHTML('lang', [['en', 'English'], ['zh', '中文']], I18.lang)}</div></div>`;
 }
@@ -241,8 +295,28 @@ function openSettings() {
 }
 
 // ---- rules ----
+// a little board for one kind of piece: dots on the squares it can go to from where it stands. The pawn: one square
+// forward, or two from its first square, and rings on the two squares where it captures
+function moveDiagram(t) {
+  const N = 5, c = 2, th = THEMES[themeOf(DB.settings.board)], go = [], cap = [];
+  const ray = (dx, dy) => { for (let k = 1; k < N; k++) { const x = c + dx * k, y = c + dy * k; if (x < 0 || y < 0 || x >= N || y >= N) break; go.push([x, y]); } };
+  let py = c;
+  if (t == 6) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { if (dx || dy) go.push([c + dx, c + dy]); }
+  if (t == 5 || t == 4) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(d => ray(d[0], d[1]));
+  if (t == 5 || t == 3) [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(d => ray(d[0], d[1]));
+  if (t == 2) [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]].forEach(d => go.push([c + d[0], c + d[1]]));
+  if (t == 1) { py = 3; go.push([c, 2], [c, 1]); cap.push([c - 1, 2], [c + 1, 2]); }
+  let h = '', i = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) h += `<rect x="${x * 20}" y="${y * 20}" width="20" height="20" fill="${(x + y) % 2 ? th.dk : th.lt}"/>`;
+  h += `<rect x="${c * 20}" y="${py * 20}" width="20" height="20" fill="rgba(${th.sel},.8)"/>`;
+  go.sort((a, b) => Math.hypot(a[0] - c, a[1] - py) - Math.hypot(b[0] - c, b[1] - py));
+  go.forEach(([x, y]) => h += `<circle class="t" style="--i:${i++}" cx="${x * 20 + 10}" cy="${y * 20 + 10}" r="3.5" fill="rgba(${th.dot},.52)"/>`);
+  cap.forEach(([x, y]) => h += `<circle class="t" style="--i:${i++}" cx="${x * 20 + 10}" cy="${y * 20 + 10}" r="7.4" fill="none" stroke="rgba(${th.dot},.52)" stroke-width="2.4"/>`);
+  h += `<use href="#cw${t}" x="${c * 20 - 2.5}" y="${py * 20 - 4}" width="25" height="25"/>`;
+  return `<svg class="mdg" viewBox="0 0 100 100" aria-hidden="true">${h}</svg>`;
+}
 function showRules() {
-  const rows = T('rulesPieces').map((x, i) => `<div class="rp"><div class="pcs">${pcSvg([6, 5, 4, 3, 2, 1][i])}</div><div><b>${x[0]}</b> ${x[1]}</div></div>`).join('');
+  const rows = T('rulesPieces').map((x, i) => `<div class="rp">${moveDiagram([6, 5, 4, 3, 2, 1][i])}<div><b>${x[0]}</b> ${x[1]}</div></div>`).join('');
   const more = T('rulesMore').replace('{N}', figSvg(2)).replace('{Q}', figSvg(5)).replace(/<b>([^<]*<svg[^]*?<\/svg>[^<]*)<\/b>/g, '<b class="san">$1</b>');
   sheet(head(T('hRules')) + `<div class="rules-txt">${T('rulesIntro')}${rows}${more}</div>`, { id: 'rules' });
 }
@@ -256,7 +330,7 @@ function repaintBoards() {
   if (s == 'explore') renderExplore(false, true);
 }
 function refreshLang() {
-  applyStatic(); renderHome(); paintSound();
+  applyStatic(); renderHome(); paintSound(); paintMe(); demoCap();
   BOARDS.forEach(b => b.restyle());
   const s = screen();
   if (s == 'room' && S && S.room) renderRoom(S.room, S.me);

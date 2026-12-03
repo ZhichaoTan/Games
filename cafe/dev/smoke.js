@@ -1,6 +1,6 @@
 // Quick look at every screen, on a phone and on a wide screen: node cafe/dev/smoke.js
 // Title, morning, an open hall with guests, one dish cooked by hand, the day's receipt, every tab of the management screen,
-// the save panel (a save code written and read back) and the pause sheet. Fails on any page error.
+// the save panel (both pages; a save code written and read back) and the pause sheet. Fails on any page error.
 const L = require('./lib');
 (async () => {
   const b = await L.launch();
@@ -29,6 +29,8 @@ const L = require('./lib');
     await L.tap(p, '[data-act="resume"]'); await p.waitForTimeout(200);
     await p.evaluate(() => Game.skipDay()); await p.waitForTimeout(500);
     check((await L.state(p)).phase === 'settle', tag + ': the day ends on the receipt');
+    await p.waitForSelector('.hk-receipt.is-done', { timeout: 8000 }).catch(() => check(false, tag + ': the receipt finishes printing'));
+    await p.waitForTimeout(700);
     await shot('6-receipt');
     await L.tap(p, '[data-act="to-hub"]'); await p.waitForTimeout(300);
     await p.evaluate(() => { Game.addMoney(900000); Game.addRep(3000); });
@@ -40,11 +42,14 @@ const L = require('./lib');
     // the save panel: copy the code, wipe the browser's save, paste the code back
     await L.tap(p, '[data-act="save-open"]'); await p.waitForTimeout(300);
     await shot('8-save');
+    await L.tap(p, '[data-act="save-tab"][data-id="code"]'); await p.waitForTimeout(250);
+    await shot('8-save-code');
     const code = await p.evaluate(() => (document.querySelector('#hk-code-out') || {}).value || '');
     check(/^HKD1-/.test(code), tag + ': the save panel shows a save code');
     const before = await L.state(p);
     await p.evaluate(() => Game.addMoney(-123456));          // the panel closes when the screen is drawn again
     await L.tap(p, '[data-act="save-open"]'); await p.waitForTimeout(250);
+    check(await p.evaluate(() => !!document.querySelector('#hk-code-in')), tag + ': the save panel opens on the page that was open last');
     await p.fill('#hk-code-in', code);
     check(await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('#hk-code-in')).fontSize)) >= 16, tag + ': the save-code field is at least 16px, so iOS does not zoom in on it');
     await L.tap(p, '[data-act="code-import"]'); await p.waitForTimeout(250);

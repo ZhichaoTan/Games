@@ -7,12 +7,6 @@
   --marble: #F6F2E8;
   --marble-2: #E7E1D2;
 }
-/* 9~12 张卡座（4 列）也要缩放 */
-.hk-tables[data-n="9"], .hk-tables[data-n="10"], .hk-tables[data-n="11"], .hk-tables[data-n="12"] { --s: .86; }
-.hk-tables[data-n="9"] .hk-bub-claim, .hk-tables[data-n="10"] .hk-bub-claim, .hk-tables[data-n="11"] .hk-bub-claim, .hk-tables[data-n="12"] .hk-bub-claim { display: none; }
-.hk-tables[data-n="9"] .hk-desk, .hk-tables[data-n="10"] .hk-desk, .hk-tables[data-n="11"] .hk-desk, .hk-tables[data-n="12"] .hk-desk { padding-left: 3px; padding-right: 3px; }
-.hk-tables[data-n="9"] .hk-tno, .hk-tables[data-n="10"] .hk-tno, .hk-tables[data-n="11"] .hk-tno, .hk-tables[data-n="12"] .hk-tno { top: 0; left: 0; transform: none; border-radius: 6px 0 6px 0; }
-.hk-tables[data-n="9"] .hk-desk-name, .hk-tables[data-n="10"] .hk-desk-name, .hk-tables[data-n="11"] .hk-desk-name, .hk-tables[data-n="12"] .hk-desk-name { font-size: 10px; }
 
 .hk-table { container-type: inline-size; }
 
@@ -134,18 +128,18 @@
 .hk-desk-free { color: var(--ink-soft); opacity: .45; font-family: var(--font-display); font-weight: 400; letter-spacing: .25em; font-size: calc(var(--s, 1) * 12px); }
 .hk-desk-dish { filter: drop-shadow(0 2px 0 rgba(15, 61, 51, .22)); line-height: 1; }
 .hk-desk-dish + .hk-desk-dish { margin-left: -1px; }
+/* 每道菜下面垫一个白碟子 */
+.hk-desk-dish { position: relative; display: inline-block; }
+.hk-desk-dish::before {
+  content: ''; position: absolute; left: 50%; bottom: -.03em; width: 1.2em; height: .46em; margin-left: -.6em; border-radius: 50%; z-index: -1;
+  background: radial-gradient(closest-side, #fff 56%, #E3ECE7 58% 74%, var(--jade-3) 76% 87%, rgba(15,61,51,.6) 89%);
+}
 /* 台号：黄铜小牌 */
 .hk-tno {
   left: 4px; background: linear-gradient(#F7CF6E, var(--yolk) 55%, #C98E22); color: var(--jade-deep);
   border: 1.5px solid var(--jade-deep); border-radius: 5px; font-weight: 800; box-shadow: 0 1px 0 rgba(15, 61, 51, .3);
   transform: translateY(calc(-50% - var(--band) / 2)); z-index: 1;
 }
-.hk-tables[data-n="7"] .hk-tno, .hk-tables[data-n="8"] .hk-tno, .hk-tables[data-n="9"] .hk-tno, .hk-tables[data-n="10"] .hk-tno, .hk-tables[data-n="11"] .hk-tno, .hk-tables[data-n="12"] .hk-tno { top: -1px; left: -1px; transform: none; border-radius: 7px 0 6px 0; min-width: 14px; height: 15px; font-size: 10px; }
-.hk-tables[data-n="7"] .hk-desk, .hk-tables[data-n="8"] .hk-desk, .hk-tables[data-n="9"] .hk-desk, .hk-tables[data-n="10"] .hk-desk, .hk-tables[data-n="11"] .hk-desk, .hk-tables[data-n="12"] .hk-desk { padding-left: 3px; padding-right: 3px; }
-.hk-tables[data-n="7"] .hk-desk::before, .hk-tables[data-n="8"] .hk-desk::before, .hk-tables[data-n="9"] .hk-desk::before, .hk-tables[data-n="10"] .hk-desk::before, .hk-tables[data-n="11"] .hk-desk::before, .hk-tables[data-n="12"] .hk-desk::before { left: auto; right: calc(var(--s, 1) * 15px + 4px); }
-.hk-tables[data-n="7"] .hk-table:not(.is-empty):not(.is-dirty) .hk-desk::after, .hk-tables[data-n="8"] .hk-table:not(.is-empty):not(.is-dirty) .hk-desk::after,
-.hk-tables[data-n="9"] .hk-table:not(.is-empty):not(.is-dirty) .hk-desk::after, .hk-tables[data-n="10"] .hk-table:not(.is-empty):not(.is-dirty) .hk-desk::after,
-.hk-tables[data-n="11"] .hk-table:not(.is-empty):not(.is-dirty) .hk-desk::after, .hk-tables[data-n="12"] .hk-table:not(.is-empty):not(.is-dirty) .hk-desk::after { display: none; }
 
 .hk-table.is-ready .hk-desk, .hk-table.st-pay .hk-desk { box-shadow: 0 3px 0 var(--jade-deep), 0 0 0 3px var(--yolk), 0 0 14px rgba(243, 182, 63, .55); }
 
@@ -181,7 +175,6 @@
   animation: art-beg 1.3s ease-in-out infinite;
 }
 @keyframes art-beg { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-.hk-tables[data-n="7"] .hk-dirty-mark, .hk-tables[data-n="8"] .hk-dirty-mark, .hk-tables[data-n="9"] .hk-dirty-mark, .hk-tables[data-n="10"] .hk-dirty-mark, .hk-tables[data-n="11"] .hk-dirty-mark, .hk-tables[data-n="12"] .hk-dirty-mark { font-size: 10px; padding: 2px 5px; }
 .hk-table.is-dirty .hk-desk-in { transform: translateY(calc(var(--s, 1) * 5px)); }
 
 /* ---------- 擦桌中：抹布来回擦 + 泡泡闪光 ---------- */
@@ -239,15 +232,25 @@
 }
 @keyframes art-slack { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-1.6deg); } 40% { transform: rotate(1.2deg); } 60% { transform: rotate(-.6deg); } 80% { transform: rotate(0); } }
 
-/* 4 列窄卡座：摆设精简，避免压住台号和文字 */
-.hk-tables[data-n="7"] .hk-table.is-empty:not(.is-dirty) .hk-desk::before, .hk-tables[data-n="8"] .hk-table.is-empty:not(.is-dirty) .hk-desk::before, .hk-tables[data-n="9"] .hk-table.is-empty:not(.is-dirty) .hk-desk::before, .hk-tables[data-n="10"] .hk-table.is-empty:not(.is-dirty) .hk-desk::before, .hk-tables[data-n="11"] .hk-table.is-empty:not(.is-dirty) .hk-desk::before, .hk-tables[data-n="12"] .hk-table.is-empty:not(.is-dirty) .hk-desk::before { display: none; }
-.hk-tables[data-n="7"] .hk-table.is-dirty .hk-desk::after, .hk-tables[data-n="8"] .hk-table.is-dirty .hk-desk::after, .hk-tables[data-n="9"] .hk-table.is-dirty .hk-desk::after, .hk-tables[data-n="10"] .hk-table.is-dirty .hk-desk::after, .hk-tables[data-n="11"] .hk-table.is-dirty .hk-desk::after, .hk-tables[data-n="12"] .hk-table.is-dirty .hk-desk::after { display: none; }
-.hk-tables[data-n="7"] .hk-table.is-dirty .hk-desk::before, .hk-tables[data-n="8"] .hk-table.is-dirty .hk-desk::before, .hk-tables[data-n="9"] .hk-table.is-dirty .hk-desk::before, .hk-tables[data-n="10"] .hk-table.is-dirty .hk-desk::before, .hk-tables[data-n="11"] .hk-table.is-dirty .hk-desk::before, .hk-tables[data-n="12"] .hk-table.is-dirty .hk-desk::before { left: auto; right: 2px; top: 1px; width: calc(var(--s, 1) * 20px); height: calc(var(--s, 1) * 15px); }
-.hk-tables[data-n="7"] .hk-desk-dish, .hk-tables[data-n="8"] .hk-desk-dish, .hk-tables[data-n="9"] .hk-desk-dish, .hk-tables[data-n="10"] .hk-desk-dish, .hk-tables[data-n="11"] .hk-desk-dish, .hk-tables[data-n="12"] .hk-desk-dish { font-size: calc(var(--s, 1) * 15px); }
-.hk-tables[data-n="7"] .hk-desk-dish:nth-child(n+4), .hk-tables[data-n="8"] .hk-desk-dish:nth-child(n+4), .hk-tables[data-n="9"] .hk-desk-dish:nth-child(n+4), .hk-tables[data-n="10"] .hk-desk-dish:nth-child(n+4), .hk-tables[data-n="11"] .hk-desk-dish:nth-child(n+4), .hk-tables[data-n="12"] .hk-desk-dish:nth-child(n+4) { display: none; }
-.hk-tables[data-n="7"] .hk-desk-in, .hk-tables[data-n="8"] .hk-desk-in, .hk-tables[data-n="9"] .hk-desk-in, .hk-tables[data-n="10"] .hk-desk-in, .hk-tables[data-n="11"] .hk-desk-in, .hk-tables[data-n="12"] .hk-desk-in { padding-left: 10px; }
-.hk-tables[data-n="7"] .hk-bubble, .hk-tables[data-n="8"] .hk-bubble, .hk-tables[data-n="9"] .hk-bubble, .hk-tables[data-n="10"] .hk-bubble, .hk-tables[data-n="11"] .hk-bubble, .hk-tables[data-n="12"] .hk-bubble { padding: 1px 5px; font-size: 11px; max-width: calc(100% - 8px); }
-.hk-tables[data-n="7"] .hk-bub-prog, .hk-tables[data-n="8"] .hk-bub-prog, .hk-tables[data-n="9"] .hk-bub-prog, .hk-tables[data-n="10"] .hk-bub-prog, .hk-tables[data-n="11"] .hk-bub-prog, .hk-tables[data-n="12"] .hk-bub-prog { width: 18px; }
+
+/* ---------- 窄卡座（不到 100px 宽，手机上排 4 列时）：摆设精简，台号挪到桌角，名字用满宽 ---------- */
+@container (max-width: 100px) {
+  .hk-tables[data-n] .hk-bub-claim { display: none; }
+  .hk-tables[data-n] .hk-desk { padding-left: 3px; padding-right: 3px; }
+  .hk-tables[data-n] .hk-tno { top: -1px; left: -1px; transform: none; border-radius: 7px 0 6px 0; min-width: 14px; height: 15px; font-size: 10px; }
+  .hk-tables[data-n] .hk-desk-name { font-size: calc(var(--s, 1) * 11.5px); }
+  .hk-tables[data-n] .hk-desk::before { left: auto; right: calc(var(--s, 1) * 15px + 4px); }
+  .hk-tables[data-n] .hk-table:not(.is-empty):not(.is-dirty) .hk-desk::after { display: none; }
+  .hk-tables[data-n] .hk-dirty-mark { font-size: 10px; padding: 2px 5px; }
+  .hk-tables[data-n] .hk-table.is-empty:not(.is-dirty) .hk-desk::before { display: none; }
+  .hk-tables[data-n] .hk-table.is-dirty .hk-desk::after { display: none; }
+  .hk-tables[data-n] .hk-table.is-dirty .hk-desk::before { left: auto; right: 2px; top: 1px; width: calc(var(--s, 1) * 20px); height: calc(var(--s, 1) * 15px); }
+  .hk-tables[data-n] .hk-desk-dish { font-size: calc(var(--s, 1) * 15px); }
+  .hk-tables[data-n] .hk-desk-dish:nth-child(n+4) { display: none; }
+  .hk-tables[data-n] .hk-desk-in { padding-left: 10px; }
+  .hk-tables[data-n] .hk-bubble { padding: 1px 5px; font-size: 11px; max-width: calc(100% - 8px); }
+  .hk-tables[data-n] .hk-bub-prog { width: 18px; }
+}
 
 /* ---------- 窄屏 ---------- */
 @media (max-width: 370px) {

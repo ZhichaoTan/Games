@@ -22,7 +22,7 @@ ok(have.size > 1200, 'the display font list looks complete (' + have.size + ' ch
 
 const html = rd(__dirname, '..', 'index.html');
 const esc = s => s.replace(/<\/script/g, '<\\/script');
-for (const f of ['base.css', 'minigames.css', 'game.css', 'art.css', 'data.js', 'audio.js', 'art.js', 'minigames.js', 'game.js'])
+for (const f of ['base.css', 'minigames.css', 'game.css', 'hall.css', 'art.css', 'data.js', 'audio.js', 'art.js', 'minigames.js', 'game.js'])
   ok(html.includes(esc(rd(src, f))), 'index.html has the current ' + f);
 for (const f of ['nozoom.js', 'loading.js']) ok(html.includes(esc(rd(shared, f))), 'index.html has the current shared ' + f);
 for (const f of ['cafe-display.woff2', 'rubik-500.woff2', 'rubik-700.woff2'])

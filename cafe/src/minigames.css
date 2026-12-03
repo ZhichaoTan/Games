@@ -1,4 +1,4 @@
-/* minigames.css — 烹饪小游戏样式（代理B）。只用 base.css 令牌；类名全部 .mg- 开头 */
+/* minigames.css — 亲手做的小游戏。只用 base.css 的颜色；类名全部 .mg- 开头 */
 
 /* ========== 框架 ========== */
 .mg-root {
@@ -14,37 +14,46 @@
   -webkit-tap-highlight-color: transparent;
 }
 .mg-top { display: flex; align-items: center; gap: 8px; min-height: 44px; flex: 0 0 auto; }
-.mg-title { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
-.mg-title-ico { font-size: 26px; line-height: 1; flex: 0 0 auto; }
+.mg-title { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1 1 auto; }
+/* 菜放在一个小碟子上 */
+.mg-title-ico {
+  flex: 0 0 auto; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 23px; line-height: 1;
+  border-radius: 50%; background: radial-gradient(circle at 50% 40%, #fff 0 52%, var(--tile-2) 54% 70%, var(--jade-3) 72% 80%, #fff 82%);
+  border: 2px solid var(--jade-deep); box-shadow: 0 2px 0 var(--jade-deep);
+}
 .mg-title-txt { font-size: 21px; line-height: 1.1; color: var(--jade-deep); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mg-pips { display: flex; gap: 5px; flex: 0 0 auto; }
-.mg-pip { width: 12px; height: 12px; border-radius: 50%; background: var(--tile); border: 2px solid var(--jade-deep); }
-.mg-pip.is-cur { background: var(--yolk-soft); transform: scale(1.2); }
-.mg-pip.is-perfect { background: var(--yolk); }
-.mg-pip.is-good { background: var(--ok); }
-.mg-pip.is-ok { background: var(--warn); }
-.mg-pip.is-fail { background: var(--tomato); }
+.mg-pips { display: flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+.mg-pip { width: 12px; height: 12px; border-radius: 50%; background: var(--tile); border: 2px solid var(--jade-deep); transition: transform .2s var(--spring), background-color .2s; }
+.mg-pip.is-cur { background: var(--yolk-soft); transform: scale(1.25); box-shadow: 0 0 0 3px rgba(243,182,63,.4); }
+.mg-pip.is-perfect { background: var(--yolk); box-shadow: 0 0 7px var(--yolk); animation: mg-pip .4s var(--spring); }
+.mg-pip.is-good { background: var(--ok); animation: mg-pip .4s var(--spring); }
+.mg-pip.is-ok { background: var(--warn); animation: mg-pip .4s var(--spring); }
+.mg-pip.is-fail { background: var(--tomato); animation: mg-pip .4s var(--spring); }
 .btn.mg-quit { min-height: 44px; min-width: 56px; flex: 0 0 auto; }
 
-.mg-bar { height: 8px; border-radius: 4px; background: var(--tile-line); overflow: hidden; flex: 0 0 auto; opacity: .35; }
+/* 这一步还剩多少时间 */
+.mg-bar { height: 11px; border-radius: 999px; background: var(--tile-line); border: 1.5px solid var(--jade-deep); overflow: hidden; flex: 0 0 auto; opacity: .3; transition: opacity .2s; }
 .mg-bar.is-on { opacity: 1; }
-.mg-bar-fill { height: 100%; width: 100%; background: var(--jade); transform-origin: left center; border-radius: 4px; }
-.mg-bar-fill.is-low { background: var(--tomato); }
+.mg-bar-fill { height: 100%; width: 100%; background: linear-gradient(var(--jade-3), var(--jade)); transform-origin: left center; }
+.mg-bar-fill.is-low { background: linear-gradient(#F08A76, var(--tomato)); animation: mg-low .45s ease-in-out infinite; }
 
 .mg-hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; flex: 0 0 auto; }
-.mg-tip { font-size: 13px; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mg-tip { font-size: 13px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .mg-count { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-weight: 700; font-size: 20px; color: var(--jade-deep); white-space: nowrap; }
 
 .mg-wrap { position: relative; flex: 1 1 auto; min-height: 0; }
+/* 灶台：墙上的白瓷砖，中间亮一点 */
 .mg-stage {
   position: absolute; inset: 0;
   display: flex; flex-direction: column;
   border: 2px solid var(--jade-deep); border-radius: var(--radius);
   background-color: var(--tile);
   background-image:
+    radial-gradient(110% 80% at 50% 42%, rgba(255,253,246,.8), rgba(255,253,246,0) 72%),
     linear-gradient(var(--tile-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--tile-line) 1px, transparent 1px);
-  background-size: 24px 24px;
+  background-size: 100% 100%, 24px 24px, 24px 24px;
+  box-shadow: inset 0 -16px 22px -16px rgba(15,61,51,.3), inset 0 2px 0 rgba(255,253,246,.7);
   overflow: hidden;
   touch-action: none;
   cursor: pointer;
@@ -54,50 +63,94 @@
 .mg-rig { position: absolute; left: 50%; top: 50%; transform-origin: center center; transform: translate(-50%,-50%); }
 .mg-rig > * { position: absolute; }
 
-/* 覆盖层 */
+/* 盖在灶台上的三种卡片：这一步做什么、这一步做得怎样、整道菜的评级 */
 .mg-ov { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; border-radius: var(--radius); pointer-events: none; overflow: hidden; z-index: 5; }
 .mg-ov.is-on { display: flex; pointer-events: auto; }
-.mg-ov-intro { background: var(--tile); background: color-mix(in srgb, var(--tile) 78%, transparent); }
+.mg-ov-intro { background: var(--tile); background: color-mix(in srgb, var(--tile) 84%, transparent); animation: mg-fade .16s ease both; }
 .mg-intro {
-  background: var(--paper); border: 2px solid var(--jade-deep); border-radius: var(--radius);
-  box-shadow: 0 4px 0 var(--jade-deep); padding: 14px 18px 12px; text-align: center; max-width: 88%;
-  animation: mg-in .22s ease-out;
+  position: relative; min-width: 190px; max-width: 90%; padding: 14px 20px 16px; text-align: center; overflow: hidden;
+  background: var(--paper); border: 2px solid var(--jade-deep); border-radius: 16px;
+  box-shadow: 0 4px 0 var(--jade-deep), 0 16px 30px rgba(15,61,51,.25);
+  animation: mg-in .26s var(--spring) both;
 }
-.mg-intro-step { font-size: 13px; font-weight: 700; color: var(--paper); background: var(--tomato); display: inline-block; padding: 1px 10px; border-radius: 999px; }
-.mg-intro-label { font-size: 34px; line-height: 1.15; margin: 6px 0 2px; color: var(--jade-deep); }
-.mg-intro-hint { font-size: 15px; color: var(--ink-soft); }
-.mg-intro-timer { height: 5px; border-radius: 3px; background: var(--tile-line); margin-top: 10px; overflow: hidden; }
+.mg-intro-step { display: inline-block; padding: 1px 11px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--paper); background: var(--tomato); border: 1.5px solid var(--jade-deep); }
+.mg-intro-label { font-size: 34px; line-height: 1.15; margin: 4px 0 2px; color: var(--jade-deep); }
+.mg-intro-hint { font-size: 15px; font-weight: 700; color: var(--ink-soft); }
+.mg-intro-timer { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--tile-line); overflow: hidden; }
 .mg-intro-timer i { display: block; height: 100%; background: var(--yolk); animation: mg-shrink .8s linear forwards; transform-origin: left; }
 
-.mg-ov-verdict { background: color-mix(in srgb, var(--paper) 55%, transparent); }
-.mg-verdict { text-align: center; animation: mg-pop .3s cubic-bezier(.2,1.6,.4,1); }
+/* 手势小图：一只手指在示范这一步怎么做。点、按住、滑、上下摇、画圈 */
+.mg-ges { position: relative; width: 88px; height: 48px; margin: 8px auto 0; }
+.mg-ges i {
+  position: absolute; left: 33px; top: 14px; width: 24px; height: 28px; z-index: 1; transform-origin: 11px 2px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28'%3E%3Cpath d='M9 13.5V4.2a2.1 2.1 0 0 1 4.2 0V11l4.9.9a2.6 2.6 0 0 1 2.1 2.8l-.6 6.3a5.4 5.4 0 0 1-5.4 4.9h-2.4a5.4 5.4 0 0 1-4.3-2.1l-4-5.3a1.9 1.9 0 0 1 2.9-2.4z' fill='%23FFFDF6' stroke='%230F3D33' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 2px 0 rgba(15,61,51,.22));
+}
+/* 指尖碰到的那一点：一圈水波 */
+.mg-ges b { position: absolute; left: 44px; top: 16px; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 2.5px solid var(--jade-2); background: rgba(243,182,63,.35); opacity: 0; }
+.mg-ges-tap i { animation: mg-g-press .42s ease-in-out infinite; }
+.mg-ges-tap b { animation: mg-g-ripple .42s ease-out infinite; }
+.mg-ges-hold::before { content: ''; position: absolute; left: 44px; top: 16px; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; border: 2.5px dotted var(--jade-3); }
+.mg-ges-hold b { animation: mg-g-hold .8s ease-out both; }
+.mg-ges-swipe::before { content: ''; position: absolute; left: 12px; right: 14px; top: 16px; height: 0; border-top: 3px dotted var(--jade-3); margin-top: -1.5px; }
+.mg-ges-swipe::after { content: ''; position: absolute; right: 10px; top: 16px; width: 9px; height: 9px; margin-top: -5.5px; border-top: 3px solid var(--jade-2); border-right: 3px solid var(--jade-2); transform: rotate(45deg); }
+.mg-ges-swipe i { animation: mg-g-swipe .7s var(--ease) infinite; }
+.mg-ges-updown::before { content: ''; position: absolute; left: 44px; top: 2px; height: 30px; width: 0; margin-left: -1.5px; border-left: 3px dotted var(--jade-3); }
+.mg-ges-updown i { animation: mg-g-updown .3s ease-in-out infinite alternate; }
+.mg-ges-circle::before { content: ''; position: absolute; left: 44px; top: 17px; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; border: 3px dotted var(--jade-3); }
+.mg-ges-circle i { top: 15px; animation: mg-g-circle .8s linear infinite; }
+
+.mg-ov-verdict { background: color-mix(in srgb, var(--paper) 62%, transparent); animation: mg-fade .12s ease both; }
+/* 卡片在金色闪光的上面（z-index），闪光从字的后面扫过去，字一直看得清 */
+.mg-verdict { position: relative; isolation: isolate; z-index: 2; text-align: center; animation: mg-pop .32s var(--spring) both; }
+.mg-verdict::before {
+  content: ''; position: absolute; left: 50%; top: 32px; width: 240px; height: 240px; margin: -120px 0 0 -120px; border-radius: 50%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255,253,246,.96) 34%, rgba(255,253,246,0) 78%);
+}
 .mg-verdict-txt {
   font-family: var(--font-display); font-size: 64px; line-height: 1;
-  color: var(--jade); -webkit-text-stroke: 2px var(--jade-deep);
+  color: var(--jade); -webkit-text-stroke: 5px var(--jade-deep); paint-order: stroke fill;
   text-shadow: 0 4px 0 var(--jade-deep);
 }
-.mg-verdict-detail { margin-top: 8px; font-weight: 700; font-size: 15px; color: var(--jade-deep); background: var(--paper); border: 2px solid var(--jade-deep); border-radius: 999px; display: inline-block; padding: 2px 12px; }
+.mg-verdict-detail { margin-top: 10px; font-weight: 700; font-size: 15px; color: var(--jade-deep); background: var(--paper); border: 2px solid var(--jade-deep); border-radius: 999px; display: inline-block; padding: 2px 13px; box-shadow: 0 2px 0 var(--jade-deep); }
 .mg-v-perfect .mg-verdict-txt { color: var(--yolk); }
 .mg-v-good .mg-verdict-txt { color: var(--ok); }
 .mg-v-ok .mg-verdict-txt { color: var(--warn); }
 .mg-v-fail .mg-verdict-txt { color: var(--tomato); }
-.mg-v-perfect { background: color-mix(in srgb, var(--yolk-soft) 60%, transparent); }
+.mg-v-fail .mg-verdict { animation: mg-wrong .34s ease both; }
+.mg-v-perfect { background: color-mix(in srgb, var(--yolk-soft) 62%, transparent); }
+/* 完美：后面转一圈金光 */
+.mg-v-perfect .mg-verdict::before {
+  width: 380px; height: 380px; margin: -190px 0 0 -190px;
+  background: repeating-conic-gradient(rgba(243,182,63,.55) 0 9deg, rgba(243,182,63,0) 9deg 24deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 22%, transparent 92%); mask-image: radial-gradient(closest-side, #000 22%, transparent 92%);
+  animation: mg-spin 7s linear infinite;
+}
 
-.mg-ov-final { background: var(--paper); background: color-mix(in srgb, var(--paper) 90%, transparent); }
-.mg-final { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.mg-final-ico { font-size: 52px; line-height: 1; animation: mg-in .3s ease-out; }
+.mg-ov-final { background: var(--paper); background: color-mix(in srgb, var(--paper) 93%, transparent); animation: mg-fade .14s ease both; }
+.mg-final { position: relative; isolation: isolate; z-index: 2; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* 评级后面的光：S 是金的，A 是淡绿的，B 和 C 没有 */
+.mg-final-rays {
+  position: absolute; left: 50%; top: 50%; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%; z-index: -1; pointer-events: none; display: none;
+  -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent 94%); mask-image: radial-gradient(closest-side, #000 20%, transparent 94%);
+}
+.mg-g-S .mg-final-rays { display: block; background: repeating-conic-gradient(rgba(243,182,63,.5) 0 9deg, rgba(243,182,63,0) 9deg 24deg); animation: mg-spin 9s linear infinite; }
+.mg-g-A .mg-final-rays { display: block; background: repeating-conic-gradient(rgba(109,191,168,.34) 0 9deg, rgba(109,191,168,0) 9deg 24deg); animation: mg-spin 14s linear infinite; }
+.mg-final-ico { font-size: 50px; line-height: 1; filter: drop-shadow(0 3px 0 rgba(15,61,51,.22)); animation: mg-in .3s var(--spring) both; }
 .mg-stamp {
-  width: 118px; height: 118px; border-radius: 50%;
+  position: relative; width: 118px; height: 118px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   font-family: var(--font-display); font-size: 86px; line-height: 1;
   color: var(--tomato); border: 6px double var(--tomato); background: var(--paper);
-  transform: rotate(-10deg); animation: mg-stamp .35s cubic-bezier(.3,1.7,.5,1);
+  transform: rotate(-10deg); animation: mg-stamp .35s cubic-bezier(.3,1.7,.5,1) both;
 }
-.mg-g-S .mg-stamp { color: var(--jade-deep); background: var(--yolk); border-color: var(--jade-deep); box-shadow: 0 0 0 6px var(--yolk-soft), 0 0 30px var(--yolk); }
+/* 印章盖下去的一圈震波 */
+.mg-stamp::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; border: 3px solid currentColor; opacity: 0; animation: mg-shock .5s ease-out .22s both; }
+.mg-g-S .mg-stamp { color: var(--jade-deep); background: radial-gradient(circle at 36% 30%, #FFE9A8, var(--yolk) 60%); border-color: var(--jade-deep); box-shadow: 0 0 0 6px var(--yolk-soft), 0 0 30px var(--yolk); }
 .mg-g-A .mg-stamp { color: var(--jade); border-color: var(--jade); }
 .mg-g-B .mg-stamp { color: var(--warn); border-color: var(--warn); }
-.mg-final-txt { font-size: 26px; color: var(--jade-deep); }
-.mg-final-score { font-size: 15px; font-weight: 700; color: var(--ink-soft); }
+.mg-final-txt { font-size: 26px; color: var(--jade-deep); animation: mg-up .3s var(--ease) .14s both; }
+.mg-final-score { font-size: 14px; font-weight: 700; color: var(--ink-soft); padding: 1px 12px; border-radius: 999px; background: var(--tile-2); border: 1.5px solid var(--tile-line); animation: mg-up .3s var(--ease) .2s both; }
 
 /* 金色闪光 */
 .mg-shine {
@@ -265,6 +318,7 @@
   font-size: 34px; line-height: 1; cursor: pointer; padding: 0; color: var(--jade-deep);
   transition: background .12s, transform .06s;
 }
+@media (hover: hover) { .mg-seq-btn:hover { background: var(--yolk-soft); transform: translateY(-1px); box-shadow: 0 5px 0 var(--jade-deep); } }
 .mg-seq-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--jade-deep); }
 .mg-seq-btn:focus-visible { outline: 3px solid var(--yolk); outline-offset: 2px; }
 .mg-seq-btn.is-wrong { background: var(--tomato); border-color: var(--tomato-2); box-shadow: 0 4px 0 var(--tomato-2); }
@@ -338,7 +392,7 @@
 .mg-rig.is-spill .mg-drip { opacity: 1; animation: mg-drip .6s ease-in forwards; }
 .mg-glass.is-spill { border-color: var(--tomato); }
 .mg-pour-hint {
-  left: 0; width: 300px; top: 326px; text-align: center; font-family: var(--font-display); font-size: 20px; color: var(--jade);
+  left: 0; width: 300px; top: 318px; line-height: 1.2; text-align: center; font-family: var(--font-display); font-size: 20px; color: var(--jade);
   animation: mg-pulse .7s ease-in-out infinite alternate;
 }
 .mg-pour-hint.is-gone { opacity: 0; animation: none; }
@@ -453,7 +507,10 @@
   display: flex; align-items: center; justify-content: center;
   font-size: 44px; line-height: 1; padding: 0; border: none; background: transparent; cursor: pointer;
   filter: drop-shadow(0 4px 0 color-mix(in srgb, var(--jade-deep) 55%, transparent));
+  transition: scale .1s ease;
 }
+@media (hover: hover) { .mg-pk-item:hover { scale: 1.12; } }
+.mg-pk-item:active { scale: .92; }
 .mg-pk-item.is-wrong { opacity: .55; filter: grayscale(1); }
 .mg-pk-item.is-wrong::after { content: "✗"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--tomato); font-size: 56px; font-weight: 900; }
 .mg-pk-tong { position: absolute; font-size: 36px; line-height: 1; pointer-events: none; z-index: 5; }
@@ -521,7 +578,19 @@
 .btn.mg-bk-btn.is-press { transform: translateY(2px); box-shadow: 0 1px 0 var(--jade-deep); }
 
 /* ========== 动画 ========== */
-@keyframes mg-in { from { transform: scale(.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes mg-in { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes mg-fade { from { opacity: 0; } }
+@keyframes mg-up { from { transform: translateY(8px); opacity: 0; } }
+@keyframes mg-pip { from { transform: scale(1.9); } }
+@keyframes mg-low { 50% { opacity: .55; } }
+@keyframes mg-wrong { 0% { transform: scale(.6); opacity: 0; } 30% { transform: translateX(-9px); opacity: 1; } 50% { transform: translateX(7px); } 70% { transform: translateX(-4px); } 100% { transform: none; } }
+@keyframes mg-shock { from { transform: scale(.82); opacity: .9; } to { transform: scale(1.5); opacity: 0; } }
+@keyframes mg-g-press { 0%, 100% { transform: translateY(-5px); } 40%, 60% { transform: translateY(0) scale(.95); } }
+@keyframes mg-g-ripple { 0%, 38% { transform: scale(.5); opacity: 0; } 42% { opacity: .95; } 100% { transform: scale(2.1); opacity: 0; } }
+@keyframes mg-g-hold { from { transform: scale(.4); opacity: .3; } to { transform: scale(1.5); opacity: 1; } }
+@keyframes mg-g-swipe { 0% { transform: translateX(-28px); opacity: 0; } 15% { opacity: 1; } 78% { transform: translateX(16px); opacity: 1; } 100% { transform: translateX(20px); opacity: 0; } }
+@keyframes mg-g-updown { from { transform: translateY(-11px); } to { transform: translateY(9px); } }
+@keyframes mg-g-circle { from { transform: rotate(-90deg) translateX(13px) rotate(90deg); } to { transform: rotate(270deg) translateX(13px) rotate(-270deg); } }
 @keyframes mg-pop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes mg-stamp { 0% { transform: rotate(-10deg) scale(2.2); opacity: 0; } 70% { transform: rotate(-10deg) scale(.92); opacity: 1; } 100% { transform: rotate(-10deg) scale(1); } }
 @keyframes mg-shrink { from { transform: scaleX(1); } to { transform: scaleX(0); } }
@@ -539,7 +608,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .mg-stir-arrow, .mg-sw-ghost, .mg-chop-tap, .mg-pour-hint, .mg-sm-pot.is-boil { animation: none !important; }
-  .mg-shine { display: none; }
+  .mg-shine, .mg-final-rays { display: none !important; }
+  .mg-ges-swipe i, .mg-ges-updown i, .mg-ges-circle i { animation: none !important; }
   .mg-heat-zone, .mg-chop-slice, .mg-knife { transition: none !important; }
 }
 

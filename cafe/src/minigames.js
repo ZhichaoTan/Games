@@ -375,6 +375,8 @@
     const s = num(score, 0);
     return s >= 0.9 ? 'S' : s >= 0.75 ? 'A' : s >= 0.55 ? 'B' : 'C';
   }
+  // 每种步骤用哪一种手势（只用来画提示卡上的小图）
+  const GESTURE = { chop: 'tap', timing: 'tap', sequence: 'tap', pick: 'tap', bake: 'tap', pour: 'hold', simmer: 'hold', swipe: 'swipe', shake: 'updown', stir: 'circle' };
   function verdictOf(s) {
     return s >= 0.9 ? ['perfect', '完美'] : s >= 0.7 ? ['good', '不错'] : s >= 0.4 ? ['ok', '一般'] : ['fail', '失败'];
   }
@@ -420,11 +422,14 @@
     frame.setTip = (t) => { tip.textContent = t || ''; };
     frame.setPip = (i, cls) => { const pp = pipEls[i]; if (pp) pp.className = 'mg-pip ' + (cls || ''); };
 
-    frame.intro = (i, n, label, hint) => {
+    frame.intro = (i, n, label, hint, type) => {
       ov.innerHTML = '';
       ov.className = 'mg-ov is-on mg-ov-intro';
       const card = h('div', 'mg-intro');
       if (n > 1) card.appendChild(h('div', 'mg-intro-step num', `第${i + 1}/${n}步`));
+      // 一个会动的小手势：一眼看出这一步是点、按住、滑还是画圈
+      const ges = GESTURE[type];
+      if (ges) { const gb = h('div', 'mg-ges mg-ges-' + ges); gb.setAttribute('aria-hidden', 'true'); gb.appendChild(h('i')); gb.appendChild(h('b')); card.appendChild(gb); }
       card.appendChild(h('div', 'mg-intro-label display', label));
       card.appendChild(h('div', 'mg-intro-hint', hint));
       const t = h('div', 'mg-intro-timer'); t.appendChild(h('i')); card.appendChild(t);
@@ -448,6 +453,7 @@
       ov.innerHTML = '';
       ov.className = 'mg-ov is-on mg-ov-final mg-g-' + g;
       const card = h('div', 'mg-final');
+      const rays = h('div', 'mg-final-rays'); rays.setAttribute('aria-hidden', 'true'); card.appendChild(rays);
       if (icon) card.appendChild(h('div', 'mg-final-ico', icon));
       const stamp = h('div', 'mg-stamp display', g);
       card.appendChild(stamp);
@@ -1675,7 +1681,7 @@
       return 0;
     }
     const label = (typeof step.label === 'string' && step.label) ? step.label : NAMES[type];
-    await frame.intro(i, n, label, hint);
+    await frame.intro(i, n, label, hint, type);
     if (frame.dead || frame.aborted) return 0;
     ctx.start();
     const res = await ctx.done;

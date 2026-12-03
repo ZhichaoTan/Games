@@ -1,4 +1,4 @@
-// 结算面板只画一次、彩纸每局最多一次：房主 + 一个朋友 + 两个电脑，托管打完一局，朋友点"下一局"、房主"看看牌桌"再回来
+// 结算面板只画一次、彩纸每局最多一次：房主 + 一个朋友 + 两个电脑，托管打完一局，朋友点"下一局"、房主"看看牌桌"（看的时候结算不自己弹回来）再回来
 // 先开本地 PeerServer（见 online.js），再跑：node resonce.js http://127.0.0.1:8765/mahjong/
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || 'http://127.0.0.1:8765/mahjong/';
@@ -39,7 +39,10 @@ let bad = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if
   await sleep(4000);
   const h1 = await H.evaluate(() => [window.__heads, window.__conf]);
   ok(h1[0] === h0[0], `host result sheet not redrawn after the friend got ready (draws ${h0[0]} → ${h1[0]})`);
-  await H.click('#btnPeek'); await sleep(600); await H.click('#peekBack'); await sleep(1500);
+  // 房主每 3 秒同步一次状态：看牌桌的时候结算面板不能自己又弹出来
+  await H.click('#btnPeek'); await sleep(4500);
+  ok(await H.evaluate(() => !document.getElementById('sheet').classList.contains('on') && !document.getElementById('peekBack').hidden), 'the result sheet stays closed while the host looks at the table');
+  await H.click('#peekBack'); await sleep(1500);
   const h2 = await H.evaluate(() => [window.__heads, window.__conf]);
   ok(h2[0] === h1[0] + 1, `peek and back reopens the sheet once (${h1[0]} → ${h2[0]})`);
   ok(h2[1] <= 1, `confetti at most once this round on the host (${h2[1]})`);

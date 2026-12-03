@@ -112,6 +112,29 @@
     end(t) { [523, 659, 784].forEach((f, i) => bell(f, t + i * 0.1, 0.8, 0.08)); },
     win(t) { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => bell(f, t + i * 0.09, 1.1, 0.09)); tone(131, t, 1.6, { v: 0.18 }); },
     tap(t) { tone(900, t, 0.04, { v: 0.05, type: 'triangle' }); },
+    // ----- 2026-12 新加的：骰子、大字出场、刮风下雨、大牌、互动表情 -----
+    dice(t) { for (let i = 0; i < 6; i++) clack(t + i * 0.085 + Math.random() * 0.03, 0.22 + Math.random() * 0.2); clack(t + 0.62, 0.5); },
+    whoosh(t) { noise(t, 0.26, { f: 500, to: 3200, q: 1.1, v: 0.1, a: 0.08 }); },
+    rain(t) {
+      noise(t, 1.15, { type: 'highpass', f: 5200, q: 0.4, v: 0.07, a: 0.25 });
+      for (let i = 0; i < 7; i++) tone(1400 + Math.random() * 1500, t + 0.12 + Math.random() * 0.8, 0.05, { v: 0.022, type: 'sine', to: 700 });
+    },
+    wind(t) { noise(t, 0.95, { f: 320, to: 1250, q: 1.8, v: 0.13, a: 0.3 }); noise(t + 0.15, 0.8, { f: 900, to: 380, q: 2.4, v: 0.06, a: 0.3 }); },
+    stamp(t) { tone(92, t, 0.2, { v: 0.3, type: 'sine', to: 52 }); noise(t, 0.06, { f: 900, q: 0.8, v: 0.18 }); },
+    big(t) {
+      [392, 523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => bell(f, t + i * 0.075, 1.2, 0.085));
+      tone(98, t, 1.8, { v: 0.2 }); tone(196, t + 0.3, 1.4, { v: 0.1, type: 'triangle' });
+      noise(t + 0.55, 0.9, { f: 6000, q: 0.6, v: 0.04, to: 10000 });
+    },
+    bloom(t) { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => bell(f, t + i * 0.06, 0.7, 0.06)); },
+    pop(t) { tone(620, t, 0.09, { v: 0.09, type: 'sine', to: 1180 }); },
+    throwit(t) { noise(t, 0.2, { f: 700, to: 2400, q: 1.5, v: 0.07, a: 0.05 }); },
+    splat(t) { noise(t, 0.16, { type: 'lowpass', f: 900, q: 0.7, v: 0.3, to: 220 }); tone(150, t, 0.12, { v: 0.16, to: 70 }); },
+    clink(t) { bell(2349, t, 0.5, 0.07); bell(3136, t + 0.045, 0.6, 0.06); },
+    boom(t) { tone(110, t, 0.35, { v: 0.32, to: 38 }); noise(t, 0.3, { type: 'lowpass', f: 1400, q: 0.6, v: 0.26, to: 180 }); },
+    kiss(t) { [880, 1175, 1568].forEach((f, i) => bell(f, t + i * 0.07, 0.5, 0.055)); },
+    lowwall(t) { tone(440, t, 0.16, { v: 0.05, type: 'triangle' }); tone(330, t + 0.12, 0.22, { v: 0.05, type: 'triangle' }); },
+    arm(t) { tone(1250, t, 0.035, { v: 0.045, type: 'triangle' }); },
   };
   let gestured = false;
   function play(k, delay) {

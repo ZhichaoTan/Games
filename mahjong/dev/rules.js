@@ -67,11 +67,23 @@ const LANG = process.argv[4] || 'zh';
       const other = st.hand.find(id => SU(id) !== st.q);
       await tapTile(p, other);
       const st2 = await state(p);
-      check(st2 && st2.river.includes(other), '留着缺门，先打了别的牌');
-      // 过水提示：直接在牌桌上记下"放过了一手 1 番的胡"，等下一个动作刷新画面
-      await p.evaluate(() => { const T = MJAPP.S.table(); T.R.passHu[0] = true; T.R.passFan[0] = 1; });
+      // 打出去的牌可能马上被别人碰走，所以看的是"这张牌离开了手牌"
+      check(st2 && (st2.river.includes(other) || !st2.hand.includes(other)), '留着缺门，先打了别的牌');
+      // 过水提示：直接在牌桌上记下"放过了一手 1 番的胡"，等下一个动作刷新画面。
+      // 电脑打得快，可能一转眼又轮到自己（一摸牌这个记号就清掉了）：那就先打一张，再记一次
       let seen = '';
-      for (let i = 0; i < 60 && !seen; i++) { await p.waitForTimeout(100); const s3 = await state(p); if (s3 && /过水|passed a win/.test(s3.status)) seen = s3.status; }
+      for (let i = 0; i < 150 && !seen; i++) {
+        const k = await p.evaluate(() => {
+          const T = MJAPP.S.table(), v = MJAPP.ui.view, o = v && v.opt;
+          if (o && o.k === 'turn') { const d = MJAI.decide(v, 3, Math.random); MJAPP.S.act(d && d.k === 'discard' ? d : { k: 'discard', id: v.R.hand[v.R.hand.length - 1] }); return 'turn'; }
+          if (o) return o.k;
+          if (T.R.phase === 'play' && T.R.turn !== 0 && !T.R.hu[0]) { T.R.passHu[0] = true; T.R.passFan[0] = 1; }
+          return '';
+        });
+        if (k === 'claim') await tap(p, '.acts .abtn.pass');
+        await p.waitForTimeout(100);
+        const s3 = await state(p); if (s3 && /过水|passed a win/.test(s3.status)) seen = s3.status;
+      }
       check(!!seen, '过水提示：' + seen);
       if (seen) await p.screenshot({ path: `${OUT}-pass.png` });
     }
@@ -96,7 +108,7 @@ const LANG = process.argv[4] || 'zh';
       const q = st.hand.find(id => SU(id) === st.q);
       await tapTile(p, q);
       const st3 = await state(p);
-      check(st3 && st3.river.includes(q), '缺门牌能打');
+      check(st3 && (st3.river.includes(q) || !st3.hand.includes(q)), '缺门牌能打');   // 也可能刚打出去就被别人碰走了
     }
     check(p.errs.length === 0, '没有报错 ' + p.errs.join(' | '));
     await p.close();

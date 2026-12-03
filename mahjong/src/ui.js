@@ -1233,13 +1233,26 @@
         if (Date.now() - propAt < 900) return;   // 别连着扔
         propAt = Date.now(); opt.onProp(s, +b.dataset.i);
       });
-      const a = anchor(rel, 'plate'), A = Gm.A, w = propBar.offsetWidth, h = propBar.offsetHeight;
-      const x = rel === 1 ? a.x - A / 2 - w - 8 : rel === 3 ? a.x + A / 2 + 8 : a.x - A / 2;
-      const y = rel === 2 ? a.y + A / 2 + 12 : a.y - h / 2;
-      const px = clamp(x, 6, Gm.W - w - 6), py = clamp(y, Gm.tbH + 2, Gm.H - h - 6);
+      const a = anchor(rel, 'plate'), w = propBar.offsetWidth, h = propBar.offsetHeight;
+      // 摆在这个人的头像和名字牌旁边（右边那家摆在左侧，其余摆在右侧），不行就摆到下面。
+      // 先找一个谁都不挡的位置；找不到，就找一个至少不挡别家头像的
+      const rr = root.getBoundingClientRect();
+      const boxOf = el => { const r = el.getBoundingClientRect(); return { l: r.left - rr.left, t: r.top - rr.top, r: r.right - rr.left, b: r.bottom - rr.top }; };
+      const sb = boxOf(plates[rel]);
+      const seatsB = [], avs = [];
+      for (let k = 0; k < 4; k++) if (k !== rel && !plates[k].hidden) { seatsB.push(boxOf(plates[k])); avs.push(boxOf(plates[k].querySelector('.av') || plates[k])); }
+      const cands = [
+        rel === 1 ? { x: sb.l - w - 10, y: a.y - h / 2, ca: 'ca-r' } : { x: sb.r + 10, y: a.y - h / 2, ca: 'ca-l' },
+        { x: rel === 1 ? sb.r - w : sb.l, y: sb.b + 10, ca: 'ca-t' },
+        { x: rel === 1 ? sb.l : sb.r - w, y: sb.b + 10, ca: 'ca-t' },
+      ];
+      for (const c of cands) { c.px = clamp(c.x, 6, Gm.W - w - 6); c.py = clamp(c.y, Gm.tbH + 2, Gm.H - h - 6); }
+      const clear = (c, boxes) => !boxes.some(o => o.r - 8 > c.px && o.l + 8 < c.px + w && o.b - 8 > c.py && o.t + 8 < c.py + h);   // 蹭到几个像素不算挡
+      const pick = cands.find(c => clear(c, seatsB)) || cands.find(c => clear(c, avs)) || cands[0];
+      const px = pick.px, py = pick.py;
       Object.assign(propBar.style, { left: px + 'px', top: py + 'px' });
-      // 小尖角指着这个人的头像
-      propBar.className = 'props ' + (rel === 2 ? 'ca-t' : rel === 1 ? 'ca-r' : 'ca-l');
+      // 小尖角指着这个人
+      propBar.className = 'props ' + pick.ca;
       propBar.style.setProperty('--cx', clamp(a.x - px, 18, w - 18) + 'px'); propBar.style.setProperty('--cy', clamp(a.y - py, 14, h - 14) + 'px');
       clearTimeout(propBar._t); propBar._t = setTimeout(() => { propBar.hidden = true; }, 5000);
       SND.play('pop');

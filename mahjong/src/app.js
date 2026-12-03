@@ -80,7 +80,18 @@
 
   // ---------------- 小工具：提示、遮罩、抽屉 ----------------
   let toastT = 0;
-  function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.hidden = false; t.style.animation = 'none'; t.offsetWidth; t.style.animation = ''; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 2400); }
+  function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.hidden = false; placeToast(); t.style.animation = 'none'; t.offsetWidth; t.style.animation = ''; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 2400); }
+  // 房间里的提示放在“开始”按钮上面，不挡房间码和分享；别的界面还是在上面
+  function placeToast() {
+    const t = $('toast'); if (t.hidden) return;
+    const low = !$('room').hidden, a = $('roomActs');
+    t.classList.toggle('low', low);
+    if (!low) { t.style.top = ''; return; }
+    // 房间刚出来时这一块还在往上滑（rise 动画），量位置要把滑动的那一点去掉
+    const dy = parseFloat((getComputedStyle(a).translate || '').split(' ')[1]) || 0;
+    t.style.top = Math.max(8, Math.round(a.getBoundingClientRect().top - dy - t.offsetHeight - 12)) + 'px';
+  }
+  addEventListener('resize', () => setTimeout(placeToast, 220));
   function overlay(html, btns) {
     const o = $('overlay'), c = $('ovCard');
     if (!html) { o.hidden = true; return; }
@@ -162,7 +173,7 @@
   }
 
   // ---------------- 屏幕 ----------------
-  function show(id) { for (const x of ['lobby', 'room', 'game']) $(x).hidden = x !== id; if (id !== 'game') closeSheet(); }
+  function show(id) { for (const x of ['lobby', 'room', 'game']) $(x).hidden = x !== id; if (id !== 'game') closeSheet(); placeToast(); }
 
   // =====================================================================
   //                                大厅
@@ -909,11 +920,11 @@
       const s = (me + rel) % 4, p = v.seats[s];
       const d = document.createElement('div');
       if (!p) {
-        d.className = 'rs empty p' + rel;
+        d.className = 'rs empty p' + rel + (isHost ? ' h' : '');
         d.innerHTML = `<div class="nm">${T('seatOpen')}</div><div class="sub">${T('seatWait')}</div>` + (isHost ? `<button class="btn glass sm" data-add="${s}"><svg class="ic" viewBox="0 0 24 24"><use href="#i-bot"/></svg>${T('addBot')}</button>` : '');
       } else {
         d.className = 'rs p' + rel + (s === v.me ? ' me' : '') + (was.length && p.id && !was.includes(p.id) ? ' pop' : '');
-        const tags = (s === 0 ? `<span class="tag">${T('hostTag')}</span>` : '') + (s === v.me ? `<span class="tag me">${T('youTag')}</span>` : team ? `<span class="tag ${rel === 2 ? 'tm' : 'foe'}">${T(rel === 2 ? 'mateTag' : 'foeTag')}</span>` : '');
+        const tags = (s === 0 ? `<span class="tag${team && s !== v.me ? ' dn' : ''}">${T('hostTag')}</span>` : '') + (s === v.me ? `<span class="tag me">${T('youTag')}</span>` : team ? `<span class="tag ${rel === 2 ? 'ally' : 'foe'}">${T(rel === 2 ? 'mateTag' : 'foeTag')}</span>` : '');
         d.innerHTML = `${tags}<div class="av">${UIM.avSvg(p, s)}</div><div class="nm">${esc(p.name)}</div><div class="sub">${p.bot ? `<button class="lvb" data-lv="${s}">${T('lv')[p.lv]}</button>` : (p.conn ? '' : T('stOff'))}</div>` + (isHost && s !== 0 ? `<button class="x" data-kick="${s}" aria-label="${esc(T('mKick'))}"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>` : '')
           + (isHost && team && (s === 1 || s === 3) ? `<button class="btn glass sm mk" data-mate="${s}">${T('makeMate')}</button>` : '');
       }
@@ -940,6 +951,7 @@
     } else {
       const w = document.createElement('div'); w.className = 'more'; w.innerHTML = `<div class="spin sm"></div>${T('waitHost')}`; a.appendChild(w);
     }
+    placeToast();
   }
   function rulesSummary(r) {
     return [r.team ? T('sumTeam') : '', r.team ? (r.tswap ? T('sumTsw', { n: r.tswap }) : T('sumTswInf')) : '', r.rounds ? T('sumRounds', { n: r.rounds }) : T('sumNoLimit'), r.cap ? T('sumCap', { n: r.cap }) : T('sumNoCap'), T(r.zimo === 'di' ? 'sumDi' : 'sumFan'), T(r.swap ? 'sumSwap' : 'sumNoSwap'), r.queFirst ? T('sumQueFirst') : '', r.base > 1 ? T('sumBase', { n: r.base }) : '', r.timer ? T('sumTimer', { n: r.timer }) : '']

@@ -120,6 +120,21 @@ html[lang=zh] .title .w2{display:none}
 html[lang=en] .title .seal{display:none}
 html[lang=en] .title .w1{font:italic 700 52px/1 "Fraunces",Georgia,serif;letter-spacing:-.015em;padding:0 6px 6px 0}
 .tagline{margin:10px auto 0;color:var(--ink2);font-size:14px;line-height:1.6;max-width:320px;text-wrap:balance}
+/* a phone's browser keeps part of the screen for its own bars: on a short screen the picture and the title are smaller,
+   so the name, the tabs and the first choices are seen without scrolling */
+@media (max-height:700px) and (max-width:979px){
+  .scene{max-width:270px}
+  .title .w1{font-size:50px}
+  html[lang=en] .title .w1{font-size:46px}
+  .tagline{margin-top:6px}
+}
+@media (max-height:620px) and (max-width:979px){
+  .scene{max-width:210px}
+  .title .w1{font-size:42px}
+  html[lang=en] .title .w1{font-size:38px}
+  .seal{font-size:16px;padding:6px 5px}
+  .tagline{font-size:13px;line-height:1.5}
+}
 .box{position:relative;margin-top:14px;padding:14px;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 30px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.06)}
 .me-row{display:flex;gap:12px;align-items:center}
 .me-av{position:relative;width:56px;height:56px;border-radius:50%;flex:none;box-shadow:0 0 0 2.5px var(--gold),0 6px 16px rgba(0,0,0,.4);transition:transform .2s var(--spring)}
@@ -230,6 +245,34 @@ html[lang=en] .opts>span:not(:first-child){margin-top:6px}
 .ractions{margin-top:16px;display:flex;flex-direction:column;gap:10px}
 .lvb{display:inline-flex;align-items:center;gap:3px;font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(255,215,106,.14);color:var(--gold);border:1px solid rgba(255,215,106,.35)}
 button.lvb.tap::after{content:"";width:5px;height:5px;margin-left:2px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);opacity:.7}
+/* the room on a short screen (a phone's browser keeps part of the screen for its own bars): tighter, with Start and
+   "fill with bots" side by side, so the host's Start is on the screen without scrolling */
+@media (max-height:700px){
+  .codebig{margin-top:4px}
+  .codebig .c i{width:50px;height:58px;font-size:34px;border-radius:12px}
+  .share{margin-top:8px}
+  .seats4{gap:8px;margin-top:10px}
+  .rs{min-height:120px;padding:10px 8px;gap:4px}
+  .rs .av{width:50px;height:50px}
+  .rules-sum{margin-top:8px;line-height:1.5}
+  .ractions{margin-top:10px;flex-direction:row;flex-wrap:wrap}
+  .ractions .btn{flex:1 1 0;width:auto;min-width:0}
+  .ractions .more{flex-basis:100%}
+}
+@media (max-height:620px){
+  .codebig .l{display:none}
+  .codebig .c{margin-top:0}
+  .codebig .c i{width:44px;height:50px;font-size:30px}
+  .rs{min-height:100px;padding:8px}
+  .rs .av{width:42px;height:42px}
+  .rs .nm{font-size:14px}
+  .rules-sum{display:none}
+}
+/* a phone on its side: the four seats in one row */
+@media (max-height:620px) and (min-width:700px){
+  .room{max-width:760px}
+  .seats4{grid-template-columns:repeat(4,1fr)}
+}
 
 /* ===== the game ===== */
 #game{display:flex;flex-direction:column;background:#0e0716;overflow:hidden;touch-action:none}
@@ -515,9 +558,12 @@ html[lang=en] .sheet h3{font:italic 700 24px/1.2 "Fraunces",Georgia,serif}
 .sendtab b{display:block;font:800 18px/1.1 var(--num);color:var(--gold)}
 .sendtab span{display:block;font-size:11px;color:var(--ink3);line-height:1.3;margin-top:3px}
 .sendtab .no{opacity:.6}.sendtab .no b{color:var(--ink3)}
-#toast{position:fixed;left:50%;top:calc(var(--sat) + 5px);transform:translateX(-50%);z-index:90;pointer-events:none;padding:9px 16px;border-radius:20px;line-height:1.4;background:rgba(18,9,26,.95);border:1px solid var(--line);font-size:14px;color:var(--ink);box-shadow:0 8px 20px rgba(0,0,0,.4);animation:tIn .3s var(--spring);max-width:calc(100vw - 32px);text-align:center}
+#toast{position:fixed;left:calc(var(--sal) + 16px);right:calc(var(--sar) + 16px);margin:0 auto;width:-webkit-fit-content;width:-moz-fit-content;width:fit-content;max-width:520px;top:calc(var(--sat) + 5px);z-index:90;pointer-events:none;padding:9px 16px;border-radius:20px;line-height:1.4;background:rgba(18,9,26,.95);border:1px solid var(--line);font-size:14px;color:var(--ink);box-shadow:0 8px 20px rgba(0,0,0,.4);animation:tIn .3s var(--spring);text-align:center;text-wrap:balance}
 body[data-scr=lobby] #toast{top:calc(var(--sat) + 58px)}
-@keyframes tIn{0%{opacity:0;transform:translate(-50%,-10px) scale(.92)}100%{opacity:1;transform:translate(-50%,0)}}
+/* in the room a note comes up at the bottom, clear of the room code and the seats */
+body[data-scr=room] #toast{top:auto;bottom:calc(var(--sab) + 16px);animation-name:tInUp}
+@keyframes tInUp{from{opacity:0;transform:translateY(14px) scale(.96)}}
+@keyframes tIn{0%{opacity:0;transform:translateY(-10px) scale(.92)}100%{opacity:1;transform:none}}
 #overlay{position:fixed;inset:0;z-index:80;background:rgba(8,4,14,.72);display:flex;align-items:center;justify-content:center;padding:24px;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fadeIn .2s ease}
 #overlay .card{max-width:320px;text-align:center;padding:22px 20px;border-radius:20px;background:linear-gradient(180deg,#33203f,#22132d);border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.5);font-size:14px;color:var(--ink2);line-height:1.6;animation:cardIn .32s var(--spring)}
 @keyframes cardIn{from{opacity:0;transform:scale(.9) translateY(8px)}}

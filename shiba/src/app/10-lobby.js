@@ -165,7 +165,7 @@ $('btnRules').onclick = () => showRules();
 $('btnLang').onclick = () => { I18.set(I18.lang === 'zh' ? 'en' : 'zh'); refreshLang(); SND.play('tap'); };
 function refreshLang() { applyStatic(); paintMe(); renderModes(); renderOpts(); renderResume(); fabSync(); if (U.refresh) U.refresh(); }
 
-// ---------- the main button again, floating at the bottom of a phone while the real one is off the screen ----------
+// ---------- the main button again, floating at the bottom of a phone while the real one is not all on the screen ----------
 const FAB = { io: null, el: null, seen: true, typing: false };
 const fabReal = () => (P.tab === 'solo' ? $('btnSolo') : P.tab === 'host' ? $('btnCreate') : null);
 function fabSync() {
@@ -179,7 +179,7 @@ function fabWatch() {
   if (FAB.el) FAB.io.observe(FAB.el);
   fabSync();
 }
-if ('IntersectionObserver' in W) FAB.io = new IntersectionObserver(es => { for (const e of es) if (e.target === FAB.el) FAB.seen = e.isIntersecting; fabSync(); }, { root: $('lobby'), threshold: 0.55 });
+if ('IntersectionObserver' in W) FAB.io = new IntersectionObserver(es => { for (const e of es) if (e.target === FAB.el) FAB.seen = e.isIntersecting; fabSync(); }, { root: $('lobby'), threshold: 0.98 });
 $('fabBtn').onclick = () => { const b = fabReal(); if (b) b.click(); };
 $('lobby').addEventListener('focusin', e => { if (e.target.tagName === 'INPUT') { FAB.typing = true; fabSync(); } });
 $('lobby').addEventListener('focusout', e => { if (e.target.tagName === 'INPUT') { FAB.typing = false; setTimeout(fabSync, 120); } });

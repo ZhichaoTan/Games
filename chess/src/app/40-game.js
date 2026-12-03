@@ -7,31 +7,34 @@ const bottomSide = () => isPvp() ? (DB.settings.flipEach ? G.pos.side : 0) : G.s
 const canMove = () => !G.over && !G.thinking && (isPvp() || G.pos.side == G.side);
 const fullMove = n => Math.floor(n / 2) + 1;
 
+// the frame round the squares: thin on a phone, where every pixel of board counts, wider where there is room
+const FR_S = 7, FR_L = 12;
 function sizeGame() {
   const sc = $('game'), wrap = $('gWrap');
   wrap.style.height = '';
   if (gameWide()) {
     // a column on the left; an empty column of the same width on the right keeps the board centred when there is room
     const cs = getComputedStyle(sc), pv = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom), ph = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
-    const LW = 280, GAP = 28, h = sc.clientHeight - pv - 14, w = sc.clientWidth - ph - LW - GAP * 2 - 14;
+    const fr = sc.clientHeight < 560 ? FR_S : FR_L, F2 = fr * 2;
+    const LW = 280, GAP = 28, h = sc.clientHeight - pv - F2, w = sc.clientWidth - ph - LW - GAP * 2 - F2;
     const Wd = Math.floor(Math.max(240, Math.min(w, 960, h)));
-    const sp = sc.clientWidth - ph - LW - GAP * 2 - (Wd + 14) >= LW ? LW : 0;
-    sc.style.setProperty('--bw', (Wd + 14) + 'px'); sc.style.setProperty('--sp', sp + 'px'); gb.size(Wd); return;
+    const sp = sc.clientWidth - ph - LW - GAP * 2 - (Wd + F2) >= LW ? LW : 0;
+    sc.style.setProperty('--bw', (Wd + F2) + 'px'); sc.style.setProperty('--sp', sp + 'px'); gb.size(Wd, fr); return;
   }
   // the board takes the height the bars, plates and move strip leave free
   let used = 0; for (const c of sc.children) if (c !== wrap && c.offsetParent !== null) used += c.offsetHeight;
-  const h = sc.clientHeight - parseFloat(getComputedStyle(sc).paddingTop) - used - 4 - 24, w = sc.clientWidth - 16 - 14;
+  const F2 = FR_S * 2, h = sc.clientHeight - parseFloat(getComputedStyle(sc).paddingTop) - used - 4 - 24, w = sc.clientWidth - 16 - F2;
   const Wd = Math.floor(Math.max(232, Math.min(w, 600, h)));
-  gb.size(Wd); wrap.style.height = (Math.floor(Wd / 8) * 8 + 14 + 12) + 'px';
+  gb.size(Wd, FR_S); wrap.style.height = (Math.floor(Wd / 8) * 8 + F2 + 12) + 'px';
 }
 function sizeSplit(id, board) {
   const sc = $(id);
   if (isWide()) {
-    const h = sc.clientHeight - 40 - 34 - 18 - 20 - 42 - 36 - 14, w = sc.clientWidth - 64 - 440 - 32 - 14;
+    const F2 = FR_L * 2, h = sc.clientHeight - 40 - 34 - 18 - 20 - 42 - 36 - F2, w = sc.clientWidth - 64 - 440 - 32 - F2;
     const Wd = Math.floor(Math.max(300, Math.min(w, 900, h)));
-    sc.style.setProperty('--bw', (Wd + 14) + 'px'); board.size(Wd); return;
+    sc.style.setProperty('--bw', (Wd + F2) + 'px'); board.size(Wd, FR_L); return;
   }
-  board.size(Math.floor(Math.min(sc.clientWidth - 16 - 14, 600, Math.max(240, sc.clientHeight - 150))));
+  board.size(Math.floor(Math.min(sc.clientWidth - 16 - FR_S * 2, 600, Math.max(240, sc.clientHeight - 150))), FR_S);
 }
 // the moves so far: one scrolling line under the board on phones, a column beside it on wide screens
 function moveCells(moves, cur) {
@@ -48,7 +51,7 @@ function renderMoveList(fresh) {
   if (gameWide()) {
     const el = $('gMoves'), o = openingOf(G.moves);
     let h = `<h5>${T('moveList')}</h5>` + (o ? `<div class="op"><svg viewBox="0 0 24 24"><use href="#i-book"/></svg><span>${esc(openName(o))}</span></div>` : '');
-    cells.forEach(c => { if (!c.b) h += `<span class="no">${c.j / 2 + 1}.</span>`; h += `<span class="mv${c.b ? ' b' : ''}${c.cur ? ' cur' : ''}">${sanHTML(c.s)}</span>`; });
+    cells.forEach(c => { if (!c.b) h += `<span class="no">${c.j / 2 + 1}.</span>`; h += `<span class="mv${c.b ? ' b' : ''}${c.cur ? ' cur' + (fresh ? ' fresh' : '') : ''}">${sanHTML(c.s)}</span>`; });
     if (!cells.length) h += `<span class="empty"><svg viewBox="0 0 100 100"><use href="#cw2"/></svg>${T('noMoves')}</span>`;
     el.innerHTML = h; el.scrollTop = el.scrollHeight;
     return;
@@ -112,6 +115,8 @@ function setPlates() {
 function bubble(mine, text, emo) {
   const b = $(mine ? 'meBubble' : 'opBubble'); b.textContent = text; b.classList.toggle('emo', !!emo); b.classList.add('show');
   clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('show'), emo ? 2600 : 2200 + text.length * 60);
+  // an emoji also flies off the avatar: up from mine, down from the one at the top
+  if (emo && fxLv()) { const n = document.createElement('i'); n.className = 'emofly' + (mine ? '' : ' dn'); n.textContent = text; b.parentElement.appendChild(n); setTimeout(() => n.remove(), 1550); }
 }
 // the computer's mascot talks a little
 function say(text, mood) {
@@ -184,11 +189,14 @@ function renderGame(animate, info) {
     tt.textContent = G.over ? T('gameOver') : T('turnOf', { s: SIDE(p.side) }); tt.classList.toggle('mine', !G.over);
     const bot = bottomSide();
     $('meAva').classList.toggle('active', !G.over && p.side == bot); $('opAva').classList.toggle('active', !G.over && p.side != bot);
+    $('opDots').hidden = true;
   } else {
     const mine = !G.over && p.side == G.side;
     tt.textContent = G.over ? T('gameOver') : mine ? T('yourTurn') : T(net ? 'oppTurn' : 'thinking'); tt.classList.toggle('mine', mine);
     $('meAva').classList.toggle('active', mine); $('opAva').classList.toggle('active', !G.over && !mine);
+    $('opDots').hidden = G.over || mine;
   }
+  gb.turn(G.over ? '' : p.side == (gb.flip ? 1 : 0) ? 'b' : 't');
   $('tHint').hidden = net; $('tDraw').hidden = !net; $('btnChat').hidden = !net;
   $('mainTools').classList.toggle('five', false);
   $('tUndo').disabled = G.over || (net ? G.moves.length < (p.side == G.side ? 2 : 1) : G.moves.length <= G.base);
@@ -220,7 +228,7 @@ gb.ctl = {
       // a move the rules would allow if it did not leave the king in check
       const buf = [], n = p.gen(buf, true); let pseudo = false;
       for (let i = 0; i < n; i++) if (FROM(buf[i]) == sel && TO(buf[i]) == sq) pseudo = true;
-      if (pseudo) { toast(T(p.inCheck() ? 'inCheckNow' : 'selfCheck')); AU.bad(); }
+      if (pseudo) { toast(T(p.inCheck() ? 'inCheckNow' : 'selfCheck')); AU.bad(); gb.nope(sel); }
       this.select(-1); return;
     }
     if (pc && sideOf(pc) != p.side) toast(T('turnOf', { s: SIDE(p.side) }));
@@ -421,6 +429,7 @@ function renderEx(animate, info) {
   gb.marks(gameMarks(p, X2.moves.slice(0, X2.cur), X2.sel, ''));
   renderCaps(p, false);
   const end = p.status(), tried = X2.cur - X2.base;
+  gb.turn(end ? '' : p.side == (gb.flip ? 1 : 0) ? 'b' : 't'); $('opDots').hidden = true;
   $('exTurn').textContent = end ? endTxt(end) : T('turnOf', { s: SIDE(p.side) }) + ' · ' + (tried > 0 ? T('exTried', { n: tried }) : tried < 0 ? T('exBackN', { n: -tried }) : T('exReal'));
   renderInfo(X2.moves.slice(0, X2.cur));
   $('eBack').disabled = X2.cur == 0; $('eFwd').disabled = X2.cur >= X2.moves.length; $('eReset').disabled = X2.cur == X2.base && X2.moves.length == X2.base;

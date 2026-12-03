@@ -46,15 +46,20 @@
     }
   };
   const COL = {
-    w: { g: ['#ffffff', '#f7f0e2', '#dccfb4', '#b9a889'], edge: '#2a2030', cut: '#5b4a3c', hi: 'rgba(255,255,255,.95)', mane: '#8a7558', sh: 'rgba(20,10,30,.42)' },
-    b: { g: ['#7b7394', '#3d3650', '#211c2c', '#0f0c16'], edge: '#06050a', cut: '#c9b7ff', hi: 'rgba(214,200,255,.55)', mane: '#9d8cd2', sh: 'rgba(0,0,0,.55)' }
+    w: { g: ['#ffffff', '#f7f0e2', '#dccfb4', '#b9a889'], edge: '#2a2030', cut: '#5b4a3c', hi: 'rgba(255,255,255,.95)', mane: '#8a7558', sh: 'rgba(20,10,30,.42)', form: ['255,255,255,.3', '112,78,40,0', '112,78,40,.3'] },
+    b: { g: ['#7b7394', '#3d3650', '#211c2c', '#0f0c16'], edge: '#06050a', cut: '#c9b7ff', hi: 'rgba(214,200,255,.55)', mane: '#9d8cd2', sh: 'rgba(0,0,0,.55)', form: ['196,178,255,.2', '0,0,0,0', '0,0,0,.42'] }
   };
   function pieceSym(c, t) {
-    const s = SHAPES[t], k = COL[c], id = `cg${c}${t}`;
+    // ids: c<w|b><n> the piece, cg… its fill, cf… its form shading (the home page's build renames the first two for its card
+    // and checks that no other id starting with "cg" is left, so the third must not start that way)
+    const s = SHAPES[t], k = COL[c], id = `cg${c}${t}`, idf = `cf${c}${t}`;
     // the body is drawn twice: a thick outline underneath, then the shaded fill, so joints between parts never show a line
-    return `<symbol id="c${c}${t}" viewBox="0 0 100 100"><defs><radialGradient id="${id}" cx="34%" cy="22%" r="88%"><stop offset="0" stop-color="${k.g[0]}"/><stop offset=".38" stop-color="${k.g[1]}"/><stop offset=".78" stop-color="${k.g[2]}"/><stop offset="1" stop-color="${k.g[3]}"/></radialGradient></defs>` +
+    return `<symbol id="c${c}${t}" viewBox="0 0 100 100"><defs><radialGradient id="${id}" cx="34%" cy="22%" r="88%"><stop offset="0" stop-color="${k.g[0]}"/><stop offset=".38" stop-color="${k.g[1]}"/><stop offset=".78" stop-color="${k.g[2]}"/><stop offset="1" stop-color="${k.g[3]}"/></radialGradient>` +
+      `<linearGradient id="${idf}" gradientUnits="userSpaceOnUse" x1="24" y1="8" x2="80" y2="92"><stop offset="0" stop-color="rgba(${k.form[0]})"/><stop offset=".46" stop-color="rgba(${k.form[1]})"/><stop offset="1" stop-color="rgba(${k.form[2]})"/></linearGradient></defs>` +
       `<g fill="${k.edge}" stroke="${k.edge}" stroke-width="5.2" stroke-linejoin="round">${s.body}</g>` +
       `<g fill="url(#${id})">${s.body}</g>` +
+      // one more pass over the whole piece: lit from the top left, in shade at the bottom right, so it reads as one solid form
+      `<g fill="url(#${idf})">${s.body}</g>` +
       (s.mane ? `<path d="${s.mane}" fill="none" stroke="${k.mane}" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>` : '') +
       `<g fill="${k.cut}" stroke="${k.cut}" opacity="${c == 'w' ? .75 : .7}">${s.cut}</g>` +
       `<path d="${s.hi}" fill="none" stroke="${k.hi}" stroke-width="2.6" stroke-linecap="round" opacity=".9"/></symbol>`;
@@ -225,6 +230,7 @@
     sym += I('bolt', '<path d="M13 3.5 6 13.5h5.5L10.5 20.5 18 10.5h-5.5z"/>');
     sym += I('book', '<path d="M5 5.5c2.6-1 5-1 7 .8v13c-2-1.8-4.4-1.8-7-.8zM19 5.5c-2.6-1-5-1-7 .8v13c2-1.8 4.4-1.8 7-.8z"/>');
     sym += I('clock', '<circle cx="12" cy="12.5" r="7.5"/><path d="M12 8.5v4l2.6 1.8M9.5 3.5h5"/>');
+    sym += I('pen', '<path d="M5 19l.9-4.2L16.2 4.5a1.6 1.6 0 0 1 2.3 0l1 1a1.6 1.6 0 0 1 0 2.3L9.2 18.1z"/><path d="M14.5 6.2l3.3 3.3"/>');
     sym += I('pgn', '<path d="M7 4.5h7l4 4v11H7z"/><path d="M14 4.5v4h4M9.5 12.5h6M9.5 16h4"/>');
     // figurines for the notation: the same outlines in one flat colour (the text colour)
     for (let t = 1; t <= 6; t++) sym += `<symbol id="fg${t}" viewBox="8 4 84 90"><g fill="currentColor">${SHAPES[t].body}</g></symbol>`;

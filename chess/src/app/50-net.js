@@ -432,7 +432,8 @@ function handleAsk(room, me) {
 function renderRoom(room, me) {
   show('room'); closeSheet();
   if (ovTag == 'net') overlay(null);
-  $('roomCode').textContent = room.code;
+  // one tile per letter (they are only made again for another code, so they do not flip in on every change in the room)
+  const rc = $('roomCode'); if (rc.dataset.c != room.code) { rc.dataset.c = room.code; rc.innerHTML = [...String(room.code)].map(ch => `<i>${esc(ch)}</i>`).join(''); }
   const host = S.isHost, guest = room.p[1] && !room.p[1].gone ? room.p[1] : null;
   const seat = i => {
     const p = i == 0 ? room.p[0] : guest;

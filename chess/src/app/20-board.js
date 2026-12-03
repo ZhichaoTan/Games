@@ -10,14 +10,90 @@ const SHARD = { w: ['#ffffff', '#f6efe0', '#e1d3b6', '#bfae8e'], b: ['#8f87ac', 
 const SPARK = ['#fff6dc', '#ffd98a', '#ffc35e', '#ffffff'];
 const ACOL = { green: '#3fd08f', orange: '#f0913a', blue: '#6aa5f5', red: '#ff5a4e' };
 
+// ---------------- board looks ----------------
+// Each look: the two square colours, the ink for the coordinates, the tints for the last move and the picked square,
+// the frame around the squares, and how the surface is drawn (tex). The names shown are in i18n (sNight, sWood, ...).
+const THEMES = {
+  night: { lt: '#c7b9ea', dk: '#7663ad', inkL: '#5b4890', inkD: '#e6ddfb', hl: '255,205,84', ha: .6, sel: '255,228,138', dot: '24,12,52', fr: ['#4a3d76', '#1b1433', '#0f0a1f', '#33295a'], glow: '150,110,255', tex: 'gem', vein: ['255,255,255', '70,40,140'] },
+  wood: { lt: '#ecd8b2', dk: '#ab7a4d', inkL: '#8a5d36', inkD: '#f6e7cc', hl: '255,214,64', ha: .5, sel: '255,232,120', dot: '60,30,8', fr: ['#6a4526', '#2e1a0c', '#1c0f06', '#4f331c'], glow: '255,170,90', tex: 'wood' },
+  jade: { lt: '#e6edd6', dk: '#6f9c79', inkL: '#4f7a58', inkD: '#eef4e2', hl: '255,224,84', ha: .52, sel: '255,238,140', dot: '10,40,20', fr: ['#35574a', '#12241c', '#0a1611', '#284438'], glow: '90,220,160', tex: 'stone', vein: ['255,255,255', '30,90,60'] },
+  sea: { lt: '#dce7f2', dk: '#6c90bd', inkL: '#4a6e9c', inkD: '#e8f0f9', hl: '255,214,96', ha: .62, sel: '255,232,150', dot: '10,28,60', fr: ['#33507a', '#111d33', '#0a1222', '#25395c'], glow: '100,160,255', tex: 'gem', vein: ['255,255,255', '40,80,140'] },
+  rose: { lt: '#f7e4e2', dk: '#c98b99', inkL: '#a5637a', inkD: '#fdeeee', hl: '255,208,92', ha: .58, sel: '255,230,150', dot: '70,16,40', fr: ['#703a55', '#2a1222', '#1a0a15', '#532b40'], glow: '255,130,170', tex: 'stone', vein: ['255,255,255', '150,60,90'] },
+  slate: { lt: '#d7dade', dk: '#6c7380', inkL: '#555c69', inkD: '#eceef1', hl: '255,210,90', ha: .58, sel: '255,230,150', dot: '14,18,28', fr: ['#474d5a', '#191c23', '#0e1015', '#343946'], glow: '170,190,230', tex: 'gem', vein: ['255,255,255', '40,50,70'] },
+};
+const themeOf = k => THEMES[k] ? k : 'night';
+const rndSeed = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const hexRgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
+const tone = (h, k) => { const f = v => Math.round(clamp(v * (1 + k), 0, 255)), [r, g, b] = hexRgb(h); return `rgb(${f(r)},${f(g)},${f(b)})`; };
+// what each kind of surface adds to one square (the square is already filled and clipped); u is one screen pixel
+const TEX = {
+  // inlaid wood: grain running across the square, a little different on every square
+  wood(c, x, y, w, h, dark, rnd, u) {
+    const n = 10 + (rnd() * 7 | 0);
+    for (let i = 0; i < n; i++) {
+      const yy = y + (i + rnd()) / n * h, a = (dark ? .05 : .03) + rnd() * (dark ? .13 : .075), bend = (rnd() - .5) * h * .16;
+      c.strokeStyle = rnd() < .22 ? `rgba(255,228,184,${(a * .9).toFixed(3)})` : `rgba(${dark ? '40,17,4' : '104,62,24'},${a.toFixed(3)})`;
+      c.lineWidth = u * (.6 + rnd() * 1.5);
+      c.beginPath(); c.moveTo(x - 2, yy); c.bezierCurveTo(x + w * .33, yy + bend, x + w * .66, yy - bend * .6, x + w + 2, yy + (rnd() - .5) * h * .06); c.stroke();
+    }
+    if (rnd() < .5) { const by = y + rnd() * h, g = c.createLinearGradient(0, by - h * .16, 0, by + h * .16); g.addColorStop(0, 'rgba(60,28,8,0)'); g.addColorStop(.5, `rgba(60,28,8,${dark ? .1 : .055})`); g.addColorStop(1, 'rgba(60,28,8,0)'); c.fillStyle = g; c.fillRect(x, y, w, h); }
+  },
+  // polished stone: soft clouds and a vein or two
+  stone(c, x, y, w, h, dark, rnd, u, th) {
+    TEX.gem(c, x, y, w, h, dark, rnd, u, th);
+    const n = rnd() < .7 ? 1 + (rnd() * 1.6 | 0) : 0, col = th.vein[dark ? 0 : 1];
+    for (let i = 0; i < n; i++) {
+      let px = x + rnd() * w, py = y + rnd() * h, ang = rnd() * Math.PI * 2;
+      px -= Math.cos(ang) * w * .7; py -= Math.sin(ang) * h * .7;
+      c.beginPath(); c.moveTo(px, py);
+      for (let j = 0; j < 7; j++) { ang += (rnd() - .5) * .85; px += Math.cos(ang) * w * .24; py += Math.sin(ang) * h * .24; c.lineTo(px, py); }
+      c.lineJoin = c.lineCap = 'round';
+      c.strokeStyle = `rgba(${col},${dark ? .055 : .05})`; c.lineWidth = u * (2.2 + rnd() * 2.6); c.stroke();
+      c.strokeStyle = `rgba(${col},${dark ? .1 : .075})`; c.lineWidth = u * .7; c.stroke();
+    }
+  },
+  // cut glass: only soft clouds of light and shade, so every square is a little different
+  gem(c, x, y, w, h, dark, rnd, u, th) {
+    for (let i = 0; i < 3; i++) {
+      const bx = x + rnd() * w, by = y + rnd() * h, br = w * (.3 + rnd() * .45), a = .035 + rnd() * .045, lightOne = rnd() < .55, g = c.createRadialGradient(bx, by, 0, bx, by, br);
+      // a dark cloud on a light square reads as a smudge, so those are fainter
+      g.addColorStop(0, lightOne ? `rgba(255,255,255,${a.toFixed(3)})` : `rgba(${th.dot},${(a * (dark ? 1 : .45)).toFixed(3)})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.fillRect(x, y, w, h);
+    }
+  },
+};
+// the 64 squares drawn on a canvas: flat colour, the surface, a soft light across each square and a hairline bevel
+function paintSquares(cv, W, key) {
+  const th = THEMES[key], dpr = Math.min(2, window.devicePixelRatio || 1), px = Math.round(W * dpr), s = px / 8;
+  let c = null; try { cv.width = cv.height = px; c = cv.getContext('2d'); } catch (e) {}
+  if (!c) return false;
+  const rnd = rndSeed(key.length * 7919 + key.charCodeAt(0) * 131 + key.charCodeAt(1)), u = dpr;
+  for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+    const dark = (r + f) % 2 == 1, x = Math.round(f * s), y = Math.round(r * s), w = Math.round((f + 1) * s) - x, h = Math.round((r + 1) * s) - y;
+    c.fillStyle = tone(dark ? th.dk : th.lt, (rnd() - .5) * (dark ? .07 : .035));
+    c.fillRect(x, y, w, h);
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
+    TEX[th.tex](c, x, y, w, h, dark, rnd, u, th);
+    const g = c.createLinearGradient(x, y, x + w, y + h);
+    g.addColorStop(0, `rgba(255,255,255,${dark ? .1 : .16})`); g.addColorStop(.55, 'rgba(255,255,255,0)'); g.addColorStop(1, `rgba(0,0,0,${dark ? .1 : .05})`);
+    c.fillStyle = g; c.fillRect(x, y, w, h);
+    c.fillStyle = `rgba(255,255,255,${dark ? .1 : .22})`; c.fillRect(x, y, w, u); c.fillRect(x, y, u, h);
+    c.fillStyle = `rgba(0,0,0,${dark ? .16 : .09})`; c.fillRect(x, y + h - u, w, u); c.fillRect(x + w - u, y, u, h);
+    c.restore();
+  }
+  return true;
+}
+// a small picture of a look, for the settings sheet
+const themeSwatch = k => { const t = THEMES[k]; return `<i class="tsw" style="--a:${t.lt};--b:${t.dk};--f:${t.fr[1]}"></i>`; };
+
 function Board(el, fxCap) {
   const uid = ++boardUid;
-  el.innerHTML = '<div class="sqs"></div><svg class="coords"></svg><div class="layer hls"></div><div class="layer pieces"></div><div class="layer marks"></div>' +
-    `<svg class="arrows"></svg><svg class="fxs"><defs><filter id="glow${uid}" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2400" height="2400"><feGaussianBlur stdDeviation="5"/></filter></defs><g class="fxg"></g></svg>` +
+  el.innerHTML = '<div class="sqs"><canvas class="sqc"></canvas></div><i class="tg t"></i><i class="tg b"></i><svg class="coords"></svg><div class="layer hls"></div><div class="layer pieces"></div><div class="layer marks"></div>' +
+    `<svg class="arrows"></svg><svg class="notes"></svg><svg class="fxs"><defs><filter id="glow${uid}" filterUnits="userSpaceOnUse" x="-200" y="-200" width="2400" height="2400"><feGaussianBlur stdDeviation="5"/></filter></defs><g class="fxg"></g></svg>` +
     '<div class="layer badges"></div><canvas class="fxc"></canvas>';
   const q = s => el.querySelector(s);
-  const coords = q('.coords'), hls = q('.hls'), pcsL = q('.pieces'), marks = q('.marks'), arrows = q('.arrows'), fxs = q('.fxs'), fxg = q('.fxg'), badges = q('.badges'), cv = q('.fxc');
-  const B = { el, flip: false, sq: 40, W: 0, items: [], lastMarks: null, keys: {}, gen: 0, fxCap: fxCap == null ? 2 : fxCap, ctl: null, promoOpen: false };
+  const sqc = q('.sqc'), coords = q('.coords'), hls = q('.hls'), pcsL = q('.pieces'), marks = q('.marks'), arrows = q('.arrows'), notes = q('.notes'), fxs = q('.fxs'), fxg = q('.fxg'), badges = q('.badges'), cv = q('.fxc');
+  const B = { el, flip: false, sq: 40, W: 0, items: [], lastMarks: null, keys: {}, gen: 0, fxCap: fxCap == null ? 2 : fxCap, ctl: null, promoOpen: false, theme: '' };
   const lvl = () => Math.min(fxLv(), B.fxCap);
   const tf = (x, y) => `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)`;
   // top-left corner of a square, and its centre, in board pixels
@@ -39,56 +115,78 @@ function Board(el, fxCap) {
     return B.xy(it.sq);
   }
   function stopAnim(it) {
-    if (it.el.getAnimations) { it.el.getAnimations().forEach(a => a.cancel()); it.el.firstChild.getAnimations().forEach(a => a.cancel()); }
+    if (it.el.getAnimations) { it.el.getAnimations({ subtree: true }).forEach(a => a.cancel()); it.el.firstChild.getAnimations().forEach(a => a.cancel()); }
     it.el.classList.remove('moving'); it.anim = null;
   }
-  B.size = W => {
+  // fr: the width of the frame around the squares
+  B.size = (W, fr) => {
     W = Math.max(8, Math.floor(W / 8) * 8); // whole pixels per square keep the edges crisp
+    if (fr != null) el.style.setProperty('--fr', fr + 'px');
     if (W == B.W) return;
     B.W = W; B.sq = W / 8;
     el.style.width = el.style.height = W + 'px'; el.style.setProperty('--sq', B.sq + 'px');
-    drawCoords();
+    drawCoords(); paint();
     B.items.forEach(it => { stopAnim(it); place(it.el, it.sq); });
     if (B.lastMarks) B.marks(B.lastMarks);
+    drawNotes();
     sizeCanvas();
   };
+  function paint() { if (B.W) el.classList.toggle('drawn', paintSquares(sqc, B.W, B.theme)); }
   function drawCoords() {
     if (!B.W) return;
     const s = B.sq, f = n => n.toFixed(1);
     let h = '';
     if (DB.settings.coords) {
-      // letters along the bottom edge, numbers along the left edge, each in the opposite colour of its square
-      for (let c = 0; c < 8; c++) h += `<text class="${c % 2 ? 'l' : 'd'}" x="${f((c + 1) * s - s * .08)}" y="${f(8 * s - s * .09)}" text-anchor="end">${'abcdefgh'[B.flip ? 7 - c : c]}</text>`;
-      for (let r = 0; r < 8; r++) h += `<text class="${r % 2 ? 'd' : 'l'}" x="${f(s * .07)}" y="${f(r * s + s * .24)}">${B.flip ? r + 1 : 8 - r}</text>`;
+      // letters in the bottom right corner of the bottom row, numbers in the top left corner of the left column,
+      // each in the colour of the other squares
+      for (let c = 0; c < 8; c++) h += `<text class="${c % 2 ? 'l' : 'd'}" x="${f((c + 1) * s - s * .055)}" y="${f(8 * s - s * .07)}" text-anchor="end">${'abcdefgh'[B.flip ? 7 - c : c]}</text>`;
+      for (let r = 0; r < 8; r++) h += `<text class="${r % 2 ? 'd' : 'l'}" x="${f(s * .06)}" y="${f(r * s + s * .215)}">${B.flip ? r + 1 : 8 - r}</text>`;
     }
     coords.setAttribute('viewBox', `0 0 ${B.W} ${B.W}`); coords.innerHTML = h;
-    arrows.setAttribute('viewBox', `0 0 ${B.W} ${B.W}`); fxs.setAttribute('viewBox', `0 0 ${B.W} ${B.W}`);
+    for (const v of [arrows, notes, fxs]) v.setAttribute('viewBox', `0 0 ${B.W} ${B.W}`);
   }
   function makePiece(pc) { const d = document.createElement('div'); d.className = 'pc'; d.innerHTML = `<div class="in">${pcSvg(pc)}</div>`; return d; }
   function add(pc, sq) { const node = makePiece(pc); place(node, sq); pcsL.appendChild(node); const it = { el: node, sq, pc, anim: null }; return it; }
-  B.setFlip = f => { f = !!f; el.classList.toggle('flipped', f); if (B.flip != f) { B.flip = f; drawCoords(); B.items.forEach(it => { stopAnim(it); place(it.el, it.sq); }); clearFx(); if (B.lastMarks) B.marks(B.lastMarks); } };
+  B.setFlip = f => {
+    f = !!f; el.classList.toggle('flipped', f);
+    if (B.flip == f) return;
+    B.flip = f; drawCoords(); B.items.forEach(it => { stopAnim(it); place(it.el, it.sq); }); clearFx(); if (B.lastMarks) B.marks(B.lastMarks); drawNotes();
+    // the side to move is now at the other edge
+    const b = el.classList.contains('turn-b'), t = el.classList.contains('turn-t'); el.classList.toggle('turn-b', t); el.classList.toggle('turn-t', b);
+  };
   // turn the board round with a spin; the pieces turn the other way so they stay upright
   B.spinFlip = f => {
     f = !!f; if (f == B.flip) return;
     if (!el.animate || RM.matches || !B.W) { B.setFlip(f); return; }
     const ease = 'cubic-bezier(.6,0,.3,1)', dur = 520;
+    el.classList.add('spin'); // the line of light for the side to move is hidden while the board turns
     const a = el.animate([{ transform: 'none' }, { transform: 'rotate(90deg) scale(.9)', offset: .5 }, { transform: 'rotate(180deg)' }], { duration: dur, easing: ease });
     B.items.forEach(it => it.el.firstChild.animate([{ transform: 'none' }, { transform: 'rotate(-180deg)' }], { duration: dur, easing: ease }));
     coords.animate([{ opacity: 1 }, { opacity: 0, offset: .3 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: dur + 200 });
-    a.onfinish = () => B.setFlip(f);
+    a.onfinish = a.oncancel = () => { el.classList.remove('spin'); B.setFlip(f); };
   };
   B.clear = () => {
     B.gen++;
     B.items.forEach(it => it.el.remove()); B.items = []; B.lastMarks = null; B.keys = {};
-    hls.innerHTML = ''; marks.innerHTML = ''; arrows.innerHTML = ''; badges.innerHTML = ''; clearFx(); closePromo();
-    el.classList.remove('shake', 'punch');
+    hls.innerHTML = ''; marks.innerHTML = ''; arrows.innerHTML = ''; badges.innerHTML = ''; clearFx(); closePromo(); clearNotes();
+    pcsL.querySelectorAll('.ghost').forEach(x => x.remove());
+    overEl = null; hov = -2;
+    el.classList.remove('shake', 'punch', 'turn-t', 'turn-b');
   };
   function clearFx() { fxg.innerHTML = ''; FX.parts = []; el.querySelectorAll('.pillar').forEach(x => x.remove()); }
   // board colour or coordinates changed
   B.restyle = () => {
-    el.classList.toggle('wood', DB.settings.board == 'wood'); el.classList.toggle('jade', DB.settings.board == 'jade');
+    const k = themeOf(DB.settings.board), th = THEMES[k], st = el.style;
+    for (const x in THEMES) el.classList.toggle(x, x == k);
+    st.setProperty('--lt', th.lt); st.setProperty('--dk', th.dk); st.setProperty('--ink-lt', th.inkL); st.setProperty('--ink-dk', th.inkD);
+    st.setProperty('--hl', `rgba(${th.hl},${th.ha})`); st.setProperty('--sel', `rgba(${th.sel},.82)`); st.setProperty('--dot', `rgba(${th.dot},.34)`); st.setProperty('--dot2', `rgba(${th.dot},.5)`);
+    th.fr.forEach((c, i) => st.setProperty('--f' + i, c)); st.setProperty('--glow', th.glow);
+    document.documentElement.style.setProperty('--bglow', th.glow); // the room behind the board is lit in the same colour
+    if (B.theme != k) { B.theme = k; paint(); }
     drawCoords();
   };
+  // whose turn it is, as a line of light on the edge of the board nearest that player: 'b' bottom, 't' top, '' none
+  B.turn = side => { el.classList.toggle('turn-b', side == 'b'); el.classList.toggle('turn-t', side == 't'); };
 
   // ---------------- moving the pieces ----------------
   function slide(it, to, o) {
@@ -104,10 +202,13 @@ function Board(el, fxCap) {
     return a;
   }
   const inner = (it, frames, o) => it.el.firstChild.animate ? it.el.firstChild.animate(frames, o) : null;
+  // the shadow a piece casts on its square (the ::before of .pc): it shrinks while the piece is in the air
+  const shadow = (it, frames, o) => { try { return it.el.animate(frames, Object.assign({ pseudoElement: '::before' }, o)); } catch (e) { return null; } };
   function born(it) { it.el.classList.remove('born'); void it.el.offsetWidth; it.el.classList.add('born'); setTimeout(() => it.el.classList.remove('born'), 600); }
   function fadeOut(it) {
     if (!it.el.animate) { it.el.remove(); return; }
     inner(it, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.6)' }], { duration: 220, easing: 'ease-in', fill: 'forwards' });
+    shadow(it, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
     setTimeout(() => it.el.remove(), 240);
   }
   // any position: pieces that are already in place stay, others slide from the nearest square, the rest come and go
@@ -130,8 +231,10 @@ function Board(el, fxCap) {
   // opt.sound: false keeps it silent
   B.setPosition = (b, animate, info, opt) => {
     opt = opt || {};
+    const changed = !same(b);
     // a different position while the promotion choice is open (an undo, say): close it and put the waiting pawn back
-    if (B.promoOpen && !same(b)) { closePromo(); B.items.forEach(it => { stopAnim(it); place(it.el, it.sq); }); }
+    if (B.promoOpen && changed) { closePromo(); B.items.forEach(it => { stopAnim(it); place(it.el, it.sq); }); }
+    if (changed) clearNotes();
     const anim = animate && !RM.matches && B.W > 0 && !!el.animate;
     if (anim && info) { const t = moveAnim(b, info, opt); if (t) return t; }
     sync(b, anim);
@@ -157,19 +260,32 @@ function Board(el, fxCap) {
     const dur = knight ? 330 : Math.min(340, 160 + dist * 26) + (cap ? 40 : 0);
     if (victim) B.items = B.items.filter(it => it !== victim);
     if (info.promo) mover.pc = info.promo;
+    // a piece dropped by hand is already over its square: it only settles (no second flight)
+    const p0 = curXY(mover), p1 = B.xy(info.to), near = Math.hypot(p0.x - p1.x, p0.y - p1.y) < B.sq * .75;
     // the mover: a capture accelerates into its target, an ordinary move eases out; the knight jumps
     slide(mover, info.to, { dur, ease: cap ? 'cubic-bezier(.45,0,.85,.5)' : 'cubic-bezier(.2,.75,.3,1)' });
     const tail = 150, k = dur / (dur + tail);
-    let lift;
-    if (knight) lift = [{ transform: 'none', easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: `translateY(-34%) scale(${cap ? 1.22 : 1.14}) rotate(-8deg)`, offset: k * .5, easing: 'cubic-bezier(.6,0,.8,.4)' }, { transform: 'scale(1.16,.84)', offset: k + .02 }, { transform: 'none' }];
-    else if (cap) lift = [{ transform: 'none' }, { transform: 'translateY(-12%) scale(1.2)', offset: k * .55 }, { transform: 'translateY(-4%) scale(1.26)', offset: k * .92 }, { transform: 'scale(1.3,.72)', offset: k + .03 }, { transform: 'scale(.94,1.06)', offset: k + (1 - k) * .55 }, { transform: 'none' }];
-    else lift = [{ transform: 'none' }, { transform: 'translateY(-6%) scale(1.08)', offset: k * .5 }, { transform: 'scale(1.07,.92)', offset: k + .02 }, { transform: 'none' }];
+    let lift, shd;
+    if (knight) {
+      lift = [{ transform: 'none', easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: `translateY(-34%) scale(${cap ? 1.22 : 1.14}) rotate(-8deg)`, offset: k * .5, easing: 'cubic-bezier(.6,0,.8,.4)' }, { transform: 'scale(1.16,.84)', offset: k + .02 }, { transform: 'none' }];
+      shd = [{ transform: 'none', opacity: 1 }, { transform: 'scale(.55)', opacity: .45, offset: k * .5 }, { transform: 'scale(1.12)', opacity: 1, offset: k + .02 }, { transform: 'none', opacity: 1 }];
+    } else if (cap) {
+      lift = [{ transform: 'none' }, { transform: 'translateY(-12%) scale(1.2)', offset: k * .55 }, { transform: 'translateY(-4%) scale(1.26)', offset: k * .92 }, { transform: 'scale(1.3,.72)', offset: k + .03 }, { transform: 'scale(.94,1.06)', offset: k + (1 - k) * .55 }, { transform: 'none' }];
+      shd = [{ transform: 'none', opacity: 1 }, { transform: 'scale(.74)', opacity: .6, offset: k * .55 }, { transform: 'scale(1.2)', opacity: 1, offset: k + .03 }, { transform: 'none', opacity: 1 }];
+    } else {
+      lift = [{ transform: 'none' }, { transform: 'translateY(-6%) scale(1.08)', offset: k * .5 }, { transform: 'scale(1.07,.92)', offset: k + .02 }, { transform: 'none' }];
+      shd = [{ transform: 'none', opacity: 1 }, { transform: 'scale(.86)', opacity: .75, offset: k * .5 }, { transform: 'scale(1.06)', opacity: 1, offset: k + .02 }, { transform: 'none', opacity: 1 }];
+    }
+    if (near && !knight && !cap) { lift = [{ transform: 'scale(1.12)' }, { transform: 'scale(1.07,.92)', offset: k + .02 }, { transform: 'none' }]; shd = null; }
     const la = inner(mover, lift, { duration: dur + tail, easing: 'linear' });
+    if (shd) shadow(mover, shd, { duration: dur + tail, easing: 'linear' });
+    if (lv > 1 && !knight && !near && dist >= 2) streak(mover, info.pc & 8, dur);
     if (cap && (info.cap & 7) >= 4 && snd) AU.whoosh();
     // castling: the rook jumps over the king
     if (rook) {
       slide(rook, info.rookTo, { dur: 300, delay: 120, ease: 'cubic-bezier(.3,.7,.3,1)' });
       inner(rook, [{ transform: 'none' }, { transform: 'translateY(-40%) scale(1.15)', offset: .45 }, { transform: 'scale(1.1,.9)', offset: .9 }, { transform: 'none' }], { duration: 340, delay: 120, easing: 'ease-in-out', fill: 'backwards' });
+      shadow(rook, [{ transform: 'none', opacity: 1 }, { transform: 'scale(.5)', opacity: .4, offset: .45 }, { transform: 'scale(1.1)', opacity: 1, offset: .9 }, { transform: 'none', opacity: 1 }], { duration: 340, delay: 120, easing: 'ease-in-out', fill: 'backwards' });
     }
     setTimeout(() => {
       if (gen != B.gen) return;
@@ -262,12 +378,26 @@ function Board(el, fxCap) {
         p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(.1, dt); p.vy *= Math.pow(.1, dt);
         const r = p.r * (.5 + u * .9);
         c.globalAlpha = Math.max(0, (1 - u) * p.a); c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, r, 0, Math.PI * 2); c.fill();
+      } else if (p.k == 'streak') {
+        // the tail behind a sliding piece: where its foot was over the last fraction of a second
+        if (!p.done) { const q2 = curXY(p.it); p.pts.push([q2.x + B.sq / 2, q2.y + B.sq * .62, 0]); if (!p.it.anim || p.age > p.fly) p.done = true; }
+        for (const pt of p.pts) pt[2] += dt;
+        while (p.pts.length && p.pts[0][2] > p.keep) p.pts.shift();
+        if (p.done && p.pts.length < 2) { p.age = p.life; continue; }
+        c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+        for (let i = 1; i < p.pts.length; i++) {
+          const a = p.pts[i - 1], b2 = p.pts[i], f = 1 - b2[2] / p.keep;
+          c.globalAlpha = Math.max(0, f * f * .34); c.strokeStyle = p.col; c.lineWidth = p.w * (.25 + f * .75);
+          c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b2[0], b2[1]); c.stroke();
+        }
+        c.globalCompositeOperation = 'source-over';
       }
     }
     c.globalAlpha = 1;
     if (FX.parts.length) FX.raf = requestAnimationFrame(loop);
     else { FX.raf = 0; FX.t = 0; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); }
   }
+  function streak(it, black, dur) { emit([{ k: 'streak', it, pts: [], age: 0, life: 9, fly: dur / 1000 + .05, keep: .2, done: false, w: B.sq * .5, col: black ? 'rgb(168,140,255)' : 'rgb(255,240,206)' }]); }
   const poly = () => { const n = 3 + (Math.random() * 2 | 0), out = [], a0 = Math.random() * 6; for (let i = 0; i < n; i++) { const a = a0 + i / n * Math.PI * 2 + (Math.random() - .5) * .8, r = .55 + Math.random() * .5; out.push([Math.cos(a) * r, Math.sin(a) * r]); } return out; };
   // a captured piece breaks apart: shards in its own colours, sparks, a shockwave and a flash of light
   B.shatter = (sq, pc, v, lv) => {
@@ -303,6 +433,8 @@ function Board(el, fxCap) {
     el.classList.add('shake'); if (punch) el.classList.add('punch');
     clearTimeout(B.shT); B.shT = setTimeout(() => el.classList.remove('shake', 'punch'), sd * 1000 + 80);
   };
+  // a move the rules do not allow: the piece shakes its head
+  B.nope = sq => { const it = itemAt(sq); if (!it || RM.matches) return; it.el.classList.remove('nope'); void it.el.offsetWidth; it.el.classList.add('nope'); setTimeout(() => it.el.classList.remove('nope'), 420); };
   // check: a red beam from each attacker to the king, which flinches. Checkmate: the king falls and the board cracks
   B.checkFx = (k, att, mate) => {
     const it = itemAt(k), lv = lvl(), gen = B.gen;
@@ -353,7 +485,7 @@ function Board(el, fxCap) {
     // they stay on the board
     let cp = fxs.querySelector('#cc' + uid);
     if (!cp) { cp = svgEl('clipPath', { id: 'cc' + uid }); cp.appendChild(svgEl('rect', { x: 0, y: 0 })); fxs.querySelector('defs').appendChild(cp); }
-    cp.firstChild.setAttribute('width', B.W); cp.firstChild.setAttribute('height', B.W); cp.firstChild.setAttribute('rx', 10);
+    cp.firstChild.setAttribute('width', B.W); cp.firstChild.setAttribute('height', B.W); cp.firstChild.setAttribute('rx', 8);
     g.setAttribute('clip-path', `url(#cc${uid})`);
     fxg.appendChild(g);
   }
@@ -364,6 +496,7 @@ function Board(el, fxCap) {
     B.items.forEach(it => {
       const row = B.xy(it.sq).y / B.sq, col = B.xy(it.sq).x / B.sq, delay = row * 55 + col * 14 + (row > 3 ? 120 : 0);
       inner(it, [{ transform: 'translateY(-160%) scale(1.15)', opacity: 0 }, { transform: 'translateY(4%) scale(1.06,.92)', opacity: 1, offset: .78 }, { transform: 'none', opacity: 1 }], { duration: 430, delay, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'backwards' });
+      shadow(it, [{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: .78 }, { transform: 'none', opacity: 1 }], { duration: 430, delay, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'backwards' });
       rows[row] = Math.max(rows[row] || 0, delay + 340);
     });
     Object.keys(rows).forEach((r, i) => setTimeout(() => AU.drop(i), rows[r]));
@@ -393,14 +526,30 @@ function Board(el, fxCap) {
 
   // ---------------- tapping and dragging ----------------
   // B.ctl: { can(sq), sel(), select(sq), dests(from) → [to], move(from, to), other(sq) }
-  let drag = null, overEl = null;
-  function setOver(s) {
-    if (s < 0) { if (overEl) { overEl.remove(); overEl = null; } return; }
-    if (!overEl) { overEl = document.createElement('div'); overEl.className = 'hl over'; hls.appendChild(overEl); }
+  let drag = null, overEl = null, hov = -2;
+  // the square under a dragged piece. Under a finger it gets a wide halo, because the finger hides the square itself
+  function setOver(s, ok, touch) {
+    if (s < 0 || (!ok && !touch)) { if (overEl) { overEl.remove(); overEl = null; } return; }
+    if (!overEl) { overEl = document.createElement('div'); hls.appendChild(overEl); }
+    overEl.className = 'hl over' + (ok ? ' ok' : '') + (touch ? ' touch' : '');
     place(overEl, s);
   }
+  // a mouse over the board: the pointer shows what a click would do, and the piece or the square under it answers
+  function hover(e) {
+    const s = B.ctl && !B.promoOpen ? B.hit(e.clientX, e.clientY) : -1;
+    if (s == hov) return;
+    hov = s;
+    const c = B.ctl, cur = s >= 0 ? c.sel() : -1;
+    const tgt = s >= 0 && cur >= 0 && s != cur && c.dests(cur).includes(s), can = s >= 0 && !tgt && c.can(s);
+    el.style.cursor = tgt ? 'pointer' : can ? 'grab' : '';
+    B.items.forEach(it => it.el.classList.toggle('hov', can && it.sq == s && s != cur));
+    marks.querySelectorAll('.mk').forEach(m => m.classList.toggle('hov', tgt && +m.dataset.sq == s));
+  }
+  function unhover() { if (hov == -2) return; hov = -2; el.style.cursor = ''; B.items.forEach(it => it.el.classList.remove('hov')); marks.querySelectorAll('.mk.hov').forEach(m => m.classList.remove('hov')); }
   el.addEventListener('pointerdown', e => {
+    if (e.button == 2) { noteStart(e); return; }
     if (!B.ctl || B.promoOpen || (e.button != null && e.button > 0)) return;
+    clearNotes();
     const sq = B.hit(e.clientX, e.clientY); if (sq < 0) return;
     const c = B.ctl, cur = c.sel();
     if (cur >= 0 && sq != cur && c.dests(cur).includes(sq)) { c.move(cur, sq); return; }
@@ -408,7 +557,7 @@ function Board(el, fxCap) {
       const it = itemAt(sq); if (!it) return;
       const was = cur == sq;
       if (!was) c.select(sq);
-      drag = { sq, x0: e.clientX, y0: e.clientY, was, on: false, id: e.pointerId, it };
+      drag = { sq, x0: e.clientX, y0: e.clientY, was, on: false, id: e.pointerId, it, touch: e.pointerType == 'touch' };
       try { el.setPointerCapture(e.pointerId); } catch (x) {}
       e.preventDefault();
       return;
@@ -416,45 +565,92 @@ function Board(el, fxCap) {
     c.other(sq);
   });
   el.addEventListener('pointermove', e => {
-    if (!drag || e.pointerId != drag.id) return;
+    if (note && e.pointerId == note.id) { noteMove(e); return; }
+    if (!drag || e.pointerId != drag.id) { if (e.pointerType == 'mouse' && !drag) hover(e); return; }
     const d = Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0);
-    if (!drag.on) { if (d < Math.max(6, B.sq * .14)) return; drag.on = true; stopAnim(drag.it); drag.it.el.classList.add('drag'); }
+    if (!drag.on) {
+      if (d < Math.max(6, B.sq * .14)) return;
+      drag.on = true; stopAnim(drag.it); unhover();
+      drag.it.el.classList.add('drag'); if (drag.touch) drag.it.el.classList.add('touch'); el.classList.add('dragging');
+      // a faint copy stays on the square the piece came from
+      const g = makePiece(drag.it.pc); g.classList.add('ghost'); place(g, drag.sq); pcsL.insertBefore(g, pcsL.firstChild); drag.ghost = g;
+    }
     const r = el.getBoundingClientRect(), k = B.W / r.width;
     drag.it.el.style.transform = tf((e.clientX - r.left) * k - B.sq / 2, (e.clientY - r.top) * k - B.sq / 2);
     const s = B.hit(e.clientX, e.clientY);
-    setOver(s >= 0 && s != drag.sq && B.ctl && B.ctl.dests(drag.sq).includes(s) ? s : -1);
+    setOver(s == drag.sq ? -1 : s, s >= 0 && s != drag.sq && !!B.ctl && B.ctl.dests(drag.sq).includes(s), drag.touch);
   });
   const endDrag = (e, cancel) => {
     if (!drag || e.pointerId != drag.id) return;
     const dg = drag; drag = null; setOver(-1);
+    el.classList.remove('dragging');
+    if (dg.ghost) dg.ghost.remove();
     if (dg.on) {
-      dg.it.el.classList.remove('drag');
+      dg.it.el.classList.remove('drag', 'touch');
       const s = cancel ? -1 : B.hit(e.clientX, e.clientY);
       if (s >= 0 && s != dg.sq && B.ctl && B.ctl.dests(dg.sq).includes(s)) B.ctl.move(dg.sq, s, true);
       else if (B.items.includes(dg.it)) slide(dg.it, dg.it.sq, { dur: 170 });
     } else if (dg.was && !cancel && B.ctl) B.ctl.select(-1);
   };
-  el.addEventListener('pointerup', e => endDrag(e, false));
-  el.addEventListener('pointercancel', e => endDrag(e, true));
-  el.addEventListener('lostpointercapture', e => { if (drag && e.pointerId == drag.id) endDrag(e, true); });
+  el.addEventListener('pointerup', e => { if (note && e.pointerId == note.id) { noteEnd(false); return; } endDrag(e, false); });
+  el.addEventListener('pointercancel', e => { if (note && e.pointerId == note.id) { noteEnd(true); return; } endDrag(e, true); });
+  el.addEventListener('lostpointercapture', e => { if (note && e.pointerId == note.id) noteEnd(true); if (drag && e.pointerId == drag.id) endDrag(e, true); });
+  el.addEventListener('pointerleave', unhover);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---------------- the player's own arrows and circles (right mouse button), as on the big chess sites ----------------
+  // drag with the right button for an arrow, click for a circle; the same again removes it; any left click clears them.
+  // Shift, Alt and Ctrl give red, blue and orange
+  const NOTE = { arrows: [], rings: [] };
+  let note = null;
+  function noteStart(e) {
+    const s = B.hit(e.clientX, e.clientY); if (s < 0 || B.promoOpen) return;
+    e.preventDefault();
+    note = { from: s, to: s, id: e.pointerId, col: e.shiftKey ? 'red' : e.altKey ? 'blue' : (e.ctrlKey || e.metaKey) ? 'orange' : 'green' };
+    try { el.setPointerCapture(e.pointerId); } catch (x) {}
+    drawNotes();
+  }
+  function noteMove(e) { const s = B.hit(e.clientX, e.clientY); if (s >= 0 && s != note.to) { note.to = s; drawNotes(); } }
+  function noteEnd(cancel) {
+    const n = note; note = null;
+    if (!cancel) {
+      const list = n.from == n.to ? NOTE.rings : NOTE.arrows, i = list.findIndex(x => x.from == n.from && x.to == n.to);
+      if (i >= 0) { const same2 = list[i].col == n.col; list.splice(i, 1); if (!same2) list.push(n); } else list.push(n);
+    }
+    drawNotes();
+  }
+  function clearNotes() { if (!NOTE.arrows.length && !NOTE.rings.length && !note) return; NOTE.arrows = []; NOTE.rings = []; note = null; drawNotes(); }
+  function drawNotes() {
+    if (!B.W) return;
+    const rings = NOTE.rings.slice(), arr = NOTE.arrows.slice();
+    if (note) (note.from == note.to ? rings : arr).push(note);
+    if (!rings.length && !arr.length) { notes.innerHTML = ''; return; }
+    let h = '<defs>' + Object.keys(ACOL).map(k => `<marker id="nh${k}${uid}" viewBox="0 0 10 10" refX="4.6" refY="5" markerWidth="2.9" markerHeight="2.9" orient="auto"><path d="M0 0 10 5 0 10z" fill="${ACOL[k]}"/></marker>`).join('') + '</defs>';
+    rings.forEach(r => { const c = B.mid(r.from); h += `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${(B.sq * .44).toFixed(1)}" fill="none" stroke="${ACOL[r.col]}" stroke-width="${(B.sq * .075).toFixed(1)}" opacity=".9"/>`; });
+    arr.forEach(a => {
+      const p1 = B.mid(a.from), p2 = B.mid(a.to), dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy) || 1;
+      h += `<line x1="${(p1.x + dx / len * B.sq * .2).toFixed(1)}" y1="${(p1.y + dy / len * B.sq * .2).toFixed(1)}" x2="${(p2.x - dx / len * B.sq * .36).toFixed(1)}" y2="${(p2.y - dy / len * B.sq * .36).toFixed(1)}" stroke="${ACOL[a.col]}" stroke-width="${(B.sq * .155).toFixed(1)}" stroke-linecap="round" opacity=".82" marker-end="url(#nh${a.col}${uid})"/>`;
+    });
+    notes.innerHTML = h;
+  }
 
   // ---------------- marks: last move, selection, check, legal moves, arrows, move badges ----------------
   B.marks = m => {
-    B.lastMarks = m;
+    B.lastMarks = m; hov = -2;
     const fresh = (k, v) => { const f = B.keys[k] !== v; B.keys[k] = v; return f; };
     const at = (sq, cls) => { const p = B.xy(sq); return `<div class="hl ${cls}" style="transform:${tf(p.x, p.y)}"></div>`; };
     const lastK = m.last ? m.last.join() : '', fl = fresh('last', lastK) && lastK ? ' fresh' : '';
     let h = '';
-    if (m.last) h += at(m.last[0], 'last' + fl) + at(m.last[1], 'last' + fl);
-    if (m.sel >= 0) h += at(m.sel, 'sel');
+    if (m.last) h += at(m.last[0], 'last from' + fl) + at(m.last[1], 'last to' + fl);
+    if (m.sel >= 0) h += at(m.sel, 'sel' + (fresh('sel', m.sel) ? ' fresh' : '')); else B.keys.sel = -1;
     if (m.check >= 0) h += at(m.check, 'chk');
     const keepOver = overEl;
     hls.innerHTML = h; if (keepOver) hls.appendChild(keepOver);
     const dotK = (m.dots || []).map(d => d.sq).join() + '@' + m.sel, fd = fresh('dots', dotK);
     let mh = '';
-    (m.dots || []).forEach((d, i) => { const p = B.xy(d.sq); mh += `<div class="mk ${d.cap ? 'cap' : 'dot'}${fd ? ' fresh' : ''}" style="transform:${tf(p.x, p.y)};--d:${fd ? Math.min(160, i * 18) : 0}ms"></div>`; });
+    (m.dots || []).forEach((d, i) => { const p = B.xy(d.sq); mh += `<div class="mk ${d.cap ? 'cap' : 'dot'}${fd ? ' fresh' : ''}" data-sq="${d.sq}" style="transform:${tf(p.x, p.y)};--d:${fd ? Math.min(160, i * 18) : 0}ms"></div>`; });
     marks.innerHTML = mh;
-    B.items.forEach(it => { it.el.classList.toggle('sel', it.sq == m.sel); if (it.sq != m.check) it.el.classList.remove('chk'); });
+    B.items.forEach(it => { it.el.classList.toggle('sel', it.sq == m.sel); it.el.classList.remove('hov'); if (it.sq != m.check) it.el.classList.remove('chk'); });
     let a = '<defs>' + Object.keys(ACOL).map(k => `<marker id="ah${k}${uid}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0 10 5 0 10z" fill="${ACOL[k]}"/></marker>`).join('') + '</defs>';
     const fa = fresh('arrows', (m.arrows || []).map(ar => ar.from + '-' + ar.to + (ar.color || '')).join());
     (m.arrows || []).forEach(ar => {

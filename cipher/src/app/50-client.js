@@ -5,7 +5,7 @@ function startClient(code) {
   KeepAlive.mark('mm_live', { kind: 'client', code });
   let peer = null, conn = null, lastMsg = 0, ever = false, dead = false, retryT = 0, fails = 0;
   const quit = () => { dead = true; try { peer && peer.destroy(); } catch (e) {} goLobby(); };
-  overlay(`<div class="spin"></div><b>${esc(T('connecting', { c: code }))}</b>`, [[T('cancel'), 'glass', quit]]);
+  overlay(`${waitHTML()}<b>${esc(T('connecting', { c: code }))}</b>`, [[T('cancel'), 'glass', quit]]);
   const send = m => { if (conn && conn.open) { try { conn.send(m); return true; } catch (e) {} } toast(esc(T('netBad'))); return false; };
   S.act = a => send({ t: 'act', a });
   S.ready = () => send({ t: 'ready' });
@@ -63,7 +63,7 @@ function startClient(code) {
     c.on('close', () => { if (c === conn && !dead) { setNet(false); retry(1500); } });
     c.on('error', () => {});
   }
-  function overlayNet(txt) { if (S.view && S.room && S.room.started) toast(esc(txt), 3000); else overlay(`<div class="spin"></div><b>${esc(txt)}</b>`, [[T('backLobby'), 'glass', quit]]); }
+  function overlayNet(txt) { if (S.view && S.room && S.room.started) toast(esc(txt), 3000); else overlay(`${waitHTML()}<b>${esc(txt)}</b>`, [[T('backLobby'), 'glass', quit]]); }
   function retry(ms) { clearTimeout(retryT); retryT = setTimeout(connect, ms); }
   const iv = setInterval(() => {
     if (dead) { clearInterval(iv); return; }

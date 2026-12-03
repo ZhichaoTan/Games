@@ -1,9 +1,10 @@
 // The table at several screen sizes with one, two and three opponents: a screenshot in the draw stage and one with the
 // number pad open, and a check that names, notes and tiles keep clear of each other and nothing runs off the screen.
 //   node dev/layout.js [zh|en] [WxH,WxH...] [opponents e.g. 1,2,3]
+// (the default sizes take about half an hour; a phone on its side is 844x390, 667x375 or 740x360)
 const L = require('./lib');
 const lang = process.argv[2] || 'zh';
-const SIZES = (process.argv[3] || '375x667,390x664,390x844,430x932,360x740,820x1180,1280x800').split(',').map(x => x.split('x').map(Number));
+const SIZES = (process.argv[3] || '375x553,375x667,390x664,390x844,430x932,360x740,820x1180,1280x800').split(',').map(x => x.split('x').map(Number));
 const OPPS = (process.argv[4] || '1,2,3').split(',').map(Number);
 const MIN = 6;   // px between any text and a tile
 // distances on the page: name plates to the tiles under them, tiles (and their notes) to whatever comes next
@@ -12,6 +13,10 @@ function measure() {
   const tilesOf = el => [...el.querySelectorAll('.row .tile, .holdslot .tile')].map(r);
   const notesOf = el => [...el.querySelectorAll('.tile .bad')].map(r);
   const opps = [...document.querySelectorAll('#opps .opp')];
+  const cols = document.getElementById('opps').classList.contains('cols');   // side by side: what comes next is under them, not the next opponent
+  const game = document.getElementById('game');
+  const flat = game.classList.contains('flat');       // a phone on its side: under the last opponent is the edge of the screen
+  const scrolls = game.classList.contains('scrolly');   // too short for the table: the page scrolls, by design
   opps.forEach((o, i) => {
     const nm = r(o.querySelector('.plate .nm')), ts = tilesOf(o), ns = notesOf(o), side = o.classList.contains('side');
     if (!ts.length) return;
@@ -19,8 +24,9 @@ function measure() {
     const left = Math.min(...ts.map(t => t.left)), right = Math.max(...ts.map(t => t.right)), sc = r(o.querySelector('.pscore'));
     if (side) { out.push(['opp' + i + ' name→tiles (side)', left - nm.right]); out.push(['opp' + i + ' tiles→score', sc.left - right]); }
     else out.push(['opp' + i + ' name→tiles', top - nm.bottom]);
-    const nx = opps[i + 1];
-    const next = nx ? Math.min(r(nx.querySelector('.plate .nm')).top, ...tilesOf(nx).map(t => t.top)) : r(document.getElementById(document.getElementById('mid').offsetParent ? 'mid' : 'mine')).top;
+    const nx = cols ? null : opps[i + 1];
+    const tray = r(o); out.push(['opp' + i + ' tiles in tray', Math.min(left - tray.left, tray.right - right) + 4]);
+    const next = nx ? Math.min(r(nx.querySelector('.plate .nm')).top, ...tilesOf(nx).map(t => t.top)) : flat ? innerHeight : r(document.getElementById(document.getElementById('mid').offsetParent ? 'mid' : 'mine')).top;
     out.push(['opp' + i + ' tiles→next', next - bottom]);
   });
   const mine = document.getElementById('mine');
@@ -28,15 +34,23 @@ function measure() {
     const ts = tilesOf(mine), ns = notesOf(mine), pl = r(document.querySelector('#myPlate .nm'));
     if (ts.length) {
       out.push(['my tiles→name', pl.top - Math.max(...ts.map(t => t.bottom), ...ns.map(t => t.bottom))]);
-      const above = opps.length ? Math.max(...tilesOf(opps[opps.length - 1]).map(t => t.bottom), ...notesOf(opps[opps.length - 1]).map(t => t.bottom)) : 0;
-      if (opps.length && !document.getElementById('mid').offsetParent) out.push(['last opp→my tiles', Math.min(...ts.map(t => t.top)) - above]);
+      const above = opps.length ? Math.max(...(cols ? opps : [opps[opps.length - 1]]).flatMap(o => [...tilesOf(o), ...notesOf(o)].map(t => t.bottom))) : 0;
+      if (opps.length && !flat && !document.getElementById('mid').offsetParent) out.push(['last opp→my tiles', Math.min(...ts.map(t => t.top)) - above]);
+      if (flat) {
+        const mid = document.getElementById('mid'), tray = r(mine);
+        out.push(['top→my tiles', Math.min(...ts.map(t => t.top)) - (mid.offsetParent ? r(mid).bottom : tray.top) + 6]);
+        out.push(['my tiles in tray', Math.min(Math.min(...ts.map(t => t.left)) - tray.left, tray.right - Math.max(...ts.map(t => t.right))) + 4]);
+      }
     }
-    const dock = document.getElementById('dock'), first = dock.firstElementChild;
-    if (first) out.push(['my name→dock', r(first).top - pl.bottom]);
+    // (where the page scrolls the buttons stick to the bottom of the window: what counts is the end of the scroll)
+    const dock = document.getElementById('dock'), first = dock.firstElementChild, at = game.scrollTop;
+    if (scrolls) game.scrollTop = game.scrollHeight;
+    if (first) out.push(['my name→dock', r(first).top - r(document.querySelector('#myPlate .nm')).bottom]);
+    if (scrolls) game.scrollTop = at;
   }
   const dock = document.getElementById('dock');
-  out.push(['dock bottom overflow', innerHeight - r(dock).bottom + 0.5]);
-  const sizes = { mine: (document.getElementById('myRow').style.getPropertyValue('--tw')), opps: (opps[0] && opps[0].classList.contains('side') ? 'side ' : '') + opps.map(o => parseInt(o.querySelector('.row').style.getPropertyValue('--tw'))).join('/') };
+  if (!scrolls) out.push(['dock bottom overflow', innerHeight - r(dock).bottom + 0.5]);
+  const sizes = { mine: (document.getElementById('myRow').style.getPropertyValue('--tw')), opps: (scrolls ? 'scroll ' : '') + (flat ? 'flat ' : '') + (cols ? 'cols ' : opps[0] && opps[0].classList.contains('side') ? 'side ' : '') + opps.map(o => parseInt(o.querySelector('.row').style.getPropertyValue('--tw'))).join('/') };
   return { gaps: out.map(([k, d]) => [k, Math.round(d)]), sizes };
 }
 // wait until no tile is sliding, flipping or resizing (the looping glows and bobs don't count)

@@ -292,7 +292,7 @@ function startHost(o) {
   function openPeer(first) {
     if (closing) return;
     const pr = peer = new Peer(PREFIX + code, peerOpts(KeepAlive.token(PREFIX + code)));
-    pr.on('open', () => { if (pr !== peer) return; tries = 0; setNet(true); if (first) { overlay(null); toast(T('kaTip'), 4200); } sync(); });
+    pr.on('open', () => { if (pr !== peer) return; tries = 0; setNet(true); if (first) overlay(null); sync(); });
     pr.on('connection', conn => {
       conn.on('data', m => onData(conn, m));
       conn.on('close', () => onClose(conn));

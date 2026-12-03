@@ -23,7 +23,7 @@ const short = p => p.evaluate(() => { const g = TTAPP.U.g; g.timeMs = g.time + 6
     await L.shot(g, `sheet-rules-${t}`);
     await g.evaluate(() => document.querySelector('#sheet [data-close]').click()); await g.waitForTimeout(300);
     // win: a big score and the goals done
-    await g.evaluate(() => { const g = TTAPP.U.g; for (const x of g.goals) x.have = x.n; g.score = 99999; TTAPP.V.score = g.score; TTAPP.S.onOver(g, { won: true }); });
+    await g.evaluate(() => { const g = TTAPP.U.g; for (const x of g.goals) x.have = x.n; g.score = 99999; TTAPP.V.score = g.score; g.won = true; TTAPP.S.onOver(g, { won: true }); });
     await g.waitForTimeout(2200);
     await L.shot(g, `result-level-won-${t}`);
     const g2 = await L.open(b, { lang, query: `?theme=${theme}&autosolo=levels&n=3` }); pages.push(g2);

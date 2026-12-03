@@ -77,7 +77,8 @@
     rocket: t => { noise(t, 0.42, { f: 600, f2: 4200, q: 1.6, vol: 0.2, a: 0.02 }); tone(300, t, 0.4, { f2: 1400, vol: 0.06, type: 'sawtooth' }); },
     boom: t => { noise(t, 0.5, { ft: 'lowpass', f: 900, f2: 90, vol: 0.45, a: 0.004 }); tone(120, t, 0.42, { f2: 40, vol: 0.4 }); for (let k = 0; k < 5; k++) noise(t + 0.06 + k * 0.05, 0.04, { ft: 'highpass', f: 3000 + k * 400, vol: 0.06 }); },
     lantern: t => { noise(t, 0.14, { ft: 'lowpass', f: 700, f2: 200, vol: 0.25 }); tone(420, t + 0.08, 0.5, { f2: 980, vol: 0.06, type: 'sine', vib: 6, vibAmt: 10 }); },
-    land: t => { tone(980, t, 0.12, { f2: 520, vol: 0.08, type: 'triangle' }); },
+    // pieces landing: a soft low thud, lower and a little louder after a long drop (n cells), softer for the ones that follow (q)
+    land: (t, a) => { const n = Math.min(6, (a && a.n) || 1), v = 0.085 / ((a && a.q) || 1); tone(190 - n * 10, t, 0.09, { f2: 90, vol: v, type: 'sine', glide: 0.07 }); noise(t, 0.035, { ft: 'lowpass', f: 700, vol: v * 0.7 }); },
     firework: t => { noise(t, 0.3, { f: 2000, f2: 5000, q: 1, vol: 0.18, a: 0.01 }); for (let k = 0; k < 9; k++) noise(t + 0.2 + k * 0.045 + Math.random() * 0.02, 0.05, { ft: 'highpass', f: 2500 + Math.random() * 3000, vol: 0.09 }); [86, 90, 93, 98].forEach((n, k) => tone(NOTE(n), t + 0.25 + k * 0.06, 0.4, { vol: 0.04, type: 'triangle' })); },
     combo: t => { SFX.boom(t); [74, 78, 81, 86, 90].forEach((n, k) => pluck(n, t + 0.12 + k * 0.06, { vol: 0.09, dur: 0.6 })); },
     frost: t => { for (let k = 0; k < 3; k++) tone(2400 + k * 500 + Math.random() * 300, t + k * 0.025, 0.12, { vol: 0.035, type: 'sine' }); noise(t, 0.12, { ft: 'highpass', f: 5000, vol: 0.06 }); },
@@ -89,7 +90,8 @@
     caged: t => { noise(t, 0.08, { f: 800, q: 5, vol: 0.2 }); noise(t + 0.12, 0.08, { f: 650, q: 5, vol: 0.18 }); tone(220, t, 0.25, { f2: 160, vol: 0.1, type: 'triangle' }); },
     send: t => { tone(600, t, 0.16, { f2: 1500, vol: 0.06 }); noise(t, 0.16, { f: 1500, f2: 4000, q: 2, vol: 0.05 }); },
     star: (t, a) => { const k = (a && a.n) || 0; pluck([81, 86, 90][Math.min(2, k)], t, { vol: 0.12, dur: 0.7 }); tone(NOTE([93, 98, 102][Math.min(2, k)]), t + 0.03, 0.5, { vol: 0.03, vib: 8, vibAmt: 10 }); },
-    spark: t => tone(1600 + Math.random() * 600, t, 0.06, { vol: 0.03, type: 'triangle' }),
+    // a spark: with n (the finale's sparks, one after another) each rings a step higher
+    spark: (t, a) => { if (a && a.n != null) { const n = PENTA[Math.min(PENTA.length - 1, 4 + (a.n % 11))]; tone(NOTE(n), t, 0.16, { vol: 0.07, type: 'triangle' }); noise(t, 0.03, { ft: 'highpass', f: 5000, vol: 0.03 }); } else tone(1600 + Math.random() * 600, t, 0.06, { vol: 0.03, type: 'triangle' }); },
     tick: t => { noise(t, 0.03, { f: 3200, q: 8, vol: 0.12 }); },
     count: t => { noise(t, 0.05, { f: 1400, q: 9, vol: 0.2 }); tone(660, t, 0.14, { vol: 0.08, type: 'triangle' }); },
     go: t => { [74, 78, 81, 86].forEach((n, k) => pluck(n, t + k * 0.05, { vol: 0.1, dur: 0.5 })); },

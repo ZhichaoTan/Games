@@ -6,8 +6,26 @@ function applyStatic() {
   $('btnLang').querySelector('span').textContent = T('langBtn');
   $('thName').textContent = T('theme') + colon() + T('themes')[P.theme];
   document.title = T('pageTitle');
+  // the name, letter by letter, so each can drop in by itself
+  const w1 = document.querySelector('.title .w1');
+  if (w1) { const tx = T('titleA'); w1.innerHTML = [...tx].map((ch, i) => (ch === ' ' ? ' ' : `<span class="ch" style="--i:${i}">${esc(ch)}</span>`)).join(''); w1.parentNode.setAttribute('aria-label', tx); }
 }
 $('scene').innerHTML = A.scene('sc');
+// tap a friend in the picture: it jumps, sings its note, and a heart or a star floats up
+const PUFF = ['<svg viewBox="0 0 24 24"><path d="M12 20.5C5.5 15.6 3 12.4 3 9a4.6 4.6 0 0 1 9-1.6A4.6 4.6 0 0 1 21 9c0 3.4-2.5 6.6-9 11.5z" fill="#ff7a9c" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  '<svg viewBox="0 0 24 24"><path d="M12 2.2l2.95 6 6.6.95-4.78 4.66 1.13 6.57L12 17.27l-5.9 3.1 1.13-6.57L2.45 9.15l6.6-.95z" fill="#ffc83d" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>'];
+$('scene').addEventListener('click', e => {
+  const g = e.target.closest ? e.target.closest('.pet') : null; if (!g) return;
+  g.classList.remove('boing'); void g.getBoundingClientRect(); g.classList.add('boing');
+  SND.play('pop', 0, { w: +g.dataset.c || 0 }); SND.vibrate(8);
+  const hero = $('scene').parentNode, q = hero.getBoundingClientRect(), b = g.getBoundingClientRect();
+  const el = document.createElement('i'); el.className = 'puff';
+  el.style.left = (b.left + b.width / 2 - q.left) + 'px'; el.style.top = (b.top - q.top + b.height * 0.2) + 'px';
+  el.style.setProperty('--dx', ((Math.random() - 0.5) * 34).toFixed(0) + 'px');
+  el.innerHTML = PUFF[(Math.random() * PUFF.length) | 0];
+  hero.appendChild(el); setTimeout(() => el.remove(), 1000);
+});
+$('scene').addEventListener('animationend', e => { if (e.animationName === 'boing') e.target.classList.remove('boing'); });
 function paintMe() {
   $('meAv').innerHTML = `<svg viewBox="0 0 100 100"><use href="#av${myAv}"/></svg>`;
   const g = $('avs'); g.innerHTML = '';
@@ -16,7 +34,7 @@ function paintMe() {
     b.className = i === myAv ? 'on' : '';
     b.setAttribute('aria-label', I18.lang === 'zh' ? a.zh : a.en);
     b.innerHTML = `<svg viewBox="0 0 100 100"><use href="#av${i}"/></svg>`;
-    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); SND.play('tap'); };
+    b.onclick = () => { myAv = i; store.set('av', i); paintMe(); SND.play('tap'); bumpEl($('meAv'), 'pick'); };
     g.appendChild(b);
   });
 }

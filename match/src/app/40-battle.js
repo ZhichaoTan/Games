@@ -28,6 +28,7 @@ function battle(v, room) {
   if (U.rid !== rd.id) {
     // a new round: everyone gets the same board from the round's seed
     U.rid = rd.id; U.resShown = false; U.fin = false; S.snaps = {}; S.acc = { n: 0 };
+    skyGame = (rd.n + 2) % 6; skyFor('game');   // each round is at the next stop: the market first, like the waiting room
     if (sheetOn) closeSheet();
     const pk = $('peekBack'); if (pk) pk.hidden = true;
     msg('');
@@ -139,13 +140,14 @@ function orb(a, b, n) {
   const ea = cardOf(a), eb = cardOf(b); if (!ea || !eb || screenOn !== 'game') return;
   const ra = ea.getBoundingClientRect(), rb = eb.getBoundingClientRect();
   for (let k = 0; k < Math.min(n, 4); k++) {
+    // the cage itself flies over on an arc, turning as it goes
     const o = document.createElement('div'); o.className = 'orb';
-    o.innerHTML = '<svg viewBox="0 0 24 24"><use href="#i-cage"/></svg>';
-    o.style.transform = `translate(${ra.left + ra.width / 2}px,${ra.top + ra.height * 0.45}px) scale(.6)`;
+    o.innerHTML = `<i><svg viewBox="-6 -6 112 112" aria-hidden="true">${A.toSvg(A.partsOf('cage', 0), 'ob' + (picN++).toString(36))}</svg></i>`;
+    const x0 = ra.left + ra.width / 2, y0 = ra.top + ra.height * 0.45, x1 = rb.left + rb.width * (0.3 + 0.13 * k), y1 = rb.top + rb.height * 0.5;
+    o.style.cssText = `--x0:${x0.toFixed(0)}px;--y0:${y0.toFixed(0)}px;--x1:${x1.toFixed(0)}px;--y1:${y1.toFixed(0)}px;--lift:${(-Math.min(70, 24 + Math.hypot(x1 - x0, y1 - y0) * 0.16)).toFixed(0)}px;animation-delay:${40 + k * 90}ms`;
     document.body.appendChild(o);
-    setTimeout(() => requestAnimationFrame(() => { o.style.transform = `translate(${rb.left + rb.width * (0.3 + 0.13 * k)}px,${rb.top + rb.height * 0.5}px) scale(1)`; }), 40 + k * 90);
-    setTimeout(() => { o.style.opacity = '0'; if (k === 0 && eb.classList.contains('opp')) { eb.classList.remove('hit'); void eb.offsetWidth; eb.classList.add('hit'); } }, 560 + k * 90);
-    setTimeout(() => o.remove(), 820 + k * 90);
+    setTimeout(() => { if (k === 0 && eb.classList.contains('opp')) { eb.classList.remove('hit'); void eb.offsetWidth; eb.classList.add('hit'); } }, 580 + k * 90);
+    setTimeout(() => o.remove(), 700 + k * 90);
   }
 }
 // cages are coming my way: the toast says who sent them
@@ -166,19 +168,23 @@ function showBattleResults() {
   const t1 = rd.win < 0 ? T('draw') : won ? T('youWin') : T('roundOver');
   const t2 = (rd.win >= 0 && !won ? T('theyWin', { n: nameOf(v, rd.win) }) + ' · ' : '') + T('round', { n: rd.n });
   const face = won ? 'happy' : playing(v) ? 'sleep' : 'wow';
-  let h = `<div class="res-head"><div class="mo">${pic('m', won ? 0 : 2, face)}</div><div class="t1">${esc(t1)}</div><div class="t2">${esc(t2)}</div></div>`;
+  let h = `<div class="res-head${won ? ' win' : playing(v) && rd.win >= 0 ? ' lost' : ''}"><div class="mo">${won ? '<i class="rays"></i>' : ''}${pic('m', won ? 0 : 2, face)}</div><div class="t1">${esc(t1)}</div><div class="t2">${esc(t2)}</div></div>`;
   const order = rd.pl.slice().sort((a, b) => (rd.st[a].place || 9) - (rd.st[b].place || 9) || rd.st[b].sc - rd.st[a].sc);
-  for (const s of order) {
+  const top = Math.max(1, ...order.map(s => rd.st[s].sc | 0));
+  const first = S.resRd !== rd.id;   // the numbers count up and the confetti falls the first time only, not when the card is opened again
+  S.resRd = rd.id;
+  order.forEach((s, k) => {
     const st = rd.st[s], p = v.seats[s] || { bot: true, lv: 2 };
     const w = (v.seats[s] && v.seats[s].wins) || 0;
     const dt = (w === 1 ? T('win1') : T('wins', { n: w })) + (st.sent ? ' · ' + T('cagesN', { n: st.sent }) : '');
-    h += `<div class="rrow${st.place === 1 ? ' win' : ''}" style="--pc:${pcOf(s)}"><span class="rk">${st.place || '·'}</span><span class="av">${avSvg(p, s)}</span>` +
-      `<div class="bd"><div class="nm">${esc(nameOf(v, s))}${s === v.me ? `<small>${esc(T('youTag'))}</small>` : ''}</div><div class="dt">${esc(dt)}</div></div>` +
-      `<div class="w"><b>${fmtN(st.sc)}</b><small>${esc(T('score'))}</small></div></div>`;
-  }
+    h += `<div class="rrow${st.place === 1 ? ' win' : ''}" style="--pc:${pcOf(s)};--i:${k}"><span class="rk${st.place >= 1 && st.place <= 3 ? ' r' + st.place : ''}">${st.place || '·'}</span><span class="av">${avSvg(p, s)}${st.place === 1 ? CROWN : ''}</span>` +
+      `<div class="bd"><div class="nm">${esc(nameOf(v, s))}${s === v.me ? `<small>${esc(T('youTag'))}</small>` : ''}</div><div class="dt">${esc(dt)}</div><div class="rbar"><i style="width:${Math.round((st.sc | 0) / top * 100)}%"></i></div></div>` +
+      `<div class="w"><b${first ? ` data-to="${st.sc | 0}"` : ''}>${fmtN(st.sc)}</b><small>${esc(T('score'))}</small></div></div>`;
+  });
   h += '<div class="resfoot" id="resFoot"></div>';
-  sheet(h, { id: 'result', lock: true });
-  if (won && S.confRd !== rd.n) { S.confRd = rd.n; confetti(56); }
+  const sh = sheet(h, { id: 'result', lock: true });
+  if (first) countUp(sh, 900);
+  if (won && S.confRd !== rd.n) { S.confRd = rd.n; confetti(56); setTimeout(() => { if (sheetOn === 'result') burstAt(sh.querySelector('.rrow.win .rk'), 12); }, 520); }
   const f = $('resFoot');
   const btn = (txt, cls, fn, ic) => { const b = document.createElement('button'); b.className = 'btn ' + cls; b.innerHTML = (ic ? `<svg class="ic" viewBox="0 0 24 24"><use href="#i-${ic}"/></svg>` : '') + esc(txt); b.onclick = fn; return b; };
   if (S.isHost) {

@@ -33,4 +33,4 @@ if (auto && !S) {
     startLevel(n);
   }
 }
-W.TTAPP = { get S() { return S; }, U, V, R, P, PROG, store, act, trySwap, tapCell, idle, layoutGame, setTheme, showMenu, showRules, showThemes, get screen() { return screenOn; } };
+W.TTAPP = { get S() { return S; }, U, V, R, P, PROG, store, act, trySwap, tapCell, idle, layoutGame, setTheme, showMenu, showRules, showThemes, syncAll, skySet, showMap, get screen() { return screenOn; } };

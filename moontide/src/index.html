@@ -76,7 +76,32 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid rgba(
 html[lang=zh] .title .w2{display:none}
 html[lang=en] .title .seal{display:none}
 html[lang=en] .title .w1{font:italic 700 56px/1 "Fraunces",Georgia,serif;letter-spacing:-.015em;padding:0 6px 6px 0}
-.tagline{margin:12px auto 0;color:var(--ink2);font-size:14px;line-height:1.65;max-width:320px}
+.tagline{margin:12px auto 0;color:var(--ink2);font-size:14px;line-height:1.65;max-width:320px;text-wrap:balance}
+/* an upright phone that shows less than the lobby needs (the browser's own bars take a part of the screen): fitLobby() picks how
+   much the picture gives way. fit0: a smaller picture. fit1: the picture beside the title. fit2: tighter boxes. fit3: no tagline. */
+.lob.fit0 .hero .scene{width:auto;max-width:100%;height:var(--sh)}
+.lob.fit1{padding-top:calc(var(--sat) + 10px)}
+.lob.fit1 .hero{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:8px;padding:6px 0 0}
+.lob.fit1 .hero .scene{width:var(--sw,136px);max-width:none;margin:0}
+.lob.fit1 .title{margin-top:0}
+.lob.fit1 .title .w1{font-size:46px}
+html[lang=en] .lob.fit1 .title .w1{font-size:36px}
+.lob.fit1 .title .w2{font-size:10px;margin-top:3px}
+.lob.fit1 .seal{font-size:17px;padding:6px 5px}
+.lob.fit1 .tagline{grid-column:1/-1;margin-top:4px;font-size:13px;line-height:1.5;max-width:none}
+.lob.fit1 .box{margin-top:10px}
+.lob.fit2 .hero .scene{width:var(--sw,112px)}
+.lob.fit2 .title .w1{font-size:40px}
+html[lang=en] .lob.fit2 .title .w1{font-size:32px}
+.lob.fit2 .box{padding:12px 14px}
+.lob.fit2 .me-av{width:50px;height:50px}
+.lob.fit2 #nick{height:42px}
+.lob.fit2 .opts{row-gap:7px}
+.lob.fit3 .tagline{display:none}
+@media (max-width:340px){
+  .lob.fit1 .hero .scene{width:var(--sw,104px)}
+  .lob.fit2 .hero .scene{width:var(--sw,92px)}
+}
 .box{position:relative;margin-top:14px;padding:16px;border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.09);box-shadow:0 12px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.07)}
 .me-row{display:flex;gap:14px;align-items:center}
 .me-av{position:relative;width:62px;height:62px;border-radius:50%;flex:none;box-shadow:0 0 0 2.5px var(--gold),0 6px 16px rgba(0,0,0,.4);transition:transform .15s}
@@ -96,6 +121,7 @@ html[lang=en] .title .w1{font:italic 700 56px/1 "Fraunces",Georgia,serif;letter-
 .tabs button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:5px;height:40px;border-radius:11px;font-size:14.5px;font-weight:700;color:var(--ink2);transition:color .2s;white-space:nowrap}
 .tabs button .ic{width:16px;height:16px}
 .tabs button.on{color:#2a1e05}
+@media (max-width:350px){.tabs button{font-size:13px;gap:3px}.tabs button .ic{width:14px;height:14px}}
 .tabs .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:11px;background:linear-gradient(180deg,#ffe49a,#d9a94a);box-shadow:0 2px 8px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .28s var(--ease)}
 .btn{display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:15px;font-size:16px;font-weight:800;width:100%;transition:transform .1s,filter .2s,opacity .2s,background .2s}
 .btn:active{transform:scale(.97)}
@@ -115,6 +141,16 @@ html[lang=en] .title .w1{font:italic 700 56px/1 "Fraunces",Georgia,serif;letter-
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button{min-width:44px;height:34px;padding:0 11px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);font-size:13px;color:var(--ink2)}
 .seg button.on{background:rgba(255,215,106,.16);border-color:rgba(255,215,106,.7);color:var(--gold)}
+/* the option rows stay on one line each: where one would wrap, all of them get tighter by the same step (see fitOpts) */
+.lob.sq1 .opts{column-gap:10px}
+.lob.sq1 .seg{gap:5px}
+.lob.sq1 .seg button{padding:0 8px;min-width:40px}
+.lob.sq2 .opts{column-gap:8px;font-size:13px}
+.lob.sq2 .seg{gap:4px}
+.lob.sq2 .seg button{padding:0 6px;min-width:36px;font-size:12.5px}
+.lob.sq3 .opts{column-gap:6px;font-size:12px}
+.lob.sq3 .seg{gap:3px}
+.lob.sq3 .seg button{padding:0 4px;min-width:32px;font-size:12px}
 .more{font-size:13px;color:var(--ink3);text-align:center;padding:4px;display:flex;justify-content:center;gap:6px;align-items:center}
 .err{color:#ffab9c;font-size:13px;min-height:18px;text-align:center;margin-top:8px}
 .err.shake{animation:errS .4s}
@@ -753,6 +789,34 @@ html[lang=en] .res-hero .t1{font:italic 700 30px/1.2 "Fraunces",Georgia,serif}
   .hero .seal{font-size:28px;padding:10px 7px}
   .hero .tagline{font-size:17px;max-width:440px;margin-top:18px}
   .stars{height:480px}
+}
+/* a short upright screen: the waiting room keeps its Start button in view */
+@media (max-width:699px) and (max-height:714px) and (orientation:portrait){
+  .rs{min-height:116px;padding:10px 10px 8px;gap:4px}
+  .rs .av{width:50px;height:50px}
+  .rs.empty .slot{width:34px;height:34px}
+  .rs .btn.sm{height:34px}
+  .seats4{gap:10px;margin-top:12px}
+  .rules-sum{margin-top:10px}
+  .ractions{margin-top:12px}
+}
+@media (max-width:699px) and (max-height:600px) and (orientation:portrait){
+  .room{padding-top:calc(var(--sat) + 8px)}
+  .codebig{margin-top:6px}
+  .codebig .l{font-size:12px}
+  .codebig .c{margin-top:4px;font-size:27px}
+  .codebig .c i{width:44px;height:46px;border-radius:12px}
+  .share{margin-top:8px}
+  .share .btn.sm{height:34px}
+  .rs{min-height:88px;padding:8px 8px 6px;gap:3px;border-radius:16px}
+  .rs .av{width:38px;height:38px}
+  .rs .nm{font-size:14px}
+  .rs .sub{min-height:18px}
+  .rs.empty .slot{display:none}
+  .rs .btn.sm{height:32px;font-size:13px}
+  .seats4{gap:8px;margin-top:10px}
+  .rules-sum{margin-top:8px}
+  .ractions{margin-top:10px;gap:8px}
 }
 @media (max-height:640px){
   .dock{height:calc(var(--sab) + 150px);gap:6px;padding-top:6px}

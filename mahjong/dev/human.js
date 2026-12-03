@@ -15,6 +15,8 @@ const { chromium } = require('playwright');
   const shot = async name => { if (shots.has(name)) return; shots.add(name); await p.screenshot({ path: `${out}-${name}.png` }); };
   const box = async sel => { const e = await p.$(sel); return e ? e.boundingBox() : null; };
   const tileBox = id => box(`.t.stand[data-k="${id}"]`);
+  // 新摸的牌还在飞进手里的时候，量到的是它半路上的位置：等它停稳了再动手，真人也是看牌到位了才去碰
+  const settled = async id => { let last = null; for (let i = 0; i < 14; i++) { const b = await tileBox(id); if (b && last && Math.abs(b.x - last.x) < 0.5 && Math.abs(b.y - last.y) < 0.5) return b; last = b; await p.waitForTimeout(60); } return last; };
   const log = [];
   let n = 0, discards = 0, rounds = 0, lastEvn = -1, stuck = 0;
   const tries = { tap: [0, 0], drag: [0, 0], slide: [0, 0] };   // [打出去了, 没打出去]
@@ -76,7 +78,7 @@ const { chromium } = require('playwright');
         continue;
       }
       if (d.k === 'discard') {
-        const tb = await tileBox(d.id);
+        const tb = await settled(d.id);
         if (!tb) { log.push('notile'); continue; }
         const x = tb.x + tb.width / 2, y = tb.y + tb.height / 2;
         const mode = discards % 3;
@@ -95,10 +97,11 @@ const { chromium } = require('playwright');
         } else {
           // 从别的牌横滑过来再松手（选中），再点一下打出
           const hb = await p.$$eval('.t.stand', els => els.map(e => { const r = e.getBoundingClientRect(); return { k: e.dataset.k, x: r.x + r.width / 2, y: r.y + r.height / 2 }; }));
-          const start = hb[0];
-          await p.mouse.move(start.x, start.y); await p.mouse.down();
+          // 手指沿着手牌那一排平着滑（选中的牌会抬高一点，所以取这一排里最低的那个高度，不跟着目标牌的高度走）
+          const start = hb[0], rowY = Math.max(...hb.map(t => t.y));
+          await p.mouse.move(start.x, rowY); await p.mouse.down();
           const steps = 8;
-          for (let i = 1; i <= steps; i++) { await p.mouse.move(start.x + (x - start.x) * i / steps, y); await p.waitForTimeout(16); }
+          for (let i = 1; i <= steps; i++) { await p.mouse.move(start.x + (x - start.x) * i / steps, rowY); await p.waitForTimeout(16); }
           await p.mouse.up(); await p.waitForTimeout(200);
           const tb2 = await tileBox(d.id);
           if (tb2) await p.touchscreen.tap(tb2.x + tb2.width / 2, tb2.y + tb2.height / 2);

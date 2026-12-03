@@ -82,7 +82,7 @@
       fanNote: 'Fan add up. Examples: a full flush of all pungs is 3 fan; seven pairs with a set of four (Dragon Seven Pairs) is 3 fan; four kongs and a pair (Eighteen Arhats) is 6 fan, before the cap.',
       moreRules: 'More rules', idTaken: 'That room code is busy. Try again in a moment.', peek: 'View table', backRes: 'Back to results', lastRound: 'Last round', fanH: 'Fan',
       oMode: 'Mode', mFree: 'Free-for-all', mTeam: '2v2 teams', oTsw: 'Partner swaps', sumTeam: '2v2 teams', sumTsw: '{n} partner swaps a round', sumTswInf: 'unlimited partner swaps',
-      mateTag: 'Partner', foeTag: 'Opponent', makeMate: 'Make partner', teamNote: 'Partners sit across from each other and can see each other\'s tiles.',
+      mateTag: 'Partner', foeTag: 'Opponent', makeMate: 'Team up', teamNote: 'Partners sit across from each other and can see each other\'s tiles.',
       stTs: 'Swapping', bTs: 'Swap', tsCanWin: 'Win', tsWin: 'win', tsReady: 'ready', tsAway: '{n} from ready', tsAfter: 'After the swap: you {a}, your partner {b}',
       tsAskH: 'Your partner wants to swap', tsGiveYou: 'You get', tsWantYour: 'You give', tsNo: 'No', tsYes: 'Swap',
       tsWaitH: 'Waiting for your partner…', tsYouGive: 'You give', tsYouTake: 'You get', tsBack: 'Take it back',

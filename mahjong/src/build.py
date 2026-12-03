@@ -28,7 +28,7 @@ src = src.replace('voice.js?v=@@VOICEV@@', 'voice.js?v=' + hashlib.sha1(voice.en
 subs = [('/*@@FONT@@*/', fonts), ('/*@@NOZOOM@@*/', rd(root, 'nozoom.js') + '\n' + rd(root, 'loading.js')), ('/*@@PEERJS@@*/', rd(root, 'peerjs.min.js') + '\n' + rd(root, 'keepalive.js')), ('/*@@AVATARS@@*/', rd(root, 'art.js')),
         ('/*@@GLYPHS@@*/', rd(here, 'glyphs.js')), ('/*@@TILES@@*/', rd(here, 'tiles.js')), ('/*@@ART@@*/', rd(here, 'art.js')), ('/*@@ENGINE@@*/', rd(here, 'engine.js')),
         ('/*@@AI@@*/', rd(here, 'ai.js')), ('/*@@I18N@@*/', rd(here, 'i18n.js')), ('/*@@SFX@@*/', rd(here, 'sfx.js')), ('/*@@SOUND@@*/', rd(here, 'sound.js')),
-        ('/*@@UI@@*/', rd(here, 'ui.js')), ('/*@@APP@@*/', rd(here, 'app.js'))]
+        ('/*@@FX@@*/', rd(here, 'fx.js')), ('/*@@UI@@*/', rd(here, 'ui.js')), ('/*@@APP@@*/', rd(here, 'app.js'))]
 for tag, body in subs:
     assert src.count(tag) == 1, tag
     src = src.replace(tag, body.replace('</script', '<\\/script'))

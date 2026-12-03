@@ -17,6 +17,7 @@ const { chromium } = require('playwright');
   const tileBox = id => box(`.t.stand[data-k="${id}"]`);
   const log = [];
   let n = 0, discards = 0, rounds = 0, lastEvn = -1, stuck = 0;
+  const tries = { tap: [0, 0], drag: [0, 0], slide: [0, 0] };   // [打出去了, 没打出去]
   while (n++ < (+maxSteps || 400)) {
     await p.waitForTimeout(220);
     const st = await p.evaluate(() => {
@@ -104,11 +105,18 @@ const { chromium } = require('playwright');
         }
         discards++;
         await p.waitForTimeout(250);
+        // 这一下有没有真的把牌打出去（三种手法分开记）
+        const gone = await p.evaluate(id => { const v = MJAPP.ui.view; return !(v && v.R && v.R.hand && v.R.hand.includes(id)); }, d.id);
+        const m = ['tap', 'drag', 'slide'][mode]; tries[m][gone ? 0 : 1]++;
         continue;
       }
     }
   }
   console.log(log.join(' '));
+  console.log('discards ' + Object.keys(tries).map(k => `${k} ${tries[k][0]}/${tries[k][0] + tries[k][1]}`).join(', '));
+  const miss = Object.keys(tries).filter(k => tries[k][1] > 0);
+  if (miss.length) console.log('FAIL a discard gesture did nothing: ' + miss.join(', '));
   console.log(errs.join('\n') || 'no errors');
   await b.close();
+  process.exit(miss.length || errs.length ? 1 : 0);
 })();

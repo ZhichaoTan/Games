@@ -54,6 +54,29 @@
   // 以前默认不限时；改成默认 30 秒，老存档里的 0 换一次
   if (!P.tm30) { P.tm30 = 1; if (!P.rules.timer) P.rules.timer = 30; }
   const saveP = () => store.set('mj_prefs', P);
+  // 外观：桌布和牌背各五种颜色（页面最上面的小脚本会在画第一帧之前先套上，这里是之后改的时候用）
+  const FELTS = [['', '#1b5240', '#2f8566'], ['navy', '#1a3a5e', '#2f66a0'], ['plum', '#40265e', '#6f44a0'], ['wine', '#5e2126', '#a03d44'], ['ink', '#2b3239', '#525e6c']];
+  const BACKS = [['', '#1d9466', '#43c58f'], ['blue', '#2b6fd3', '#62a4f5'], ['amber', '#d6962a', '#f4c867'], ['red', '#c9463b', '#ee8172'], ['ink', '#434c57', '#7c8997']];
+  const LOOK = Object.assign({ felt: '', back: '' }, store.get('mj_look') || {});
+  if (!FELTS.some(x => x[0] === LOOK.felt)) LOOK.felt = '';
+  if (!BACKS.some(x => x[0] === LOOK.back)) LOOK.back = '';
+  function applyLook() {
+    const D = document.documentElement;
+    if (LOOK.felt) D.setAttribute('data-felt', LOOK.felt); else D.removeAttribute('data-felt');
+    if (LOOK.back) D.setAttribute('data-back', LOOK.back); else D.removeAttribute('data-back');
+    const m = document.querySelector('meta[name=theme-color]');
+    if (m) m.content = { navy: '#0c1a2f', plum: '#1d102d', wine: '#2c0f12', ink: '#14171b' }[LOOK.felt] || '#0c2a21';
+  }
+  applyLook();
+  // 一排色块（菜单和大厅的"外观"里共用）；点一下马上换，不重画整个抽屉
+  const swatches = kind => `<div class="sws" data-look="${kind}">${(kind === 'felt' ? FELTS : BACKS).map(([k, c1, c2], i) => `<button class="sw${kind === 'back' ? ' tb' : ''}${LOOK[kind] === k ? ' on' : ''}" data-k="${k}" style="--c1:${c1};--c2:${c2}" title="${esc(T(kind === 'felt' ? 'feltN' : 'backN')[i])}" aria-label="${esc(T(kind === 'felt' ? 'feltN' : 'backN')[i])}"></button>`).join('')}</div>`;
+  function bindSwatches(root) {
+    root.querySelectorAll('[data-look]').forEach(box => box.querySelectorAll('.sw').forEach(b => b.onclick = () => {
+      LOOK[box.dataset.look] = b.dataset.k; store.set('mj_look', LOOK); applyLook(); SND.play('tap');
+      box.querySelectorAll('.sw').forEach(x => x.classList.toggle('on', x === b));
+    }));
+  }
+  const lookCard = () => `<div class="mhd">${T('mLook')}</div><div class="mcard"><div class="mrow"><span class="grow">${T('mFelt')}</span>${swatches('felt')}</div><div class="mrow"><span class="grow">${T('mBack')}</span>${swatches('back')}</div></div>`;
 
   // ---------------- 小工具：提示、遮罩、抽屉 ----------------
   let toastT = 0;
@@ -121,6 +144,8 @@
     sh.classList.remove('on'); bg.classList.remove('on');
     sheetOn = null; sheetLock = false;
     setTimeout(() => { if (!sheetOn) bg.hidden = true; }, 300);
+    // 焦点别留在抽屉里的按钮上，不然键盘操作会按到它
+    try { const a = document.activeElement; if (a && a !== document.body && sh.contains(a)) a.blur(); } catch (e) {}
   }
   $('sheetBg').onclick = () => { if (!sheetLock) closeSheet(); };
   const head = (title, x) => `<h3>${title}<span class="grow"></span>${x === false ? '' : '<button class="x" data-close><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>'}</h3>`;
@@ -147,36 +172,60 @@
     $('nick').placeholder = T('namePh');
     $('btnLang').querySelector('span').textContent = T('langBtn');
     document.title = T('title');
+    for (const [id, k] of [['btnMenu', 'menu'], ['btnChat', 'chat'], ['btnSound', 'mSound'], ['roomBack', 'backLobby']]) { $(id).title = T(k); $(id).setAttribute('aria-label', T(k)); }
     paintFan();
+    renderStats();
   }
   // 标题上的一把牌。英文界面不放带汉字的万子（换成条、筒），跟主页一样每种语言的图案各自统一
   const FAN = { zh: [4, 9, 22, 0, 16], en: [13, 9, 22, 18, 16] };
   (function fan() {
-    const f = $('fan');
+    const f = $('fan'), set = f.querySelector('.set');
     for (let i = 0; i < 5; i++) {
       const d = document.createElement('div');
       d.className = 'ft';
-      d.style.transform = `rotate(${(i - 2) * 13}deg)`;
+      d.style.setProperty('--r', ((i - 2) * 13) + 'deg');
       d.style.animationDelay = (i * 90) + 'ms';
       d.innerHTML = '<i class="tb"></i><i class="tf"></i>';
-      f.appendChild(d);
+      set.appendChild(d);
+    }
+    // 几颗小星星在这把牌周围一闪一闪
+    for (const [x, y, dl] of [[5, 22, 0.2], [88, 6, 0.9], [97, 58, 1.6], [0, 66, 2.2], [47, -6, 1.2]]) {
+      const k = document.createElement('i'); k.className = 'spk';
+      k.style.cssText = `left:${x}%;top:${y}%;animation-delay:${dl}s`;
+      f.appendChild(k);
+    }
+    // 鼠标（或手指）在招牌上移动：这把牌跟着微微转一点
+    const hero = f.closest('.hero');
+    if (hero && !calm()) {
+      hero.addEventListener('pointermove', e => {
+        const r = f.getBoundingClientRect();
+        const dx = clamp((e.clientX - (r.left + r.width / 2)) / 220, -1, 1), dy = clamp((e.clientY - (r.top + r.height / 2)) / 200, -1, 1);
+        set.style.setProperty('--ty', (dx * 13).toFixed(1) + 'deg'); set.style.setProperty('--tx', (-dy * 9).toFixed(1) + 'deg');
+      });
+      hero.addEventListener('pointerleave', () => { set.style.setProperty('--tx', '0deg'); set.style.setProperty('--ty', '0deg'); });
     }
   })();
   function paintFan() { // data-tile, not data-t: applyStatic fills every [data-t] with text
     const ts = FAN[I18.lang === 'zh' ? 'zh' : 'en'];
     $('fan').querySelectorAll('.ft .tf').forEach((el, i) => { if (el.dataset.tile !== String(ts[i])) { el.dataset.tile = ts[i]; el.innerHTML = UIM.face(ts[i]); } });
   }
-  function paintMe() {
-    $('meAv').innerHTML = `<svg viewBox="0 0 100 100"><use href="#av${myAv}"/></svg>`;
-    const g = $('avs'); g.innerHTML = '';
+  function avGrid(g, done) {
+    g.innerHTML = '';
     AV.AVATARS.forEach((a, i) => {
       const b = document.createElement('button');
       b.className = i === myAv ? 'on' : '';
       b.setAttribute('aria-label', a.en);
       b.innerHTML = `<svg viewBox="0 0 100 100"><use href="#av${i}"/></svg>`;
-      b.onclick = () => { myAv = i; store.set('av', i); paintMe(); SND.play('tap'); };
+      b.onclick = () => { myAv = i; store.set('av', i); paintMe(); SND.play('tap'); if (done) done(); };
       g.appendChild(b);
     });
+  }
+  function paintMe() {
+    const mb = $('meAv');
+    mb.innerHTML = `<svg viewBox="0 0 100 100"><use href="#av${myAv}"/></svg><span class="ed"><svg viewBox="0 0 24 24"><path d="M5 19l1-4L16.2 4.8l3 3L9 18zM13.8 7.2l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+    mb.title = T('avEdit'); mb.setAttribute('aria-label', T('avEdit'));
+    avGrid($('avs'));
+    if ($('avBig')) avGrid($('avBig'));
     const vs = $('vSeg'); vs.innerHTML = '';
     for (const k of ['f', 'm']) {
       const b = document.createElement('button');
@@ -184,6 +233,32 @@
       b.onclick = () => { myG = k; store.set('vg', k); paintMe(); SND.unlock && SND.unlock(); if (!SND.chatSay(Math.random() < 0.5 ? 2 : 3, k)) SND.play('tap'); };
       vs.appendChild(b);
     }
+  }
+  // 点自己的头像：换头像，顺便可以换桌布和牌背的颜色
+  $('meAv').onclick = () => {
+    SND.play('tap');
+    const sh = sheet(head(T('avPick')) + '<div class="avs big" id="avBig"></div>' + lookCard(), { id: 'look' });
+    avGrid($('avBig'));
+    bindSwatches(sh);
+  };
+  // 自己的战绩（存在这台设备上）：打过几局、胡了几次、自摸几次、最大的一手
+  function renderStats() {
+    const st = store.get('mj_stats'), box = $('statBox');
+    if (!st || !(st.rounds > 0)) { box.hidden = true; return; }
+    const cell = (n, lab, cls) => `<div><b${cls ? ` class="${cls}"` : ''}>${n}</b>${lab}</div>`;
+    box.innerHTML = cell(st.rounds, T('stRounds')) + cell(st.wins | 0, T('stWins')) + cell(st.zimo | 0, T('stZimoN')) + cell(st.wins > 0 ? T('stFan', { n: st.best | 0 }) : '-', T('stBest'), 'p');
+    box.hidden = false;
+  }
+  function recordStats(v) {
+    const R = v.R; if (!R || R.phase !== 'end' || !R.result || !(v.me >= 0)) return;
+    const end = R.ev ? R.ev.find(e => e.k === 'end') : null;
+    const key = [(S && S.room && S.room.code) || '', R.no, end ? end.n : '', R.result.deltas.join(',')].join(':');
+    const st = Object.assign({ rounds: 0, wins: 0, zimo: 0, best: 0, last: '' }, store.get('mj_stats') || {});
+    if (st.last === key) return;   // 同一局的结算会被打开好几次，只记一次
+    st.last = key; st.rounds++;
+    const w = R.wins.find(x => x.s === v.me);
+    if (w) { st.wins++; if (w.how === 'zimo') st.zimo++; if (w.fan > st.best) st.best = w.fan; }
+    store.set('mj_stats', st);
   }
   $('nick').value = myName;
   $('nick').addEventListener('input', () => { $('lobErr').textContent = ''; });
@@ -294,7 +369,12 @@
   //                       会话：练习 / 房主 / 客人
   // =====================================================================
   let S = null;
-  const ui = UIM.create({ root: $('tbl'), onAct: a => S && S.act(a), toast, onEnd: v => showResult(v), prefs: { hints: P.hints } });
+  const ui = UIM.create({
+    root: $('tbl'), onAct: a => S && S.act(a), toast, onEnd: v => showResult(v), prefs: { hints: P.hints }, store,
+    busy: () => !!sheetOn || !$('overlay').hidden,                     // 抽屉或遮罩开着：键盘先不管牌桌
+    onProp: (to, i) => { if (S && S.chat) S.chat({ prop: i, to }); },   // 点别人的头像扔个东西
+    onSelf: () => { if (S && S.view) showChat(); },                    // 点自己的头像：聊天
+  });
 
   // ---------- 房主（练习模式也是一个不联网的房主） ----------
   function startHost(o) {
@@ -462,7 +542,8 @@
     // ----- 自己（房主）的操作 -----
     S.act = a => {
       if (!a) return;
-      if (a.k === '_auto') { tb.T.seats[0].auto = !!a.on; changed(); return; }
+      // 开托管：正轮到自己的话电脑马上接手，不用等倒计时走完（关托管不重新计时，免得靠开关拖时间）
+      if (a.k === '_auto') { tb.T.seats[0].auto = !!a.on; if (a.on) clearTimer(0); changed(); return; }
       if (paused) { toast(T('paused')); return; }
       const r = tb.T.act(0, a);
       if (r === 'ok') { timeouts[0] = 0; changed(); }
@@ -522,10 +603,26 @@
       changed();
     }
     // ----- 聊天 -----
+    const propAt = [0, 0, 0, 0], botAt = [0, 0, 0, 0];
     function broadcastChat(s, m) {
       const msg = cleanChat(m); if (!msg) return;
+      if (msg.prop != null) {
+        // 互动表情：扔给另一个座位上的人；同一个人隔一会儿才能再扔
+        if (!started || msg.to === s || !tb.T.seats[msg.to] || Date.now() - propAt[s] < 700) return;
+        propAt[s] = Date.now();
+      }
       chatIn(s, msg, tb.T.seats[s]);
-      for (const c of conns.values()) if (c.open) try { c.send({ t: 'chat', s, text: msg.text, emo: msg.emo, p: msg.p }); } catch (e) {}
+      for (const c of conns.values()) if (c.open) try { c.send({ t: 'chat', s, text: msg.text, emo: msg.emo, p: msg.p, prop: msg.prop, to: msg.to }); } catch (e) {}
+      if (msg.prop != null) botReact(s, msg);
+    }
+    // 电脑被扔了东西，有时候会回一个
+    function botReact(from, msg) {
+      const to = msg.to, p = tb.T.seats[to];
+      if (!p || !p.bot || Date.now() - botAt[to] < 2500 || Math.random() < 0.3) return;
+      botAt[to] = Date.now();
+      const back = [[{ emo: '🥳' }, { prop: 3, to: from }], [{ prop: 1, to: from }, { emo: '😡' }, { emo: '😭' }], [{ prop: 2, to: from }], [{ emo: '😎' }, { prop: 3, to: from }], [{ prop: 4, to: from }, { emo: '😱' }]][msg.prop] || [];
+      const r = back[Math.floor(Math.random() * back.length)];
+      if (r) KeepAlive.later(() => { if (!closing && tb.T.seats[to] && tb.T.seats[to].bot) broadcastChat(to, r); }, 900 + Math.random() * 700);
     }
     function notice(txt) { toast(txt, 2600); for (const c of conns.values()) if (c.open) try { c.send({ t: 'note', text: txt }); } catch (e) {} }
 
@@ -564,7 +661,7 @@
       seen[s] = Date.now();
       if (m.t === 'ping') { try { conn.send({ t: 'pong' }); } catch (e) {} }
       else if (m.t === 'act' && m.a && typeof m.a === 'object') {
-        if (m.a.k === '_auto') { Tb.seats[s].auto = !!m.a.on; changed(); return; }
+        if (m.a.k === '_auto') { Tb.seats[s].auto = !!m.a.on; if (m.a.on) clearTimer(s); changed(); return; }
         if (paused) { try { conn.send({ t: 'err', code: 'paused' }); } catch (e) {} return; }
         const a = { k: String(m.a.k) };
         if (m.a.id != null) a.id = m.a.id | 0;
@@ -669,12 +766,14 @@
   }
   // 收到一句聊天：冒个泡；快捷语按各自的语言显示，再按这个人的声音念出来
   function chatIn(s, m, seat) {
+    if (Number.isInteger(m.prop)) { if (Number.isInteger(m.to)) ui.prop(s, m.to, m.prop); return; }
     const p = Number.isInteger(m.p) && m.p >= 0 && m.p < T('phrases').length ? m.p : -1;
     ui.bubble(s, m.emo || (p >= 0 ? T('phrases')[p] : m.text), !!m.emo);
     if (p >= 0) SND.chatSay(p, genderOf(seat));
   }
   function cleanChat(m) {
     if (!m) return null;
+    if (Number.isInteger(m.prop)) return m.prop >= 0 && m.prop < UIM.PROPS.length && Number.isInteger(m.to) && m.to >= 0 && m.to < 4 ? { prop: m.prop, to: m.to } : null;
     if (m.emo && EMOS.includes(m.emo)) return { emo: m.emo };
     if (Number.isInteger(m.p) && m.p >= 0 && m.p < T('phrases').length) return { p: m.p, text: T('phrases')[m.p] };
     const t = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 40);
@@ -775,8 +874,9 @@
     if (room.clock) vv.clock = { seats: room.clock.seats, end: Date.now() + room.clock.left };
     ui.update(vv);
     renderInfo(v, room);
-    // 新的一局开始：关掉结算
+    // 新的一局开始：关掉结算，“回到结算”的按钮也收起来
     if (v.R && v.R.phase !== 'end' && (sheetOn === 'result' || sheetOn === 'final')) closeSheet();
+    if (v.R && v.R.phase !== 'end') hidePeekBtn();
     if (v.R && v.R.phase === 'end' && sheetOn === 'result') refreshResultFoot(v, room);
     if (force && sheetOn === 'result' && v.R && v.R.phase === 'end') showResult(v);
   }
@@ -791,31 +891,40 @@
   function renderRoom(v, room) {
     show('room');
     overlay(null);
-    $('roomCode').textContent = room.code;
-    const g = $('seats4'); g.innerHTML = '';
+    // 房间码：四张小牌（数字是红的）。只在房间码变了的时候重画，免得出场动画一遍遍重放
+    const rc = $('roomCode');
+    if (rc.dataset.c !== room.code) { rc.dataset.c = room.code; rc.innerHTML = [...String(room.code)].map(ch => `<i${/\d/.test(ch) ? ' class="n"' : ''}>${esc(ch)}</i>`).join(''); }
+    const g = $('seats4');
+    const isHost = S.isHost;
+    const team = !!v.rules.team, me = v.me >= 0 ? v.me : 0;
+    // 房主每隔几秒会同步一次：内容没变就不重画
+    const sig = JSON.stringify([room.code, v.seats.map(p => p && [p.id, p.name, p.av, p.bot, p.lv, p.conn]), v.me, v.rules, I18.lang, isHost]);
+    if (g._sig === sig) return;
+    g._sig = sig; g.innerHTML = '';
     // 新坐进来的人：卡片弹一下
     const was = renderRoom.ids || [], now = v.seats.map(p => (p ? p.id : ''));
     renderRoom.ids = now;
-    const isHost = S.isHost;
-    // 2v2：我方一排（我和对家），对方一排
-    const team = !!v.rules.team, me = v.me >= 0 ? v.me : 0;
-    const order = team ? [me, (me + 2) % 4, (me + 1) % 4, (me + 3) % 4] : [0, 1, 2, 3];
-    order.forEach((s, i) => {
-      const p = v.seats[s];
-      if (team && i % 2 === 0) { const l = document.createElement('div'); l.className = 'tlab ' + (i ? 'them' : 'us'); l.textContent = T(i ? 'teamThem' : 'teamUs'); g.appendChild(l); }
+    // 自己在下面，下家在右边，对家在上面，上家在左边，跟牌桌上一样
+    for (let rel = 0; rel < 4; rel++) {
+      const s = (me + rel) % 4, p = v.seats[s];
       const d = document.createElement('div');
       if (!p) {
-        d.className = 'rs empty';
+        d.className = 'rs empty p' + rel;
         d.innerHTML = `<div class="nm">${T('seatOpen')}</div><div class="sub">${T('seatWait')}</div>` + (isHost ? `<button class="btn glass sm" data-add="${s}"><svg class="ic" viewBox="0 0 24 24"><use href="#i-bot"/></svg>${T('addBot')}</button>` : '');
       } else {
-        d.className = 'rs' + (was.length && p.id && !was.includes(p.id) ? ' pop' : '');
-        const tags = (s === 0 ? `<span class="tag">${T('hostTag')}</span>` : '') + (s === v.me ? `<span class="tag me">${T('youTag')}</span>` : '');
-        d.innerHTML = `${tags}<div class="av">${UIM.avSvg(p, s)}</div><div class="nm">${esc(p.name)}</div><div class="sub">${p.bot ? `<button class="lvb" data-lv="${s}">${T('lv')[p.lv]}</button>` : (p.conn ? '' : T('stOff'))}</div>` + (isHost && s !== 0 ? `<button class="x" data-kick="${s}"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>` : '')
+        d.className = 'rs p' + rel + (s === v.me ? ' me' : '') + (was.length && p.id && !was.includes(p.id) ? ' pop' : '');
+        const tags = (s === 0 ? `<span class="tag">${T('hostTag')}</span>` : '') + (s === v.me ? `<span class="tag me">${T('youTag')}</span>` : team ? `<span class="tag ${rel === 2 ? 'tm' : 'foe'}">${T(rel === 2 ? 'mateTag' : 'foeTag')}</span>` : '');
+        d.innerHTML = `${tags}<div class="av">${UIM.avSvg(p, s)}</div><div class="nm">${esc(p.name)}</div><div class="sub">${p.bot ? `<button class="lvb" data-lv="${s}">${T('lv')[p.lv]}</button>` : (p.conn ? '' : T('stOff'))}</div>` + (isHost && s !== 0 ? `<button class="x" data-kick="${s}" aria-label="${esc(T('mKick'))}"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>` : '')
           + (isHost && team && (s === 1 || s === 3) ? `<button class="btn glass sm mk" data-mate="${s}">${T('makeMate')}</button>` : '');
       }
-      if (team) d.classList.add(i < 2 ? 'us' : 'them');
+      if (team) d.classList.add(rel % 2 === 0 ? 'us' : 'them');
       g.appendChild(d);
-    });
+    }
+    // 中间一张小牌桌：坐了几个人
+    const n = v.seats.filter(Boolean).length;
+    const mid = document.createElement('div'); mid.className = 'rmid';
+    mid.innerHTML = `<b>${n}<small>/4</small></b><span>${T(n < 4 ? 'roomWait' : 'roomFull')}</span>` + (n < 4 ? '<div class="dots"><i></i><i></i><i></i></div>' : '');
+    g.appendChild(mid);
     g.classList.toggle('team', team);
     g.querySelectorAll('[data-mate]').forEach(b => b.onclick = () => { S.makeMate(+b.dataset.mate); SND.play('tap'); });
     g.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { S.addBot(+b.dataset.add); SND.play('tap'); });
@@ -842,12 +951,17 @@
   $('btnShare').onclick = () => S && invite(S.room ? S.room.code : S.code, true);
 
   // ---------- 结算 ----------
-  function showResult(v) {
+  let peekK = '';   // 正在“看看牌桌”的是哪一局
+  function showResult(v, back) {
     if (!S || !v.R || v.R.phase !== 'end') return;
+    recordStats(v);
     if (v.over) { showFinal(v, true); return; }
     // 结算面板已经开着、还是这一局：只刷新底下的按钮，不整个重画（不然动画会一遍遍重放）
     const end = v.R.ev ? v.R.ev.find(e => e.k === 'end') : null;
     const rk = (end ? end.n : v.R.no) + ':' + I18.lang;
+    // 正在看牌桌：房主每隔几秒同步一次状态，这时候别把结算又弹出来，等自己点“回到结算”
+    if (peekK === rk && !back) return;
+    peekK = '';
     if (sheetOn === 'result' && showResult.k === rk && $('resFoot')) { refreshResultFoot(v, S.room); return; }
     showResult.k = rk;
     const sh = sheet(`${UIM.resultHTML(v)}<div class="resfoot" id="resFoot"></div>`, { id: 'result', lock: true });
@@ -871,7 +985,7 @@
     h += `<button class="btn glass sm peek" id="btnPeek">${T('peek')}</button>`;
     f.innerHTML = h;
     const b = $('btnNext'); if (b) b.onclick = () => { SND.play('tap'); S.ready(); if (S.mode !== 'client') {} b.disabled = true; };
-    $('btnPeek').onclick = () => { closeSheet(); showPeekBtn(); };
+    $('btnPeek').onclick = () => { closeSheet(); peekK = showResult.k; showPeekBtn(); };
     clearInterval(rfT);
     if (room.auto) {
       const end = Date.now() + room.auto;
@@ -883,8 +997,18 @@
     let b = $('peekBack');
     if (!b) { b = document.createElement('button'); b.id = 'peekBack'; b.className = 'btn gold sm floatbtn'; document.body.appendChild(b); }
     b.textContent = T('backRes'); b.hidden = false;
-    b.onclick = () => { b.hidden = true; if (S && S.view) showResult(S.view); };
+    b.onclick = () => { hidePeekBtn(); if (S && S.view) showResult(S.view, true); };
+    placePeekBtn();
   }
+  function hidePeekBtn() { peekK = ''; const b = $('peekBack'); if (b) b.hidden = true; $('game').classList.remove('peeking'); }
+  // “回到结算”的按钮：竖屏放在手牌上面，横屏放在顶栏正中，都不挡自己的牌
+  function placePeekBtn() {
+    const b = $('peekBack'), g = ui.geom();
+    if (!b || b.hidden || !g) return;
+    $('game').classList.toggle('peeking', !g.port);
+    Object.assign(b.style, { bottom: 'auto', top: Math.round(g.port ? g.plate0.y - g.A0 / 2 - 44 : g.sf.t + 2) + 'px' });
+  }
+  addEventListener('resize', () => setTimeout(placePeekBtn, 220));
   function showFinal(v, fromResult) {
     const sh = sheet(`${UIM.finalHTML(v)}<div class="resfoot" id="finFoot"></div>`, { id: 'final', lock: true });
     sh.classList.add('res');
@@ -895,7 +1019,7 @@
       if (top) confetti(60);
     }
     const f = $('finFoot');
-    if (S && S.isHost && S.again && !S.ended) { const b = document.createElement('button'); b.className = 'btn gold'; b.textContent = T('again'); b.onclick = () => { closeSheet(); S.again(); }; f.appendChild(b); }
+    if (S && S.isHost && S.again && !S.ended) { const b = document.createElement('button'); b.className = 'btn gold'; b.textContent = T('again'); b.onclick = () => { closeSheet(); S.again(); }; f.appendChild(b); f.classList.add('two'); }
     const l = document.createElement('button'); l.className = 'btn glass'; l.textContent = T('backLobby');
     l.onclick = async () => { if (S && S.leave && !S.ended) await S.leave('end'); goLobby(); };
     f.appendChild(l);
@@ -913,13 +1037,17 @@
   $('btnSound').onclick = () => { SND.set('on', !SND.prefs.on); paintSound(); if (SND.prefs.on) SND.play('tap'); };
   function paintSound() { $('btnSound').innerHTML = `<svg viewBox="0 0 24 24"><use href="#i-${SND.prefs.on ? 'sound' : 'mute'}"/></svg>`; }
   paintSound();
-  function toggleRow(lab, on, fn, id) { return `<div class="mrow"><span class="grow">${lab}</span><button class="tog${on ? ' on' : ''}" data-tog="${id}"><i></i></button></div>`; }
+  const micon = k => (k ? `<span class="mi"><svg viewBox="0 0 24 24"><use href="#i-${k}"/></svg></span>` : '');
+  const toggleRow = (lab, on, id, icon) => `<div class="mrow">${micon(icon)}<span class="grow">${lab}</span><button class="tog${on ? ' on' : ''}" data-tog="${id}" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(lab)}"><i></i></button></div>`;
   function showMenu() {
     if (!S || !S.view) return;
     const v = S.view, room = S.room || {}, me = v.me, host = S.isHost;
     let h = head(T('menu'));
-    if (!room.solo) h += `<div class="mrow"><span class="grow">${T('mRoom', { c: esc(room.code) })}</span><button class="btn glass sm" id="mInv"><svg class="ic" viewBox="0 0 24 24"><use href="#i-share"/></svg>${T('mInvite')}</button></div>`;
-    h += `<div class="mhd">${T('mPlayers')}</div>`;
+    // 房间：房间码和邀请，下面一行是这个房间的规则
+    h += '<div class="mcard">';
+    if (!room.solo) h += `<div class="mrow">${micon('cards')}<span class="grow">${T('mRoom', { c: esc(room.code) })}</span><button class="btn glass sm" id="mInv"><svg class="ic" viewBox="0 0 24 24"><use href="#i-share"/></svg>${T('mInvite')}</button></div>`;
+    h += `<div class="mrow">${micon('rule')}<span class="grow">${T('mRulesNow')}<small>${rulesSummary(v.rules)}</small></span><button class="btn glass sm" id="mRules">${T('rules')}</button></div></div>`;
+    h += `<div class="mhd">${T('mPlayers')}</div><div class="mcard">`;
     v.seats.forEach((p, s) => {
       if (!p) return;
       const sc = p.score + (v.R && v.R.phase !== 'end' ? v.R.deltas[s] : 0);
@@ -928,30 +1056,35 @@
       if (host && s !== 0 && !p.bot && !room.solo) right = `<button class="btn glass sm" data-kick="${s}">${T('mKick')}</button>` + right;
       h += `<div class="mrow"><span class="av">${UIM.avSvg(p, s)}</span><span class="grow">${esc(p.name)}${s === me ? T('youS') : ''}${!p.bot && !p.conn ? ` · ${T('stOff')}` : p.auto && !p.bot ? ` · ${T('stAuto')}` : ''}</span>${right}</div>`;
     });
-    h += `<div class="mhd">${T('mSettings')}</div>`;
-    h += toggleRow(T('mAuto'), v.seats[me] && v.seats[me].auto, null, 'auto');
-    h += toggleRow(T('mHints'), P.hints, null, 'hints');
-    h += toggleRow(T('mSound'), SND.prefs.on, null, 'on');
-    h += toggleRow(T('mVoice'), SND.prefs.voice, null, 'voice');
+    h += `</div><div class="mhd">${T('mSettings')}</div><div class="mcard">`;
+    h += toggleRow(T('mAuto'), v.seats[me] && v.seats[me].auto, 'auto', 'auto');
+    h += toggleRow(T('mHints'), P.hints, 'hints', 'hint');
+    h += toggleRow(T('mSound'), SND.prefs.on, 'on', 'sound');
+    h += toggleRow(T('mVoice'), SND.prefs.voice, 'voice', 'chat');
     if (SND.prefs.voice) {
-      h += toggleRow(T('mSc'), SND.prefs.sc, null, 'sc');
-      if (!SND.prefs.sc) h += toggleRow(T('mCall'), SND.prefs.call, null, 'call');
+      h += toggleRow(T('mSc'), SND.prefs.sc, 'sc', 'flag');
+      if (!SND.prefs.sc) h += toggleRow(T('mCall'), SND.prefs.call, 'call', 'eye');
     }
-    if ('vibrate' in navigator) h += toggleRow(T('mVib'), SND.prefs.vib, null, 'vib');
-    h += `<div class="mrow"><span class="grow">${T('mLang')}</span><div class="seg"><button data-lang="en" class="${I18.lang === 'en' ? 'on' : ''}">English</button><button data-lang="zh" class="${I18.lang === 'zh' ? 'on' : ''}">中文</button></div></div>`;
-    if (host) h += `<div class="mrow"><span class="grow">${T('mSpeed')}</span><div class="seg">${['fast', 'normal', 'slow'].map(x => `<button data-sp="${x}" class="${P.speed === x ? 'on' : ''}">${T(x === 'fast' ? 'spFast' : x === 'slow' ? 'spSlow' : 'spNormal')}</button>`).join('')}</div></div>`;
-    h += '<div class="mgrid">';
-    h += `<button class="btn glass" id="mRules"><svg class="ic" viewBox="0 0 24 24"><use href="#i-rule"/></svg>${T('rules')}</button>`;
-    if (host && !room.solo) h += `<button class="btn glass" id="mPause"><svg class="ic" viewBox="0 0 24 24"><use href="#i-${room.paused ? 'play' : 'pause'}"/></svg>${T(room.paused ? 'mResume' : 'mPause')}</button>`;
+    if ('vibrate' in navigator) h += toggleRow(T('mVib'), SND.prefs.vib, 'vib', 'vib');
+    h += `<div class="mrow">${micon('globe')}<span class="grow">${T('mLang')}</span><div class="seg"><button data-lang="en" class="${I18.lang === 'en' ? 'on' : ''}">English</button><button data-lang="zh" class="${I18.lang === 'zh' ? 'on' : ''}">中文</button></div></div>`;
+    if (host) h += `<div class="mrow">${micon('bot')}<span class="grow">${T('mSpeed')}</span><div class="seg">${['fast', 'normal', 'slow'].map(x => `<button data-sp="${x}" class="${P.speed === x ? 'on' : ''}">${T(x === 'fast' ? 'spFast' : x === 'slow' ? 'spSlow' : 'spNormal')}</button>`).join('')}</div></div>`;
+    h += '</div>' + lookCard();
+    const pause = host && !room.solo;
+    h += `<div class="mgrid${pause ? '' : ' one'}"><button class="btn glass" id="mHist"><svg class="ic" viewBox="0 0 24 24"><use href="#i-history"/></svg>${T('mHist')}</button>`;
+    if (pause) h += `<button class="btn glass" id="mPause"><svg class="ic" viewBox="0 0 24 24"><use href="#i-${room.paused ? 'play' : 'pause'}"/></svg>${T(room.paused ? 'mResume' : 'mPause')}</button>`;
     h += '</div><div class="mgrid one">';
     if (room.solo) h += `<button class="btn red" id="mLeave">${T('mLeaveSolo')}</button>`;
-    else if (host) h += `<button class="btn glass" id="mSave">${T('mSaveLeave')}</button><button class="btn red" id="mEnd">${T('mEnd')}</button>`;
+    else if (host) h += `<button class="btn glass" id="mSave"><svg class="ic" viewBox="0 0 24 24"><use href="#i-save"/></svg>${T('mSaveLeave')}</button><button class="btn red" id="mEnd">${T('mEnd')}</button>`;
     else h += `<button class="btn red" id="mLeave">${T('mLeave')}</button>`;
     h += '</div>';
+    // 重新画菜单（换了语言、难度）的时候留在原来滚到的地方
+    const keep = sheetOn === 'menu' ? $('sheet').scrollTop : 0;
     const sh = sheet(h, { id: 'menu' });
+    if (keep) sh.scrollTop = keep;
+    bindSwatches(sh);
     sh.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => {
       const k = b.dataset.tog, on = !b.classList.contains('on');
-      b.classList.toggle('on', on); SND.play('tap');
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); SND.play('tap');
       if (k === 'auto') S.setAuto(on);
       else if (k === 'hints') { P.hints = on; saveP(); ui.setPrefs({ hints: on }); }
       else { SND.set(k, on); if (k === 'on') paintSound(); if (k === 'sc' || k === 'voice') { if (on && SND.scReady()) SND.scSay('t9'); setTimeout(showMenu, 50); } }
@@ -963,6 +1096,7 @@
     const on = (id, fn) => { const b = $(id); if (b) b.onclick = fn; };
     on('mInv', () => invite(room.code, true));
     on('mRules', () => showRules());
+    on('mHist', () => showHist());
     on('mPause', () => { S.togglePause(); closeSheet(); });
     on('mLeave', async () => {
       if (room.solo) { await S.leave(); goLobby(); return; }
@@ -970,6 +1104,21 @@
     });
     on('mSave', async () => { await S.leave('save'); goLobby(); });
     on('mEnd', () => confirmBox(T('endQ'), () => { const v0 = S.endGame(); S.ended = true; showFinal(v0); }));
+  }
+  // 本场记录：每一局每个人的输赢，最后一行是合计
+  function showHist() {
+    if (!S || !S.view) return;
+    const v = S.view, H = v.hist || [], me = v.me >= 0 ? v.me : 0;
+    let h = head(T('histH'));
+    if (!H.length) h += `<p class="msum">${T('histNone')}</p>`;
+    else {
+      const order = [0, 1, 2, 3].map(k => (me + k) % 4).filter(s => v.seats[s]);
+      const sum = order.map(() => 0), cell = (d, s, tag) => `<td class="${d > 0 ? 'p' : d < 0 ? 'm' : 'z'}${s === v.me ? ' me' : ''}">${d > 0 ? '+' + d : d}</td>`;
+      h += `<table class="hist"><tr><th></th>${order.map(s => `<th${s === v.me ? ' class="me"' : ''}>${esc(s === v.me ? T('you') : v.seats[s].name)}</th>`).join('')}</tr>`;
+      for (const r of H) h += `<tr><td>${r.no}</td>${order.map((s, i) => { const d = (r.deltas && r.deltas[s]) || 0; sum[i] += d; return cell(d, s); }).join('')}</tr>`;
+      h += `<tr class="sum"><td>${T('histSum')}</td>${order.map((s, i) => cell(sum[i], s)).join('')}</tr></table>`;
+    }
+    sheet(h, { id: 'hist' });
   }
   function confirmBox(q, yes) {
     overlay(`<b>${esc(q)}</b>`, [[T('cancel'), 'glass', () => overlay(null)], [T('ok'), 'red', () => { overlay(null); yes(); }]]);
@@ -988,7 +1137,9 @@
   }
   function showRules() {
     let h = head(T('rulesTitle'));
-    h += `<div class="rules-txt">${T('rulesHTML')}${T('rulesTeam')}<h4>${T('fanH')}</h4><table>${T('fanTable').map(([a, b]) => `<tr><td>${esc(a)}</td><td>${T('nFan', { n: b })}</td></tr>`).join('')}</table><p class="note">${T('fanNote')}</p></div>`;
+    const fine = !!(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches);
+    h += `<div class="rules-txt">${T('rulesHTML')}${T('rulesTeam')}<h4>${T('fanH')}</h4><table>${T('fanTable').map(([a, b]) => `<tr><td>${esc(a)}</td><td>${T('nFan', { n: b })}</td></tr>`).join('')}</table><p class="note">${T('fanNote')}</p>` +
+      `<h4>${T('tipsH')}</h4>${T('tipsHTML')}${fine ? `<h4>${T('keysH')}</h4>${T('keysHTML')}` : ''}</div>`;
     sheet(h, { id: 'rules' });
   }
 

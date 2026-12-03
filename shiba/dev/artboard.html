@@ -3,10 +3,11 @@
 body{margin:0;background:radial-gradient(120% 80% at 50% 0%,#4a2b62 0%,#2a1840 50%,#140b20 100%);color:#fff;font:12px sans-serif;padding:10px}
 .row{display:flex;flex-wrap:wrap;gap:6px}.m{width:118px;text-align:center}.m svg{width:118px;height:118px}
 .scene{width:360px;display:block}
+#svgc svg{display:block}
 </style></head><body>
 <div class="row" id="moods"></div>
-<div id="sc"></div>
-<canvas id="cv" width="760" height="300"></canvas>
+<div class="row"><div id="sc"></div><div id="svgc"></div></div>
+<canvas id="cv" width="1100" height="420"></canvas>
 <script src="../src/engine.js"></script><script src="../src/art.js"></script>
 <script>
 const A = SBArt;
@@ -16,10 +17,28 @@ document.getElementById('moods').innerHTML = h;
 document.querySelectorAll('#moods .m').forEach((d,i)=>A.mood(d.querySelector('svg'), Object.keys(A.MOODS)[i]));
 document.getElementById('sc').innerHTML = A.scene('x');
 A.mood(document.querySelector('#sc .shiba'), 'happy');
+// the same cells in SVG, big and small
+let sv = `<svg width="520" height="150" viewBox="0 0 520 150"><defs>${A.defs('ab')}</defs>`;
+for (let t = 1; t <= 8; t++) sv += A.cell(t, 8 + (t - 1) * 56, 30, 48, { p: 'ab', face: t < 8 ? (t % 2 ? 'awake' : 'sleep') : null, ears: t < 8 && t % 2 === 1 });
+for (let t = 1; t <= 8; t++) sv += A.cell(t, 8 + (t - 1) * 28, 100, 24, { p: 'ab', face: t < 8 ? 'awake' : null, ears: t < 8 });
+for (let t = 1; t <= 8; t++) sv += A.cell(t, 250 + (t - 1) * 14, 110, 12, { p: 'ab' });
+sv += '</svg>';
+document.getElementById('svgc').innerHTML = sv;
 const cv = document.getElementById('cv'), x = cv.getContext('2d');
-let s = 46;
-for (let t = 1; t <= 8; t++) { x.drawImage(A.cellImg(t, s), 10 + (t-1)*(s+8), 40); if (t<8) { A.ears(x, t, 10 + (t-1)*(s+8), 40, s); x.drawImage(A.cellImg(t, s), 10 + (t-1)*(s+8), 40); A.face(x, 10 + (t-1)*(s+8), 40, s, ['awake','sleep','squish','worry'][t%4], t%3-1); } }
+x.fillStyle = 'rgba(14,7,24,.8)'; x.fillRect(0, 0, 1100, 420);
+let s = 80;
+for (let t = 1; t <= 8; t++) { const px = 10 + (t-1)*(s+8); if (t<8) A.ears(x, t, px, 40, s); x.drawImage(A.cellImg(t, s), px, 40); if (t<8) A.face(x, px, 40, s, ['awake','sleep','squish','worry'][t%4], t%3-1); }
+s = 46;
+for (let t = 1; t <= 8; t++) { const px = 10 + (t-1)*(s); if (t<8 && t%2) A.ears(x, t, px, 160, s); x.drawImage(A.cellImg(t, s), px, 160); if (t<8) A.face(x, px, 160, s, ['awake','sleep','squish','worry'][t%4], t%3-1); }
+for (let t = 1; t <= 8; t++) { x.drawImage(A.cellImg(t, s), 10 + (t-1)*s, 206); x.drawImage(A.cellImg(t, s, true), 10 + (t-1)*s, 252); }
+s = 29;
+for (let r = 0; r < 4; r++) for (let t = 1; t <= 8; t++) { const px = 420 + (t-1)*s, py = 160 + r * s; x.drawImage(A.cellImg(((t + r * 3) % 8) + 1, s), px, py); if ((t + r) % 3 === 0 && ((t + r * 3) % 8) + 1 < 8) A.face(x, px, py, s, r % 2 ? 'awake' : 'sleep', 0); }
 s = 23;
-for (let t = 1; t <= 8; t++) { x.drawImage(A.cellImg(t, s), 10 + (t-1)*(s+4), 140); if (t<8) A.face(x, 10 + (t-1)*(s+4), 140, s, t%2?'awake':'sleep', 0); }
-for (let t = 1; t <= 8; t++) x.drawImage(A.cellImg(t, 9), 10 + (t-1)*12, 200);
+for (let t = 1; t <= 8; t++) { x.drawImage(A.cellImg(t, s), 10 + (t-1)*(s), 320); if (t<8) A.face(x, 10 + (t-1)*(s), 320, s, t%2?'awake':'sleep', 0); }
+s = 15;
+for (let t = 1; t <= 8; t++) { x.drawImage(A.cellImg(t, s), 220 + (t-1)*s, 320); if (t<8) A.face(x, 220 + (t-1)*s, 320, s, 'sleep', 0); }
+for (let t = 1; t <= 8; t++) x.drawImage(A.cellImg(t, 12), 360 + (t-1)*12, 320);
+for (let t = 1; t <= 8; t++) x.drawImage(A.cellImg(t, 9), 470 + (t-1)*9, 320);
+for (let t = 1; t <= 8; t++) x.drawImage(A.cellImg(t, 5), 560 + (t-1)*5, 320);
+for (let t = 1; t <= 8; t++) x.drawImage(A.cellImg(t, 4), 620 + (t-1)*4, 320);
 </script></body></html>

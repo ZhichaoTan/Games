@@ -351,6 +351,8 @@ function koNote(s, by) {
   if (s === v.me) return;
   toast(by >= 0 ? (by === v.me ? T('ko', { n: nameOf(v, s) }) + ' 🎯' : T('koBy', { a: nameOf(v, by), n: nameOf(v, s) })) : T('ko', { n: nameOf(v, s) }), 2200);
   SND.play('ko');
+  // my rows did it: the well says so, and the shiba jumps
+  if (by === v.me && screenOn === 'game' && U.g && !U.g.over) { pop(T('koPop'), 'big'); retrig($('pup'), 'jump'); setMood('proud', 1600); }
 }
 // a chat message: a bubble on the speaker's card; quick phrases show in each reader's own language
 function chatIn(s, m) {

@@ -31,6 +31,15 @@ function peerOpts(tok) {
 const EMOS = ['😂', '😭', '😱', '😎', '🤔', '👍', '🙏', '🥳', '🐶', '🦴', '🍡', '💥'];
 const MODES = ['marathon', 'sprint', 'ultra', 'versus'];
 const touchy = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in W;
+// people who asked their device for less motion get the game without the moving extras
+const RM = !!(W.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const easeOut = k => 1 - Math.pow(1 - k, 3);
+const easeBack = k => { const c1 = 1.1, c3 = c1 + 1, q = k - 1; return 1 + c3 * q * q * q + c1 * q * q; };
+// a short move on an element when what is in it changes (Web Animations; nothing happens where they are missing)
+const nudge = (el, frames, ms) => { if (!RM && el && el.animate) try { el.animate(frames, { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)' }); } catch (e) {} };
+// start a CSS animation that hangs on a class again from the beginning
+const retrig = (el, cls) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
 
 // ---------- artwork: the shared avatars and icons, plus this game's gradients and icons ----------
 (function sprite() {
@@ -87,13 +96,17 @@ function overlay(html, btns) {
   if (btns) { const b = c.querySelector('.ovb'); for (const [txt, cls, fn] of btns) { const x = document.createElement('button'); x.className = 'btn sm ' + cls; x.textContent = txt; x.onclick = fn; b.appendChild(x); } }
   o.hidden = false;
 }
-let sheetOn = null, sheetLock = false, sheetClose = null;
+let sheetOn = null, sheetLock = false, sheetClose = null, sheetAt = 0;
 function sheet(html, opt) {
   opt = opt || {};
   const sh = $('sheet'), bg = $('sheetBg');
+  // the same sheet drawn again (a setting changed): no slide-in the second time, and it stays where it was scrolled to
+  const again = !!opt.id && sheetOn === opt.id && sh.classList.contains('on'), top = sh.scrollTop;
   sh.innerHTML = html;
-  sh.className = 'sheet' + (opt.cls ? ' ' + opt.cls : '');
-  sheetOn = opt.id || 'x'; sheetLock = !!opt.lock; sheetClose = opt.onClose || null;
+  sh.className = 'sheet' + (opt.cls ? ' ' + opt.cls : '') + (again ? ' on still' : '');
+  sh.style.transform = '';
+  sheetOn = opt.id || 'x'; sheetLock = !!opt.lock; sheetClose = opt.onClose || null; sheetAt = now();
+  if (again) { sh.scrollTop = top; sh.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheet); return sh; }
   bg.hidden = false; requestAnimationFrame(() => { bg.classList.add('on'); sh.classList.add('on'); });
   sh.scrollTop = 0;
   sh.querySelectorAll('[data-close]').forEach(b => b.onclick = closeSheet);
@@ -107,6 +120,24 @@ function closeSheet() {
   if (f) f();
 }
 $('sheetBg').onclick = () => { if (!sheetLock) closeSheet(); };
+// a finger can pull a sheet down by its top edge to close it
+(function sheetDrag() {
+  const sh = $('sheet'); let d = null;
+  sh.addEventListener('pointerdown', e => {
+    if (sheetLock || !sheetOn || e.pointerType === 'mouse' || sh.scrollTop > 0 || e.target.closest('button,input')) return;
+    if (e.clientY - sh.getBoundingClientRect().top > 64) return;
+    d = { id: e.pointerId, y0: e.clientY, t0: e.timeStamp, dy: 0 };
+    try { sh.setPointerCapture(e.pointerId); } catch (er) {}
+  });
+  sh.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id) return; d.dy = Math.max(0, e.clientY - d.y0); if (d.dy > 4) { sh.classList.add('drag'); sh.style.transform = `translateY(${d.dy}px)`; } });
+  const end = e => {
+    if (!d || e.pointerId !== d.id) return;
+    const q = d; d = null;
+    sh.classList.remove('drag'); sh.style.transform = '';
+    if (q.dy > 90 || (q.dy > 28 && q.dy / Math.max(1, e.timeStamp - q.t0) > 0.6)) closeSheet();
+  };
+  sh.addEventListener('pointerup', end); sh.addEventListener('pointercancel', end);
+})();
 const head = (title, x) => `<h3>${title}<span class="grow"></span>${x === false ? '' : '<button class="x" data-close aria-label="close"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>'}</h3>`;
 function copyText(s) {
   if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(s).then(() => true, () => fallback());
@@ -120,7 +151,13 @@ function invite(code, share) {
   copyText(text).then(ok => toast(ok ? T('copied') : text, 3200));
 }
 let screenOn = 'lobby';
-function show(id) { screenOn = id; for (const x of ['lobby', 'room', 'game']) $(x).hidden = x !== id; if (id !== 'game') { closeSheet(); SND.music.stop(); } }
+function show(id) {
+  const was = screenOn; screenOn = id;
+  document.body.dataset.scr = id;   // a note pops up over the top bar in a game or a room, and under the buttons at the top of the lobby
+  for (const x of ['lobby', 'room', 'game']) $(x).hidden = x !== id;
+  if (was !== id) { const el = $(id); retrig(el, 'enter'); setTimeout(() => el.classList.remove('enter'), 500); }
+  if (id !== 'game') { closeSheet(); SND.music.stop(); }
+}
 function confirmBox(q, yes, no) {
   overlay(`<b>${esc(q)}</b>`, [[T('cancel'), 'glass', () => { overlay(null); if (no) no(); }], [T('ok'), 'red', () => { overlay(null); yes(); }]]);
 }

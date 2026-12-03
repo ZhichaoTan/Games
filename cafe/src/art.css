@@ -1,0 +1,264 @@
+/* ===== art.css — 卡座 / 人物 / 排队 / 员工条 美术层（在 game.css 之后加载）===== */
+.hk-tables {
+  --wood: #A8703F;
+  --wood-2: #C48A52;
+  --wood-d: #6E4424;
+  --leather-seam: rgba(96, 18, 8, .42);
+  --marble: #F6F2E8;
+  --marble-2: #E7E1D2;
+}
+/* 9~12 张卡座（4 列）也要缩放 */
+.hk-tables[data-n="9"], .hk-tables[data-n="10"], .hk-tables[data-n="11"], .hk-tables[data-n="12"] { --s: .86; }
+.hk-tables[data-n="9"] .hk-bub-claim, .hk-tables[data-n="10"] .hk-bub-claim, .hk-tables[data-n="11"] .hk-bub-claim, .hk-tables[data-n="12"] .hk-bub-claim { display: none; }
+.hk-tables[data-n="9"] .hk-desk, .hk-tables[data-n="10"] .hk-desk, .hk-tables[data-n="11"] .hk-desk, .hk-tables[data-n="12"] .hk-desk { padding-left: 3px; padding-right: 3px; }
+.hk-tables[data-n="9"] .hk-tno, .hk-tables[data-n="10"] .hk-tno, .hk-tables[data-n="11"] .hk-tno, .hk-tables[data-n="12"] .hk-tno { top: 0; left: 0; transform: none; border-radius: 6px 0 6px 0; }
+.hk-tables[data-n="9"] .hk-desk-name, .hk-tables[data-n="10"] .hk-desk-name, .hk-tables[data-n="11"] .hk-desk-name, .hk-tables[data-n="12"] .hk-desk-name { font-size: 10px; }
+
+.hk-table { container-type: inline-size; }
+
+/* ---------- 卡座靠背：红色人造皮 + 软包纵纹 + 木框 ---------- */
+.hk-booth {
+  --tuft: calc(var(--s, 1) * 19px);
+  --roll: calc(var(--s, 1) * 11px);
+  left: 5px; right: 5px; top: calc(var(--s, 1) * 24px); height: calc(var(--s, 1) * 50px);
+  border: 3px solid var(--wood); border-top-width: 0; border-radius: 16px 16px 6px 6px;
+  background:
+    linear-gradient(transparent 0 var(--roll), var(--leather-seam) var(--roll) calc(var(--roll) + 1.5px), rgba(255, 210, 190, .3) calc(var(--roll) + 1.5px) calc(var(--roll) + 2.5px), transparent calc(var(--roll) + 2.5px)),
+    linear-gradient(rgba(255, 255, 255, .28), rgba(255, 255, 255, .05) 45%, rgba(80, 12, 4, .25)) top / 100% var(--roll) no-repeat,
+    radial-gradient(circle, rgba(96, 18, 8, .55) 0 1.3px, rgba(255, 220, 200, .4) 1.5px 2px, transparent 2.3px) center 58% / var(--tuft) 100% repeat-x,
+    linear-gradient(90deg, var(--leather-seam) 0 1.5px, transparent 1.5px calc(100% - 1px), rgba(255, 210, 190, .25) calc(100% - 1px)) center var(--roll) / var(--tuft) 100% repeat-x,
+    linear-gradient(90deg, rgba(60, 8, 2, .22), rgba(255, 255, 255, .26) 32%, rgba(255, 255, 255, .08) 60%, rgba(60, 8, 2, .24)) center var(--roll) / var(--tuft) 100% repeat-x,
+    linear-gradient(rgba(255, 255, 255, .2), transparent 42%, rgba(80, 12, 4, .28)),
+    var(--tomato);
+  box-shadow: 0 0 0 2px var(--jade-deep), inset 0 2px 0 rgba(255, 253, 246, .28), inset 0 -8px 10px -4px rgba(80, 12, 4, .45);
+}
+/* 顶部木扶手 */
+.hk-booth::before {
+  content: ''; position: absolute; left: -5px; right: -5px; top: -7px; height: 9px; bottom: auto; border-radius: 8px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 9px, rgba(110, 68, 36, .28) 9px 10px, transparent 10px 23px, rgba(255, 236, 205, .18) 23px 24px),
+    linear-gradient(var(--wood-2), var(--wood) 55%, var(--wood-d));
+  border: 2px solid var(--jade-deep);
+  box-shadow: 0 2px 0 rgba(15, 61, 51, .25);
+}
+/* 座垫前沿（在桌子后面若隐若现） */
+.hk-booth::after {
+  content: ''; position: absolute; left: -2px; right: -2px; bottom: -3px; height: 7px; border-radius: 0 0 5px 5px;
+  background: linear-gradient(var(--tomato-2), #8F2615);
+}
+.hk-table.is-empty { opacity: 1; }
+.hk-table.is-empty .hk-booth { filter: saturate(.8) brightness(.97); }
+.hk-table.is-vip .hk-booth { box-shadow: 0 0 0 2px var(--jade-deep), 0 0 0 5px var(--yolk), 0 0 14px rgba(243, 182, 63, .6), inset 0 -8px 10px -4px rgba(80, 12, 4, .45); }
+
+/* ---------- 客人 ---------- */
+.hk-guests {
+  --gw: min(calc(var(--s, 1) * 54px), 48cqw);
+  left: 6px; right: 6px; top: auto; bottom: calc(6px + var(--s, 1) * 42px);
+  display: flex; justify-content: center; align-items: flex-end; gap: 0; line-height: 0; font-size: calc(var(--s, 1) * 25px);
+}
+.hk-guest {
+  position: relative; display: block; flex: none; width: var(--gw); line-height: 0;
+  margin-bottom: calc(var(--gw) * -.1); /* 下半身藏在桌后 */
+  transform-origin: 50% 100%;
+  animation: art-sit .5s cubic-bezier(.3, 1.45, .55, 1) both;
+}
+.hk-guest > svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 1.5px 0 rgba(15, 61, 51, .18)); }
+.hk-guest + .hk-guest { margin-left: calc(var(--gw) * -.12); }
+/* 人数排布 */
+.hk-guests > .hk-guest:first-child:nth-last-child(2), .hk-guests > .hk-guest:first-child:nth-last-child(2) ~ .hk-guest { --gw: min(calc(var(--s, 1) * 50px), 46cqw); }
+.hk-guests > .hk-guest:first-child:nth-last-child(3), .hk-guests > .hk-guest:first-child:nth-last-child(3) ~ .hk-guest { --gw: min(calc(var(--s, 1) * 46px), 38cqw); }
+.hk-guests > .hk-guest:first-child:nth-last-child(n+4), .hk-guests > .hk-guest:first-child:nth-last-child(n+4) ~ .hk-guest { --gw: min(calc(var(--s, 1) * 42px), 31cqw); }
+.hk-guests > .hk-guest:first-child:nth-last-child(n+3) ~ .hk-guest { margin-left: calc(var(--gw) * -.2); }
+/* 前后错落：偶数位稍低、在前 */
+.hk-guest:nth-child(2) { z-index: 1; transform: translateY(calc(var(--gw) * .03)); }
+.hk-guest:nth-child(3) { transform: translateY(calc(var(--gw) * -.02)); }
+.hk-guest:nth-child(4) { z-index: 1; transform: translateY(calc(var(--gw) * .04)); }
+.hk-guest:nth-child(2) { animation-delay: .08s; }
+.hk-guest:nth-child(3) { animation-delay: .16s; }
+.hk-guest:nth-child(4) { animation-delay: .24s; }
+/* 旧 emoji 兼容 */
+.hk-guests > span:not(.hk-guest) { animation: art-sit .45s ease both; line-height: 1; margin-bottom: calc(var(--s, 1) * -6px); }
+
+/* 呼吸 / 表情小动作（加在 svg 上，不和入座动画冲突） */
+.hk-guest > svg { transform-origin: 50% 90%; animation: art-breathe 3.4s ease-in-out infinite; }
+.hk-guest:nth-child(2) > svg { animation-delay: -1.1s; }
+.hk-guest:nth-child(3) > svg { animation-delay: -2.2s; }
+.hk-guest:nth-child(4) > svg { animation-delay: -.6s; }
+.hk-guest > svg.art-m-eating { animation: art-chew .7s ease-in-out infinite; }
+.hk-guest > svg.art-m-angry { animation: art-fume .5s ease-in-out infinite; }
+.hk-guest > svg.art-m-happy { animation: art-hop 1.6s ease-in-out infinite; }
+@keyframes art-sit { 0% { opacity: 0; translate: 0 -40%; scale: .7 1.2; } 60% { opacity: 1; translate: 0 4%; scale: 1.08 .92; } 100% { translate: 0 0; scale: 1 1; } }
+@keyframes art-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.012, 1.03); } }
+@keyframes art-chew { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(1.5%) rotate(-1.5deg); } }
+@keyframes art-fume { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2%) rotate(-2deg); } 75% { transform: translateX(2%) rotate(2deg); } }
+@keyframes art-hop { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(-5%); } 90% { transform: translateY(0); } }
+/* 离开：起身、淡出 */
+.hk-table.st-leave .hk-guests { animation: none; }
+.hk-table.st-leave .hk-guest { animation: art-leave .9s ease forwards; }
+.hk-table.st-leave .hk-guest:nth-child(2) { animation-delay: .1s; }
+.hk-table.st-leave .hk-guest:nth-child(3) { animation-delay: .2s; }
+.hk-table.st-leave .hk-guest:nth-child(4) { animation-delay: .3s; }
+.hk-table.st-leave.is-angry .hk-guest { animation-name: art-storm; }
+@keyframes art-leave { 0% { opacity: 1; translate: 0 0; } 30% { translate: 0 -10%; } 100% { opacity: 0; translate: 22% -14%; scale: .9; } }
+@keyframes art-storm { 0% { opacity: 1; translate: 0 0; } 20% { translate: 0 -12%; } 100% { opacity: 0; translate: 60% -8%; rotate: 8deg; } }
+
+/* ---------- 桌子：大理石台面 + 木边 ---------- */
+.hk-desk {
+  --band: calc(var(--s, 1) * 8px);
+  left: 7px; right: 7px; bottom: 6px; height: calc(var(--s, 1) * 42px);
+  border: 2px solid var(--jade-deep); border-radius: 9px;
+  padding: 0 4px calc(var(--band) + 1px) 20px;
+  background:
+    linear-gradient(to top, transparent 0 var(--band), var(--wood-d) var(--band) calc(var(--band) + 1.5px), transparent calc(var(--band) + 1.5px)) no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 7px, rgba(110, 68, 36, .3) 7px 8px, transparent 8px 19px, rgba(255, 236, 205, .2) 19px 20px) left bottom / 100% var(--band) no-repeat,
+    linear-gradient(var(--wood-2), var(--wood)) left bottom / 100% var(--band) no-repeat,
+    linear-gradient(115deg, transparent 0 22%, rgba(110, 130, 124, .2) 23%, transparent 25% 58%, rgba(110, 130, 124, .16) 59.5%, transparent 61.5%),
+    linear-gradient(64deg, transparent 0 40%, rgba(110, 130, 124, .14) 41%, transparent 43% 78%, rgba(110, 130, 124, .12) 79%, transparent 80.5%),
+    linear-gradient(160deg, transparent 0 66%, rgba(110, 130, 124, .12) 67%, transparent 69%),
+    radial-gradient(ellipse 60% 70% at 28% 18%, rgba(255, 255, 255, .95), transparent 70%),
+    linear-gradient(var(--marble), var(--marble-2));
+  box-shadow: 0 3px 0 var(--jade-deep), 0 8px 12px -4px rgba(15, 61, 51, .35);
+}
+/* 桌面小摆设：茶杯（右上） + 牙签筒/豉油（左上，给台号让位时隐藏） */
+.hk-desk::after {
+  content: ''; position: absolute; right: 3px; top: 3px; width: calc(var(--s, 1) * 16px); height: calc(var(--s, 1) * 14px); pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'%3E%3Cg stroke='%230F3D33' stroke-width='1.4' stroke-linejoin='round'%3E%3Cellipse cx='9' cy='15' rx='8' ry='2.4' fill='%23FFFDF6'/%3E%3Cpath d='M3 6h12l-1.2 7c-.3 1.4-1.8 2-4.8 2s-4.5-.6-4.8-2z' fill='%23FFFDF6'/%3E%3Cellipse cx='9' cy='6' rx='6' ry='1.6' fill='%23C98A4B'/%3E%3Cpath d='M14.8 8c3 0 3 4-.8 4' fill='none'/%3E%3Cpath d='M4.4 9.4h9.2' stroke='%236DBFA8' stroke-width='1.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+.hk-desk::before {
+  content: ''; position: absolute; left: calc(var(--s, 1) * 19px); top: 2px; width: calc(var(--s, 1) * 14px); height: calc(var(--s, 1) * 14px); pointer-events: none; opacity: .95;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg stroke='%230F3D33' stroke-width='1.3' stroke-linejoin='round'%3E%3Cpath d='M4.4 6 L4.8 2 M6.4 6 L6.8 1.4 M8.2 6 L8 2.2' stroke='%23C48A52' stroke-width='1'/%3E%3Cpath d='M3 6h7l-.6 12H3.6z' fill='%23E9EFF0'/%3E%3Cpath d='M13 18v-7c0-2 1.4-3 1.4-4.4V4h3.2v2.6C17.6 8 19 9 19 11v7z' fill='%235A2F1E'/%3E%3Cpath d='M14 2h4v2h-4z' fill='%23D9432B' stroke-width='1'/%3E%3Cpath d='M14 12h4v3h-4z' fill='%23F3B63F' stroke='none'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+}
+.hk-table:not(.is-empty):not(.is-dirty) .hk-desk::before { display: none; } /* 有客时只留茶杯，给名字/菜让位 */
+.hk-desk-in { position: relative; z-index: 1; gap: 2px; }
+.hk-desk-name { color: var(--jade-deep); text-shadow: 0 1px 0 rgba(255, 253, 246, .9); }
+.hk-desk-free { color: var(--ink-soft); opacity: .45; font-family: var(--font-display); font-weight: 400; letter-spacing: .25em; font-size: calc(var(--s, 1) * 12px); }
+.hk-desk-dish { filter: drop-shadow(0 2px 0 rgba(15, 61, 51, .22)); line-height: 1; }
+.hk-desk-dish + .hk-desk-dish { margin-left: -1px; }
+/* 台号：黄铜小牌 */
+.hk-tno {
+  left: 4px; background: linear-gradient(#F7CF6E, var(--yolk) 55%, #C98E22); color: var(--jade-deep);
+  border: 1.5px solid var(--jade-deep); border-radius: 5px; font-weight: 800; box-shadow: 0 1px 0 rgba(15, 61, 51, .3);
+  transform: translateY(calc(-50% - var(--band) / 2)); z-index: 1;
+}
+.hk-tables[data-n="7"] .hk-tno, .hk-tables[data-n="8"] .hk-tno, .hk-tables[data-n="9"] .hk-tno, .hk-tables[data-n="10"] .hk-tno, .hk-tables[data-n="11"] .hk-tno, .hk-tables[data-n="12"] .hk-tno { top: -1px; left: -1px; transform: none; border-radius: 7px 0 6px 0; min-width: 14px; height: 15px; font-size: 10px; }
+.hk-tables[data-n="7"] .hk-desk, .hk-tables[data-n="8"] .hk-desk, .hk-tables[data-n="9"] .hk-desk, .hk-tables[data-n="10"] .hk-desk, .hk-tables[data-n="11"] .hk-desk, .hk-tables[data-n="12"] .hk-desk { padding-left: 3px; padding-right: 3px; }
+.hk-tables[data-n="7"] .hk-desk::before, .hk-tables[data-n="8"] .hk-desk::before, .hk-tables[data-n="9"] .hk-desk::before, .hk-tables[data-n="10"] .hk-desk::before, .hk-tables[data-n="11"] .hk-desk::before, .hk-tables[data-n="12"] .hk-desk::before { left: auto; right: calc(var(--s, 1) * 15px + 4px); }
+.hk-tables[data-n="7"] .hk-table:not(.is-empty):not(.is-dirty) .hk-desk::after, .hk-tables[data-n="8"] .hk-table:not(.is-empty):not(.is-dirty) .hk-desk::after,
+.hk-tables[data-n="9"] .hk-table:not(.is-empty):not(.is-dirty) .hk-desk::after, .hk-tables[data-n="10"] .hk-table:not(.is-empty):not(.is-dirty) .hk-desk::after,
+.hk-tables[data-n="11"] .hk-table:not(.is-empty):not(.is-dirty) .hk-desk::after, .hk-tables[data-n="12"] .hk-table:not(.is-empty):not(.is-dirty) .hk-desk::after { display: none; }
+
+.hk-table.is-ready .hk-desk, .hk-table.st-pay .hk-desk { box-shadow: 0 3px 0 var(--jade-deep), 0 0 0 3px var(--yolk), 0 0 14px rgba(243, 182, 63, .55); }
+
+/* ---------- 脏桌 ---------- */
+.hk-table.is-dirty .hk-desk {
+  background:
+    radial-gradient(circle at 34% 30%, rgba(139, 90, 43, .55) 0 1.3px, transparent 1.8px),
+    radial-gradient(circle at 58% 22%, rgba(139, 90, 43, .5) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 66% 44%, rgba(200, 140, 60, .6) 0 1.4px, transparent 1.9px),
+    radial-gradient(circle at 44% 50%, rgba(139, 90, 43, .45) 0 .9px, transparent 1.4px),
+    radial-gradient(ellipse 13% 22% at 72% 30%, transparent 55%, rgba(139, 90, 43, .28) 60% 72%, transparent 78%),
+    radial-gradient(ellipse 18% 20% at 40% 36%, rgba(200, 150, 80, .22), transparent 70%),
+    linear-gradient(to top, transparent 0 var(--band), var(--wood-d) var(--band) calc(var(--band) + 1.5px), transparent calc(var(--band) + 1.5px)) no-repeat,
+    linear-gradient(var(--wood-2), var(--wood)) left bottom / 100% var(--band) no-repeat,
+    linear-gradient(115deg, transparent 0 22%, rgba(110, 130, 124, .2) 23%, transparent 25%),
+    linear-gradient(#EFEADD, #DDD6C4);
+}
+/* 左：叠起的脏碗 + 横放的筷子；右：倒下的茶杯 */
+.hk-table.is-dirty .hk-desk::before {
+  display: block; left: calc(var(--s, 1) * 18px); top: 1px; width: calc(var(--s, 1) * 24px); height: calc(var(--s, 1) * 18px);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 21'%3E%3Cg stroke='%230F3D33' stroke-width='1.3' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 11c0 5 4 8.4 9.5 8.4S22 16 22 11z' fill='%23FFFDF6'/%3E%3Cpath d='M5 13.6c2.4 1.6 11 1.6 15 0' fill='none' stroke='%236DBFA8' stroke-width='1.2'/%3E%3Cellipse cx='12.5' cy='11' rx='9.5' ry='2.8' fill='%23E6DCC6'/%3E%3Cpath d='M6 11.4c2-1.4 5-.2 7-1.2s4 .4 5.4 1.2' fill='none' stroke='%23B8733A' stroke-width='1.6' stroke-opacity='.8'/%3E%3Cpath d='M5 8c0 3 3 4.6 7.5 4.6S20 11 20 8z' fill='%23FFFDF6'/%3E%3Cellipse cx='12.5' cy='8' rx='7.5' ry='2.2' fill='%23EADFC8'/%3E%3Cpath d='M9 7.6c1.6.8 4 .6 6-.4' fill='none' stroke='%23C9853F' stroke-width='1.3'/%3E%3Cpath d='M2 4.6 26 9.4M3.4 2.6l23 5.4' stroke='%239A6232' stroke-width='1.4'/%3E%3C/g%3E%3C/svg%3E");
+}
+.hk-table.is-dirty .hk-desk::after {
+  display: block; width: calc(var(--s, 1) * 18px); height: calc(var(--s, 1) * 14px); top: 2px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 17'%3E%3Cg stroke='%230F3D33' stroke-width='1.3' stroke-linejoin='round' stroke-linecap='round'%3E%3Cellipse cx='14' cy='12.6' rx='7' ry='3' fill='%23B8733A' fill-opacity='.35' stroke='none'/%3E%3Cpath d='M3 6.4l8.6-3.4 3 7.4-6.8 2.8c-1.6.6-3 0-3.8-1.6z' fill='%23FFFDF6'/%3E%3Cellipse cx='13' cy='6.8' rx='1.8' ry='4' transform='rotate(-22 13 6.8)' fill='%23C98A4B'/%3E%3Cpath d='M5.6 4.6c-2.2.6-2.4 3.4-.4 4' fill='none'/%3E%3C/g%3E%3C/svg%3E");
+}
+.hk-table.is-dirty .hk-booth { filter: saturate(.85); }
+.hk-dirty-mark {
+  display: inline-flex; align-items: center; gap: 2px; white-space: nowrap;
+  font-size: calc(var(--s, 1) * 11.5px); font-weight: 800; line-height: 1; color: var(--jade-deep);
+  background: var(--yolk); border: 1.5px solid var(--jade-deep); border-radius: 999px; padding: 3px 8px 3px 6px;
+  box-shadow: 0 2px 0 var(--jade-deep); cursor: pointer; position: relative; z-index: 2;
+  animation: art-beg 1.3s ease-in-out infinite;
+}
+@keyframes art-beg { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+.hk-tables[data-n="7"] .hk-dirty-mark, .hk-tables[data-n="8"] .hk-dirty-mark, .hk-tables[data-n="9"] .hk-dirty-mark, .hk-tables[data-n="10"] .hk-dirty-mark, .hk-tables[data-n="11"] .hk-dirty-mark, .hk-tables[data-n="12"] .hk-dirty-mark { font-size: 10px; padding: 2px 5px; }
+.hk-table.is-dirty .hk-desk-in { transform: translateY(calc(var(--s, 1) * 5px)); }
+
+/* ---------- 擦桌中：抹布来回擦 + 泡泡闪光 ---------- */
+.hk-table.is-cleaning .hk-desk::before { display: none; }
+.hk-table.is-cleaning .hk-desk::after {
+  display: block; top: calc(var(--s, 1) * 5px); right: auto; left: 8%; width: calc(var(--s, 1) * 30px); height: calc(var(--s, 1) * 20px); z-index: 2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 22'%3E%3Cg stroke='%230F3D33' stroke-width='1.4' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 7c4-3 9-4 14-3s9-1 12 1l-1 10c-3 3-8 4-13 3S6 19 4 16z' fill='%237FA9DC'/%3E%3Cpath d='M9 5.4l-1 13M15 4.6 14.4 18.6M21 4.6 21 18M4 10.6c7 1 16 1 24.6-.4' fill='none' stroke='%23FFFDF6' stroke-width='1.2' stroke-opacity='.8'/%3E%3Cpath d='M6 16c4 2 12 2.6 20-.4' fill='none' stroke='%235F82AE'/%3E%3C/g%3E%3C/svg%3E");
+  animation: art-wipe .9s ease-in-out infinite alternate;
+}
+@keyframes art-wipe { 0% { left: 6%; transform: rotate(-8deg); } 100% { left: calc(94% - var(--s, 1) * 30px); transform: rotate(6deg); } }
+.hk-table.is-cleaning .hk-desk-in { opacity: .35; }
+.hk-table.is-cleaning::after {
+  content: ''; position: absolute; left: 10%; right: 10%; bottom: calc(6px + var(--s, 1) * 18px); height: calc(var(--s, 1) * 42px); z-index: 3; pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 0l1.4 4.6L12 6 7.4 7.4 6 12 4.6 7.4 0 6l4.6-1.4z' fill='%23F3B63F' stroke='%230F3D33' stroke-width='.8'/%3E%3C/svg%3E") 18% 30% / 11px 11px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 0l1.4 4.6L12 6 7.4 7.4 6 12 4.6 7.4 0 6l4.6-1.4z' fill='%23FFFDF6' stroke='%230F3D33' stroke-width='.8'/%3E%3C/svg%3E") 82% 12% / 9px 9px no-repeat,
+    radial-gradient(circle at 35% 35%, #fff 0 18%, rgba(191, 230, 245, .7) 22% 58%, rgba(111, 180, 214, .9) 62% 72%, transparent 76%) 40% 70% / 10px 10px no-repeat,
+    radial-gradient(circle at 35% 35%, #fff 0 18%, rgba(191, 230, 245, .7) 22% 58%, rgba(111, 180, 214, .9) 62% 72%, transparent 76%) 62% 45% / 7px 7px no-repeat,
+    radial-gradient(circle at 35% 35%, #fff 0 18%, rgba(191, 230, 245, .7) 22% 58%, rgba(111, 180, 214, .9) 62% 72%, transparent 76%) 72% 80% / 8px 8px no-repeat,
+    radial-gradient(circle at 35% 35%, #fff 0 18%, rgba(191, 230, 245, .7) 22% 58%, rgba(111, 180, 214, .9) 62% 72%, transparent 76%) 26% 60% / 6px 6px no-repeat;
+  animation: art-bubbles 1.2s ease-in-out infinite;
+}
+@keyframes art-bubbles { 0% { opacity: 0; transform: translateY(6px) scale(.85); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px) scale(1.05); } }
+
+/* ---------- 门口排队：小号人物 ---------- */
+.hk-qp { padding: 2px 5px 3px; }
+.hk-qp-ic { display: flex; align-items: flex-start; height: 25px; overflow: hidden; line-height: 0; }
+.hk-qp-ic > svg { flex: none; width: 26px; height: 29px; }
+.hk-qp-ic > svg + svg { margin-left: -10px; }
+.hk-qp-ic > span.hk-guest { width: 26px; margin: 0; animation: none; }
+.hk-qp-ic > span.hk-guest + span.hk-guest { margin-left: -10px; }
+.hk-qp-ic > span.hk-guest > svg { animation: none; filter: none; }
+
+/* ---------- 员工状态条 ---------- */
+.hk-sc-ic {
+  flex: none; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; line-height: 0;
+  display: flex; align-items: flex-start; justify-content: center;
+  background: radial-gradient(circle at 50% 35%, var(--paper), var(--tile) 70%);
+  border: 1.5px solid rgba(255, 253, 246, .6); box-shadow: inset 0 -2px 0 rgba(15, 61, 51, .12);
+  font-size: 20px;
+}
+.hk-sc-ic > svg { flex: none; width: 34px; height: 38px; margin-top: -2px; }
+.hk-staff-chip.is-busy .hk-sc-ic { border-color: var(--yolk); }
+.hk-staff-chip.is-slacking {
+  background: linear-gradient(#CFC393, #B5A977); color: var(--jade-deep); border-color: var(--jade-deep); cursor: pointer;
+  animation: art-slack 1.8s ease-in-out infinite; transform-origin: 50% 100%;
+}
+.hk-staff-chip.is-slacking .hk-sc-ic { background: radial-gradient(circle at 50% 35%, #F4EDD2, #D9CEA3 70%); border-color: var(--jade-deep); filter: saturate(.7); }
+.hk-staff-chip.is-slacking .hk-sc-tx { opacity: 1; font-style: italic; }
+.hk-staff-chip.is-slacking .hk-sc-prog b { background: repeating-linear-gradient(45deg, var(--jade-deep) 0 4px, var(--yolk) 4px 8px); width: 100% !important; opacity: .7; }
+.hk-staff-chip.is-slacking::after {
+  content: '点我抓摸鱼'; flex: none; font-size: 10px; font-weight: 800; line-height: 1; white-space: nowrap;
+  color: var(--paper); background: var(--tomato); border: 1.5px solid var(--jade-deep); border-radius: 999px; padding: 3px 6px;
+  animation: art-beg 1s ease-in-out infinite;
+}
+@keyframes art-slack { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-1.6deg); } 40% { transform: rotate(1.2deg); } 60% { transform: rotate(-.6deg); } 80% { transform: rotate(0); } }
+
+/* 4 列窄卡座：摆设精简，避免压住台号和文字 */
+.hk-tables[data-n="7"] .hk-table.is-empty:not(.is-dirty) .hk-desk::before, .hk-tables[data-n="8"] .hk-table.is-empty:not(.is-dirty) .hk-desk::before, .hk-tables[data-n="9"] .hk-table.is-empty:not(.is-dirty) .hk-desk::before, .hk-tables[data-n="10"] .hk-table.is-empty:not(.is-dirty) .hk-desk::before, .hk-tables[data-n="11"] .hk-table.is-empty:not(.is-dirty) .hk-desk::before, .hk-tables[data-n="12"] .hk-table.is-empty:not(.is-dirty) .hk-desk::before { display: none; }
+.hk-tables[data-n="7"] .hk-table.is-dirty .hk-desk::after, .hk-tables[data-n="8"] .hk-table.is-dirty .hk-desk::after, .hk-tables[data-n="9"] .hk-table.is-dirty .hk-desk::after, .hk-tables[data-n="10"] .hk-table.is-dirty .hk-desk::after, .hk-tables[data-n="11"] .hk-table.is-dirty .hk-desk::after, .hk-tables[data-n="12"] .hk-table.is-dirty .hk-desk::after { display: none; }
+.hk-tables[data-n="7"] .hk-table.is-dirty .hk-desk::before, .hk-tables[data-n="8"] .hk-table.is-dirty .hk-desk::before, .hk-tables[data-n="9"] .hk-table.is-dirty .hk-desk::before, .hk-tables[data-n="10"] .hk-table.is-dirty .hk-desk::before, .hk-tables[data-n="11"] .hk-table.is-dirty .hk-desk::before, .hk-tables[data-n="12"] .hk-table.is-dirty .hk-desk::before { left: auto; right: 2px; top: 1px; width: calc(var(--s, 1) * 20px); height: calc(var(--s, 1) * 15px); }
+.hk-tables[data-n="7"] .hk-desk-dish, .hk-tables[data-n="8"] .hk-desk-dish, .hk-tables[data-n="9"] .hk-desk-dish, .hk-tables[data-n="10"] .hk-desk-dish, .hk-tables[data-n="11"] .hk-desk-dish, .hk-tables[data-n="12"] .hk-desk-dish { font-size: calc(var(--s, 1) * 15px); }
+.hk-tables[data-n="7"] .hk-desk-dish:nth-child(n+4), .hk-tables[data-n="8"] .hk-desk-dish:nth-child(n+4), .hk-tables[data-n="9"] .hk-desk-dish:nth-child(n+4), .hk-tables[data-n="10"] .hk-desk-dish:nth-child(n+4), .hk-tables[data-n="11"] .hk-desk-dish:nth-child(n+4), .hk-tables[data-n="12"] .hk-desk-dish:nth-child(n+4) { display: none; }
+.hk-tables[data-n="7"] .hk-desk-in, .hk-tables[data-n="8"] .hk-desk-in, .hk-tables[data-n="9"] .hk-desk-in, .hk-tables[data-n="10"] .hk-desk-in, .hk-tables[data-n="11"] .hk-desk-in, .hk-tables[data-n="12"] .hk-desk-in { padding-left: 10px; }
+.hk-tables[data-n="7"] .hk-bubble, .hk-tables[data-n="8"] .hk-bubble, .hk-tables[data-n="9"] .hk-bubble, .hk-tables[data-n="10"] .hk-bubble, .hk-tables[data-n="11"] .hk-bubble, .hk-tables[data-n="12"] .hk-bubble { padding: 1px 5px; font-size: 11px; max-width: calc(100% - 8px); }
+.hk-tables[data-n="7"] .hk-bub-prog, .hk-tables[data-n="8"] .hk-bub-prog, .hk-tables[data-n="9"] .hk-bub-prog, .hk-tables[data-n="10"] .hk-bub-prog, .hk-tables[data-n="11"] .hk-bub-prog, .hk-tables[data-n="12"] .hk-bub-prog { width: 18px; }
+
+/* ---------- 窄屏 ---------- */
+@media (max-width: 370px) {
+  .hk-desk { padding-left: 17px; }
+  .hk-staff-chip.is-slacking::after { content: '抓摸鱼'; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hk-guest, .hk-guest > svg, .hk-dirty-mark, .hk-staff-chip.is-slacking, .hk-staff-chip.is-slacking::after { animation: none !important; }
+  .hk-table.st-leave .hk-guest { animation: none !important; opacity: .35; }
+  .hk-table.is-cleaning .hk-desk::after { animation: none !important; left: 30%; }
+  .hk-table.is-cleaning::after { animation: none !important; opacity: .9; }
+}
+

@@ -2,6 +2,7 @@
 if (/MicroMessenger/i.test(navigator.userAgent)) $('wxTip').hidden = false;
 applyStatic();
 paintMe();
+renderHow();
 renderOpts();
 renderResume();
 const hc = (location.hash || '').replace('#', '').toUpperCase();

@@ -42,7 +42,12 @@ const EMOS = ['😂', '😭', '😱', '😎', '🤔', '👍', '🙏', '🥳', '�
     I('check', '<path d="M5 12.5l4.5 4.5L19 7.5"/>') +
     I('skip', '<path d="M6 6.5l7 5.5-7 5.5zM16.5 6.5v11"/>') +
     I('sink', '<path d="M4 15c2 1.6 4 1.6 6 0s4-1.6 6 0 3 1.4 4 .6"/><path d="M12 4v8M8.5 8.5L12 12l3.5-3.5"/>') +
-    I('pin', '<path d="M12 21s-6-5.6-6-10.5A6 6 0 0 1 18 10.5C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>');
+    I('pin', '<path d="M12 21s-6-5.6-6-10.5A6 6 0 0 1 18 10.5C18 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/>') +
+    I('wave', '<path d="M3 9.5c2-2.2 4-2.2 6 0s4 2.2 6 0 4-2.2 6 0"/><path d="M3 15.5c2-2.2 4-2.2 6 0s4 2.2 6 0 4-2.2 6 0"/>') +
+    I('key', '<circle cx="8" cy="15.5" r="3.6"/><path d="M10.7 12.8L19.5 4M16 7.5l2.6 2.6M13.2 10.3l2 2"/>') +
+    I('edit', '<path d="M5 19l.9-3.9L16.3 4.7l3 3L8.9 18.1z"/><path d="M14 7l3 3"/>') +
+    I('plus', '<path d="M12 5.5v13M5.5 12h13"/>') +
+    I('eye', '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>');
   // small solid glyphs for the player plates
   const S = (id, vb, d) => `<symbol id="${id}" viewBox="${vb}">${d}</symbol>`;
   const solid = S('g-lh', '0 0 24 24', '<path d="M9.4 21 10.2 7h3.6l.8 14z" fill="#f4f7f9"/><path d="M9.8 14h4.4l.25 3.5H9.55zM10.1 9.6h3.8l.12 2H10z" fill="#e5492f"/><rect x="9" y="5" width="6" height="2.4" rx=".6" fill="#ffd76a"/><path d="M8.6 5 12 2l3.4 3z" fill="#e5492f"/><path d="M6 21.5h12" stroke="#7d989c" stroke-width="1.6" stroke-linecap="round"/>') +
@@ -125,7 +130,7 @@ function invite(code, share) {
   if (share && navigator.share) { navigator.share({ title: T('title'), text, url: inviteUrl(code) }).catch(() => {}); return; }
   copyText(text).then(ok => toast(ok ? T('copied') : text, 3200));
 }
-function show(id) { for (const x of ['lobby', 'room', 'game']) $(x).hidden = x !== id; if (id !== 'game') closeSheet(); }
+function show(id) { for (const x of ['lobby', 'room', 'game']) $(x).hidden = x !== id; if (id !== 'game') { closeSheet(); SND.ambient(-1); const t = $('tip'); if (t) t.classList.remove('on'); } }
 function confirmBox(q, yes) {
   overlay(`<b>${esc(q)}</b>`, [[T('cancel'), 'glass', () => overlay(null)], [T('ok'), 'red', () => { overlay(null); yes(); }]]);
 }

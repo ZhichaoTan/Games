@@ -1,4 +1,4 @@
-// The home page, checked in a headless browser: node hub/dev/check.js [folder for screenshots] [--only=files,layout,pictures,actions,others]
+// The home page, checked in a headless browser: node hub/dev/check.js [folder for screenshots] [--only=files,layout,pictures,actions,others,entry]
 // Needs Playwright, and python3 for the build check (with fontTools it also checks the brush font).
 //   1. the files: the root index.html is what hub/build.py makes from the sources, every game folder has a card,
 //      the pictures the page points to exist, and the brush font has every character drawn with it
@@ -7,6 +7,7 @@
 //      (the pictures come from the games' own folders, so this is the check to run after a game changes its art)
 //   3. what people do: change the language, jump to a card, ask for a pick, set a name and avatar, open a game and
 //      come back, use the keyboard, follow an old invite link, and the same with reduced motion and on a first visit
+//   4. the way into each game: the colour a card grows into is dark where the real game page is dark and light where it is light
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process'), zlib = require('zlib');
 const { ROOT, serve } = require('./lib');
@@ -341,6 +342,29 @@ async function others(browser, base) {
   }
 }
 
+// the way into each game. A card grows into the colour its game opens on (the theme-color in the game's src/index.html, which hub/build.py reads),
+// and the game's own page comes next. So that colour has to be on the same side as the real page: dark where the page is dark, light where it is
+// light. Otherwise the screen goes light and then dark (or the other way) on the way in. The real page is looked at twice: before its scripts have
+// run (what a phone network shows while the rest of the file arrives) and on its first screen. It is read along its top edge, where the background is.
+async function entry(browser, base) {
+  const lum = c => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255, side = v => v > .5 ? 'light' : 'dark';
+  const theme = JSON.parse((/const THEME = (\{[^}]*\})/.exec(fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8')) || [0, '{}'])[1]);
+  for (const g of games) {
+    if (!/^#[0-9a-f]{6}$/.test(theme[g] || '')) { ok(false, `${g}: the home page has no theme colour for it`); continue; }
+    const t = lum([1, 3, 5].map(i => parseInt(theme[g].slice(i, i + 2), 16)));
+    for (const [js, when] of [[false, 'before its scripts have run'], [true, 'on its first screen']]) {
+      const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, javaScriptEnabled: js });
+      const page = await ctx.newPage();
+      await page.goto(`${base}${g}/`, { waitUntil: 'load' }); await page.waitForTimeout(js ? 1600 : 300);
+      const { w, ch, px } = pixels(await page.screenshot()), edge = [];
+      for (let i = 1; i < 20; i++) { const o = (2 * w + Math.round(w * i / 20)) * ch; edge.push(lum([px[o], px[o + 1], px[o + 2]])); }
+      const top = edge.sort((a, b) => a - b)[9];
+      ok(side(top) === side(t), `${g}: its page is ${side(top)} ${when}, but its theme-color ${theme[g]} is ${side(t)}, and the card on the home page grows into that colour`);
+      await ctx.close();
+    }
+  }
+}
+
 (async () => {
   if (want('files')) files();
   const srv = await serve(), browser = await chromium.launch();
@@ -352,6 +376,7 @@ async function others(browser, base) {
   if (want('pictures')) for (const [size, lang] of [['phone', 'zh'], ['phone', 'en'], ['small', 'en'], ['tablet', 'en'], ['desk', 'zh'], ['desk', 'en']]) await pictures(browser, srv.url, size, lang);
   if (want('actions')) for (const [size, lang] of [['phone', 'zh'], ['tablet', 'en'], ['desk', 'en']]) await actions(browser, srv.url, size, lang);
   if (want('others')) await others(browser, srv.url);
+  if (want('entry')) await entry(browser, srv.url);
   await browser.close(); srv.close();
   console.log(`${passes} checks passed, ${fails} failed` + (shots ? `; screenshots in ${shots}` : ''));
   process.exit(fails ? 1 : 0);

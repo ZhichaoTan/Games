@@ -165,7 +165,7 @@ en: {
   preCF:'Check / Fold', preFold:'Fold', preCheck:'Check', preCall:'Call {a}',
   szThird:'⅓ Pot', szHalf:'½ Pot', szTq:'¾ Pot', szPot:'Pot', szAll:'All-in', szBB:'{x} BB', szX:'{x}×',
   t_sb:'SB', t_bb:'BB', t_fold:'Fold', t_check:'Check', t_call:'Call', t_bet:'Bet', t_raise:'Raise', t_allin:'All-in', t_off:'Away', t_wait:'Next hand', t_broke:'Busted',
-  wins:'{n} wins {a}', split:'{n} split {a}', uncontested:'Everyone else folded',
+  wins:'{n} wins {a}', split:'{n} split {a}', uncontested:'Everyone else folded', backYou:'{a} returned to you (uncalled)', backTo:'{a} returned to {n} (uncalled)',
   cats:['High Card','One Pair','Two Pair','Three of a Kind','Straight','Flush','Full House','Four of a Kind','Straight Flush','Royal Flush'],
   streets:{flop:'Flop',turn:'Turn',river:'River'},
   l_join:'{n} sat down', l_leave:'{n} left', l_rebuy:'{n} borrowed {a}', l_repay:'{n} paid back {a}', repayBtn:'Repay {a}', repaid:'Paid back {a} · back to your points', repayWait:'Repay after this hand', l_void:'Hand called off — bets returned', l_hand:'Hand #{h}', l_fold:'{n} folds', l_check:'{n} checks', l_call:'{n} calls {a}',
@@ -247,7 +247,7 @@ zh: {
   preCF:'过牌/弃牌', preFold:'弃牌', preCheck:'过牌', preCall:'跟注 {a}',
   szThird:'⅓ 池', szHalf:'½ 池', szTq:'¾ 池', szPot:'满池', szAll:'全押', szBB:'{x} 大盲', szX:'{x} 倍',
   t_sb:'小盲', t_bb:'大盲', t_fold:'弃牌', t_check:'过牌', t_call:'跟注', t_bet:'下注', t_raise:'加注', t_allin:'全押', t_off:'离线', t_wait:'等下一手', t_broke:'没筹码',
-  wins:'{n} 赢得 {a}', split:'{n} 平分 {a}', uncontested:'其他人都弃牌了',
+  wins:'{n} 赢得 {a}', split:'{n} 平分 {a}', uncontested:'其他人都弃牌了', backYou:'退回给你 {a}（没人跟注）', backTo:'退回给{n} {a}（没人跟注）',
   cats:['高牌','一对','两对','三条','顺子','同花','葫芦','四条','同花顺','皇家同花顺'],
   streets:{flop:'翻牌',turn:'转牌',river:'河牌'},
   l_join:'{n} 入座', l_leave:'{n} 离开了', l_rebuy:'{n} 借了 {a} 筹码', l_repay:'{n} 还了 {a} 筹码', repayBtn:'还 {a}', repaid:'还了 {a}，已退回积分', repayWait:'这一手打完再还', l_void:'这一手作废，下注已退回', l_hand:'第 {h} 手', l_fold:'{n} 弃牌', l_check:'{n} 过牌', l_call:'{n} 跟注 {a}',
@@ -670,9 +670,11 @@ $('nick').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blu
 // ============================== 公共状态 ==============================
 const S = { mode: null, code: '', solo: false, view: null, viewAt: 0, myId: null, act: null, emote: null, rebuy: null, leave: null, onBye: null };
 let hostApi = null;
+// 哪一手、谁、拿回了多下的筹码（见 refundOf）：牌局记录里把那一行写成“退回”。只记这次进牌桌以后看到的
+const refunds = new Map();
 
 function enterGame(){
-  $('lobby').hidden = true; $('game').hidden = false;
+  $('lobby').hidden = true; $('game').hidden = false; refunds.clear();
   $('codeTxt').textContent = S.solo ? t('practiceRoom') : S.code;
   $('btnCode').querySelector('[data-t]').hidden = S.solo;
   $('btnChat').hidden = S.solo;
@@ -1306,7 +1308,9 @@ function render(full, prev){
   }
   placeSeats(false);
   // 座位内容
-  const winners = new Set(); if (done && h.results) h.results.forEach(r => r.winners.forEach(s => winners.add(s)));
+  // winners：真正赢到池的人（皇冠、金框）。paid：有筹码飞过去的人，包括只拿回多下筹码的人（他的筹码数也要等筹码飞到了再涨）
+  const winners = new Set(), paid = new Set();
+  if (done && h.results) { wonPots(v).forEach(r => r.winners.forEach(s => winners.add(s))); h.results.forEach(r => r.winners.forEach(s => paid.add(s))); }
   const eqs = runoutEq(v);
   for (const p of v.players) {
     const o = seatMap.get(p.id); if (!o) continue;
@@ -1322,7 +1326,7 @@ function render(full, prev){
     if (o.av !== avKey) { o.av = avKey; o.avEl.innerHTML = avHTML(p.avatar, p.isBot, p.iq); }
     const nmKey = p.name + (p.isBot ? '|' + p.iq : '');
     if (o.nmKey !== nmKey) { o.nmKey = nmKey; o.nm.innerHTML = (p.isBot ? `<i class="iq l${lvOf(p.iq)}">${p.iq}</i>` : '') + esc(p.name); }
-    setStk(o, p.chips, !full && !!pp, winners.has(p.seat) && justDone);
+    setStk(o, p.chips, !full && !!pp, paid.has(p.seat) && justDone);
     const lk = p.loan ? t('loanTag', { a: short(p.loan) }) : '';
     if (o.loanK !== lk) { o.loanK = lk; o.loan.textContent = lk; o.loan.hidden = !lk; o.plate.classList.toggle('lo', !!lk); }
     // 名牌比预留的宽（大筹码、借款标记）时别出屏：贴边的座位把名牌往里挪
@@ -1527,7 +1531,7 @@ function renderMine(prev, full, newHand, hiOn){
   const done = h && h.street === 'done';
   box.classList.toggle('folded', !!(my.folded && h && !done));
   box.classList.toggle('live', !!(v.me && v.me.legal));
-  const won = done && h.results && h.results.some(r => r.winners.includes(my.seat));
+  const won = done && wonPots(v).some(r => r.winners.includes(my.seat));
   const best = won && hiOn && my.best ? my.best.cards : null;
   const lost = done && hiOn && !won && h.results && h.results.some(r => r.cat >= 0);
   mineEls.forEach((c, i) => {
@@ -1614,7 +1618,9 @@ function renderBets(prev, full){
     if (b._amt !== p.bet || b._unit !== unit || b._crowd !== Gm.crowd) {
       const was = b._amt || 0;
       b._amt = p.bet; b._unit = unit; b._crowd = Gm.crowd;
-      b.lastChild.textContent = fmt(p.bet);
+      // 五位、六位数的金额（一万、十万以上）换紧凑的写法，这样一摞下注筹码不会比排桌子时算的宽度（betW）更宽
+      const txt = fmt(p.bet);
+      b.lastChild.textContent = txt; b.classList.toggle('d5', txt.length === 6); b.classList.toggle('d6', txt.length > 6);
       b.firstChild.innerHTML = GFX.stacks(p.bet, { px: 15, unit, max: Gm.crowd ? 1 : 2 }).html;
       b.hidden = false;
       if (prev && !full && !REDUCED) {
@@ -1680,14 +1686,14 @@ function renderPot(prev, full, flights, justDone){
   if (justDone && anim && h.results) {
     // 底池飞向赢家
     const dens = GFX.split(total, unit, 4).map(s => s.d), bb = v.settings.bb;
-    const bigCat = Math.max(...h.results.map(r => r.cat));
+    const bigCat = Math.max(...h.results.map(r => r.cat)), real = wonPots(v);
     h.results.forEach((r, ri) => r.winners.forEach(s => {
       const p = v.players.find(x => x.seat === s); const o = p && seatMap.get(p.id);
       if (!o) return;
       const mine = p.id === S.myId, at = 650 + ri * 250;
       setTimeout(() => { if (stillDone(h.num)) flyChips(potXY, o.pos, mine ? 9 : 6, 0, dens); }, at);
       setTimeout(() => {
-        if (!stillDone(h.num)) return;
+        if (!stillDone(h.num) || !real.includes(r)) return;   // 只是拿回多下的筹码：筹码照样飞回去，不放星星
         sparkle(o.pos.x, o.pos.y, mine ? 18 : 10);
         if (mine && ri === 0) {   // 我赢了：头像上喷彩纸和金币，手机震一下
           const c = toScreen(o.pos.x, o.pos.y - Gm.A * 0.4), u = Math.min(1.5, Gm.u), bigPot = total >= 40 * bb;
@@ -1699,15 +1705,16 @@ function renderPot(prev, full, flights, justDone){
     }));
     // 葫芦以上的大牌：桌面闪一下金光，彩纸从天上落下来
     // （我自己在摊牌时输了这一手，就不撒彩纸）
-    const my = me(), iLost = !!(my && my.inHand && !my.folded && !h.results.some(r => r.winners.includes(my.seat)));
+    const my = me(), iLost = !!(my && my.inHand && !my.folded && !real.some(r => r.winners.includes(my.seat)));
     if (bigCat >= 6) setTimeout(() => { if (!stillDone(h.num)) return; rePop($('flash'), 'go'); if (!iLost) FX.rain({ n: bigCat >= 8 ? 190 : 120, dur: bigCat >= 8 ? 2.2 : 1.3 }); }, 1000);
     setTimeout(() => { if (stillDone(h.num)) pot.style.opacity = '0'; }, 1150);
   } else pot.style.opacity = (done && !full) ? pot.style.opacity : (potVal > 0 ? '1' : '0');
   if (!done) pot.style.opacity = potVal > 0 || live > 0 ? '1' : '0';
   if (done && (full || REDUCED)) pot.style.opacity = '0';
   if (done && !justDone && !full && ph && ph.street === 'done') pot.style.opacity = '0';
-  // 数字滚动
+  // 数字滚动。六位数的底池（十万以上）在人多的牌桌上写得紧凑一点，不超出排桌子时给底池留的宽度（potW，见 style.css 的 #pot.d6）
   const target = potVal;
+  pot.classList.toggle('d6', fmt(target).length > 6);
   if (full || REDUCED || !prev) { potShown = target; potTween++; $('potAmt').textContent = fmt(target); return; }
   if (target === potShown) return;
   const from = potShown, t0 = performance.now(), id = ++potTween, wait = flights.length ? 400 : 0;
@@ -1759,12 +1766,28 @@ function fitBanner(){
   k = Math.max(k, 0.5);
   el.style.scale = k < 1 ? k.toFixed(2) : '';
 }
+// 摊牌时，下注最多的人比别人多下的那一部分没有人跟。引擎把这部分也算成一个池，判给他自己：这不是赢，只是拿回多下的筹码。
+// refundOf 返回 { seat, amt }（谁、拿回多少），没有这种情况就返回 null。每人这一手一共下了多少 = 分到的（won）− 净输赢（net）。
+// 只认最后一个池、只有他一个赢家、金额正好等于他多下的那部分（金额更大，说明里面还有弃牌的人留下的筹码，那是真赢到的）。
+function refundOf(v){
+  const h = v && v.hand, rs = h && h.street === 'done' && h.results;
+  if (!rs || rs.length < 2) return null;
+  const last = rs[rs.length - 1], shown = v.players.filter(p => p.best), put = p => (p.won || 0) - (p.net || 0);
+  const top = last.winners.length === 1 && shown.find(p => p.seat === last.winners[0]);
+  if (!top || shown.length < 2) return null;
+  const back = put(top) - Math.max(...shown.filter(p => p !== top).map(put));
+  return back > 0 && back === last.amount ? { seat: top.seat, amt: back } : null;
+}
+// 这一手真正分出输赢的池（不算“拿回多下的筹码”那一个）：皇冠、金框、赢的音效都只看这些
+function wonPots(v){ const rs = v && v.hand && v.hand.results; return !rs ? [] : refundOf(v) ? rs.slice(0, -1) : rs; }
 function renderBanner(prev, full, justDone){
   const v = S.view, h = v.hand, el = $('banner'), my = me();
-  let html = '', key = '', big = false, res = [], mineW = false;
+  let html = '', key = '', big = false, res = [], mineW = false, note = '';
   if (h && h.street === 'done' && h.results) {
-    const by = new Map();
-    for (const r of h.results) { const k = r.winners.join(','); const o = by.get(k) || { w: r.winners, amt: 0, cat: r.cat }; o.amt += r.amount; by.set(k, o); }
+    // 有人只是拿回多下的筹码、别的池都没赢（lone）：横幅上不写他，在操作台用一行小字说明（见 renderDock）。
+    // 他要是同时赢了别的池，就和以前一样：拿回的筹码算在他那一行的总数里（和刚才底池显示的数一样）
+    const by = new Map(), rf = refundOf(v), real = wonPots(v), lone = !!rf && !real.some(r => r.winners.includes(rf.seat));
+    for (const r of (lone ? real : h.results)) { const k = r.winners.join(','); const o = by.get(k) || { w: r.winners, amt: 0, cat: r.cat }; o.amt += r.amount; by.set(k, o); }
     html = [...by.values()].map((o, i) => {
       const names = o.w.map(s => (v.players.find(p => p.seat === s) || { name: '?' }).name).join(lang === 'zh' ? '、' : ' & ');
       const myW = my && o.w.includes(my.seat), cls = 'b1' + (myW ? ' mine' : '');
@@ -1775,6 +1798,11 @@ function renderBanner(prev, full, justDone){
       if (cat) { big = o.cat >= 6; return `<div class="b2">${cat}</div><div class="${cls}">${line}</div>`; }
       return `<div class="${cls}">${line}</div><div class="b2 fold">${esc(t('uncontested'))}</div>`;
     }).join('');
+    if (rf) {
+      const p = v.players.find(x => x.seat === rf.seat), nm = p ? p.name : '?';
+      refunds.set(h.num, { n: nm, a: rf.amt });   // 牌局记录里这一行都写成“退回”
+      if (lone) note = esc(my && rf.seat === my.seat ? t('backYou', { a: fmt(rf.amt) }) : t('backTo', { n: nm, a: fmt(rf.amt) }));
+    }
     key = 'r' + h.num;
   } else if (!v.started) { html = `<div class="b0">${esc(t(S.mode === 'host' ? 'hostWait' : 'clientWait'))}</div>`; key = 'w' + lang; }
   else if (v.paused && !(h && h.street !== 'done')) { html = `<div class="b0">${esc(pausedTxt())}</div>`; key = 'p' + S.mode + lang; }   // 打到一半暂停时只在操作台提示，免得压住桌上的筹码
@@ -1782,6 +1810,7 @@ function renderBanner(prev, full, justDone){
   if (el._key === key + lang) return;
   el._key = key + lang; el.innerHTML = html; el.classList.toggle('big', big); el.classList.remove('show');
   el._res = res.length ? `<div class="res${mineW ? ' mine' : ''}">${res.join('<br>')}</div>` : '';
+  el._note = note;
   fitBanner();
   if (key.startsWith('r') && justDone && prev && !REDUCED) {   // 等筹码飞到赢家那里再出字
     el.style.visibility = 'hidden';
@@ -1865,7 +1894,10 @@ function renderDock(){
       if (!v.paused && left > 0) bar = `<div class="nbar"><i style="animation-duration:${total}ms;animation-delay:-${Math.round(Math.max(0, total - left))}ms"></i></div>`;
       // 桌上放不下赢家横幅时，结果写在这里（和横幅一样，等筹码飞到了再出现）
       const bn = $('banner');
-      if (bn.classList.contains('tiny') && bn._res) { const wait = Math.round(1000 - (total - left)); res = wait > 30 && !REDUCED ? bn._res.replace('class="res', `style="animation:fade .35s ${wait}ms backwards" class="res`) : bn._res; resK = wait > 30 ? 'a' : 'b'; }
+      const wait = Math.round(1000 - (total - left)), late = wait > 30 && !REDUCED ? `style="animation:fade .35s ${wait}ms backwards" ` : '';
+      if (bn.classList.contains('tiny') && bn._res) { res = bn._res.replace('class="res', late + 'class="res'); resK = wait > 30 ? 'a' : 'b'; }
+      // 有人只是拿回多下的筹码（没人跟注的那部分）：用一行小字说明，和赢家的字同时出现
+      if (bn._note) { res += `<div ${late}class="rnote">${bn._note}</div>`; resK += (wait > 30 ? 'n' : 'm') + h.num; }
     }
     else if (v.paused) status = esc(pausedTxt());
     else if (!my.inHand) status = esc(t('nextHand'));
@@ -2021,7 +2053,7 @@ function sounds(prev, v, newHand, streetChange){
   }
   if (swept) Snd.collect(0.08);   // 下注扫进底池
   if (h && h.street === 'done' && ph && ph.street !== 'done' && h.results) {
-    const my = me(), mine = my && h.results.some(r => r.winners.includes(my.seat));
+    const my = me(), mine = my && wonPots(v).some(r => r.winners.includes(my.seat));
     const top = Math.max(...h.results.map(r => r.cat));
     if (top >= 0) Snd.reveal();
     if (mine) setTimeout(() => (top >= 6 ? Snd.bigwin : Snd.win)(), 700);
@@ -2126,7 +2158,13 @@ function openMenu(tab, keep){
       <button class="setrow" id="mPts">${ico('gift')}<span class="st"><b>${esc(t('ptsBtn'))}</b><span>${esc(t('ptsSub'))}</span></span><span class="sv">${Wal.inf ? '∞' : fmt(Wal.bal)}</span>${go}</button>
       ${matchMedia('(hover:hover) and (pointer:fine)').matches ? `<div class="setrow">${ico('key')}<span class="st"><b>${esc(t('keysT'))}</b><span>${esc(t('keysSub'))}</span></span></div>` : ''}`;
   } else if (menuTab === 'log') {
-    const lines = v.log.map(logLine).join('<br>').replace(/<br><div/g, '<div').replace(/<\/div><br>/g, '</div>');
+    // 记录从中间开始时，第一条“第 N 手”之前的几行属于第 N−1 手
+    let hn = (v.log.find(e => e && e.k === 'hand') || { h: (v.hand ? v.hand.num : 0) + 1 }).h - 1;
+    const lines = v.log.map(e => {
+      if (e && e.k === 'hand') hn = e.h;
+      const rf = e && e.k === 'pot' && e.side && e.ns.length === 1 && refunds.get(hn);
+      return rf && rf.n === e.ns[0] && rf.a === e.a ? esc(t('backTo', { n: rf.n, a: fmt(rf.a) })) : logLine(e);
+    }).join('<br>').replace(/<br><div/g, '<div').replace(/<\/div><br>/g, '</div>');
     body = lines ? `<div class="log" id="mLog">${lines}</div>` : `<p class="hintx" style="text-align:center;margin:18px 0">${esc(t('noLog'))}</p>`;
   } else {
     body = `<p class="sub" style="margin:0">${esc(t('ranksSub'))}</p><div class="ranks">${t('cats').map((c, i) => [c, i]).reverse().map(([c, i], n) => `<div class="rk"><i>${n + 1}</i><b>${esc(c)}</b><div class="ex" data-ex="${i}"></div></div>`).join('')}</div>`;

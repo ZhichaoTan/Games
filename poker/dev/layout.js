@@ -5,7 +5,7 @@
 // same) and a layout is listed when one kind of overlap passes the threshold, or when a seat or my cards leave the screen.
 // 390x664 and 375x553 are what a phone's browser leaves of the screen once its own bars are taken off.
 //   python3 -m http.server 8765 --bind 127.0.0.1 (repo root)
-//   node poker/dev/layout.js [scene, default bets]        scenes worth running: bets, show, runout, misc
+//   node poker/dev/layout.js [scene, default bets]        scenes worth running: bets, deep, show, runout, misc
 // Env: SIZES=390x664,844x390  NS=2,6,9  LANGS=zh,en  TH=24 (px² allowed per kind)  SHOT=1 (save a picture of each layout listed)
 //   OUT = folder for those pictures (default: poker-shots in the system temp folder)
 const { chromium } = require('playwright');

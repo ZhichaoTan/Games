@@ -1,10 +1,10 @@
 // ===== effects on the board: soft light, sparks and smoke, the specials going off, points, and the pieces flying up to their goal =====
 // Everything here is for the eye only. It reads the picture's clock (V.clock), never the game's, and it may run on a little
 // after the step that started it has ended.
-const NIGHT = () => A.theme === 'mm';
+const NIGHT = () => A.theme !== 'pal';
 const rnd = (a, b) => a + Math.random() * (b - a);
-// sparks show best in white and pale gold at night, in warmer gold on the light meadow
-const SPK = () => (NIGHT() ? ['#fff3b0', '#ffe28a', '#ffffff'] : ['#ffc533', '#ffa62e', '#ffffff']);
+// sparks show best in crisp white and luminous gold on dark crystal/night boards, warmer gold on the light meadow
+const SPK = () => (NIGHT() ? ['#ffffff', '#fff099', '#ffd24a'] : ['#ffc533', '#ffa62e', '#ffffff']);
 
 // ---------- soft light ----------
 // a round blur of one colour, drawn once and stretched to any size
@@ -79,13 +79,21 @@ function heart(x, px, py, s) {
 // a piece pops: a soft cloud in its colour, a few drops flying out, a ring and a glint
 function popBurst(v, lite) {
   const c = R.c, px = R.bx + (v.x + 0.5) * c, py = R.by + (v.y + 0.5) * c;
-  if (v.k !== 0) { spray(px, py, lite ? 4 : 8, { kind: 'star', col: SPK(), sp: 4.2, size: 0.085, life: 480, g: 2 }); return; }
-  const col = A.COL[v.c].k;
-  spray(px, py, lite ? 3 : 6, { kind: 'dot', col, sp: 4.4, size: 0.085, life: 430, g: 13, up: 1.2 });
+  if (v.k !== 0) { spray(px, py, lite ? 5 : 10, { kind: 'star', col: SPK(), sp: 4.8, size: 0.095, life: 500, g: 2 }); return; }
+  const col = A.COL[v.c].k, ck = A.theme === 'ck';
+  spray(px, py, lite ? 4 : (ck ? 9 : 6), { kind: 'dot', col: ck ? [col, col, '#ffffff'] : col, sp: ck ? 5.6 : 4.4, size: ck ? 0.1 : 0.085, life: 450, g: 13, up: 1.5 });
   if (lite) return;
-  part({ x: px, y: py, vx: 0, vy: 0, max: 300, size: c * 0.52, col: NIGHT() ? '#ffffff' : col, kind: 'ring', grow: 1, a: 0.85 });
-  part({ x: px, y: py, vx: 0, vy: -c * 0.0002, max: 380, size: c * 0.5, col, kind: 'smoke', grow: 0.7, a: NIGHT() ? 0.4 : 0.5 });
-  spray(px, py, 2, { kind: 'star', col: '#ffffff', sp: 2.6, size: 0.075, life: 420, g: 0 });
+  if (ck) {
+    part({ x: px, y: py, vx: 0, vy: 0, max: 220, size: c * 0.88, col, kind: 'glow', a: 0.85 });
+    part({ x: px, y: py, vx: 0, vy: 0, max: 240, size: c * 0.48, col: '#ffffff', kind: 'ring', grow: 1.35, a: 0.95 });
+    part({ x: px, y: py, vx: 0, vy: 0, max: 340, size: c * 0.62, col, kind: 'ring', grow: 1.4, a: 0.9, delay: 28 });
+    spray(px, py, 4, { kind: 'star', col: ['#ffffff', '#ffe98a', col], sp: 3.8, size: 0.095, life: 460, g: -0.5, r0: 0.18 });
+    if (Math.random() < 0.45) part({ x: px, y: py - c * 0.08, vx: rnd(-0.3, 0.3) * c * 0.001, vy: -c * 0.0014, max: 520, size: c * 0.13, col: '#ff7aa8', kind: 'heart' });
+  } else {
+    part({ x: px, y: py, vx: 0, vy: 0, max: 300, size: c * 0.52, col: NIGHT() ? '#ffffff' : col, kind: 'ring', grow: 1, a: 0.85 });
+    spray(px, py, 2, { kind: 'star', col: '#ffffff', sp: 2.6, size: 0.075, life: 420, g: 0 });
+  }
+  part({ x: px, y: py, vx: 0, vy: -c * 0.0002, max: 380, size: c * 0.52, col, kind: 'smoke', grow: 0.75, a: NIGHT() ? 0.45 : 0.5 });
 }
 function sparkle(cell, col, n) { const [px, py] = pxOf(cell); spray(px, py, n, { kind: 'star', col: col || SPK(), sp: 3.2, size: 0.085, life: 520, g: 0, r0: 0.25 }); }
 // one glint that stays where it is
@@ -472,9 +480,9 @@ function drawParts(x, t) {
       x.globalAlpha = k < 0.72 ? 1 : 1 - (k - 0.72) / 0.28;
       const sc = k < 0.2 ? 0.4 + 0.6 * backOut(k / 0.2, 2.6) : 1, ty = py - c * 0.1 - easeOut(k) * c * 0.75;
       x.save(); x.translate(px, ty); x.scale(sc, sc); if (s.big) x.rotate(Math.sin(k * 9) * 0.05 * (1 - k));
-      x.font = `800 ${Math.round(c * (s.big ? 0.54 : 0.4))}px Manrope,sans-serif`;
-      x.lineWidth = Math.max(2.5, c * 0.1); x.strokeStyle = pal ? 'rgba(140,62,18,.95)' : 'rgba(30,14,40,.9)'; x.strokeText(s.text, 0, 0);
-      x.fillStyle = s.big ? (pal ? '#ffe45c' : '#ffe9a8') : '#ffffff'; x.fillText(s.text, 0, 0);
+      x.font = `800 ${Math.round(c * (s.big ? 0.6 : 0.44))}px Manrope,sans-serif`;
+      x.lineWidth = Math.max(3, c * 0.12); x.strokeStyle = pal ? 'rgba(140,62,18,.95)' : 'rgba(18,14,48,.95)'; x.strokeText(s.text, 0, 0);
+      x.fillStyle = s.big ? (pal ? '#ffe45c' : '#ffe66d') : '#ffffff'; x.fillText(s.text, 0, 0);
       x.restore();
     }
     x.globalAlpha = 1;

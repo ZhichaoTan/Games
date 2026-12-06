@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en" data-theme="pal">
+<html lang="en" data-theme="ck">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#bfe6fb">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="description" content="Puffy Pals: swap six little animals into lines of three. Sixty levels on your own, or a score race with 2 to 4 friends online. A second look, Mochi Moon, puts animal mochi at a lantern fair.">
-<title>Puffy Pals</title>
+<meta name="description" content="Chii Pals: swap six super-cute Nagano-style pals into lines of three. Sixty levels on your own, or a score race with 2 to 4 friends online.">
+<title>Chii Pals</title>
 <script>/*@@NOZOOM@@*/</script>
-<script>try{var qt=new URLSearchParams(location.search).get('theme'),st=JSON.parse(localStorage.getItem('mh_tt_prefs')||'{}').theme,th=(qt==='mm'||qt==='ck'||qt==='pal')?qt:(st==='mm'||st==='ck')?st:'pal';document.documentElement.dataset.theme=th}catch(e){}</script>
+<script>try{var qt=new URLSearchParams(location.search).get('theme'),st=JSON.parse(localStorage.getItem('mh_tt_prefs')||'{}').theme,th=(qt==='mm'||qt==='ck'||qt==='pal')?qt:(st==='mm'||st==='pal'||st==='ck')?st:'ck';document.documentElement.dataset.theme=th}catch(e){}</script>
 <style>
 /*@@FONT@@*/
 /* ===== three looks: 'mm' the lantern fair at night, 'pal' (default) the sunny meadow, 'ck' Chiikawa-inspired tiny pals. Everything below reads these. ===== */
@@ -62,6 +62,12 @@ html[data-theme=pal],html[data-theme=ck]{
   --brush:"TTRound","Yuanti SC","YouYuan",var(--ui);
   --dfam:"Fredoka",var(--ui);--dst:normal;
 }
+html[data-theme=ck]{
+  --gold:#e85288;--gold2:#c94676;--b1:#ffdf75;--b2:#ff9a52;--b3:#df6f2b;
+  --popc:#ffbe2e;--popbig:#ff4d8d;--popsh:3.5px 0 #fff,-3.5px 0 #fff,0 3.5px #fff,0 -3.5px #fff,2.5px 2.5px #fff,-2.5px 2.5px #fff,2.5px -2.5px #fff,-2.5px -2.5px #fff,0 8px 18px rgba(18,22,60,.55);
+  --brush:"STYuanti-SC-Bold","Yuanti SC","YouYuan","Hiragino Maru Gothic ProN","PingFang SC",var(--ui);
+}
+html[data-theme=ck] .title .w1,html[data-theme=ck] .maptop .grow,html[data-theme=ck] .chap .ch b,html[data-theme=ck] .lvcard .lvh b,html[data-theme=ck] .pop,html[data-theme=ck] .wmsg .h,html[data-theme=ck] .sheet h3,html[data-theme=ck] .res-head .t1{font-weight:800}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg0);color:var(--ink);font-family:var(--ui);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 html[lang=en] body{font-family:"Manrope",var(--ui)}
@@ -195,7 +201,7 @@ html[lang=en] .title .seal{display:none}
 html[lang=en] .title .w1{font:var(--dst) 700 54px/1 var(--dfam);letter-spacing:-.015em;padding:0 6px 6px 0}
 html[data-theme=pal] .title h1,html[data-theme=ck] .title h1{filter:drop-shadow(0 3px 0 #fff) drop-shadow(0 8px 14px rgba(200,110,50,.28))}
 html[data-theme=pal] .title .w1,html[data-theme=ck] .title .w1{font-size:54px;letter-spacing:3px;--tg:linear-gradient(180deg,#ffb84d 8%,#ff8a4c 60%,#ff6f6f 100%);padding:4px 4px 4px}
-html[data-theme=ck] .title .w1{--tg:linear-gradient(180deg,#ff9aba 8%,#ff73a2 58%,#eb568a 100%)}
+html[data-theme=ck] .title .w1{--tg:linear-gradient(180deg,#ff85b3 8%,#ff5492 55%,#e03474 100%)}
 html[data-theme=pal][lang=en] .title .w1,html[data-theme=ck][lang=en] .title .w1{font-size:52px;letter-spacing:0;padding:2px 4px 4px}
 html[data-theme=pal] .seal,html[data-theme=ck] .seal{display:none}
 .tagline{position:relative;isolation:isolate;margin:12px auto 0;color:var(--ink2);font-size:14px;line-height:1.65;max-width:330px;text-wrap:balance;text-shadow:var(--tsh)}

@@ -135,7 +135,14 @@ function beginPhase(ph) {
     if (kinds.has('rays') || kinds.has('conv')) SND.play('firework');
     if (kinds.has('flash')) SND.play('combo');
     if (kinds.has('ham')) SND.play('hammer', HAM_HIT);
-    if (any && !kinds.size) { SND.play('pop', 0, { w: ph.wave, big: ph.hits.length >= 5 }); SND.vibrate(ph.wave ? 10 : 6); }
+    if (any && !kinds.size) {
+      SND.play('pop', 0, { w: ph.wave, big: ph.hits.length >= 5 }); SND.vibrate(ph.wave ? 12 : 7);
+      if (A.theme === 'ck' && ph.hits.length >= 3) {
+        V.shake = Math.max(V.shake, Math.min(8.5, 1.8 + ph.wave * 1.5 + (ph.hits.length >= 4 ? 2.2 : 0)));
+        const c0 = ph.pts.length ? ph.pts[0][0] : ph.hits[0][0];
+        V.pushes.push({ x: cx(c0), y: cy(c0), r: 2.3 + Math.min(1.2, ph.wave * 0.25), amp: 0.1 + Math.min(0.08, ph.wave * 0.02), t0: T0 + 60, d: 300 });
+      }
+    }
     else if (any && ph.ring > 0) SND.play('pop', 40, { w: ph.wave + 1 });
     if (ph.obs.length) { if (ph.obs.some(x => x[3] >= 0 && V.box[x[0]] > x[3])) SND.play('box', 30); if (ph.obs.some(x => V.cage[x[0]] && !x[2])) SND.play('cage', 30); if (ph.obs.some(x => V.frost[x[0]] > x[1])) SND.play('frost', 40); }
     if (ph.made.length) SND.play('make', 120);
@@ -350,7 +357,7 @@ const SIDE_W = 172;
 const oppColW = () => (R.side ? Math.min(230, Math.round(R.gw * 0.27)) : Math.min(300, Math.round(R.gw * 0.24)));
 // colours that follow the theme: the board's tray, its floor and the small boards
 const FLOOR = () => A.theme === 'ck'
-  ? { shadow: 'rgba(140,80,100,.26)', lip: '#f2c8d8', rim1: '#ffffff', rim2: '#fff0f6', edge: 'rgba(220,140,170,.35)', base: '#fff3f7', inset: 'rgba(180,105,130,.18)', odd: 'rgba(248,216,228,.5)', even: 'rgba(255,255,255,.72)', hi: 'rgba(255,255,255,.55)', mini: 'rgba(255,245,249,.95)' }
+  ? { shadow: 'rgba(24,30,72,.38)', lip: '#d998b8', rim1: '#fff8fb', rim2: '#ffdce9', edge: 'rgba(255,115,168,.55)', base: 'rgba(24,32,70,.94)', inset: 'rgba(8,12,34,.54)', odd: 'rgba(56,74,144,.58)', even: 'rgba(35,48,102,.64)', hi: 'rgba(195,220,255,.15)', mini: 'rgba(24,32,70,.92)' }
   : A.theme === 'pal'
   ? { shadow: 'rgba(110,75,40,.3)', lip: '#e7c9a0', rim1: '#ffffff', rim2: '#fff1dc', edge: 'rgba(190,140,90,.35)', base: '#fbeeda', inset: 'rgba(150,100,50,.2)', odd: 'rgba(238,214,176,.5)', even: 'rgba(255,255,255,.62)', hi: 'rgba(255,255,255,.5)', mini: 'rgba(255,248,232,.95)' }
   : { shadow: 'rgba(0,0,0,.6)', lip: 'rgba(8,6,30,.9)', rim1: 'rgba(255,236,210,.34)', rim2: 'rgba(255,205,130,.16)', edge: 'rgba(255,220,150,.5)', base: 'rgba(15,13,46,.9)', inset: 'rgba(0,0,0,.4)', odd: 'rgba(255,255,255,.085)', even: 'rgba(255,255,255,.04)', hi: 'rgba(255,255,255,.06)', mini: 'rgba(14,12,44,.85)' };
@@ -358,7 +365,7 @@ const BG_M = 0.9;   // the margin round the board in its cached picture, in cell
 // the board's tray: drawn once per size and shape
 function boardBg() {
   const key = A.theme + ':' + R.c + ':' + DPR + ':' + V.W + 'x' + V.H + ':' + Array.from(V.hole).join('') + ':' + (V.g && V.g.ing.total ? 1 : 0);
-  const F = FLOOR(), pal = A.theme !== 'mm';
+  const F = FLOOR(), pal = A.theme === 'pal';
   if (key === V.bgKey && V.bg) return V.bg;
   V.bgKey = key;
   const c = R.c * DPR, m = c * BG_M, w = Math.ceil(c * V.W + 2 * m), h = Math.ceil(c * V.H + 2 * m);
@@ -478,7 +485,7 @@ function drawBoard(t) {
     } else x.drawImage(img, R.bx + cx(i) * c - c * A.PAD, R.by + cy(i) * c - c * A.PAD, s, s);
   }
   // a firework dims the board for a moment, so its sparks show
-  if (V.dim > 0.01) { x.fillStyle = A.theme !== 'mm' ? `rgba(70,40,90,${V.dim * 0.3})` : `rgba(4,2,20,${V.dim * 0.5})`; x.beginPath(); rrect(x, R.bx - c * 0.14, R.by - c * 0.14, c * V.W + c * 0.28, c * V.H + c * 0.28, c * 0.34); x.fill(); V.dim *= 0.93; }
+  if (V.dim > 0.01) { x.fillStyle = A.theme === 'pal' ? `rgba(70,40,90,${V.dim * 0.3})` : `rgba(6,4,26,${V.dim * 0.52})`; x.beginPath(); rrect(x, R.bx - c * 0.14, R.by - c * 0.14, c * V.W + c * 0.28, c * V.H + c * 0.28, c * 0.34); x.fill(); V.dim *= 0.93; }
   drawRush(x, t);
   drawFx(x, t);
   drawParts(x, t);
@@ -486,7 +493,7 @@ function drawBoard(t) {
 }
 // what is picked, pointed at or about to be hammered
 function drawMarks(x, t) {
-  const c = R.c, pal = A.theme !== 'mm';
+  const c = R.c, pal = A.theme === 'pal';
   const cellBox = (i, pad) => { x.beginPath(); rrect(x, R.bx + cx(i) * c + pad, R.by + cy(i) * c + pad, c - 2 * pad, c - 2 * pad, c * 0.22); };
   // a mouse over a cell, or the keyboard's cursor
   if (V.hover >= 0 && V.hover !== V.sel && !V.hole[V.hover]) { cellBox(V.hover, 2); x.fillStyle = pal ? 'rgba(255,190,90,.2)' : 'rgba(255,255,255,.1)'; x.fill(); }
@@ -553,10 +560,11 @@ function drawPiece(x, v, t, hint) {
       s *= 1 - 0.6 * kk; a = 1 - 0.35 * kk; white = 0.75 * k;
       if (k >= 1) { v.gone = true; return; }
     } else {
-      // a little squash, a spring up, and it bursts
-      if (e < 60) { const q = easeOut(e / 60); sxk = 1 + 0.17 * q; syk = 1 - 0.14 * q; }
-      else if (e < 125) { const q = (e - 60) / 65; sxk = 1.17 - 0.2 * q; syk = 0.86 + 0.42 * q; s *= 1 + 0.2 * q; white = 0.8 * q; }
-      else { const q = clamp((e - 125) / 70, 0, 1); sxk = 0.97; syk = 1.28; s *= 1.2 * (1 - 0.72 * q); a = 1 - q; white = 0.8; }
+      // a punchy squash, an energetic spring-up swell, and a bright flash burst
+      const punch = A.theme === 'ck' ? 1.32 : 1;
+      if (e < 56) { const q = easeOut(e / 56); sxk = 1 + 0.21 * punch * q; syk = 1 - 0.17 * punch * q; }
+      else if (e < 122) { const q = (e - 56) / 66; sxk = 1 + 0.21 * punch - 0.24 * punch * q; syk = 1 - 0.17 * punch + 0.48 * punch * q; s *= 1 + 0.28 * punch * q; white = 0.9 * q; }
+      else { const q = clamp((e - 122) / 73, 0, 1); sxk = 0.96; syk = 1.3; s *= (1 + 0.28 * punch) * (1 - 0.76 * q); a = 1 - q; white = 0.9; }
       if (!P.burst && e >= 105) { P.burst = true; popBurst(v, P.lite); }
       if (e >= 195) { v.gone = true; return; }
     }
@@ -597,7 +605,7 @@ function drawPiece(x, v, t, hint) {
     const w = Math.max(0, Math.sin(t / 130)) * 0.12 * (0.6 + 0.4 * Math.sin(t / 900));
     ox += (cx(other) - cx(me)) * w * c; oy += (cy(other) - cy(me)) * w * c;
   }
-  if (v.id === V.selId) { const b = Math.abs(Math.sin(t / 150)) * c * 0.07; oy -= b; }
+  if (v.id === V.selId) { const b = Math.abs(Math.sin(t / 135)); oy -= b * c * 0.095; s *= 1.07 + 0.04 * b; }
   // the piece under the finger sinks a little, follows the finger, and springs back when let go
   const pr = V.press;
   if (pr && pr.id === v.id) {

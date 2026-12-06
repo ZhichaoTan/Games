@@ -29,12 +29,12 @@
   ];
   // Chiikawa-inspired pals: 0 chii (sakura pink)  1 hachi (sky blue)  2 usagi (sunny yellow)  3 momo (lavender)  4 kuri (chestnut orange)  5 pajama (mint green)
   const CKC = [
-    { c: '#fff8fa', a: '#ffd3e2', b: '#ee88aa', k: '#ff8fb4', key: 'chii' },
-    { c: '#f2f8ff', a: '#b7dcff', b: '#5fa4eb', k: '#6db7ff', key: 'hachi' },
-    { c: '#fffce4', a: '#ffe98a', b: '#e0b034', k: '#ffd447', key: 'usagi' },
-    { c: '#f7f3ff', a: '#d9cbff', b: '#9c82e6', k: '#a98eff', key: 'momo' },
-    { c: '#fff4e8', a: '#f2be8a', b: '#c97838', k: '#e89248', key: 'kuri' },
-    { c: '#f0fdf0', a: '#b8ebb3', b: '#5cb558', k: '#6cd168', key: 'pajama' },
+    { c: '#fff5f9', a: '#ff8cb8', b: '#e03e7a', k: '#ff5c99', key: 'chii' },
+    { c: '#eef7ff', a: '#5cb2ff', b: '#1674d8', k: '#2998ff', key: 'hachi' },
+    { c: '#fffbe0', a: '#ffe04d', b: '#d99b14', k: '#ffd426', key: 'usagi' },
+    { c: '#f5f0ff', a: '#a888ff', b: '#683ef0', k: '#9670ff', key: 'momo' },
+    { c: '#fff2e2', a: '#e88b48', b: '#a84212', k: '#eb7a30', key: 'kuri' },
+    { c: '#ebfaef', a: '#54db7d', b: '#189942', k: '#2fd462', key: 'pajama' },
   ];
   let theme = 'pal';
   const CR = G.MMCritters;
@@ -245,8 +245,8 @@
   // ---------- obstacles ----------
   function frost(n) {
     // sugar frost on the floor of a cell: one layer is thin, two are thick and crusty
-    // on the light meadow floor the ice is a deeper blue, so it still shows
-    const pal = theme !== 'mm';
+    // on the light meadow floor the ice is a deeper blue, so it still shows; on dark crystal/night floors it glows icy cyan
+    const pal = theme === 'pal';
     const P = [{ d: RR(3, 3, 94, 94, 16), f: pal ? (n > 1 ? 'rgba(104,176,236,.62)' : 'rgba(140,200,246,.42)') : (n > 1 ? 'rgba(214,236,255,.62)' : 'rgba(214,236,255,.34)'), s: n > 1 ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.55)', w: n > 1 ? 3.4 : 2 }];
     if (n > 1) P.push({ d: 'M14 30L30 14M14 54L54 14M14 78L78 14M26 90L90 26M50 90L90 50M74 90L90 74', s: '#fff', w: 2.2, o: 0.45 });
     P.push({ d: star(24, 24, 7, 0.3) + star(76, 72, 5.5, 0.3), f: '#fff', o: n > 1 ? 0.95 : 0.75 });

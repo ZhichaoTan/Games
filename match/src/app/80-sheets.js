@@ -2,7 +2,7 @@
 $('btnMenu').onclick = () => showMenu();
 $('btnChat').onclick = () => showChat();
 const togRow = (lab, on, id) => `<div class="mrow"><span class="grow">${esc(lab)}</span><button class="tog${on ? ' on' : ''}" data-tog="${id}" aria-label="${esc(lab)}"><i></i></button></div>`;
-const THEMES = ['pal', 'mm', 'ck'];
+const THEMES = ['ck', 'pal', 'mm'];
 const themeSeg = () => `<div class="mrow"><span class="grow">${esc(T('theme'))}</span><div class="seg">${THEMES.map(x => `<button data-theme="${x}" class="${P.theme === x ? 'on' : ''}">${esc(T('themes')[x])}</button>`).join('')}</div></div>`;
 function showMenu() {
   if (!S) return;

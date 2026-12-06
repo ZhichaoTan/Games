@@ -343,227 +343,487 @@
     },
   };
 
-  // ---------- Chiikawa-inspired theme · six tiny soft buddies (chii, hachi, usagi, momo, kuri, pajama) ----------
+  // ---------- Chiikawa theme · six Nagano-style chibi pals with high-contrast silhouettes ----------
+  const CK_INK = '#261719';
   const CK_SPEC = {
-    chii: { body: '#fff8fa', shade: '#ffe0ea', ear: '#ffb8ce', accent: '#ff82ab', star: '#ffe27a' },
-    hachi: { body: WHITE, blue: '#72b8ff', inner: '#d9eeff' },
-    usagi: { body: '#ffe174', ear: '#ffaea8', tail: '#fff5cc' },
-    momo: { body: '#fffcff', fur: '#c6b0ff', dark: '#a98ef5', ear: '#ffd1e3' },
-    kuri: { cap: '#d98948', shine: '#f5b878', face: '#fff3e2', ear: '#c77638' },
-    pajama: { suit: '#8be082', shade: '#6bc464', face: '#fffaf0', horn: '#fff4d4', btn: '#ffe074' },
+    chii: { body: '#ffffff', shade: '#f6e4ee', earIn: '#ffd6e6', bag: '#ff4788', bagHi: '#ffa6c6', rim: '#ff5c99' },
+    hachi: { body: '#ffffff', shade: '#e2effc', blue: '#1f8cf5', blueHi: '#6cb8ff', rim: '#38a3ff' },
+    usagi: { body: '#ffdf4d', shade: '#f2b318', ear: '#ff96a0', tail: '#fff8dc', rim: '#ffba1a' },
+    momo: { body: '#ffffff', fur: '#926dff', furDark: '#6f42f5', furHi: '#c4b0ff', ear: '#433766', earIn: '#7d6eb0', rim: '#8e66ff' },
+    kuri: { cap: '#9e360b', capMid: '#bf4e1b', capHi: '#e88746', face: '#ffde9e', shade: '#eeb868', nose: '#54200b', rim: '#e06d28' },
+    pajama: { suit: '#26c458', shade: '#189e42', earIn: '#78ed9b', face: '#ffffff', bow: '#ffffff', rim: '#36de6c' },
   };
   const CK_TYPES = ['chii', 'hachi', 'usagi', 'momo', 'kuri', 'pajama'];
 
-  // chibi round body shared by the six tiny buddies (compact 2-head-tall silhouette, feet near y 90)
-  function ckBody(g) {
-    blob(g, [[50, 26], [70, 26, 83.5, 41, 83.5, 62], [83.5, 81, 70, 90, 50, 90], [30, 90, 16.5, 81, 16.5, 62], [16.5, 41, 30, 26, 50, 26]]);
+  // Nagano's signature round-crowned pear-mochi head: rounded dome crown, plump lower cheeks, gently flattened base
+  function ckHead(g, topY) {
+    const ty = topY || 22;
+    blob(g, [
+      [50, ty],
+      [71.5, ty, 85.8, 37.5, 87.0, 59.8],
+      [88.2, 77.8, 74.8, 87.8, 50, 87.8],
+      [25.2, 87.8, 11.8, 77.8, 13.0, 59.8],
+      [14.2, 37.5, 28.5, ty, 50, ty],
+    ]);
   }
-  function ckFeet(g, fill) {
-    ell(g, 38.5, 89.5, 6, 4); paint(g, fill);
-    ell(g, 61.5, 89.5, 6, 4); paint(g, fill);
+  function ckPaint(g, fill, lw) {
+    if (fill) { g.fillStyle = fill; g.fill(); }
+    if (lw !== false) { g.strokeStyle = CK_INK; g.lineWidth = lw || LW * 1.05; g.stroke(); }
   }
-  function ckCatMouth(g, face, x, y, w) {
-    w = w || 1;
-    if (face === 'happy' || face === 'wow' || face === 'sleep') { mouth(g, face, x, y, w); return; }
+  // High-contrast colored sticker aura so all 6 characters separate effortlessly at a glance
+  function ckRim(g, pathFn, col) {
     g.save();
-    g.beginPath();
-    g.moveTo(x - 4.4 * w, y);
-    g.quadraticCurveTo(x - 2.2 * w, y + 3.4 * w, x, y + 0.4 * w);
-    g.quadraticCurveTo(x + 2.2 * w, y + 3.4 * w, x + 4.4 * w, y);
-    g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
+    pathFn();
+    g.strokeStyle = col;
+    g.lineWidth = LW * 3.3;
+    g.globalAlpha = 0.72;
+    g.stroke();
     g.restore();
   }
-  function ckBrows(g, x1, x2, y, tilt) {
+  function ckPaws(g, fill, cheer, cy) {
+    if (cheer) {
+      const py = cy || 66;
+      for (const s of [1, -1]) {
+        g.save(); g.translate(50 + s * 37.2, py); g.scale(s, 1); g.rotate(0.72);
+        ell(g, 0, -3.6, 5.1, 7.4); ckPaint(g, fill, LW * 0.94);
+        g.restore();
+      }
+    } else {
+      ell(g, 32.5, 87.8, 6.0, 4.0, 0.14); ckPaint(g, fill, LW * 0.92);
+      ell(g, 67.5, 87.8, 6.0, 4.0, -0.14); ckPaint(g, fill, LW * 0.92);
+    }
+  }
+  // Nagano eyes: solid glossy dark bead ovals with crisp upper-left dot + tiny lower-right pinpoint
+  function ckEyes(g, face, dx, y, sc) {
+    sc = sc || 1;
+    const xs = [50 - dx, 50 + dx];
+    g.save();
+    if (face === 'blink' || face === 'sleep') {
+      const dip = face === 'sleep' ? 2.9 : 2.0;
+      g.beginPath();
+      for (const x of xs) {
+        g.moveTo(x - 4.3 * sc, y + 0.4);
+        g.quadraticCurveTo(x, y + 0.4 + dip * 2 * sc, x + 4.3 * sc, y + 0.4);
+      }
+      g.strokeStyle = CK_INK; g.lineWidth = 2.45 * sc; g.stroke();
+    } else if (face === 'happy') {
+      g.beginPath();
+      for (const x of xs) {
+        g.moveTo(x - 4.7 * sc, y + 1.8 * sc);
+        g.quadraticCurveTo(x, y - 5.2 * sc, x + 4.7 * sc, y + 1.8 * sc);
+      }
+      g.strokeStyle = CK_INK; g.lineWidth = 2.65 * sc; g.stroke();
+    } else {
+      const w = (face === 'wow' ? 1.13 : 1) * sc;
+      for (const x of xs) {
+        ell(g, x, y, 4.05 * w, 4.55 * w); g.fillStyle = CK_INK; g.fill();
+        ell(g, x - 1.1 * w, y - 1.55 * w, 1.5 * w, 1.5 * w); g.fillStyle = '#ffffff'; g.fill();
+        ell(g, x + 1.15 * w, y + 1.85 * w, 0.74 * w, 0.74 * w); g.fillStyle = '#ffffff'; g.fill();
+      }
+    }
+    g.restore();
+  }
+  // Nagano pink cheeks WITH 3 iconic diagonal blush hatch lines (///)
+  function ckCheeks(g, dx, y, rx, ry, face) {
+    g.save();
+    g.globalAlpha = face === 'happy' || face === 'wow' ? 0.9 : 0.78;
+    ell(g, 50 - dx, y, rx, ry); g.fillStyle = '#ff88ad'; g.fill();
+    ell(g, 50 + dx, y, rx, ry); g.fill();
+    g.globalAlpha = 0.76;
+    g.beginPath();
+    for (const cx of [50 - dx, 50 + dx]) {
+      for (const k of [-1, 0, 1]) {
+        const sx = cx + k * 2.85;
+        g.moveTo(sx + 1.05, y - 1.75);
+        g.lineTo(sx - 1.05, y + 1.75);
+      }
+    }
+    g.strokeStyle = '#9e3855'; g.lineWidth = 1.32; g.stroke();
+    g.restore();
+  }
+  function ckBrows(g, dx, y, kind) {
     g.save();
     g.beginPath();
-    g.moveTo(x1 - 3.6, y + tilt); g.quadraticCurveTo(x1, y - 1.2, x1 + 3.6, y - tilt);
-    g.moveTo(x2 - 3.6, y - tilt); g.quadraticCurveTo(x2, y - 1.2, x2 + 3.6, y + tilt);
-    g.strokeStyle = INK; g.lineWidth = 1.9; g.stroke();
+    if (kind === 'worry') {
+      g.moveTo(50 - dx - 3.6, y + 1.4); g.quadraticCurveTo(50 - dx, y - 1.2, 50 - dx + 3.4, y - 0.5);
+      g.moveTo(50 + dx - 3.4, y - 0.5); g.quadraticCurveTo(50 + dx, y - 1.2, 50 + dx + 3.6, y + 1.4);
+    } else if (kind === 'high') {
+      g.moveTo(50 - dx - 3.9, y + 1.0); g.quadraticCurveTo(50 - dx, y - 2.9, 50 - dx + 3.9, y + 1.0);
+      g.moveTo(50 + dx - 3.9, y + 1.0); g.quadraticCurveTo(50 + dx, y - 2.9, 50 + dx + 3.9, y + 1.0);
+    } else {
+      g.moveTo(50 - dx - 3.6, y + 0.7); g.quadraticCurveTo(50 - dx, y - 1.9, 50 - dx + 3.6, y + 0.7);
+      g.moveTo(50 + dx - 3.6, y + 0.7); g.quadraticCurveTo(50 + dx, y - 1.9, 50 + dx + 3.6, y + 0.7);
+    }
+    g.strokeStyle = CK_INK; g.lineWidth = 1.95; g.stroke();
+    g.restore();
+  }
+  function ckNoseMouth(g, face, y, o) {
+    o = o || {};
+    const sc = o.sc || 1;
+    g.save();
+    if (o.nose !== false) {
+      ell(g, 50, y - 2.3 * sc, 1.55 * sc, 1.1 * sc);
+      g.fillStyle = o.noseCol || CK_INK; g.fill();
+    }
+    const w = 4.2 * sc;
+    if (face === 'happy') {
+      // Expressive joyful Nagano open laugh: 'ω' top lip + deep coral-berry cup + soft pink tongue!
+      const mouthPath = () => {
+        g.beginPath();
+        g.moveTo(50 - w * 1.35, y + 0.1);
+        g.quadraticCurveTo(50 - w * 0.62, y + 2.4 * sc, 50, y - 0.2);
+        g.quadraticCurveTo(50 + w * 0.62, y + 2.4 * sc, 50 + w * 1.35, y + 0.1);
+        g.bezierCurveTo(50 + w * 1.28, y + 11.2 * sc, 50 - w * 1.28, y + 11.2 * sc, 50 - w * 1.35, y + 0.1);
+        g.closePath();
+      };
+      mouthPath();
+      g.fillStyle = '#d94865'; g.fill();
+      g.save(); mouthPath(); g.clip();
+      ell(g, 50, y + 8.0 * sc, w * 1.0, 3.8 * sc);
+      g.fillStyle = '#ff9bb4'; g.fill();
+      g.restore();
+      mouthPath();
+      g.strokeStyle = CK_INK; g.lineWidth = 1.85; g.stroke();
+      if (o.fang) {
+        g.beginPath();
+        g.moveTo(52.2, y + 1.2); g.lineTo(53.7, y + 3.8); g.lineTo(54.8, y + 0.8); g.closePath();
+        g.fillStyle = '#ffffff'; g.fill();
+        g.strokeStyle = CK_INK; g.lineWidth = 1.15; g.stroke();
+      }
+    } else if (face === 'wow') {
+      ell(g, 50, y + 2.8 * sc, 2.6 * sc, 3.3 * sc);
+      g.fillStyle = '#d94865'; g.fill();
+      g.strokeStyle = CK_INK; g.lineWidth = 1.85; g.stroke();
+    } else if (face === 'sleep') {
+      ell(g, 50, y + 1.6 * sc, 1.8 * sc, 1.3 * sc);
+      g.fillStyle = '#d94865'; g.fill();
+    } else if (o.momo) {
+      g.beginPath();
+      g.moveTo(50 - w * 0.92, y + 0.3);
+      g.quadraticCurveTo(50 - w * 0.44, y + 2.6 * sc, 50, y + 0.1);
+      g.quadraticCurveTo(50 + w * 0.44, y + 2.6 * sc, 50 + w * 0.92, y + 0.3);
+      g.strokeStyle = CK_INK; g.lineWidth = 1.95; g.stroke();
+      g.beginPath();
+      g.moveTo(47.8, y + 1.7); g.bezierCurveTo(48.2, y + 5.8, 51.8, y + 5.8, 52.2, y + 1.7); g.closePath();
+      g.fillStyle = '#ff8da8'; g.fill(); g.strokeStyle = CK_INK; g.lineWidth = 1.35; g.stroke();
+    } else {
+      g.beginPath();
+      g.moveTo(50 - w, y + 0.2);
+      g.quadraticCurveTo(50 - w * 0.5, y + 3.4 * sc, 50, y - 0.3);
+      g.quadraticCurveTo(50 + w * 0.5, y + 3.4 * sc, 50 + w, y + 0.2);
+      g.strokeStyle = CK_INK; g.lineWidth = 2.0; g.stroke();
+      if (o.fang) {
+        g.beginPath();
+        g.moveTo(51.8, y + 1.7); g.lineTo(53.2, y + 4.3); g.lineTo(54.2, y + 1.3); g.closePath();
+        g.fillStyle = '#ffffff'; g.fill();
+        g.strokeStyle = CK_INK; g.lineWidth = 1.2; g.stroke();
+      }
+      g.beginPath();
+      if (o.lip === 'usagi') {
+        g.moveTo(47.2, y + 4.6 * sc); g.quadraticCurveTo(50, y + 6.4 * sc, 52.8, y + 4.6 * sc);
+      } else {
+        g.moveTo(48.3, y + 4.7 * sc); g.lineTo(51.7, y + 4.7 * sc);
+      }
+      g.strokeStyle = CK_INK; g.lineWidth = 1.6; g.stroke();
+    }
     g.restore();
   }
 
   const CK_DRAW = {
     chii(g, face, o) {
       const K = CK_SPEC.chii;
-      // tiny teardrop tail & feet
-      ell(g, 83, 74, 5.5, 4.5, -0.3); paint(g, K.body);
-      ckFeet(g, K.shade);
-      // small round hamster ears
-      ell(g, 27.5, 31, 9.2, 8.8); paint(g, K.body);
-      ell(g, 27.5, 31.5, 4.8, 4.5); paint(g, K.ear, false);
-      ell(g, 72.5, 31, 9.2, 8.8); paint(g, K.body);
-      ell(g, 72.5, 31.5, 4.8, 4.5); paint(g, K.ear, false);
-      // round white body with soft sakura lower-blush aura
-      ckBody(g); paint(g, K.body);
-      g.save(); ckBody(g); g.clip();
-      ell(g, 50, 88, 36, 14); g.fillStyle = K.shade; g.globalAlpha = 0.65; g.fill();
+      const earL = () => ell(g, 24.2, 26.8, 8.2, 8.0, -0.35);
+      const earR = () => ell(g, 75.8, 26.8, 8.2, 8.0, 0.35);
+      ckRim(g, earL, K.rim); ckRim(g, earR, K.rim);
+      ckRim(g, () => ckHead(g, 22), K.rim);
+      // Canon Chiikawa semicircular ears nestled naturally at a ~35° angle on the round mochi crown!
+      earL(); ckPaint(g, K.body);
+      earR(); ckPaint(g, K.body);
+      ckHead(g, 22); ckPaint(g, K.body);
+      g.save(); ckHead(g, 22); g.clip();
+      ell(g, 50, 88, 38, 9.5); g.fillStyle = K.shade; g.fill();
+      // Low tucked Bear-Pochette strap along the bottom edge so Chiikawa's snowy white face stays 100% clean!
+      g.beginPath(); g.moveTo(22, 81.5); g.quadraticCurveTo(49, 86.0, 76, 80.5);
+      g.strokeStyle = K.bag; g.lineWidth = 4.2; g.stroke();
       g.restore();
-      ckBody(g); paint(g, null);
-      // cute pink pochette strap across lower body (gives unmistakable pink identity)
-      g.save(); ckBody(g); g.clip();
-      g.beginPath(); g.moveTo(22, 65); g.quadraticCurveTo(50, 82, 78, 67);
-      g.strokeStyle = K.accent; g.lineWidth = 3.6; g.stroke();
-      g.restore();
-      // little pink ribbon/star clip near left ear
-      ell(g, 22.5, 38, 5.5, 4.2, -0.4); paint(g, K.accent, 1.8);
-      ell(g, 22.5, 38, 2, 2); g.fillStyle = K.star; g.fill();
-      // shine on head
-      g.save(); g.globalAlpha = 0.7; ell(g, 36, 36, 6, 3, -0.5); g.fillStyle = '#fff'; g.fill(); g.restore();
-      arm(g, 1, 19, 68, K.body, o.cheer); arm(g, -1, 81, 68, K.body, o.cheer);
-      ckBrows(g, 37, 63, 44.5, 1.1);
-      eyes(g, face, 37, 63, 53, 1.02);
-      // tiny cute sparkle tear on wow
-      if (face === 'wow') {
-        ell(g, 31, 59, 2.2, 3, 0.25); g.fillStyle = '#9cd9ff'; g.fill();
-        ell(g, 69, 59, 2.2, 3, -0.25); g.fillStyle = '#9cd9ff'; g.fill();
+      ckHead(g, 22); ckPaint(g, null);
+      // Seamless ear-to-head bridge + soft pink ear blush
+      for (const s of [1, -1]) {
+        g.save(); g.translate(50, 0); g.scale(s, 1); g.translate(-50, 0);
+        ell(g, 26.2, 29.8, 6.6, 4.4, -0.42); g.fillStyle = K.body; g.fill();
+        ell(g, 23.8, 26.5, 3.6, 3.4, -0.35); g.fillStyle = K.earIn; g.globalAlpha = 0.68; g.fill(); g.globalAlpha = 1;
+        g.restore();
       }
-      cheeks(g, 28, 72, 61.5, 6.2, 3.6, face);
-      ckCatMouth(g, face, 50, 62.5, 0.85);
+      // Nagano's tiny fluffy twin wisps at top center crown
+      g.beginPath();
+      g.moveTo(47.8, 22.2); g.quadraticCurveTo(49.0, 19.0, 50.3, 22.0);
+      g.moveTo(50.3, 22.0); g.quadraticCurveTo(51.6, 19.4, 52.6, 22.2);
+      g.strokeStyle = CK_INK; g.lineWidth = 1.65; g.stroke();
+      // Vivid rose-pink Bear-Pochette charm nestled at bottom-right!
+      g.save(); g.translate(73.0, 80.0); g.rotate(-0.14);
+      ell(g, -4.8, -5.0, 2.8, 2.8); ckPaint(g, K.bag, 1.5);
+      ell(g, 4.8, -5.0, 2.8, 2.8); ckPaint(g, K.bag, 1.5);
+      ell(g, 0, 0, 7.2, 6.0); ckPaint(g, K.bag, 1.65);
+      ell(g, -2.2, -1.6, 2.4, 1.2, -0.3); g.fillStyle = K.bagHi; g.globalAlpha = 0.7; g.fill(); g.globalAlpha = 1;
+      ell(g, -2.0, -0.3, 0.9, 0.9); g.fillStyle = CK_INK; g.fill();
+      ell(g, 2.0, -0.3, 0.9, 0.9); g.fill();
+      g.restore();
+      ckPaws(g, K.body, o.cheer);
+      ckBrows(g, 13.0, 43.2, face === 'wow' ? 'worry' : 'soft');
+      ckEyes(g, face, 13.0, 53.2, 1.0);
+      if (face === 'wow') {
+        ell(g, 32.5, 58.6, 2.2, 3.1, 0.25); g.fillStyle = '#7ed0ff'; g.fill();
+        ell(g, 67.5, 58.6, 2.2, 3.1, -0.25); g.fillStyle = '#7ed0ff'; g.fill();
+      }
+      ckCheeks(g, 23.8, 60.8, 7.2, 4.2, face);
+      ckNoseMouth(g, face, 57.2, {});
     },
     hachi(g, face, o) {
       const K = CK_SPEC.hachi;
-      // blue cat tail behind
-      g.beginPath(); g.moveTo(79, 75); g.bezierCurveTo(91, 74, 94, 61, 88, 56);
-      g.strokeStyle = K.blue; g.lineWidth = 6.5; g.stroke();
-      g.beginPath(); g.moveTo(79, 75); g.bezierCurveTo(91, 74, 94, 61, 88, 56);
-      g.strokeStyle = INK; g.lineWidth = LW * 0.9; g.stroke();
-      ckFeet(g, K.body);
-      // pointed cat ears in sky blue
       for (const s of [1, -1]) {
         g.save(); g.translate(50, 0); g.scale(s, 1); g.translate(-50, 0);
-        blob(g, [[20, 44], [19, 30, 20.5, 16, 26, 12], [33, 14, 41, 22, 46, 30]]); paint(g, K.blue);
-        blob(g, [[25, 36], [24.5, 28, 25.5, 22, 28, 19.5], [32, 21, 36, 25.5, 38.5, 30]]); paint(g, K.inner, false);
+        ckRim(g, () => blob(g, [[18.2, 41], [16.8, 26.5, 19.5, 12.5, 25.8, 8.2], [34.2, 11.8, 41.2, 20.5, 45.2, 28.5]]), K.rim);
         g.restore();
       }
-      // white body with iconic blue inverted-V ("八") bangs clipped cleanly to the head
-      ckBody(g); paint(g, K.body);
-      g.save(); ckBody(g); g.clip();
-      blob(g, [[12, 20], [32, 20, 44, 22, 50, 32], [56, 22, 68, 20, 88, 20], [90, 44, 78, 46, 68, 43], [58, 40, 54, 38, 50, 34], [46, 38, 42, 40, 32, 43], [22, 46, 10, 44, 12, 20]]);
+      ckRim(g, () => ckHead(g, 23.5), K.rim);
+      // Vivid sky-blue cat tail peeking on right
+      g.beginPath(); g.moveTo(81, 76); g.bezierCurveTo(94.0, 74, 96.0, 59.5, 89.8, 54.0);
+      g.strokeStyle = K.blue; g.lineWidth = 7.8; g.stroke();
+      g.beginPath(); g.moveTo(81, 76); g.bezierCurveTo(94.0, 74, 96.0, 59.5, 89.8, 54.0);
+      g.strokeStyle = CK_INK; g.lineWidth = LW; g.stroke();
+      // Pointed solid cerulean-blue cat ears (100% canon Hachiware!)
+      for (const s of [1, -1]) {
+        g.save(); g.translate(50, 0); g.scale(s, 1); g.translate(-50, 0);
+        blob(g, [[18.2, 41], [16.8, 26.5, 19.5, 12.5, 25.8, 8.2], [34.2, 11.8, 41.2, 20.5, 45.2, 28.5]]);
+        ckPaint(g, K.blue);
+        g.restore();
+      }
+      ckHead(g, 23.5); ckPaint(g, K.body);
+      g.save(); ckHead(g, 23.5); g.clip();
+      ell(g, 50, 88, 38, 9); g.fillStyle = K.shade; g.fill();
+      // Canon lineless "八" bicolor curtains parting cleanly at (50, 28.8) with convex rounded arcs to both temples!
+      blob(g, [
+        [8, 17],
+        [32, 17, 68, 17, 92, 17],
+        [92, 55.2, 88, 55.8, 85.5, 54.8],
+        [74.5, 52.5, 59.5, 42.0, 50, 28.8],
+        [40.5, 42.0, 25.5, 52.5, 14.5, 54.8],
+        [12, 55.8, 8, 55.2, 8, 17],
+      ]);
       g.fillStyle = K.blue; g.fill();
-      g.beginPath(); g.moveTo(16, 44); g.quadraticCurveTo(36, 44, 50, 34); g.quadraticCurveTo(64, 44, 84, 44);
-      g.strokeStyle = INK; g.lineWidth = LW * 0.85; g.stroke();
       g.restore();
-      ckBody(g); paint(g, null);
-      g.save(); g.globalAlpha = 0.5; ell(g, 33, 32, 6, 2.8, -0.45); g.fillStyle = '#fff'; g.fill(); g.restore();
-      arm(g, 1, 19, 68, K.body, o.cheer); arm(g, -1, 81, 68, K.body, o.cheer);
-      ckBrows(g, 37, 63, 45.5, -0.6);
-      eyes(g, face, 37, 63, 54, 1.02);
-      cheeks(g, 28, 72, 62.5, 5.4, 3.2, face);
-      ckCatMouth(g, face, 50, 62.5, 1.0);
+      ckHead(g, 23.5); ckPaint(g, null);
+      // Seamless solid sky-blue bridge over ear-head seam + tiny ear-base fluff notch!
+      for (const s of [1, -1]) {
+        g.save(); g.translate(50, 0); g.scale(s, 1); g.translate(-50, 0);
+        ell(g, 29.8, 30.8, 9.4, 5.0, -0.45); g.fillStyle = K.blue; g.fill();
+        g.beginPath(); g.moveTo(20.8, 33.2); g.lineTo(23.6, 31.5);
+        g.strokeStyle = CK_INK; g.lineWidth = 1.5; g.stroke();
+        g.restore();
+      }
+      // Hachiware's cute little 2-spike fur tuft at top crown
+      g.beginPath();
+      g.moveTo(47.8, 23.7); g.quadraticCurveTo(49.2, 20.3, 50.4, 23.5);
+      g.moveTo(50.4, 23.5); g.quadraticCurveTo(51.8, 20.7, 52.8, 23.7);
+      g.strokeStyle = CK_INK; g.lineWidth = 1.65; g.stroke();
+      ckPaws(g, K.body, o.cheer);
+      ckBrows(g, 13.0, 44.5, 'soft');
+      ckEyes(g, face, 13.0, 54.4, 1.0);
+      ckCheeks(g, 23.8, 62.2, 6.8, 3.9, face);
+      ckNoseMouth(g, face, 58.4, { fang: true });
     },
     usagi(g, face, o) {
       const K = CK_SPEC.usagi;
-      // fluffy round bunny tail
-      ell(g, 83.5, 73, 6.2, 5.8); paint(g, K.tail);
-      ckFeet(g, K.body);
-      // tall upright bunny ears with soft pink inner ear
       for (const s of [1, -1]) {
         g.save(); g.translate(50, 0); g.scale(s, 1); g.translate(-50, 0);
-        ell(g, 37.5, 22, 6.6, 15.5, -0.14); paint(g, K.body);
-        ell(g, 37.5, 22.5, 3.3, 10.5, -0.14); paint(g, K.ear, false);
+        ckRim(g, () => ell(g, 40.2, 16.5, 6.8, 16.8, -0.03), K.rim);
         g.restore();
       }
-      // sunny yellow round body (slightly lower to fit tall ears)
-      blob(g, [[50, 31], [70, 31, 83.5, 44, 83.5, 64], [83.5, 82, 70, 90, 50, 90], [30, 90, 16.5, 82, 16.5, 64], [16.5, 44, 30, 31, 50, 31]]);
-      paint(g, K.body);
-      g.save(); g.globalAlpha = 0.55; ell(g, 34, 41, 6.5, 3.2, -0.5); g.fillStyle = '#fff'; g.fill(); g.restore();
-      arm(g, 1, 19, 69, K.body, o.cheer); arm(g, -1, 81, 69, K.body, o.cheer);
-      ckBrows(g, 37, 63, 47.5, -1.2);
-      eyes(g, face, 37, 63, 56, 1.0);
-      cheeks(g, 28, 72, 64.5, 5.5, 3.2, face);
-      // energetic Yaha grin!
-      if (face === 'normal') {
-        g.save();
-        g.beginPath(); g.moveTo(45, 63.5); g.quadraticCurveTo(47.5, 67, 50, 64); g.quadraticCurveTo(52.5, 67, 55, 63.5);
-        g.strokeStyle = INK; g.lineWidth = 2.1; g.stroke();
+      ckRim(g, () => ckHead(g, 28), K.rim);
+      // Fluffy cream bunny tail puff on lower right
+      ell(g, 85.8, 75.5, 5.8, 5.5); ckPaint(g, K.tail);
+      // Tall, close-set upright parallel rabbit ears (canon Usagi silhouette!)
+      for (const s of [1, -1]) {
+        g.save(); g.translate(50, 0); g.scale(s, 1); g.translate(-50, 0);
+        ell(g, 40.2, 16.5, 6.8, 16.8, -0.03); ckPaint(g, K.body);
         g.restore();
-      } else {
-        mouth(g, face, 50, 64.5, 1.05);
       }
+      ckHead(g, 28); ckPaint(g, K.body);
+      g.save(); ckHead(g, 28); g.clip();
+      ell(g, 50, 88.5, 38, 10); g.fillStyle = K.shade; g.globalAlpha = 0.52; g.fill();
+      g.restore();
+      ckHead(g, 28); ckPaint(g, null);
+      // Seamless golden-yellow ear-to-head bridge + coral-pink inner ear ovals
+      for (const s of [1, -1]) {
+        g.save(); g.translate(50, 0); g.scale(s, 1); g.translate(-50, 0);
+        ell(g, 40.5, 29.8, 5.3, 4.2); g.fillStyle = K.body; g.fill();
+        ell(g, 40.3, 17.2, 3.1, 10.8, -0.03); g.fillStyle = K.ear; g.fill();
+        g.restore();
+      }
+      ckPaws(g, K.body, o.cheer, 68);
+      ckBrows(g, 12.5, 45.2, 'high');
+      ckEyes(g, face, 12.5, 55.2, 0.98);
+      ckCheeks(g, 23.4, 63.0, 6.8, 3.9, face);
+      ckNoseMouth(g, face, 59.4, { lip: 'usagi' });
     },
     momo(g, face, o) {
       const K = CK_SPEC.momo;
-      // big fluffy lavender-periwinkle squirrel tail behind
-      blob(g, [[70, 82], [92, 82, 98, 62, 92, 45], [88, 34, 78, 35, 76, 44], [74, 54, 76, 66, 68, 74]]);
-      paint(g, K.fur);
-      ckFeet(g, K.fur);
-      // cute rounded-pointed flying squirrel ears with lavender tint
+      // Colossal billowing cloud-bumped royal-violet squirrel tail rising high behind on the right!
+      const tailPath = () => blob(g, [
+        [61, 85],
+        [87, 88, 101, 73, 98.0, 54],
+        [103, 42, 99.0, 24, 86.5, 18],
+        [77, 12, 66, 18, 67.0, 31],
+        [64, 45, 68, 63, 59, 75],
+      ]);
+      ckRim(g, tailPath, K.rim);
+      tailPath(); ckPaint(g, K.furDark);
+      ell(g, 86.5, 42, 8.2, 16.0, 0.16); g.fillStyle = K.furHi; g.globalAlpha = 0.58; g.fill(); g.globalAlpha = 1;
+      // Two rounded-tip dark slate-violet flying squirrel ears set wide on top
       for (const s of [1, -1]) {
         g.save(); g.translate(50, 0); g.scale(s, 1); g.translate(-50, 0);
-        ell(g, 26.5, 31.5, 9.5, 11.5, -0.38); paint(g, K.fur);
-        ell(g, 27, 33, 5, 6.5, -0.38); paint(g, K.ear, false);
+        ckRim(g, () => ell(g, 24.5, 25.0, 8.2, 13.0, -0.36), K.rim);
+        ell(g, 24.5, 25.0, 8.2, 13.0, -0.36); ckPaint(g, K.ear);
+        ell(g, 25.5, 26.8, 3.8, 7.2, -0.36); g.fillStyle = K.earIn; g.fill();
         g.restore();
       }
-      // fluffy head/body with lavender top & cheek tufts
-      ckBody(g); paint(g, K.body);
-      g.save(); ckBody(g); g.clip();
-      // soft lavender crown fluff on forehead
-      blob(g, [[12, 20], [34, 18, 66, 18, 88, 20], [88, 40, 74, 42, 64, 37], [56, 42, 44, 42, 36, 37], [26, 42, 12, 40, 12, 20]]);
-      g.fillStyle = K.fur; g.fill();
-      g.beginPath(); g.moveTo(16, 40); g.quadraticCurveTo(28, 42, 36, 37); g.quadraticCurveTo(50, 44, 64, 37); g.quadraticCurveTo(72, 42, 84, 40);
-      g.strokeStyle = INK; g.lineWidth = LW * 0.8; g.stroke();
+      // Ultra-fluffy spiky violet cheek-wing & crown silhouette (rich purple framing so it NEVER confuses with white Chiikawa!)
+      const ruff = () => blob(g, [
+        [50, 22.5],
+        [69, 22.5, 84, 31, 87.5, 44],
+        [95.0, 47, 95.0, 54.5, 88.8, 57.5],
+        [95.5, 61.5, 93.5, 69.5, 86.2, 71.5],
+        [90.8, 75.5, 85.8, 82.2, 78.5, 82.2],
+        [71, 87.5, 61, 88.2, 50, 88.2],
+        [39, 88.2, 29, 87.5, 21.5, 82.2],
+        [14.2, 82.2, 9.2, 75.5, 13.8, 71.5],
+        [6.5, 69.5, 4.5, 61.5, 11.2, 57.5],
+        [5.0, 54.5, 5.0, 47, 12.5, 44],
+        [16, 31, 31, 22.5, 50, 22.5],
+      ]);
+      ckRim(g, ruff, K.rim);
+      ruff(); ckPaint(g, K.fur);
+      // Lineless fluffy white central face (tucked neatly inside lush violet cheek fluff!)
+      g.save(); ruff(); g.clip();
+      blob(g, [
+        [50, 36.0],
+        [54, 31.5, 63, 32.5, 68.5, 39.5],
+        [75.5, 45.5, 77.0, 51.5, 73.2, 56.0],
+        [77.8, 60.5, 76.8, 68.0, 72.5, 71.8],
+        [74.5, 77.5, 66.0, 88.5, 50, 88.5],
+        [34.0, 88.5, 25.5, 77.5, 27.5, 71.8],
+        [23.2, 68.0, 22.2, 60.5, 26.8, 56.0],
+        [23.0, 51.5, 24.5, 45.5, 31.5, 39.5],
+        [37, 32.5, 46, 31.5, 50, 36.0],
+      ]);
+      g.fillStyle = K.body; g.fill();
       g.restore();
-      ckBody(g); paint(g, null);
-      // fluffy cheek tufts
-      ell(g, 18, 61, 4.2, 3.2, -0.2); paint(g, K.fur, 1.8);
-      ell(g, 82, 61, 4.2, 3.2, 0.2); paint(g, K.fur, 1.8);
-      g.save(); g.globalAlpha = 0.55; ell(g, 35, 32, 6, 2.8, -0.4); g.fillStyle = '#fff'; g.fill(); g.restore();
-      arm(g, 1, 19.5, 70, K.body, o.cheer); arm(g, -1, 80.5, 70, K.body, o.cheer);
-      // extra-big sparkly expressive diva eyes
-      eyes(g, face, 36.5, 63.5, 54.5, 1.16);
-      cheeks(g, 27, 73, 63.5, 5.2, 3, face);
-      ckCatMouth(g, face, 50, 64, 0.92);
+      ruff(); ckPaint(g, null);
+      // Canon Momonga fluffy V-tuft of fur right between the ears on top of the forehead!
+      blob(g, [
+        [43.0, 24.5],
+        [45.2, 16.8, 48.5, 15.8, 50, 21.2],
+        [51.8, 15.5, 55.5, 16.8, 57.0, 24.5],
+        [53, 26.8, 47, 26.8, 43.0, 24.5],
+      ]);
+      g.fillStyle = K.fur; g.fill();
+      g.beginPath();
+      g.moveTo(43.8, 23.8); g.quadraticCurveTo(46.8, 16.4, 50, 21.0); g.quadraticCurveTo(53.4, 16.2, 56.2, 23.8);
+      g.strokeStyle = CK_INK; g.lineWidth = 2.1; g.stroke();
+      ckPaws(g, K.body, o.cheer, 68);
+      ckBrows(g, 11.8, 44.2, 'soft');
+      // Momonga's extra-big sparkly diva eyes!
+      ckEyes(g, face, 11.8, 55.0, 1.17);
+      ckCheeks(g, 21.2, 63.8, 5.8, 3.5, face);
+      ckNoseMouth(g, face, 60.2, { nose: false, momo: true, sc: 0.96 });
     },
     kuri(g, face, o) {
       const K = CK_SPEC.kuri;
-      ckFeet(g, K.cap);
-      // tiny round ears tucked at the sides of the chestnut cap
-      ell(g, 25, 36, 7.2, 6.8); paint(g, K.cap);
-      ell(g, 75, 36, 7.2, 6.8); paint(g, K.cap);
-      // warm cream body with roasted chestnut dome cap on top
-      ckBody(g); paint(g, K.face);
-      g.save(); ckBody(g); g.clip();
-      blob(g, [[10, 20], [34, 18, 66, 18, 90, 20], [90, 48, 72, 52, 50, 45], [28, 52, 10, 48, 10, 20]]);
-      g.fillStyle = K.cap; g.fill();
-      g.beginPath(); g.moveTo(14, 48); g.quadraticCurveTo(34, 52, 50, 45); g.quadraticCurveTo(66, 52, 86, 48);
-      g.strokeStyle = INK; g.lineWidth = LW * 0.85; g.stroke();
+      const dome = () => blob(g, [
+        [50, 20.5],
+        [73.5, 20.5, 87.2, 36.8, 87.2, 58.8],
+        [87.2, 77.8, 73.5, 87.8, 50, 87.8],
+        [26.5, 87.8, 12.8, 77.8, 12.8, 58.8],
+        [12.8, 36.8, 26.5, 20.5, 50, 20.5],
+      ]);
+      ckRim(g, () => ell(g, 12.8, 51.5, 6.0, 6.0), K.rim);
+      ckRim(g, () => ell(g, 87.2, 51.5, 6.0, 6.0), K.rim);
+      ckRim(g, dome, K.rim);
+      // Two small round honey-tan side ears seamlessly attached at temple height
+      ell(g, 12.8, 51.5, 6.0, 6.0); ckPaint(g, K.face);
+      ell(g, 87.2, 51.5, 6.0, 6.0); ckPaint(g, K.face);
+      dome(); ckPaint(g, K.face);
+      g.save(); dome(); g.clip();
+      ell(g, 50, 88, 38, 10); g.fillStyle = K.shade; g.globalAlpha = 0.55; g.fill(); g.globalAlpha = 1;
+      // Canon Kurimanju rounded oval roasted-chestnut glaze on the top crown (tapering cleanly before the side temples!)
+      ell(g, 50, 28.5, 30.5, 15.2); g.fillStyle = K.capMid; g.fill();
+      ell(g, 50, 26.8, 28.5, 13.5); g.fillStyle = K.cap; g.fill();
+      g.globalAlpha = 0.55;
+      ell(g, 38.5, 27.5, 10.0, 3.6, -0.2); g.fillStyle = K.capHi; g.fill();
       g.restore();
-      ckBody(g); paint(g, null);
-      // glossy chestnut sheen
-      g.save(); g.globalAlpha = 0.65; ell(g, 37, 35, 8.5, 3.6, -0.35); g.fillStyle = K.shine; g.fill(); ell(g, 53, 32, 3, 2); g.fillStyle = '#fff'; g.fill(); g.restore();
-      arm(g, 1, 19, 69, K.face, o.cheer); arm(g, -1, 81, 69, K.face, o.cheer);
-      eyes(g, face, 37.5, 62.5, 56.5, 0.96);
-      cheeks(g, 28, 72, 64.5, 5.4, 3.2, face);
-      // relaxed cozy smile ("Haa~")
-      if (face === 'normal') {
-        g.save();
-        g.beginPath(); g.moveTo(46, 65); g.quadraticCurveTo(50, 68.5, 54, 65);
-        g.strokeStyle = INK; g.lineWidth = 2.1; g.stroke();
+      dome(); ckPaint(g, null);
+      // Seamless side-ear bridges + tiny inner ear curve
+      for (const s of [1, -1]) {
+        g.save(); g.translate(50, 0); g.scale(s, 1); g.translate(-50, 0);
+        ell(g, 15.0, 51.5, 3.6, 4.5); g.fillStyle = K.face; g.fill();
+        g.beginPath(); g.moveTo(11.5, 49.8); g.quadraticCurveTo(13.2, 51.5, 11.8, 53.3);
+        g.strokeStyle = CK_INK; g.lineWidth = 1.35; g.stroke();
         g.restore();
-      } else {
-        mouth(g, face, 50, 65, 0.95);
       }
+      // Kurimanju's signature chill glabella crease between brows
+      g.beginPath(); g.moveTo(49.2, 46.2); g.lineTo(50.8, 46.2);
+      g.strokeStyle = CK_INK; g.lineWidth = 1.4; g.stroke();
+      ckPaws(g, K.face, o.cheer, 69);
+      ckBrows(g, 13.0, 47.0, 'soft');
+      ckEyes(g, face, 13.0, 56.6, 0.96);
+      ckCheeks(g, 23.8, 64.2, 6.6, 3.8, face);
+      ckNoseMouth(g, face, 60.8, { noseCol: K.nose });
     },
     pajama(g, face, o) {
       const K = CK_SPEC.pajama;
-      ckFeet(g, K.suit);
-      // two cute tiny cream horns on top of the mint-green pajama hood
+      const earL = () => ell(g, 24.2, 26.8, 8.2, 8.0, -0.35);
+      const earR = () => ell(g, 75.8, 26.8, 8.2, 8.0, 0.35);
+      ckRim(g, earL, K.rim); ckRim(g, earR, K.rim);
+      ckRim(g, () => ckHead(g, 22), K.rim);
+      // Two round emerald-green bear-hood ears angled naturally on the round crown
+      earL(); ckPaint(g, K.suit);
+      earR(); ckPaint(g, K.suit);
+      ckHead(g, 22); ckPaint(g, K.suit);
+      g.save(); ckHead(g, 22); g.clip();
+      ell(g, 50, 88, 38, 11); g.fillStyle = K.shade; g.globalAlpha = 0.55; g.fill();
+      g.restore();
+      ckHead(g, 22); ckPaint(g, null);
+      // Seamless hood-ear bridges + soft light-mint inner ear circles
       for (const s of [1, -1]) {
         g.save(); g.translate(50, 0); g.scale(s, 1); g.translate(-50, 0);
-        blob(g, [[31, 31], [27, 23, 28, 16, 33, 14.5], [37.5, 16.5, 40, 22, 41, 28.5]]); paint(g, K.horn);
+        ell(g, 26.2, 29.8, 6.6, 4.4, -0.42); g.fillStyle = K.suit; g.fill();
+        ell(g, 23.8, 26.5, 3.8, 3.6, -0.35); g.fillStyle = K.earIn; g.fill();
         g.restore();
       }
-      // mint-green hooded pajama body
-      ckBody(g); paint(g, K.suit);
-      g.save(); g.globalAlpha = 0.5; ell(g, 34, 35, 6.5, 3.2, -0.5); g.fillStyle = '#fff'; g.fill(); g.restore();
-      // cream face window inside the hood
-      ell(g, 50, 56, 22.5, 18.5); paint(g, K.face, LW * 0.85);
-      // tiny pajama collar button under the hood
-      ell(g, 50, 81, 3.4, 3.4); paint(g, K.btn, 1.6);
-      arm(g, 1, 18.5, 68, K.suit, o.cheer); arm(g, -1, 81.5, 68, K.suit, o.cheer);
-      eyes(g, face, 40.5, 59.5, 54.5, 0.95);
-      cheeks(g, 33.5, 66.5, 61.5, 4.4, 2.6, face);
-      mouth(g, face, 50, 62.5, 0.88);
+      // Pear-shaped Nagano face opening inside the Pajama Parties hood
+      blob(g, [
+        [50, 34.5],
+        [66.2, 34.5, 77.5, 44.5, 78.0, 59.0],
+        [78.5, 72.2, 67.2, 78.8, 50, 78.8],
+        [32.8, 78.8, 21.5, 72.2, 22.0, 59.0],
+        [22.5, 44.5, 33.8, 34.5, 50, 34.5],
+      ]);
+      ckPaint(g, K.face, LW * 0.94);
+      // Tiny cute forehead wisp peeking under the green hood top!
+      g.beginPath(); g.moveTo(48.8, 34.8); g.quadraticCurveTo(50, 37.4, 51.4, 34.8);
+      g.strokeStyle = CK_INK; g.lineWidth = 1.55; g.stroke();
+      // Crisp white pajama drawstring ribbon bow under the chin!
+      g.beginPath();
+      g.moveTo(50, 81.2); g.bezierCurveTo(42.5, 77.5, 41.5, 84.8, 50, 82.6);
+      g.moveTo(50, 81.2); g.bezierCurveTo(57.5, 77.5, 58.5, 84.8, 50, 82.6);
+      ckPaint(g, K.bow, 1.55);
+      g.beginPath(); g.moveTo(49, 82.6); g.lineTo(46.2, 86.6); g.moveTo(51, 82.6); g.lineTo(53.8, 86.6);
+      g.strokeStyle = CK_INK; g.lineWidth = 1.55; g.stroke();
+      ckPaws(g, K.suit, o.cheer);
+      ckBrows(g, 12.2, 45.2, face === 'wow' ? 'worry' : 'soft');
+      ckEyes(g, face, 12.2, 54.8, 0.96);
+      ckCheeks(g, 21.4, 62.0, 5.8, 3.4, face);
+      ckNoseMouth(g, face, 58.8, { sc: 0.94 });
     },
   };
 

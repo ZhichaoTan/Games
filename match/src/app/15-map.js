@@ -91,8 +91,11 @@ $('mapScroll').addEventListener('scroll', () => {
 function levelPreview(sp) {
   let g;
   try { g = new MM.Game(sp); } catch (e) { return ''; }
-  const w = g.W, hh = g.H, pal = P.theme !== 'mm', f = v => +v.toFixed(2);
-  const C = pal ? { tray: '#fff3df', rim: '#ffffff', a: '#f6e3c4', b: '#fffaf0', fr: ['#bfe4ff', '#86c8fb'], frk: ['#7fc0f2', '#4a9de0'], cage: '#5fa35c' }
+  const w = g.W, hh = g.H, f = v => +v.toFixed(2);
+  const C = P.theme === 'ck'
+    ? { tray: '#1c2550', rim: '#ffdbe8', a: '#354687', b: '#253268', fr: ['#5ba4eb', '#a6dfff'], frk: ['#a6dfff', '#ffffff'], cage: '#7fe376' }
+    : P.theme === 'pal'
+    ? { tray: '#fff3df', rim: '#ffffff', a: '#f6e3c4', b: '#fffaf0', fr: ['#bfe4ff', '#86c8fb'], frk: ['#7fc0f2', '#4a9de0'], cage: '#5fa35c' }
     : { tray: '#1a1848', rim: 'rgba(255,214,140,.55)', a: '#2e2c70', b: '#25235e', fr: ['#4d8fd0', '#9bd8ff'], frk: ['#9bd8ff', '#ffffff'], cage: '#8fd47e' };
   let s = '';
   for (let i = 0; i < w * hh; i++) {

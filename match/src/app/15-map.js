@@ -1,9 +1,9 @@
 // ===== the level map: six stops of ten levels, each level with its stars; a level's card with its goals =====
 // each stop's animal on its sign, and its colour, in each look
-const CH_PET = { pal: [2, 1, 5, 0, 4, 3], mm: [0, 5, 3, 1, 2, 4] };
+const CH_PET = { pal: [2, 1, 5, 0, 4, 3], ck: [0, 1, 5, 3, 4, 2], mm: [0, 5, 3, 1, 2, 4] };
 const CH_HUE = { pal: [100, 205, 150, 345, 40, 255] };
-const chPet = c => CH_PET[P.theme === 'pal' ? 'pal' : 'mm'][((c | 0) % 6 + 6) % 6];
-const chHue = c => (P.theme === 'pal' ? CH_HUE.pal[((c | 0) % 6 + 6) % 6] : LV.CH[c].hue);
+const chPet = c => (CH_PET[P.theme] || CH_PET.pal)[((c | 0) % 6 + 6) % 6];
+const chHue = c => (P.theme !== 'mm' ? CH_HUE.pal[((c | 0) % 6 + 6) % 6] : LV.CH[c].hue);
 const ZIG = [50, 74, 78, 56, 30, 20, 36, 62, 80, 64];   // where each of a stop's ten levels sits across the trail (%)
 const ROW = 86;                                          // one level's step down the trail (px)
 const STAR_D = 'M12 2.2l2.95 6 6.6.95-4.78 4.66 1.13 6.57L12 17.27l-5.9 3.1 1.13-6.57L2.45 9.15l6.6-.95z';
@@ -91,7 +91,7 @@ $('mapScroll').addEventListener('scroll', () => {
 function levelPreview(sp) {
   let g;
   try { g = new MM.Game(sp); } catch (e) { return ''; }
-  const w = g.W, hh = g.H, pal = P.theme === 'pal', f = v => +v.toFixed(2);
+  const w = g.W, hh = g.H, pal = P.theme !== 'mm', f = v => +v.toFixed(2);
   const C = pal ? { tray: '#fff3df', rim: '#ffffff', a: '#f6e3c4', b: '#fffaf0', fr: ['#bfe4ff', '#86c8fb'], frk: ['#7fc0f2', '#4a9de0'], cage: '#5fa35c' }
     : { tray: '#1a1848', rim: 'rgba(255,214,140,.55)', a: '#2e2c70', b: '#25235e', fr: ['#4d8fd0', '#9bd8ff'], frk: ['#9bd8ff', '#ffffff'], cage: '#8fd47e' };
   let s = '';

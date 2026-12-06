@@ -62,7 +62,7 @@ function pic(kind, c, face) {
   const K = { rh: 1, rv: 2, fc: 3, kl: 4, fw: 5, ing: 6 };
   if (kind in K) return A.svg(K[kind], 0, '', p);
   if (kind === 'cage') return `<svg class="pc" viewBox="-6 -6 112 112" aria-hidden="true">${A.toSvg(A.partsOf(0, 3, 'sleep'), p + 'a')}${A.toSvg(A.partsOf('cage', 0), p + 'b')}</svg>`;
-  if (kind === 'frost') return `<svg class="pc" viewBox="-6 -6 112 112" aria-hidden="true"><rect x="3" y="3" width="94" height="94" rx="16" fill="${A.theme === 'pal' ? '#fbf0dc' : 'rgba(30,30,70,.7)'}"/>${A.toSvg(A.partsOf('frost', c || 1), p)}</svg>`;
+  if (kind === 'frost') return `<svg class="pc" viewBox="-6 -6 112 112" aria-hidden="true"><rect x="3" y="3" width="94" height="94" rx="16" fill="${A.theme !== 'mm' ? '#fbf0dc' : 'rgba(30,30,70,.7)'}"/>${A.toSvg(A.partsOf('frost', c || 1), p)}</svg>`;
   if (kind === 'box') return `<svg class="pc" viewBox="-6 -6 112 112" aria-hidden="true">${A.toSvg(A.partsOf('box', c || 3), p)}</svg>`;
   if (kind === 'star') return `<svg class="pc" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z" fill="currentColor"/></svg>`;
   return '';
@@ -82,13 +82,15 @@ if (![1, 2, 3].includes(P.foes)) P.foes = 2;
 if (![0, 1, 2, 3, 4].includes(P.bot)) P.bot = 2;
 if (![0, 1, 2, 3, 4].includes(P.hbot)) P.hbot = 2;
 if (!TIMES.includes(P.time)) P.time = 90;
-if (!['pal', 'mm'].includes(P.theme)) P.theme = 'pal';
+const qTheme = qs.get('theme');
+if (['pal', 'mm', 'ck'].includes(qTheme)) P.theme = qTheme;
+if (!['pal', 'mm', 'ck'].includes(P.theme)) P.theme = 'pal';
 const saveP = () => store.set('tt_prefs', P);
-// the look: 'pal' six little animals in a sunny meadow (the default), 'mm' the lantern-fair mochi at night
+// the look: 'pal' six little animals, 'mm' lantern-fair mochi, 'ck' Chiikawa-inspired tiny pals
 function applyTheme() {
   A.setTheme(P.theme); I18.setTheme(P.theme);
   document.documentElement.dataset.theme = P.theme;
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = P.theme === 'pal' ? '#bfe6fb' : '#0c0d24';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = P.theme === 'mm' ? '#0c0d24' : P.theme === 'ck' ? '#ffdbe8' : '#bfe6fb';
 }
 applyTheme();
 // level progress: stars and best score per level (index n-1), and the best Time Rush score

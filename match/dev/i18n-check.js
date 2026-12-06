@@ -3,7 +3,7 @@
 // It also checks that the two display fonts have every character drawn with them (needs python3 with fontTools).
 const fs = require('fs'), path = require('path'), cp = require('child_process');
 globalThis.window = globalThis; globalThis.localStorage = undefined; require('../src/i18n.js');
-const I = MMI18N, S = I.S, PAL = I.PAL, src = path.join(__dirname, '..', 'src');
+const I = MMI18N, S = I.S, PAL = I.PAL, CK = I.CK, src = path.join(__dirname, '..', 'src');
 const used = new Set(), dyn = [];
 const html = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
 for (const m of html.matchAll(/data-t(?:-[a-z]+)?="([\w]+)"/g)) used.add(m[1]);
@@ -32,20 +32,21 @@ function pair(A, B, tag) {
 }
 pair(S.en, S.zh, 'mochi:');
 pair(PAL.en, PAL.zh, 'animals:');
+pair(CK.en, CK.zh, 'chii:');
 // an override has the same shape as the word it replaces
-for (const l of ['en', 'zh']) for (const k of Object.keys(PAL[l])) {
-  const a = S[l][k], b = PAL[l][k];
-  if (a == null) fail('animals: override of a word that does not exist', l, k);
-  else if (typeof a != typeof b || Array.isArray(a) != Array.isArray(b) || (Array.isArray(a) && a.length != b.length)) fail('animals: override shape differs', l, k);
+for (const [tag, D] of [['animals:', PAL], ['chii:', CK]]) for (const l of ['en', 'zh']) for (const k of Object.keys(D[l])) {
+  const a = S[l][k], b = D[l][k];
+  if (a == null) fail(tag, 'override of a word that does not exist', l, k);
+  else if (typeof a != typeof b || Array.isArray(a) != Array.isArray(b) || (Array.isArray(a) && a.length != b.length)) fail(tag, 'override shape differs', l, k);
 }
 for (const k of used) for (const l of ['en', 'zh']) if (S[l][k] == null) fail('missing', l, k);
-// the mochi words must not leak into the animals look: no 团子 / 汤圆 / mochi in a string the page shows there
-for (const l of ['en', 'zh']) {
-  I.set(l); I.setTheme('pal');
+// the mochi words must not leak into the animals or chii look: no 团子 / 汤圆 / mochi in a string the page shows there
+for (const th of ['pal', 'ck']) for (const l of ['en', 'zh']) {
+  I.set(l); I.setTheme(th);
   for (const k of used) {
     if (k === 'themes') continue;
     const s = JSON.stringify(I.t(k));
-    if (/团子|汤圆|元宵|[Mm]ochi/.test(s)) fail('animals look shows a mochi word:', l, k, s.slice(0, 80));
+    if (/团子|汤圆|元宵|[Mm]ochi/.test(s)) fail(th + ' look shows a mochi word:', l, k, s.slice(0, 80));
   }
 }
 // the display fonts have every character they are asked to draw

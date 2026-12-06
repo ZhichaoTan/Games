@@ -9,10 +9,10 @@
 <meta name="description" content="Puffy Pals: swap six little animals into lines of three. Sixty levels on your own, or a score race with 2 to 4 friends online. A second look, Mochi Moon, puts animal mochi at a lantern fair.">
 <title>Puffy Pals</title>
 <script>/*@@NOZOOM@@*/</script>
-<script>try{if(JSON.parse(localStorage.getItem('mh_tt_prefs')||'{}').theme==='mm')document.documentElement.dataset.theme='mm'}catch(e){}</script>
+<script>try{var qt=new URLSearchParams(location.search).get('theme'),st=JSON.parse(localStorage.getItem('mh_tt_prefs')||'{}').theme,th=(qt==='mm'||qt==='ck'||qt==='pal')?qt:(st==='mm'||st==='ck')?st:'pal';document.documentElement.dataset.theme=th}catch(e){}</script>
 <style>
 /*@@FONT@@*/
-/* ===== two looks: 'mm' the lantern fair at night, 'pal' (the default) the sunny meadow. Everything below reads these. ===== */
+/* ===== three looks: 'mm' the lantern fair at night, 'pal' (default) the sunny meadow, 'ck' Chiikawa-inspired tiny pals. Everything below reads these. ===== */
 :root{
   --bg0:#090a1d;
   --ink:#fbf4ea;--ink2:#d4cde4;--ink3:#9a93b8;--gold:#ffd76a;--gold2:#d3ac63;--red:#e5492f;
@@ -38,7 +38,7 @@
   --ui:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
   --dfam:"Fraunces",Georgia,serif;--dst:italic;
 }
-html[data-theme=pal]{
+html[data-theme=pal],html[data-theme=ck]{
   --bg0:#d6effb;
   --ink:#4a3328;--ink2:#6f574a;--ink3:#9c8577;--gold:#e87c26;--gold2:#c9772f;
   --panel:linear-gradient(180deg,#fffdf7,#fff3e3);--line:rgba(232,124,38,.22);
@@ -163,7 +163,7 @@ svg.ic{width:20px;height:20px;flex:none}
 @keyframes tw{50%{opacity:.15}}
 .scene .kk{animation:tw 2.4s ease-in-out infinite}
 .scene .sway{transform-box:fill-box;transform-origin:50% 0;animation:sway 3.4s ease-in-out infinite}
-html[data-theme=pal] .scene .sway{transform-origin:50% 100%}
+html[data-theme=pal] .scene .sway,html[data-theme=ck] .scene .sway{transform-origin:50% 100%}
 @keyframes sway{0%,100%{rotate:-4deg}50%{rotate:4deg}}
 .scene .drift{animation:drift 5s ease-in-out infinite}
 @keyframes drift{0%,100%{translate:0 2px}50%{translate:3px -6px}}
@@ -193,10 +193,11 @@ html[data-theme=pal] .scene .sway{transform-origin:50% 100%}
 html[lang=zh] .title .w2{display:none}
 html[lang=en] .title .seal{display:none}
 html[lang=en] .title .w1{font:var(--dst) 700 54px/1 var(--dfam);letter-spacing:-.015em;padding:0 6px 6px 0}
-html[data-theme=pal] .title h1{filter:drop-shadow(0 3px 0 #fff) drop-shadow(0 8px 14px rgba(200,110,50,.28))}
-html[data-theme=pal] .title .w1{font-size:54px;letter-spacing:3px;--tg:linear-gradient(180deg,#ffb84d 8%,#ff8a4c 60%,#ff6f6f 100%);padding:4px 4px 4px}
-html[data-theme=pal][lang=en] .title .w1{font-size:52px;letter-spacing:0;padding:2px 4px 4px}
-html[data-theme=pal] .seal{display:none}
+html[data-theme=pal] .title h1,html[data-theme=ck] .title h1{filter:drop-shadow(0 3px 0 #fff) drop-shadow(0 8px 14px rgba(200,110,50,.28))}
+html[data-theme=pal] .title .w1,html[data-theme=ck] .title .w1{font-size:54px;letter-spacing:3px;--tg:linear-gradient(180deg,#ffb84d 8%,#ff8a4c 60%,#ff6f6f 100%);padding:4px 4px 4px}
+html[data-theme=ck] .title .w1{--tg:linear-gradient(180deg,#ff9aba 8%,#ff73a2 58%,#eb568a 100%)}
+html[data-theme=pal][lang=en] .title .w1,html[data-theme=ck][lang=en] .title .w1{font-size:52px;letter-spacing:0;padding:2px 4px 4px}
+html[data-theme=pal] .seal,html[data-theme=ck] .seal{display:none}
 .tagline{position:relative;isolation:isolate;margin:12px auto 0;color:var(--ink2);font-size:14px;line-height:1.65;max-width:330px;text-wrap:balance;text-shadow:var(--tsh)}
 /* a soft patch of the sky's own colour behind the words, so the scenery and the things that drift past do not get in their way */
 .tagline::before{content:"";position:absolute;z-index:-1;inset:-16px -30px;border-radius:50%;background:radial-gradient(closest-side,var(--tagbk) 35%,transparent);pointer-events:none}
@@ -267,7 +268,7 @@ html[lang=en] .opts>span:not(:first-child){margin-top:6px}
 .mode.on{border-color:var(--segonb);background:linear-gradient(180deg,var(--segon),transparent);box-shadow:0 3px 0 var(--segonb),0 8px 18px var(--glow);transform:translateY(-2px)}
 .mode.on .art{animation:modeHop .5s cubic-bezier(.3,1.5,.5,1)}
 @keyframes modeHop{0%{transform:scale(.8)}45%{transform:translateY(-7px) scale(1.08)}100%{transform:none}}
-html[data-theme=pal] .mode.on{background:linear-gradient(180deg,#fff1dd,#fff)}
+html[data-theme=pal] .mode.on,html[data-theme=ck] .mode.on{background:linear-gradient(180deg,#fff1dd,#fff)}
 .mode.on small{color:var(--gold2)}
 .mtip{font-size:13px;color:var(--ink2);line-height:1.5;text-align:center;min-height:20px}
 .more{font-size:13px;color:var(--ink3);text-align:center;padding:4px;display:flex;justify-content:center;gap:6px;align-items:center}
@@ -278,15 +279,15 @@ html[data-theme=pal] .mode.on{background:linear-gradient(180deg,#fff1dd,#fff)}
 .resume .tx b{color:var(--ink);font-size:15px}
 .foot{width:fit-content;max-width:100%;margin:18px auto 0;padding:7px 14px;border-radius:14px;background:var(--foot);text-align:center;font-size:12px;color:var(--ink2);line-height:1.7;text-wrap:balance}
 .wx{margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(229,73,47,.16);border:1px solid rgba(229,73,47,.35);font-size:13px;color:#ffd5cc;line-height:1.5}
-html[data-theme=pal] .wx{background:rgba(229,73,47,.08);color:#a3391f}
-.themes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px}
-.thm{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px 12px;border-radius:20px;background:var(--thbg);border:2.5px solid transparent;box-shadow:0 4px 0 var(--lip),0 10px 18px var(--shd);transition:transform .09s,box-shadow .09s}
+html[data-theme=pal] .wx,html[data-theme=ck] .wx{background:rgba(229,73,47,.08);color:#a3391f}
+.themes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:6px}
+.thm{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px 11px;border-radius:20px;background:var(--thbg);border:2.5px solid transparent;box-shadow:0 4px 0 var(--lip),0 10px 18px var(--shd);transition:transform .09s,box-shadow .09s}
 .thm:active{transform:translateY(3px);box-shadow:0 1px 0 var(--lip),0 4px 8px var(--shd)}
 .thm.on{border-color:var(--segonb)}
-.thm .art{display:flex;gap:2px;justify-content:center}
-.thm .art svg{width:44px;height:44px;overflow:visible}
-.thm b{font-size:15px;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.45)}
-.thm[data-th=pal] b{color:#5a3a22;text-shadow:0 1px 0 rgba(255,255,255,.8)}
+.thm .art{display:flex;gap:1px;justify-content:center}
+.thm .art svg{width:34px;height:34px;overflow:visible}
+.thm b{font-size:14px;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.45)}
+.thm[data-th=pal] b,.thm[data-th=ck] b{color:#5a3a22;text-shadow:0 1px 0 rgba(255,255,255,.8)}
 
 @media (hover:hover){
   .btn:hover{filter:brightness(1.05)}
@@ -307,25 +308,25 @@ html[lang=en] .maptop .grow{font:var(--dst) 700 23px/1 var(--dfam)}
 .chap{position:relative;max-width:440px;margin:0 auto;padding:14px 16px 4px}
 /* a stop's sign: its friend, its name, and how many of its stars you have */
 .chap .ch{position:relative;display:flex;align-items:center;gap:12px;padding:11px 15px 12px 11px;border-radius:22px;background:linear-gradient(135deg,hsl(var(--h),44%,32%),hsl(var(--h),48%,19%));border:1.5px solid hsla(var(--h),80%,78%,.4);box-shadow:0 5px 0 hsla(var(--h),50%,8%,.65),0 16px 28px var(--shd)}
-html[data-theme=pal] .chap .ch{background:linear-gradient(135deg,hsl(var(--h),90%,96%),hsl(var(--h),82%,88%));border-color:#fff;box-shadow:0 5px 0 hsla(var(--h),48%,60%,.45),0 16px 28px var(--shd)}
+html[data-theme=pal] .chap .ch,html[data-theme=ck] .chap .ch{background:linear-gradient(135deg,hsl(var(--h),90%,96%),hsl(var(--h),82%,88%));border-color:#fff;box-shadow:0 5px 0 hsla(var(--h),48%,60%,.45),0 16px 28px var(--shd)}
 /* on a screen with the height for it, a stop's sign stays at the top while its levels go by under it, so you always see which stop you are at */
 @media (min-height:600px){.chap .ch{position:sticky;top:0;z-index:5}}
 .chap .ch .lamp{flex:none;width:54px;height:54px;padding:4px;border-radius:50%;background:hsla(var(--h),70%,80%,.2);box-shadow:inset 0 0 0 2px hsla(var(--h),80%,85%,.3)}
-html[data-theme=pal] .chap .ch .lamp{background:#fff;box-shadow:0 2.5px 0 hsla(var(--h),48%,60%,.4)}
+html[data-theme=pal] .chap .ch .lamp,html[data-theme=ck] .chap .ch .lamp{background:#fff;box-shadow:0 2.5px 0 hsla(var(--h),48%,60%,.4)}
 .chap .ch .lamp svg{width:100%;height:100%;overflow:visible}
 .chap .ch .tx{flex:1;min-width:0}
 .chap .ch small{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;color:hsla(var(--h),70%,90%,.75);text-transform:uppercase}
-html[data-theme=pal] .chap .ch small{color:hsl(var(--h),30%,46%)}
+html[data-theme=pal] .chap .ch small,html[data-theme=ck] .chap .ch small{color:hsl(var(--h),30%,46%)}
 .chap .ch b{display:block;font-family:var(--brush);font-weight:400;font-size:25px;line-height:1.2;color:#fff3d6}
-html[data-theme=pal] .chap .ch b{color:hsl(var(--h),45%,30%)}
+html[data-theme=pal] .chap .ch b,html[data-theme=ck] .chap .ch b{color:hsl(var(--h),45%,30%)}
 html[lang=en] .chap .ch b{font:var(--dst) 700 20px/1.25 var(--dfam)}
 .cbar{display:block;height:7px;margin-top:6px;border-radius:4px;background:hsla(var(--h),40%,8%,.5);overflow:hidden}
-html[data-theme=pal] .cbar{background:hsla(var(--h),45%,52%,.2)}
+html[data-theme=pal] .cbar,html[data-theme=ck] .cbar{background:hsla(var(--h),45%,52%,.2)}
 .cbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(180deg,#ffe27a,#ffab38);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5)}
 .chap .ch .cs{flex:none;font:800 13px/1 "Manrope",var(--ui);color:var(--gold);display:flex;align-items:center;gap:4px}
 .chap .ch .cs .ic{width:18px;height:18px;color:var(--ink3)}
 .chap.locked .ch{filter:saturate(.3) brightness(.75)}
-html[data-theme=pal] .chap.locked .ch{filter:saturate(.35) brightness(.97);opacity:.85}
+html[data-theme=pal] .chap.locked .ch,html[data-theme=ck] .chap.locked .ch{filter:saturate(.35) brightness(.97);opacity:.85}
 /* the trail through a stop's levels: gold dashes as far as you have come */
 .path{position:relative;height:calc(var(--rows) * 86px + 26px)}
 .path svg.ln{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
@@ -333,10 +334,10 @@ html[data-theme=pal] .chap.locked .ch{filter:saturate(.35) brightness(.97);opaci
 .path .pb{stroke:hsla(var(--h),46%,34%,.9)}
 .path .pc{stroke:rgba(255,240,210,.28)}
 .path .pd{stroke:#ffd76a}
-html[data-theme=pal] .path .pa{stroke:hsla(var(--h),40%,42%,.2)}
-html[data-theme=pal] .path .pb{stroke:rgba(255,255,255,.92)}
-html[data-theme=pal] .path .pc{stroke:hsla(var(--h),50%,60%,.55)}
-html[data-theme=pal] .path .pd{stroke:#ff9d2e}
+html[data-theme=pal] .path .pa,html[data-theme=ck] .path .pa{stroke:hsla(var(--h),40%,42%,.2)}
+html[data-theme=pal] .path .pb,html[data-theme=ck] .path .pb{stroke:rgba(255,255,255,.92)}
+html[data-theme=pal] .path .pc,html[data-theme=ck] .path .pc{stroke:hsla(var(--h),50%,60%,.55)}
+html[data-theme=pal] .path .pd,html[data-theme=ck] .path .pd{stroke:#ff9d2e}
 .path .pd.new{animation:pdIn .7s ease-out .3s both}
 /* a level: a round button in its stop's colour, with its stars under it */
 .node{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 21px/1 "Manrope",var(--ui);color:hsl(var(--h),66%,19%);text-shadow:0 1px 0 hsla(var(--h),100%,92%,.6);
@@ -344,13 +345,13 @@ html[data-theme=pal] .path .pd{stroke:#ff9d2e}
   box-shadow:0 6px 0 hsl(var(--h),58%,36%),0 13px 18px var(--shd),inset 0 -4px 6px hsla(var(--h),70%,30%,.22),inset 0 2px 0 rgba(255,255,255,.55);transition:transform .1s,box-shadow .1s}
 .node:active{transform:translateY(4px);box-shadow:0 2px 0 hsl(var(--h),58%,36%),0 5px 8px var(--shd),inset 0 -4px 6px hsla(var(--h),70%,30%,.22),inset 0 2px 0 rgba(255,255,255,.55)}
 .node .st{position:absolute;left:50%;top:100%;transform:translate(-50%,5px);display:flex;padding:1px 4px 2px;border-radius:99px;background:hsla(var(--h),50%,12%,.82);box-shadow:0 2px 0 hsla(var(--h),50%,6%,.5);pointer-events:none}
-html[data-theme=pal] .node .st{background:#fff;box-shadow:0 2px 0 hsla(var(--h),40%,50%,.28)}
+html[data-theme=pal] .node .st,html[data-theme=ck] .node .st{background:#fff;box-shadow:0 2px 0 hsla(var(--h),40%,50%,.28)}
 .node .st svg{width:17px;height:17px;margin:0 -1px;overflow:visible}
 .node .st svg path{fill:var(--stoff);stroke:var(--stoffk);stroke-width:1.7;stroke-linejoin:round;paint-order:stroke}
 .node .st svg.on path{fill:url(#starg);stroke:#a8690a}
 .node .st svg:nth-child(2){margin-top:3px}
 .node.lock{color:rgba(255,255,255,.5);text-shadow:none;background:radial-gradient(circle at 34% 26%,#77749a,#474468);box-shadow:0 6px 0 #2a2848,0 13px 18px var(--shd),inset 0 2px 0 rgba(255,255,255,.16)}
-html[data-theme=pal] .node.lock{color:rgba(96,78,112,.55);background:radial-gradient(circle at 34% 26%,#fdfbff,#d8d1e3);box-shadow:0 6px 0 #aea5c2,0 13px 18px var(--shd),inset 0 2px 0 #fff}
+html[data-theme=pal] .node.lock,html[data-theme=ck] .node.lock{color:rgba(96,78,112,.55);background:radial-gradient(circle at 34% 26%,#fdfbff,#d8d1e3);box-shadow:0 6px 0 #aea5c2,0 13px 18px var(--shd),inset 0 2px 0 #fff}
 .node.lock:active{transform:none}
 .node.lock svg{width:21px;height:21px}
 /* the level you are on: a ring that beats, and your picture beside it */
@@ -399,8 +400,8 @@ html[lang=en] .lvcard .lvh b{font:var(--dst) 700 24px/1.2 var(--dfam)}
 .bigstars svg{width:40px;height:40px}
 .bigstars svg:nth-child(2){width:50px;height:50px;margin-top:-8px}
 .bigstars .off{opacity:.18}
-html[data-theme=pal] .bigstars .off{opacity:1}
-html[data-theme=pal] .bigstars .off path{fill:#eadfd3}
+html[data-theme=pal] .bigstars .off,html[data-theme=ck] .bigstars .off{opacity:1}
+html[data-theme=pal] .bigstars .off path,html[data-theme=ck] .bigstars .off path{fill:#eadfd3}
 
 /* ===== waiting room ===== */
 #room{overflow-y:auto}
@@ -610,7 +611,7 @@ html[lang=en] .wmsg .h{font:var(--dst) 700 calc(var(--c,40px) * .95)/1.15 var(--
 
 /* ===== sheets, overlay, toast ===== */
 .sheet-bg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);opacity:0;transition:opacity .25s}
-html[data-theme=pal] .sheet-bg{background:rgba(70,50,40,.28)}
+html[data-theme=pal] .sheet-bg,html[data-theme=ck] .sheet-bg{background:rgba(70,50,40,.28)}
 .sheet-bg.on{opacity:1}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:61;max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:26px 26px 0 0;background:var(--panel);border-top:1.5px solid var(--line);padding:22px 16px calc(var(--sab) + 18px);transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.9,.25,1);max-width:560px;margin:0 auto;color:var(--ink);box-shadow:0 -12px 40px var(--shd)}
 /* the bar at the top: pull it down to close the sheet */

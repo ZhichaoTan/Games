@@ -2,7 +2,7 @@
 $('btnMenu').onclick = () => showMenu();
 $('btnChat').onclick = () => showChat();
 const togRow = (lab, on, id) => `<div class="mrow"><span class="grow">${esc(lab)}</span><button class="tog${on ? ' on' : ''}" data-tog="${id}" aria-label="${esc(lab)}"><i></i></button></div>`;
-const THEMES = ['pal', 'mm'];
+const THEMES = ['pal', 'mm', 'ck'];
 const themeSeg = () => `<div class="mrow"><span class="grow">${esc(T('theme'))}</span><div class="seg">${THEMES.map(x => `<button data-theme="${x}" class="${P.theme === x ? 'on' : ''}">${esc(T('themes')[x])}</button>`).join('')}</div></div>`;
 function showMenu() {
   if (!S) return;
@@ -78,14 +78,15 @@ function setTheme(t) {
   if (screenOn === 'room' && S && S.view) renderRoom(S.view, S.room);
   if (screenOn === 'game') { V.bgKey = ''; U.miniKey = {}; if (U.refresh) U.refresh(); }
 }
-// the lobby's theme button: the two looks side by side
+// the lobby's theme button: the looks side by side
 function showThemes() {
   let h = head(T('theme')) + '<div class="themes">';
   for (const t of THEMES) {
     const was = A.theme; A.setTheme(t);
     const art = [0, 1, 2].map(c => A.svg(0, c, c === 1 ? 'happy' : 'idle', 'th' + t + c)).join('');
     A.setTheme(was);
-    h += `<button class="thm${P.theme === t ? ' on' : ''}" data-th="${t}" style="--thbg:${t === 'pal' ? 'linear-gradient(180deg,#bfe6fb,#e9f7d8)' : 'linear-gradient(180deg,#2b2f72,#0f1030)'}"><span class="art">${art}</span><b>${esc(T('themes')[t])}</b></button>`;
+    const bg = t === 'pal' ? 'linear-gradient(180deg,#bfe6fb,#e9f7d8)' : t === 'ck' ? 'linear-gradient(180deg,#ffdbe8,#e9f7d8)' : 'linear-gradient(180deg,#2b2f72,#0f1030)';
+    h += `<button class="thm${P.theme === t ? ' on' : ''}" data-th="${t}" style="--thbg:${bg}"><span class="art">${art}</span><b>${esc(T('themes')[t])}</b></button>`;
   }
   h += '</div>';
   const sh = sheet(h, { id: 'themes' });

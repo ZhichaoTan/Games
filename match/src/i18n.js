@@ -219,23 +219,67 @@
       rObsFrost: fr(S.zh.rObsFrost), rObsCage: fr(S.zh.rObsCage), rObsIngot: fr(S.zh.rObsIngot),
     },
   };
-  // the theme picker's words, the same in both themes
-  S.en.theme = 'Theme'; S.en.themes = { pal: 'Little animals', mm: 'Lantern mochi' };
-  S.zh.theme = '主题'; S.zh.themes = { pal: '小动物', mm: '元宵汤圆' };
+  // ---------- Chiikawa-inspired theme ('ck'): six tiny super-cute buddies ----------
+  const ckFr = s => s.replace(/团子/g, '小可爱');
+  const CK = {
+    en: {
+      title: 'Chii Pals', titleA: 'Chii Pals', titleB: 'MATCH THREE',
+      tagline: 'Six tiny, super-cute pals are having a meadow picnic. Swap them into lines of three, make rockets and fireworks, and race your friends.',
+      modeTip: Object.assign({}, S.en.modeTip, { levels: 'Sixty levels across six cozy spots, each with its own goals.' }),
+      invite: 'Come play Chii Pals with me! Room {c}: {u}', kaTitle: 'Chii Pals room {c} is open',
+      chapters: ['Clover Meadow', 'Frosty Pond', 'Bamboo Path', 'Pajama Party', 'Quest Hill', 'Starry Picnic'], chapterN: 'Stop {n}',
+      animal: ['Chii', 'Hachi', 'Usagi', 'Momo', 'Kuri', 'Pajama'], animal1: ['Chii', 'Hachi', 'Usagi', 'Momo', 'Kuri', 'Pajama'],
+      tut: Object.assign({}, S.en.tut, {
+        swap: 'Drag a little pal to the next cell. Three of a kind in a line pop!',
+        frost: 'Frost sits under the pals. Make matches on top of it to clear it. Thick frost takes two.',
+        cage: "A pal in a bamboo cage can't move. Match it, or hit it with a special, to break the cage.",
+      }),
+      tutUse: Object.assign({}, S.en.tutUse, { firework: 'Now swap the firework with a pal: every pal of that kind goes!' }),
+      nice: ['Yaha!', 'Yay!', 'Ura!', 'Amazing!', 'So cute!', 'Unbelievable!'],
+      comboCall: Object.assign({}, S.en.comboCall, { ww: 'Mega Firework!' }),
+      resCleared: 'Pals popped',
+      rBasic: S.en.rBasic.replace('Drag a mochi', 'Drag a pal').replace('The matched mochi', 'The matched pals'),
+      rSpecFirework: 'Five in a line make a firework. Swap it with a pal to clear every pal of that kind.',
+      rCombo: S.en.rCombo.replace('every mochi of the most common colour', 'every pal of the most common kind'),
+      rObsFrost: 'Frost lies under the pals. A match or blast on top clears a layer.',
+      rObsCage: "A caged pal can't move or fall. Match it or hit it to break the cage.",
+      rObsIngot: 'Gold ingots fall like the pals but never match. Bring them down to the arrows at the bottom.',
+    },
+    zh: {
+      title: '吉伊消消乐', titleA: '吉伊消消乐', titleB: '消消乐',
+      tagline: '草地上，六只软萌小可爱在除草野餐。把三个一样的换到一排，做出火箭和烟花，和朋友比一比谁分高。',
+      modeTip: Object.assign({}, S.zh.modeTip, { levels: '六个地方，60 关，每关有自己的目标。' }),
+      invite: '来和我玩吉伊消消乐！房间 {c}：{u}', kaTitle: '吉伊消消乐 房间 {c} 开着',
+      chapters: ['除草草地', '结冰池塘', '竹林小路', '睡衣派对', '讨伐山丘', '星空野餐'], chapterN: '第 {n} 站',
+      animal: ['小吉伊', '小八', '兔兔', '小桃', '栗子', '睡衣绿'], animal1: ['小吉伊', '小八', '兔兔', '小桃', '栗子', '睡衣绿'],
+      tut: Object.fromEntries(Object.entries(S.zh.tut).map(([k, v]) => [k, ckFr(v)])),
+      tutUse: Object.assign({}, S.zh.tutUse, { firework: '把烟花和一个小可爱换一下，这种小可爱全部消掉！' }),
+      nice: ['呀哈！', '好耶！', '呜啦！', '太棒了！', '萌翻了！', '不可思议！'],
+      comboCall: Object.assign({}, S.zh.comboCall, { ww: '超级大烟花！' }),
+      resCleared: ckFr(S.zh.resCleared), rBasic: ckFr(S.zh.rBasic), rCombo: ckFr(S.zh.rCombo).replace('那种颜色的小可爱', '那种小可爱'),
+      rSpecFirework: '五个连成一排，变成烟花。把它和一个小可爱换一下，这种小可爱全部消掉。',
+      rObsFrost: ckFr(S.zh.rObsFrost), rObsCage: ckFr(S.zh.rObsCage), rObsIngot: ckFr(S.zh.rObsIngot),
+    },
+  };
+  // the theme picker's words, the same in all themes
+  S.en.theme = 'Theme'; S.en.themes = { pal: 'Little animals', mm: 'Lantern mochi', ck: 'Chii Pals' };
+  S.zh.theme = '主题'; S.zh.themes = { pal: '小动物', mm: '元宵汤圆', ck: '吉伊小可爱' };
   // the browser tab's title
   S.en.pageTitle = 'Mochi Moon · Match Three'; S.zh.pageTitle = '团团圆圆 · 消消乐';
   PAL.en.pageTitle = 'Puffy Pals · Match Three'; PAL.zh.pageTitle = '萌宠消消乐';
+  CK.en.pageTitle = 'Chii Pals · Match Three'; CK.zh.pageTitle = '吉伊消消乐';
   let lang = 'en', theme = 'pal';
   try { lang = JSON.parse(localStorage.getItem('mh_lang')) === 'zh' ? 'zh' : 'en'; } catch (e) {}
   function t(k, vars) {
-    let s = theme === 'pal' ? PAL[lang][k] : undefined;
+    const D = theme === 'pal' ? PAL : theme === 'ck' ? CK : null;
+    let s = D ? D[lang][k] : undefined;
     if (s == null) s = S[lang][k];
-    if (s == null && theme === 'pal') s = PAL.en[k];
+    if (s == null && D) s = D.en[k];
     if (s == null) s = S.en[k];
     if (s == null) return k;
     if (typeof s === 'string' && vars) s = s.replace(/\{(\w+)\}/g, (m, x) => (vars[x] != null ? vars[x] : m));
     return s;
   }
   const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, x) => (vars && vars[x] != null ? vars[x] : m));
-  G.MMI18N = { S, PAL, t, fill, get lang() { return lang; }, get theme() { return theme; }, setTheme(x) { theme = x === 'mm' ? 'mm' : 'pal'; }, set(l) { lang = l === 'zh' ? 'zh' : 'en'; try { localStorage.setItem('mh_lang', JSON.stringify(lang)); } catch (e) {} } };
+  G.MMI18N = { S, PAL, CK, t, fill, get lang() { return lang; }, get theme() { return theme; }, setTheme(x) { theme = x === 'mm' ? 'mm' : x === 'ck' ? 'ck' : 'pal'; }, set(l) { lang = l === 'zh' ? 'zh' : 'en'; try { localStorage.setItem('mh_lang', JSON.stringify(lang)); } catch (e) {} } };
 })(typeof window !== 'undefined' ? window : globalThis);

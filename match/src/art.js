@@ -16,7 +16,7 @@
     { c: '#e0f3ff', a: '#7fc6ff', b: '#3d84d4', ear: '#ffb6c8', k: '#6dbaff', key: 'elephant' },
   ];
   const PC = ['#ffb35c', '#6fd0c4', '#b79bff', '#ff8fb1'];   // player colours, seat by seat
-  // ---------- themes: 'pal' (the default) is six little animals (critters.js) in a sunny meadow; 'mm' is the lantern-fair mochi ----------
+  // ---------- themes: 'pal' (default) little animals, 'mm' lantern-fair mochi, 'ck' Chiikawa-inspired tiny pals ----------
   // each animal's colours: light / main / edge, and a strong colour for goal counters and sparks
   //   0 piglet (pink)  1 penguin (blue)  2 chick (yellow)  3 lamb (purple)  4 fox (orange)  5 frog (green)
   const PALC = [
@@ -26,6 +26,15 @@
     { c: '#f8f3ff', a: '#dacbfd', b: '#9a7fdf', k: '#a98cf2', key: 'lamb' },
     { c: '#fff3e6', a: '#ffd0a0', b: '#e08c4c', k: '#f79a4e', key: 'fox' },
     { c: '#effcef', a: '#c2ecbc', b: '#5fb85a', k: '#5fc95a', key: 'frog' },
+  ];
+  // Chiikawa-inspired pals: 0 chii (sakura pink)  1 hachi (sky blue)  2 usagi (sunny yellow)  3 momo (lavender)  4 kuri (chestnut orange)  5 pajama (mint green)
+  const CKC = [
+    { c: '#fff8fa', a: '#ffd3e2', b: '#ee88aa', k: '#ff8fb4', key: 'chii' },
+    { c: '#f2f8ff', a: '#b7dcff', b: '#5fa4eb', k: '#6db7ff', key: 'hachi' },
+    { c: '#fffce4', a: '#ffe98a', b: '#e0b034', k: '#ffd447', key: 'usagi' },
+    { c: '#f7f3ff', a: '#d9cbff', b: '#9c82e6', k: '#a98eff', key: 'momo' },
+    { c: '#fff4e8', a: '#f2be8a', b: '#c97838', k: '#e89248', key: 'kuri' },
+    { c: '#f0fdf0', a: '#b8ebb3', b: '#5cb558', k: '#6cd168', key: 'pajama' },
   ];
   let theme = 'pal';
   const CR = G.MMCritters;
@@ -237,7 +246,7 @@
   function frost(n) {
     // sugar frost on the floor of a cell: one layer is thin, two are thick and crusty
     // on the light meadow floor the ice is a deeper blue, so it still shows
-    const pal = theme === 'pal';
+    const pal = theme !== 'mm';
     const P = [{ d: RR(3, 3, 94, 94, 16), f: pal ? (n > 1 ? 'rgba(104,176,236,.62)' : 'rgba(140,200,246,.42)') : (n > 1 ? 'rgba(214,236,255,.62)' : 'rgba(214,236,255,.34)'), s: n > 1 ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.55)', w: n > 1 ? 3.4 : 2 }];
     if (n > 1) P.push({ d: 'M14 30L30 14M14 54L54 14M14 78L78 14M26 90L90 26M50 90L90 50M74 90L90 74', s: '#fff', w: 2.2, o: 0.45 });
     P.push({ d: star(24, 24, 7, 0.3) + star(76, 72, 5.5, 0.3), f: '#fff', o: n > 1 ? 0.95 : 0.75 });
@@ -320,7 +329,7 @@
     const key = k + ':' + c + ':' + (f || '');
     let p = partCache.get(key);
     if (p) return p;
-    if (k === 0) p = theme === 'pal' ? critter(c, f || 'idle') : mochi(c, f || 'idle');
+    if (k === 0) p = theme === 'pal' ? critter(c, f || 'idle') : theme === 'ck' ? ckCritter(c, f || 'idle') : mochi(c, f || 'idle');
     else if (k === 1 || k === 2) p = rocket();
     else if (k === 3) p = cracker();
     else if (k === 4) p = lantern();
@@ -338,8 +347,9 @@
   // a little animal, as big as a mochi; it raises its arms when it's happy
   const PFACE = { idle: 'normal', blink: 'blink', happy: 'happy', wow: 'wow', sleep: 'sleep' };
   const critter = (c, f) => CR.parts(CR.TYPES[c], PFACE[f] || 'normal', { lw: 1.1, cheer: f === 'happy' });
+  const ckCritter = (c, f) => CR.parts(CR.CK_TYPES[c], PFACE[f] || 'normal', { lw: 1.1, cheer: f === 'happy' });
   function setTheme(t) {
-    t = t === 'mm' ? 'mm' : 'pal';
+    t = t === 'mm' ? 'mm' : t === 'ck' ? 'ck' : 'pal';
     if (t === theme) return;
     theme = t; partCache.clear(); imgCache.clear();
   }
@@ -440,8 +450,44 @@
       `${flower(30, 176, '#ff9fc0', 1, -0.5)}${flower(48, 194, '#ffffff', 0.85, -2)}${flower(326, 168, '#b9a3ff', 1, -1.4)}${flower(340, 190, '#ff9fc0', 0.8, -2.6)}${flower(22, 150, '#ffd25a', 0.75, -3)}` +
       `${blanket}${basket}${pals}${sparkles}</svg>`;
   }
+  // ---------- Chiikawa-inspired lobby picture: a pastel clover-weeding picnic with all six tiny buddies ----------
+  function ckScene(p) {
+    const at = (parts, x, y, sz, cls, flip) => `<g${cls ? ` class="${cls}"` : ''}><g transform="translate(${x} ${y}) scale(${(flip ? -sz : sz) / 100} ${sz / 100})${flip ? ' translate(-100 0)' : ''}">${toSvg(parts, p)}</g></g>`;
+    const CKF = (c, f) => CR.parts(CR.CK_TYPES[c], f, { lw: 1.1, cheer: f === 'happy' });
+    const cloud = (x, y, s, d) => `<g class="drift" style="animation-delay:${d}s"><g transform="translate(${x} ${y}) scale(${s})" fill="#fff"><circle cx="-14" cy="2" r="12"/><circle cx="4" cy="-6" r="16"/><circle cx="22" cy="3" r="10.5"/><rect x="-26" y="1" width="58" height="12.5" rx="6.25"/></g></g>`;
+    const flower = (x, y, c, s, d) => `<g class="sway" style="animation-delay:${d}s" transform="translate(${x} ${y}) scale(${s})"><path d="M0 0v14" stroke="#62b354" stroke-width="1.8" stroke-linecap="round"/>` +
+      [0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-4.6" rx="3.2" ry="4.4" fill="${c}" transform="rotate(${a})"/>`).join('') + `<circle r="2.6" fill="#ffe066"/></g>`;
+    const sun = `<circle cx="298" cy="44" r="46" fill="url(#${p}-sun)"/><circle cx="298" cy="44" r="21" fill="#ffe484"/><circle cx="298" cy="44" r="21" fill="none" stroke="#ffc45a" stroke-width="2.5"/>` +
+      `<g class="tw" stroke="#ffd466" stroke-width="3" stroke-linecap="round">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = i * Math.PI / 4, c = Math.cos(a), s2 = Math.sin(a); return `<path d="M${(298 + 28 * c).toFixed(1)} ${(44 + 28 * s2).toFixed(1)}L${(298 + 35 * c).toFixed(1)} ${(44 + 35 * s2).toFixed(1)}"/>`; }).join('')}</g>`;
+    const hills = `<g mask="url(#${p}-mv)"><g mask="url(#${p}-mh)"><path d="M-10 142C40 110 96 104 150 120C200 134 250 104 300 96C330 92 352 98 370 106V250H-10z" fill="#c8ecb0"/>` +
+      `<path d="M-10 162C60 138 120 142 180 154C240 166 300 142 370 138V250H-10z" fill="#b0e292"/></g></g>`;
+    // pastel pink-and-cream gingham picnic blanket
+    const bl = 'M60 226L102 158H264L308 226z';
+    let checks = '';
+    for (let i = 0; i < 6; i++) { const t0 = i / 6, t1 = (i + 1) / 6; if (i % 2) continue; checks += `<path d="M${(102 - 42 * t0).toFixed(1)} ${(158 + 68 * t0).toFixed(1)}L${(264 + 44 * t0).toFixed(1)} ${(158 + 68 * t0).toFixed(1)}L${(264 + 44 * t1).toFixed(1)} ${(158 + 68 * t1).toFixed(1)}L${(102 - 42 * t1).toFixed(1)} ${(158 + 68 * t1).toFixed(1)}z" fill="#ffa8c4" opacity=".48"/>`; }
+    for (let j = 0; j < 8; j++) { if (j % 2) continue; const a = j / 8, b = (j + 1) / 8; checks += `<path d="M${(102 + 162 * a).toFixed(1)} 158L${(102 + 162 * b).toFixed(1)} 158L${(60 + 248 * b).toFixed(1)} 226L${(60 + 248 * a).toFixed(1)} 226z" fill="#ffa8c4" opacity=".48"/>`; }
+    const blanket = `<path d="${bl}" fill="#fff9fb"/><g clip-path="url(#${p}-bl)">${checks}</g><path d="${bl}" fill="none" stroke="#f28ab0" stroke-width="2" stroke-linejoin="round"/>`;
+    // a little wooden clover-weeding signpost on the left and a picnic treat cup on the right
+    const sign = `<g transform="translate(56 134)"><rect x="-3" y="4" width="6" height="26" rx="2" fill="#c8925c" stroke="#8c5e34" stroke-width="1.6"/><rect x="-18" y="-12" width="36" height="20" rx="5" fill="#fff6e4" stroke="#8c5e34" stroke-width="1.8"/><circle cx="-5" cy="-2" r="3.4" fill="#7cd46c"/><circle cx="5" cy="-2" r="3.4" fill="#7cd46c"/><circle cx="0" cy="-6.5" r="3.4" fill="#7cd46c"/><path d="M0 -1v6" stroke="#569e4a" stroke-width="1.5" stroke-linecap="round"/></g>`;
+    const treats = `<g transform="translate(256 144)"><path d="M-14 6h28l-4 18h-20z" fill="#fff5f8" stroke="#b86b82" stroke-width="1.8" stroke-linejoin="round"/><ellipse cx="0" cy="6" rx="14" ry="4" fill="#ff9fc0" stroke="#b86b82" stroke-width="1.6"/><circle cx="0" cy="1" r="4.2" fill="#ff6b8b"/><path d="M-2 -3q2-4 5-2" stroke="#5fae4f" stroke-width="1.5" fill="none" stroke-linecap="round"/></g>`;
+    const sparkles = `<g class="kk" fill="#fff"><path d="${star(68, 60, 4.6)}"/><path d="${star(206, 36, 3.8)}"/><path d="${star(342, 118, 3.6)}"/></g>`;
+    const pet = (c, h) => `<g class="pet" data-c="${c}">${h}</g>`;
+    const pals = pet(3, at(CKF(3, 'idle'), 88, 116, 58)) + pet(1, at(CKF(1, 'happy'), 146, 102, 64)) + pet(4, at(CKF(4, 'blink'), 204, 112, 58, '', true)) +
+      pet(0, at(CKF(0, 'happy'), 104, 156, 62, 'peck')) + pet(5, at(CKF(5, 'idle'), 176, 160, 60)) +
+      `<g class="hop">${pet(2, at(CKF(2, 'wow'), 284, 136, 54))}</g>`;
+    return `<svg class="scene" viewBox="0 0 360 240" aria-hidden="true"><defs>` +
+      `<radialGradient id="${p}-sun"><stop offset="0" stop-color="#fff2b0" stop-opacity=".9"/><stop offset=".6" stop-color="#ffe9a0" stop-opacity=".25"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient>` +
+      `<clipPath id="${p}-bl"><path d="${bl}"/></clipPath>` +
+      `<linearGradient id="${p}-fh" gradientUnits="userSpaceOnUse" x1="-6" y1="0" x2="366" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".09" stop-color="#fff"/><stop offset=".91" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
+      `<linearGradient id="${p}-fv" gradientUnits="userSpaceOnUse" x1="0" y1="196" x2="0" y2="242"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
+      `<mask id="${p}-mh" maskUnits="userSpaceOnUse" x="-20" y="-20" width="400" height="280"><rect x="-20" y="-20" width="400" height="280" fill="url(#${p}-fh)"/></mask>` +
+      `<mask id="${p}-mv" maskUnits="userSpaceOnUse" x="-20" y="-20" width="400" height="280"><rect x="-20" y="-20" width="400" height="280" fill="url(#${p}-fv)"/></mask></defs>` +
+      `${sun}${cloud(72, 40, 0.9, -1)}${cloud(198, 60, 0.62, -3)}${hills}` +
+      `${flower(28, 176, '#ffa4c4', 1, -0.5)}${flower(46, 194, '#ffffff', 0.85, -2)}${flower(326, 168, '#c5b0ff', 1, -1.4)}${flower(340, 190, '#ffa4c4', 0.8, -2.6)}${flower(20, 150, '#ffe066', 0.75, -3)}` +
+      `${sign}${blanket}${treats}${pals}${sparkles}</svg>`;
+  }
   const mmScene = scene;
-  scene = p => (theme === 'pal' ? palScene(p) : mmScene(p));
+  scene = p => (theme === 'pal' ? palScene(p) : theme === 'ck' ? ckScene(p) : mmScene(p));
 
   // ---------- the home page's card (hub/build.py): a little board at night, three chicks lined up to pop, the piglet
   // peeking over the top as the friend does in the game. Always the little animals, whatever the look is set to. ----------
@@ -506,7 +552,7 @@
   }
 
   G.MMArt = {
-    get COL() { return theme === 'pal' ? PALC : COL; }, get theme() { return theme; }, setTheme, PALC, MMC: COL,
+    get COL() { return theme === 'pal' ? PALC : theme === 'ck' ? CKC : COL; }, get theme() { return theme; }, setTheme, PALC, CKC, MMC: COL,
     PC, INK, partsOf, toSvg, draw, img, svg, PAD, scene, hub, icons, star, RR, E, C,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

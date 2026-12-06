@@ -1,7 +1,7 @@
 // ===== effects on the board: soft light, sparks and smoke, the specials going off, points, and the pieces flying up to their goal =====
 // Everything here is for the eye only. It reads the picture's clock (V.clock), never the game's, and it may run on a little
 // after the step that started it has ended.
-const NIGHT = () => A.theme !== 'pal';
+const NIGHT = () => A.theme === 'mm';
 const rnd = (a, b) => a + Math.random() * (b - a);
 // sparks show best in white and pale gold at night, in warmer gold on the light meadow
 const SPK = () => (NIGHT() ? ['#fff3b0', '#ffe28a', '#ffffff'] : ['#ffc533', '#ffa62e', '#ffffff']);

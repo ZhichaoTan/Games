@@ -349,14 +349,16 @@ function layoutBoard() {
 const SIDE_W = 172;
 const oppColW = () => (R.side ? Math.min(230, Math.round(R.gw * 0.27)) : Math.min(300, Math.round(R.gw * 0.24)));
 // colours that follow the theme: the board's tray, its floor and the small boards
-const FLOOR = () => A.theme === 'pal'
+const FLOOR = () => A.theme === 'ck'
+  ? { shadow: 'rgba(140,80,100,.26)', lip: '#f2c8d8', rim1: '#ffffff', rim2: '#fff0f6', edge: 'rgba(220,140,170,.35)', base: '#fff3f7', inset: 'rgba(180,105,130,.18)', odd: 'rgba(248,216,228,.5)', even: 'rgba(255,255,255,.72)', hi: 'rgba(255,255,255,.55)', mini: 'rgba(255,245,249,.95)' }
+  : A.theme === 'pal'
   ? { shadow: 'rgba(110,75,40,.3)', lip: '#e7c9a0', rim1: '#ffffff', rim2: '#fff1dc', edge: 'rgba(190,140,90,.35)', base: '#fbeeda', inset: 'rgba(150,100,50,.2)', odd: 'rgba(238,214,176,.5)', even: 'rgba(255,255,255,.62)', hi: 'rgba(255,255,255,.5)', mini: 'rgba(255,248,232,.95)' }
   : { shadow: 'rgba(0,0,0,.6)', lip: 'rgba(8,6,30,.9)', rim1: 'rgba(255,236,210,.34)', rim2: 'rgba(255,205,130,.16)', edge: 'rgba(255,220,150,.5)', base: 'rgba(15,13,46,.9)', inset: 'rgba(0,0,0,.4)', odd: 'rgba(255,255,255,.085)', even: 'rgba(255,255,255,.04)', hi: 'rgba(255,255,255,.06)', mini: 'rgba(14,12,44,.85)' };
 const BG_M = 0.9;   // the margin round the board in its cached picture, in cells
 // the board's tray: drawn once per size and shape
 function boardBg() {
   const key = A.theme + ':' + R.c + ':' + DPR + ':' + V.W + 'x' + V.H + ':' + Array.from(V.hole).join('') + ':' + (V.g && V.g.ing.total ? 1 : 0);
-  const F = FLOOR(), pal = A.theme === 'pal';
+  const F = FLOOR(), pal = A.theme !== 'mm';
   if (key === V.bgKey && V.bg) return V.bg;
   V.bgKey = key;
   const c = R.c * DPR, m = c * BG_M, w = Math.ceil(c * V.W + 2 * m), h = Math.ceil(c * V.H + 2 * m);
@@ -476,7 +478,7 @@ function drawBoard(t) {
     } else x.drawImage(img, R.bx + cx(i) * c - c * A.PAD, R.by + cy(i) * c - c * A.PAD, s, s);
   }
   // a firework dims the board for a moment, so its sparks show
-  if (V.dim > 0.01) { x.fillStyle = A.theme === 'pal' ? `rgba(70,40,90,${V.dim * 0.3})` : `rgba(4,2,20,${V.dim * 0.5})`; x.beginPath(); rrect(x, R.bx - c * 0.14, R.by - c * 0.14, c * V.W + c * 0.28, c * V.H + c * 0.28, c * 0.34); x.fill(); V.dim *= 0.93; }
+  if (V.dim > 0.01) { x.fillStyle = A.theme !== 'mm' ? `rgba(70,40,90,${V.dim * 0.3})` : `rgba(4,2,20,${V.dim * 0.5})`; x.beginPath(); rrect(x, R.bx - c * 0.14, R.by - c * 0.14, c * V.W + c * 0.28, c * V.H + c * 0.28, c * 0.34); x.fill(); V.dim *= 0.93; }
   drawRush(x, t);
   drawFx(x, t);
   drawParts(x, t);
@@ -484,7 +486,7 @@ function drawBoard(t) {
 }
 // what is picked, pointed at or about to be hammered
 function drawMarks(x, t) {
-  const c = R.c, pal = A.theme === 'pal';
+  const c = R.c, pal = A.theme !== 'mm';
   const cellBox = (i, pad) => { x.beginPath(); rrect(x, R.bx + cx(i) * c + pad, R.by + cy(i) * c + pad, c - 2 * pad, c - 2 * pad, c * 0.22); };
   // a mouse over a cell, or the keyboard's cursor
   if (V.hover >= 0 && V.hover !== V.sel && !V.hole[V.hover]) { cellBox(V.hover, 2); x.fillStyle = pal ? 'rgba(255,190,90,.2)' : 'rgba(255,255,255,.1)'; x.fill(); }

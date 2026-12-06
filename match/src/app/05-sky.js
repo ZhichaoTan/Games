@@ -86,7 +86,7 @@ const skLantern = () => `<svg viewBox="0 0 30 40" aria-hidden="true"><ellipse cx
 // ----- the pictures -----
 function skyScene(theme, ch, W, H, opt) {
   const u = clamp(Math.min(W, H * 0.8) / 390, 0.9, 1.7), G = clamp(H * 0.26, 150, 290), gy = H - G;
-  const c = { W, H, u, G, gy, r: srand(7 + ch * 31 + (theme === 'pal' ? 0 : 500)) }, r = c.r, id = 'sk' + (skyN++) + '-';
+  const c = { W, H, u, G, gy, r: srand(7 + ch * 31 + (theme !== 'mm' ? 0 : 500)) }, r = c.r, id = 'sk' + (skyN++) + '-';
   const ox = W * 0.13, oy = H * 0.235;
   let s = '', fl = '', bg = '', defs = '', sp = '';
   // a piece that moves: its own small SVG in an HTML element at (x, y). box is [left, top, width, height] about the piece's own
@@ -98,7 +98,7 @@ function skyScene(theme, ch, W, H, opt) {
   const glow = (name, col, a) => { defs += `<radialGradient id="${id}${name}"><stop offset="0" stop-color="${col}" stop-opacity="${a}"/><stop offset=".55" stop-color="${col}" stop-opacity="${a * 0.28}"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient>`; return `url(#${id}${name})`; };
   const place = (h, x, sz, body, sink, box) => (box ? mv(x, h.at(x) + (sink == null ? 3 : sink) * u, sz * u, box, body, 'sway', off()) : skG(x, h.at(x) + (sink == null ? 3 : sink) * u, sz * u, body));
   const FLB = [-8, -22, 16, 23];   // a flower's box
-  if (theme === 'pal') {
+  if (theme !== 'mm') {
     if (ch === 0) {
       bg = 'linear-gradient(180deg,#9fd8fb 0%,#c6eafc 36%,#e6f6ee 68%,#dcf2c6 100%)';
       if (opt.orb) {

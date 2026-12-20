@@ -38,7 +38,7 @@
       star3: '一投就进，三颗星', star2: '三投以内，两颗星', star1: '进了就有一颗星', recall: '球飞远了？再按一下收回',
       leave: '离开房间', player: '玩家', online: '联机对战', onlineS: '开个房间，两台手机一起玩', tagNet: '联机', yourName: '你的名字', namePh: '最多 10 个字', openRoom: '开房间', joinRoom: '加入', codePh: '房间码', orJoin: '或者输入朋友的房间码',
       seatOpen: '空位', seatWait: '等朋友加入', hostTag: '房主', guestTag: '客人', offline: '掉线了', waitHost: '等房主开始', roomCodeT: '房间码', copy: '复制邀请', share: '分享',
-      opening: '正在开房间…', roomHint: '把房间码发给朋友，等对方进来再开始', netBad: '网络不太好，正在重连…', dropped: '对方掉线了', joined: function (n) { return n + ' 进来了'; }, left: '对方离开了房间',
+      opening: '正在开房间…', roomHint: '把房间码发给朋友，等对方进来再开始', netBad: '网络不太好，正在重连…', ping: function (n) { return '延迟 ' + n + 'ms'; }, relay: '中转', dropped: '对方掉线了', joined: function (n) { return n + ' 进来了'; }, left: '对方离开了房间',
       connecting: function (c) { return '正在连接房间 ' + c + '…'; }, notFound: function (c) { return '找不到房间 ' + c + '，请核对房间码'; }, hostGone: '房主暂时连不上，正在重试…', full: '房间已满', ended: '房主关闭了房间', badCode: '房间码是 4 位字母或数字',
       asked: '已经告诉房主', redone: '重开了这一关', skipped: '换了一关', copied: '邀请已复制，发给朋友吧', invite: function (c, u) { return '来玩弹弹投篮！房间码 ' + c + '，点链接直接进：' + u; },
       diff: '难度', redo: '重开这关', skipT: '换一关', matchPt: '赛点！', music: '音乐', p1: '左', p2: '右', locked: '先过前一关', rotate: '把手机横过来更好玩'
@@ -64,7 +64,7 @@
       star3: 'First shot in: three stars', star2: 'In three shots: two stars', star1: 'Any basket: one star', recall: 'Ball gone wide? Tap again to call it back',
       leave: 'Leave room', player: 'Player', online: 'Online', onlineS: 'Open a room and play on two phones', tagNet: 'Online', yourName: 'Your name', namePh: 'Up to 10 letters', openRoom: 'Open a room', joinRoom: 'Join', codePh: 'Room code', orJoin: 'or type a friend’s room code',
       seatOpen: 'Empty seat', seatWait: 'Waiting for a friend', hostTag: 'Host', guestTag: 'Guest', offline: 'offline', waitHost: 'Waiting for the host to start', roomCodeT: 'Room code', copy: 'Copy invite', share: 'Share',
-      opening: 'Opening the room…', roomHint: 'Send the code to a friend and start once they are in', netBad: 'Connection trouble, retrying…', dropped: 'Your friend dropped out', joined: function (n) { return n + ' joined'; }, left: 'Your friend left the room',
+      opening: 'Opening the room…', roomHint: 'Send the code to a friend and start once they are in', netBad: 'Connection trouble, retrying…', ping: function (n) { return 'Ping ' + n + 'ms'; }, relay: 'relayed', dropped: 'Your friend dropped out', joined: function (n) { return n + ' joined'; }, left: 'Your friend left the room',
       connecting: function (c) { return 'Connecting to room ' + c + '…'; }, notFound: function (c) { return 'No room ' + c + ' found. Check the code'; }, hostGone: 'The host is unreachable, retrying…', full: 'That room is full', ended: 'The host closed the room', badCode: 'A room code is 4 letters or digits',
       asked: 'Sent to the host', redone: 'Level restarted', skipped: 'Level changed', copied: 'Invite copied: send it to a friend', invite: function (c, u) { return 'Play Boing Hoops with me! Room ' + c + ': ' + u; },
       diff: 'Difficulty', redo: 'Replay this level', skipT: 'Next level', matchPt: 'MATCH POINT!', music: 'Music', p1: 'L', p2: 'R', locked: 'Clear the level before', rotate: 'Turn your phone sideways for more room'
@@ -189,12 +189,26 @@
     else pl.holdT += dt;
     if (pl.kind === 'bot') botStep(M, pl, dt, live);
     if (M.guest) { guestInput(M, pl, dt, live); return; } // the host decides; the guest only shows its own press at once
-    if (pl.kind === 'remote' && pl.netQ && pl.netQ.length) { var q = pl.netQ.shift(); pl.wantDown = q[0] === 'p'; if (q[0] === 'p') pl.netAim = q[1]; else pl.netHold = q[1]; }
+    if (pl.kind === 'remote') { netRemote(M, pl, live); return; }
     // input
     var down = pl.wantDown;
     if (down && !pl.hold && pl.pressT < 0) { pl.pressT = 0; press(M, pl, live); }
     if (!down && pl.pressT >= 0) { pl.pressT = -1; release(M, pl, live); }
     if (pl.pressT >= 0) pl.pressT += dt;
+  }
+  // online, on the host: the guest's press and throw, with the angle, power and world time the guest saw.
+  // The ball is flown on from that time, so it is where the guest's own screen already shows it
+  function netRemote(M, pl, live) {
+    var q = pl.netQ; if (!q) return;
+    while (q.length) {
+      var m = q.shift();
+      if (m.t === 'p') { if (live && pl.hasBall && !pl.hold) { pl.hold = true; pl.holdT = 0; pl.aimT = m.a; if (M === G) S.play('charge', { pan: pan(pl.x) }); } continue; }
+      if (!live || (!pl.hasBall && pl.reload > 0.25)) { pl.hold = false; continue; }
+      pl.hasBall = true; pl.hold = true; pl.aimT = m.a; pl.holdT = m.h;
+      release(M, pl, live);
+      var b = pl.ball, w = M.world;
+      if (b) { b.gs = m.s; w.catchUp([b], Math.max(w.t - 0.4, Math.min(m.wt, w.t)), w.t); }
+    }
   }
   function press(M, pl, live) {
     if (!live) return;
@@ -434,7 +448,12 @@
         A.ball(c, { x: hp.x, y: hp.y - pl.hop + lift + pl.sq * 14, r: P.BALL_R, rot: pl.side * 0.4, sq: 0 }, pl.i, 1, M.chars[pl.i]);
       } else drawBlob(c, pl, st);
     });
-    w.balls.forEach(function (b) { A.ball(c, b, b.owner, 1, M.chars[b.owner]); });
+    var eK = Math.exp(-(realDt || 0) * 12);
+    w.balls.forEach(function (b) {
+      if (!b.ex && !b.ey) { A.ball(c, b, b.owner, 1, M.chars[b.owner]); return; }
+      b.ex *= eK; b.ey *= eK; if (Math.abs(b.ex) + Math.abs(b.ey) < 0.3) b.ex = b.ey = 0;
+      var sx = b.x, sy = b.y; b.x += b.ex; b.y += b.ey; A.ball(c, b, b.owner, 1, M.chars[b.owner]); b.x = sx; b.y = sy;
+    });
     w.hoops.forEach(function (h, i) { A.hoopFront(c, h, M.nets[i], tt); });
     // the aim: a needle while waiting, dots while powering up
     if (M.phase === 'live' || M.phase === 'intro') M.pl.forEach(function (pl) {
@@ -852,7 +871,7 @@
   function rid(n) { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o = ''; for (var i = 0; i < n; i++) o += a[Math.floor(Math.random() * a.length)]; return o; }
   var myName = String(store.get('mh_name', '') || '').slice(0, 10);
   var token = store.get('mh_token', null); if (!token) { token = rid(16); store.set('mh_token', token); }
-  var PREFIX = 'yejubh-v1-';
+  var PREFIX = 'yejubh-v2-';
   var ICE = [
     { urls: 'stun:stun.miwifi.com:3478' }, { urls: 'stun:stun.qq.com:3478' },
     { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' },
@@ -865,8 +884,36 @@
     if (ph) { var hp = ph.split(':'); o.host = hp[0]; o.port = +hp[1] || 9000; o.path = '/'; o.secure = false; o.config = { iceServers: [] }; }
     return o;
   }
-  var NET = { on: false, host: false, room: null, conn: null, peer: null, snapT: 0, dead: false };
-  NET.send = function (m) { var c = NET.conn; if (c && c.open) { try { c.send(m); } catch (e) {} } };
+  var NET = { on: false, host: false, room: null, conn: null, fast: null, peer: null, snapT: 0, dead: false, n: 0, epoch: 0, lastN: -1, seq: 0, gone: {}, rtt: 0, relay: false, relayG: false };
+  var LAG = DEBUG ? +(new URLSearchParams(location.search).get('lag') || 0) : 0; // tests: delay everything this page sends (ms)
+  NET.send = function (m, via) {
+    var c = via || NET.conn; if (!(c && c.open)) return;
+    if (LAG) { setTimeout(function () { try { c.send(m); } catch (e) {} }, LAG); return; }
+    try { c.send(m); } catch (e) {}
+  };
+  NET.lat = function () { return Math.min(0.3, (NET.rtt || 80) / 2000); }; // one way, in seconds
+  // is the link going through a relay server (slower) instead of straight between the two devices?
+  function checkRelay(c, done) {
+    var pc = c && c.peerConnection; if (!pc || !pc.getStats) return;
+    pc.getStats().then(function (st) {
+      var pair = null, loc = {};
+      st.forEach(function (r) { if (r.type === 'transport' && r.selectedCandidatePairId) pair = st.get(r.selectedCandidatePairId); });
+      if (!pair) st.forEach(function (r) { if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r; });
+      if (!pair) return;
+      st.forEach(function (r) { if (r.id === pair.localCandidateId || r.id === pair.remoteCandidateId) loc[r.candidateType] = 1; });
+      done(!!loc.relay);
+    }).catch(function () {});
+  }
+  // the latency label in the match
+  setInterval(function () {
+    var el = $('#ping'); if (!el) return;
+    var on = NET.on && G && G.mode === 'net' && screen === 'play' && NET.rtt > 0;
+    el.hidden = !on; if (!on) return;
+    var ms = Math.round(NET.rtt), relay = NET.relay || NET.relayG;
+    el.textContent = t('ping')(ms) + (relay ? ' · ' + t('relay') : '');
+    el.className = 'ping ' + (ms < 90 ? 'ok' : ms < 180 ? 'mid' : 'bad');
+    if (NET.conn) checkRelay(NET.conn, function (r) { NET.relay = r; });
+  }, 1000);
   function toast(txt, ms) {
     var el = $('#toast'); el.innerHTML = txt; el.hidden = false; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
     clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, ms || 2600);
@@ -923,6 +970,11 @@
       var pr = NET.peer = new Peer(PREFIX + NET.room.code, peerOpts());
       pr.on('open', function () { $('#roomNote').innerHTML = t('roomHint'); });
       pr.on('connection', function (c) {
+        if (c.metadata && c.metadata.fast) { // snapshots go here: a lost packet does not hold up the next ones
+          c.on('open', function () { if (NET.fast && NET.fast !== c) { try { NET.fast.close(); } catch (e) {} } NET.fast = c; NET.fastTk = String(c.metadata.tk || ''); });
+          c.on('close', function () { if (NET.fast === c) NET.fast = null; }); c.on('error', function () {});
+          return;
+        }
         c.on('data', function (m) { hostData(c, m); });
         c.on('close', function () { if (c === NET.conn) { NET.conn = null; if (NET.room.p[1]) NET.room.p[1].on = false; toast(t('dropped')); if (screen === 'room') renderRoom(); } });
         c.on('error', function () {});
@@ -953,8 +1005,8 @@
       return;
     }
     if (c !== NET.conn) return;
-    if (m.t === 'ping') NET.send({ t: 'pong' });
-    else if ((m.t === 'p' || m.t === 'r') && G && G.mode === 'net' && G.pl[1]) { var pl = G.pl[1]; pl.netQ = pl.netQ || []; if (pl.netQ.length < 6) pl.netQ.push([m.t, +m.v || 0]); }
+    if (m.t === 'ping') { NET.send({ t: 'pong', c: m.c }); if (m.rtt) NET.rtt = +m.rtt; if (m.relay != null) NET.relayG = !!m.relay; }
+    else if ((m.t === 'p' || m.t === 'r') && G && G.mode === 'net' && G.pl[1]) { var pl = G.pl[1]; pl.netQ = pl.netQ || []; if (pl.netQ.length < 8) pl.netQ.push({ t: m.t, a: +m.a || 0, h: +m.h || 0, wt: +m.wt || 0, s: +m.s || 0 }); }
     else if (m.t === 'ask') NET.ask(String(m.k), true);
     else if (m.t === 'leave') { NET.conn = null; r.p[1] = null; toast(t('left')); if (G && G.mode === 'net') { G = null; } show('room'); renderRoom(); }
   }
@@ -965,19 +1017,21 @@
     show('play'); G.start(); resize();
   };
   NET.sendStart = function (M) {
-    NET.send({ t: 'start', li: M.levelIndex ? LV.LEVELS.indexOf(M.L) : 0, round: M.round, wins: M.wins, target: M.target, chars: M.chars, names: M.names, diff: M.diff, stats: M.stats });
+    NET.epoch++;
+    NET.send({ t: 'start', e: NET.epoch, li: M.levelIndex ? LV.LEVELS.indexOf(M.L) : 0, round: M.round, wins: M.wins, target: M.target, chars: M.chars, names: M.names, diff: M.diff, stats: M.stats });
   };
   // snapshots, about 30 a second
   var DYN = { bomb: 1, balloon: 1, button: 1 };
   NET.tick = function (M, dt) {
     NET.snapT -= dt; if (NET.snapT > 0 || !NET.conn) return; NET.snapT = 1 / 30;
+    var fc = NET.fast && NET.fast.open && NET.room.p[1] && NET.fastTk === NET.room.p[1].tk ? NET.fast : NET.conn;
     var w = M.world, r1 = function (v) { return Math.round(v * 10) / 10; }, r3 = function (v) { return Math.round(v * 1000) / 1000; };
     var pa = [];
     w.parts.forEach(function (p, i) { if (DYN[p.t] || p.mat === 'glass' || p.mat === 'crate' || p.mat === 'gate' || p.fall) pa.push([i, p.alive ? 1 : 0, p.fall ? [r1(p.fall.y), r1(p.fall.v), r3(p.fall.a), p.fall.w] : 0, r3(p.open), p.opening ? 1 : 0, p.pressed ? 1 : 0, p.hp]); });
-    NET.send({ t: 'f', wt: r3(w.t), ph: M.phase, pt: r3(M.pt),
+    NET.send({ t: 'f', n: ++NET.n, e: NET.epoch, wt: r3(w.t), ph: M.phase, pt: r3(M.pt),
       pl: M.pl.map(function (p) { return [p.hold ? 1 : 0, r3(p.holdT), r3(p.aimT), p.hasBall ? 1 : 0, p.ball && !p.ball.dead ? p.ball.id : 0, p.shots, r3(p.reload)]; }),
-      b: w.balls.filter(function (b) { return !b.dead; }).map(function (b) { return [b.id, b.owner, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), r3(b.rot), b.scored ? 1 : 0, r3(b.age), b.rimmed ? 1 : 0, b.touched ? 1 : 0]; }),
-      pa: pa });
+      b: w.balls.filter(function (b) { return !b.dead; }).map(function (b) { return [b.id, b.owner, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), r3(b.rot), b.scored ? 1 : 0, r3(b.age), b.rimmed ? 1 : 0, b.touched ? 1 : 0, b.gs || 0]; }),
+      pa: pa }, fc);
   };
   // a request to change or replay the level, or to play again (from either side)
   NET.ask = function (k, fromGuest) {
@@ -1018,16 +1072,22 @@
       if (NET.dead) return;
       var c = NET.conn = NET.peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
       var to = setTimeout(function () { if (c === NET.conn && !c.open) { if (++fails % 2 === 0) { try { NET.peer.destroy(); } catch (e) {} } connect(); } }, 8000);
-      c.on('open', function () { clearTimeout(to); fails = 0; lastMsg = Date.now(); c.send({ t: 'hello', name: myName, ch: prefs.c1, tk: token }); });
+      c.on('open', function () {
+        clearTimeout(to); fails = 0; lastMsg = Date.now(); c.send({ t: 'hello', name: myName, ch: prefs.c1, tk: token });
+        try { if (NET.fast) NET.fast.close(); } catch (e) {}
+        var f = NET.fast = NET.peer.connect(PREFIX + code, { reliable: false, serialization: 'json', metadata: { fast: 1, tk: token } });
+        f.on('data', function (m) { if (f !== NET.fast) return; lastMsg = Date.now(); if (m && m.t === 'f') guestData(m); });
+        f.on('error', function () {});
+      });
       c.on('data', function (m) { lastMsg = Date.now(); guestData(m); if (m && m.t === 'welcome') { ever = true; $('#roomNote').innerHTML = ''; } });
       c.on('close', function () { if (c === NET.conn && !NET.dead) setTimeout(connect, 1500); });
       c.on('error', function () {});
     }
     var iv = setInterval(function () {
       if (NET.dead) { clearInterval(iv); return; }
-      NET.send({ t: 'ping' });
+      NET.send({ t: 'ping', c: Math.round(performance.now()), rtt: Math.round(NET.rtt), relay: NET.relay ? 1 : 0 });
       if (ever && Date.now() - lastMsg > 10000) { lastMsg = Date.now(); try { NET.peer.destroy(); } catch (e) {} connect(); }
-    }, 3000);
+    }, 1000);
     connect();
   };
   function guestData(m) {
@@ -1035,7 +1095,8 @@
     if (m.t === 'room') { NET.room = m.room; NET.room.p.forEach(function (p) { if (p) delete p.tk; }); if (!G || G.mode !== 'net' || screen === 'room') renderRoom(); }
     else if (m.t === 'full') { NET.dead = true; toast(t('full'), 4000); setTimeout(toTitle, 800); }
     else if (m.t === 'start') guestStart(m);
-    else if (m.t === 'f') { if (G && G.guest) applySnap(G, m); }
+    else if (m.t === 'f') { if (G && G.guest && m.e === NET.epoch && !(m.n <= NET.lastN)) { NET.lastN = m.n; applySnap(G, m); } }
+    else if (m.t === 'pong') { var smp = performance.now() - (+m.c || 0); if (smp > 0 && smp < 5000) NET.rtt = !NET.rtt ? smp : smp < NET.rtt ? NET.rtt * 0.5 + smp * 0.5 : NET.rtt * 0.85 + smp * 0.15; }
     else if (m.t === 'goal') { if (G && G.guest && G.phase !== 'goal') { G.wins = m.wins; G.stats = m.stats; var hi = 0; confetti(G, m.x, m.y, 70); ring(G, m.x, m.y + 10, 80, '#fff', 0.5); G.shake = 12; G.punch = 1; G.focus = [m.x, m.y]; G.flash = 0.18; buzz([30, 40, 60]); goal(G, m.who, m.kind); } }
     else if (m.t === 'cups') { if (G && G.guest) { G.wins = m.wins; G.winner = m.winner; G.phase = 'done'; showCups(G); } }
     else if (m.t === 'over') { if (G && G.guest) { G.wins = m.wins; G.stats = m.stats || G.stats; clearTimeout(cupsTimer); matchOver(); } }
@@ -1047,48 +1108,47 @@
     if (!G || G.mode !== 'net' || !G.guest) { G = new Match('net', o); G.guest = true; }
     G.opts = o; G.chars = m.chars; G.target = m.target; G.names = m.names; G.wins = m.wins; G.stats = m.stats || G.stats;
     G.order = [m.li]; G.round = 0; paused = false; clearTimeout(cupsTimer);
+    NET.epoch = m.e; NET.lastN = -1; NET.gone = {};
     show('play'); G.start(); G.round = m.round; hudRound(); resize();
   }
-  // the guest's own button: shown at once, sent to the host with the angle and power it saw
+  // the guest's own button: the throw happens here at once (the host is told the angle, power and time and flies the same ball)
   function guestInput(M, pl, dt, live) {
     if (pl.kind !== 'human') return;
-    var down = pl.wantDown;
+    var down = pl.wantDown, r3 = function (v) { return Math.round(v * 1000) / 1000; };
     if (down && pl.pressT < 0) {
       pl.pressT = 0;
-      if (live && pl.hasBall && !pl.hold) { pl.hold = true; pl.holdT = 0; pl.mine = 1; S.play('charge'); NET.send({ t: 'p', v: Math.round(pl.aimT * 1000) / 1000 }); }
+      if (live && pl.hasBall && !pl.hold) { pl.hold = true; pl.holdT = 0; S.play('charge'); NET.send({ t: 'p', a: r3(pl.aimT) }); }
     } else if (!down && pl.pressT >= 0) {
       pl.pressT = -1;
-      if (pl.hold && pl.mine) { pl.hold = false; pl.mine = 2; pl.relAt = M.world.t; NET.send({ t: 'r', v: Math.round(pl.holdT * 1000) / 1000 }); pl.hopV = 520 + powerOf(pl.holdT) * 420; pl.sq = -0.35; pl.mood = 'throw'; pl.moodT = 0.4; S.play('throw', { v: powerOf(pl.holdT) }); }
+      if (pl.hold) {
+        var a = pl.aimT, h = pl.holdT, old = pl.ball && !pl.ball.dead ? pl.ball : null;
+        release(M, pl, live);
+        var b = pl.ball;
+        if (b && b !== old) {
+          if (old && old.gs) NET.gone[old.gs] = 1;
+          b.gs = ++NET.seq; b.pred = true; b.born = M.world.t; b.id = 1e6 + NET.seq;
+          NET.send({ t: 'r', a: r3(a), h: r3(h), wt: r3(M.world.t), s: b.gs });
+        }
+      }
     }
     if (pl.pressT >= 0) pl.pressT += dt;
   }
+  // a snapshot from the host. It shows the world as it was a moment ago, so the balls in it are flown on to now
   function applySnap(M, m) {
-    var w = M.world;
-    if (Math.abs(w.t - m.wt) > 0.25) { w.t = m.wt; w.pose(w.t); w.pose(w.t); } // stay on the host's clock
+    var w = M.world, L = NET.lat(), target = m.wt + L;
+    if (Math.abs(w.t - target) > 0.3) { w.t = target; w.pose(w.t); w.pose(w.t); } // run on the host's clock, a little ahead
+    else w.t += (target - w.t) * 0.2;
     if (M.phase !== 'goal') { M.phase = m.ph; if (m.ph !== 'intro') M.pt = m.pt; }
     m.pl.forEach(function (a, i) {
       var pl = M.pl[i]; if (!pl) return;
-      var mineBusy = pl.kind === 'human' && (pl.mine === 1 || (pl.mine === 2 && w.t - pl.relAt < 0.4 && !a[4]));
-      if (!mineBusy) {
-        if (pl.kind === 'human' && pl.mine === 2) pl.mine = 0;
-        if (pl.kind === 'remote' && !pl.hold && a[0]) S.play('charge', { pan: pan(pl.x) });
-        if (pl.kind === 'remote' && pl.hold && !a[0]) { pl.hopV = 520 + powerOf(pl.holdT) * 420; pl.sq = -0.35; pl.mood = 'throw'; pl.moodT = 0.4; S.play('throw', { v: powerOf(pl.holdT), pan: pan(pl.x) }); }
-        pl.hold = !!a[0]; pl.holdT = a[1]; pl.aimT = a[2];
-      }
-      if (pl.kind === 'human' && pl.mine === 1 && !a[0] && a[3] === 0) pl.mine = 0; // the host threw for us
-      pl.hasBall = pl.mine === 1 ? pl.hasBall : !!a[3]; pl.reload = a[6];
-      pl.shots = a[5]; pl.netBall = a[4];
+      pl.shots = a[5];
+      if (pl.kind === 'human') return; // our own player is run here
+      if (!pl.hold && a[0]) S.play('charge', { pan: pan(pl.x) });
+      if (pl.hold && !a[0]) { pl.hopV = 520 + powerOf(pl.holdT) * 420; pl.sq = -0.35; pl.mood = 'throw'; pl.moodT = 0.4; S.play('throw', { v: powerOf(pl.holdT), pan: pan(pl.x) }); }
+      pl.hold = !!a[0]; pl.holdT = a[1] + (a[0] ? L : 0); pl.aimT = a[2] + (a[0] ? 0 : L);
+      pl.hasBall = !!a[3]; pl.reload = a[6]; pl.netBall = a[4];
     });
-    // balls: the host's list wins; between snapshots they fly on here
-    var seen = {};
-    m.b.forEach(function (a) {
-      seen[a[0]] = 1;
-      var b = null; for (var k = 0; k < w.balls.length; k++) if (w.balls[k].id === a[0]) { b = w.balls[k]; break; }
-      if (!b) { b = w.addBall(a[1], a[2], a[3], a[4], a[5]); b.id = a[0]; }
-      b.x = a[2]; b.y = a[3]; b.vx = a[4]; b.vy = a[5]; b.rot = a[6]; b.scored = !!a[7]; b.age = a[8]; b.rimmed = !!a[9]; b.touched = !!a[10]; b.dead = false;
-      var pl = M.pl[a[1]]; if (pl && pl.netBall === a[0]) pl.ball = b;
-    });
-    for (var i = w.balls.length - 1; i >= 0; i--) { var ob = w.balls[i]; if (!seen[ob.id]) { if (!ob.scored) puff(M, ob.x, ob.y, 'rgba(255,255,255,.85)', 8); delete M.trails[ob.id]; w.balls.splice(i, 1); } }
+    // parts first, so the balls fly on among them as they are
     m.pa.forEach(function (a) {
       var p = w.parts[a[0]]; if (!p) return;
       if (p.alive && !a[1]) { if (p.t === 'balloon') { burst(M, p.x, p.y, (p.d.color || '#ff9a2e'), 12, 260); S.play('pop'); } else if (p.t === 'bomb') { M.shake = 14; S.play('boom'); } else shards(M, p, 'rgba(220,240,255,.9)', 10); }
@@ -1096,11 +1156,39 @@
       p.fall = a[2] ? { y: a[2][0], v: a[2][1], a: a[2][2], w: a[2][3] } : null;
       p.open = a[3]; p.opening = !!a[4]; p.pressed = !!a[5]; if (a[6] != null) p.hp = a[6];
     });
+    // balls: the host's list wins; ours that the host has not seen yet stay
+    var seen = {}, list = [], olds = [];
+    m.b.forEach(function (a) {
+      var gs = a[11] || 0;
+      if (gs && NET.gone[gs]) return; // we already threw again; this one is gone here
+      var b = null;
+      for (var k = 0; k < w.balls.length; k++) { var q = w.balls[k]; if (q.id === a[0] || (gs && q.gs === gs)) { b = q; break; } }
+      olds.push(b ? [b.x, b.y] : null);
+      if (!b) b = w.addBall(a[1], a[2], a[3], a[4], a[5]);
+      if (b.id !== a[0]) { if (M.trails[b.id]) { M.trails[a[0]] = M.trails[b.id]; delete M.trails[b.id]; } b.id = a[0]; }
+      b.gs = gs; b.pred = false; seen[b.id] = 1;
+      b.x = a[2]; b.y = a[3]; b.vx = a[4]; b.vy = a[5]; b.rot = a[6]; b.scored = !!a[7]; b.age = a[8]; b.rimmed = !!a[9]; b.touched = !!a[10]; b.dead = false;
+      list.push(b);
+      var pl = M.pl[a[1]]; if (pl && pl.kind !== 'human' && pl.netBall === a[0]) pl.ball = b;
+    });
+    w.catchUp(list, m.wt, w.t);
+    list.forEach(function (b, i) { // no jumps: the drawing slides from where the ball was to where it is
+      var o = olds[i]; if (!o) return;
+      var ex = (b.ex || 0) + o[0] - b.x, ey = (b.ey || 0) + o[1] - b.y;
+      if (ex * ex + ey * ey > 180 * 180) ex = ey = 0;
+      b.ex = ex; b.ey = ey;
+    });
+    var keep = NET.rtt / 1000 + 0.5;
+    for (var i = w.balls.length - 1; i >= 0; i--) {
+      var ob = w.balls[i]; if (seen[ob.id] || (ob.pred && w.t - ob.born < keep)) continue;
+      if (!ob.scored) puff(M, ob.x, ob.y, 'rgba(255,255,255,.85)', 8); delete M.trails[ob.id]; w.balls.splice(i, 1);
+    }
   }
   NET.leave = function () {
     if (NET.host) NET.send({ t: 'ended' }); else NET.send({ t: 'leave' });
     NET.dead = true; NET.on = false;
-    setTimeout(function () { try { NET.peer && NET.peer.destroy(); } catch (e) {} NET.peer = null; NET.conn = null; }, 400);
+    setTimeout(function () { try { NET.peer && NET.peer.destroy(); } catch (e) {} NET.peer = null; NET.conn = null; NET.fast = null; }, 400);
+    NET.rtt = 0; NET.relay = NET.relayG = false;
     if (window.KeepAlive) { try { KeepAlive.release(); } catch (e) {} }
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
     toTitle();
@@ -1138,4 +1226,5 @@
   drawModeArt();
   requestAnimationFrame(frame);
   if (DEBUG) window.__bh = { get G() { return G; }, get demo() { return demo; }, P: P, LV: LV, startMatch: startMatch, screen: function () { return screen; } };
+  if (DEBUG) window.__bhNet = NET;
 })();

@@ -361,6 +361,25 @@
     w.blobs = this.blobs.map(function (h) { var q = {}; for (var k in h) q[k] = h[k]; return q; });
     return w;
   };
+  // online: balls known as they were at world time t0 are flown on to time t1 in a copy of the world,
+  // so a throw or a snapshot that arrives late lands where it would be now
+  World.prototype.catchUp = function (list, t0, t1) {
+    var n = Math.min(144, Math.round((t1 - t0) / DT));
+    if (!list.length || n < 1) return;
+    var w = this.clone(), self = this;
+    w.t = t1 - n * DT; w.pose(w.t); w.pose(w.t);
+    var cp = list.map(function (b) {
+      var q = {}; for (var k in b) q[k] = b[k];
+      if (b.inNet) q.inNet = w.hoops[self.hoops.indexOf(b.inNet)] || null;
+      w.balls.push(q); return q;
+    });
+    for (var i = 0; i < n; i++) { w.events.length = 0; w.step(); }
+    list.forEach(function (b, j) {
+      var q = cp[j];
+      ['x', 'y', 'vx', 'vy', 'rot', 'spin', 'age', 'still', 'warp', 'touched', 'rimmed', 'boards', 'pads', 'sq', 'sqa', 'scored', 'magT'].forEach(function (k) { if (q[k] !== undefined) b[k] = q[k]; });
+      b.inNet = q.inNet ? self.hoops[w.hoops.indexOf(q.inNet)] || null : null;
+    });
+  };
   // fly one ball in a copy of the world; true if it goes in (and how)
   // atT: fly it from that later time (moving parts are where they will be then); the answer also says how close it came
   World.prototype.tryShot = function (owner, x, y, vx, vy, maxT, atT) {

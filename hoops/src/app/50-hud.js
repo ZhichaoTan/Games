@@ -1,0 +1,184 @@
+  // ---------- the score bar, the big buttons on an upright phone, the emotes ----------
+  function pic(id, size, mood, extra) { // a copy of a cached portrait, to put in the page
+    var src = A.portrait(id, size, mood, extra), c = document.createElement('canvas');
+    c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); return c;
+  }
+  function cupCanvas(won, size) { var c = document.createElement('canvas'); c.width = size * 2; c.height = Math.round(size * 2.2); var x = c.getContext('2d'); x.scale(2, 2); A.trophy(x, size / 2, size * 0.62, size / 40, won); return c; }
+  function hudName(M, i) {
+    if (M.mode === 'bot') return i ? t('cpu') : t('you');
+    if (M.mode === 'net') return (M.names && M.names[i] || t('player')) + ((M.guest ? 1 : 0) === i ? ' · ' + t('you') : '');
+    if (M.mode === 'duo') return (i ? 'P2 ' : 'P1 ') + A.char(M.chars[i])[lang];
+    return A.char(M.chars[i])[lang];
+  }
+  function hudRound() {
+    var M = G; $('#hud').hidden = false;
+    var blitz = M.mode === 'blitz';
+    [0, 1].forEach(function (i) {
+      var el = $('#hp' + (i + 1));
+      if (!M.pl[i]) { el.hidden = true; return; }
+      el.hidden = false;
+      var C = A.char(M.chars[i]); el.style.setProperty('--pc', C.c);
+      var av = el.querySelector('.av'); av.innerHTML = ''; av.appendChild(pic(M.chars[i], 48, 'idle', M.pl[i].kind === 'bot' ? 'bot' : ''));
+      el.querySelector('.nm').textContent = hudName(M, i);
+      var sub = el.querySelector('.sub');
+      sub.textContent = blitz ? (M.best ? t('best')(M.best) : t('noBest')) : '';
+      sub.hidden = !blitz;
+    });
+    $('#bzs').hidden = !blitz; $('#bzc').hidden = !blitz; $('#redoB').hidden = blitz;
+    $('#skipB').title = blitz ? t('skipCost') : t('skipT');
+    hudCups(M);
+    var k2 = LV.KINDS[M.L.kind] || { zh: '', en: '' };
+    $('#lvl').textContent = M.mode === 'solo' ? t('lvl')(M.li + 1, k2[lang]) : blitz ? t('blitz') + ' · ' + M.round : t('round')(M.round) + ' · ' + k2[lang];
+    $('#shots').hidden = M.mode !== 'solo'; hudShots();
+    if (blitz) hudBlitz(true);
+    $('#emoB').hidden = !(M.mode === 'bot' || M.mode === 'net');
+    closeEmotes();
+    hudLast = {};
+    resize();
+  }
+  // the trophies in the score bar (a trophy still flying is not there yet)
+  function hudCups(M, landed) {
+    if (!M || M !== G) return;
+    [0, 1].forEach(function (i) {
+      var el = $('#hp' + (i + 1)), cups = el.querySelector('.cups'); cups.innerHTML = '';
+      if (!M.pl[i] || M.solo()) { cups.hidden = true; return; }
+      cups.hidden = false;
+      var shown = M.wins[i] - (M.cupFly && !M.cupFly.done && M.cupFly.who === i ? 1 : 0);
+      for (var k = 0; k < M.target; k++) { var cc = cupCanvas(k < shown, 9); if (landed === i && k === shown - 1) cc.className = 'pop'; cups.appendChild(cc); }
+      if (landed === i) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+    });
+  }
+  function hudCupSpot(who) {
+    var el = $('#hp' + (who + 1)); if (!el || el.hidden || $('#hud').hidden) return null;
+    var cups = el.querySelectorAll('.cups canvas'), k = Math.max(0, Math.min(cups.length - 1, (G ? G.wins[who] : 1) - 1));
+    var r = (cups[k] && cups[k].offsetWidth ? cups[k] : el.querySelector('.av') || el).getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  }
+  function hudShots() { if (G && G.mode === 'solo') $('#shots').textContent = t('shots')(G.soloShots); }
+  function hudBlitz(force) {
+    var M = G; if (!M || M.mode !== 'blitz') return;
+    var sc = $('#bzScore'); if (force || sc.dataset.v !== String(M.score)) { sc.dataset.v = M.score; sc.textContent = M.score; sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); }
+    var cb = $('#bzCombo'), mult = Math.max(1, Math.min(5, M.chain));
+    cb.textContent = mult >= 2 ? t('comboT')(mult) : ''; cb.hidden = mult < 2;
+  }
+  function hudTick(n) { var el = $('#bzc'); el.classList.remove('tick'); void el.offsetWidth; el.classList.add('tick'); }
+  var hudLast = {}, ARC = 2 * Math.PI * 19;
+  function hudFrame(M) {
+    if (!$('#pads').hidden) $$('#pads .pad').forEach(function (el) {
+      var pl = M.pl[+el.dataset.i], p = pl && pl.hold ? powerOf(pl.holdT) : 0;
+      el.style.setProperty('--pw', p.toFixed(3));
+      var ready = !!(pl && pl.hasBall && M.phase === 'live'); if (el._ready !== ready) { el._ready = ready; el.classList.toggle('ready', ready); }
+    });
+    M.pl.forEach(function (pl, i) {
+      var f = pl.fire >= 1 ? 2 : pl.fire > 0 ? 1 : 0;
+      if (hudLast['f' + i] !== f) { hudLast['f' + i] = f; var el = $('#hp' + (i + 1)); el.classList.toggle('fire', f > 0); el.classList.toggle('hot', f > 1); }
+    });
+    if (M.mode === 'blitz') {
+      var sec = Math.max(0, Math.ceil(M.clock));
+      if (sec !== hudLast.sec) { hudLast.sec = sec; $('#bzT').textContent = sec; $('#bzc').classList.toggle('low', sec <= 10); }
+      $('#bzArc').style.strokeDashoffset = (ARC * (1 - clamp(M.clock / BLITZ_T, 0, 1))).toFixed(1);
+    }
+  }
+
+  // the big buttons when the phone is upright
+  function layoutPads() {
+    var pads = $('#pads'), emo = $('#emoB');
+    if (!G || !G.on || !G.pl || screen !== 'play') { pads.hidden = true; return; }
+    emo.style.bottom = view.portrait ? (view.padH + 10) + 'px' : '';
+    if (!view.portrait) { pads.hidden = true; return; }
+    pads.hidden = false; pads.style.height = view.padH + 'px';
+    var want = G.pl.filter(function (p) { return p.kind === 'human'; });
+    var key = want.map(function (p) { return p.i + p.ch; }).join() + '|' + G.mode + '|' + lang;
+    if (pads.dataset.k === key) return;
+    pads.dataset.k = key; pads.innerHTML = '<span class="rot">' + t('rotate') + '</span>';
+    want.forEach(function (pl) {
+      var i = pl.i, C = A.char(pl.ch), b = document.createElement('button');
+      b.className = 'pad'; b.dataset.i = i; b.style.setProperty('--pc', C.c); b.style.setProperty('--pc2', C.c2);
+      b.innerHTML = '<span class="ring"><span class="face"></span></span><span class="lbl"><b>' + (G.mode === 'duo' ? (i ? 'P2' : 'P1') : t('go')) + '</b><small>' + esc(G.mode === 'duo' ? C[lang] : t('holdHint')) + '</small></span>';
+      b.querySelector('.face').appendChild(pic(pl.ch, 40, 'idle'));
+      b.addEventListener('pointerdown', function (e) { e.preventDefault(); if (b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (er) {} b.classList.add('down'); S.unlock(); setDown(i, true); });
+      var up = function () { b.classList.remove('down'); setDown(i, false); };
+      b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+      b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      pads.appendChild(b);
+    });
+  }
+
+  // ---------- input: by player number, so a key held over the start of the next round still counts ----------
+  function setDown(i, v) { var pl = G && G.on && G.pl && G.pl[i]; if (pl && (pl.kind === 'human')) pl.wantDown = v && !paused; }
+  var KEY1 = { KeyW: 1, Space: 1, KeyA: 1, KeyS: 1, KeyD: 1, ShiftLeft: 1, KeyQ: 1 };
+  var KEY2 = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Enter: 1, NumpadEnter: 1, KeyL: 1, KeyP: 1, Slash: 1, ShiftRight: 1 };
+  function humanFor(side) { // in one-player modes either set of keys drives the one human
+    if (!G || !G.on || !G.pl) return -1;
+    var hs = G.pl.filter(function (p) { return p.kind === 'human'; });
+    if (hs.length === 1) return hs[0].i;
+    return hs[side] ? hs[side].i : -1;
+  }
+  addEventListener('keydown', function (e) {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.repeat) { if (screen === 'play' && (KEY1[e.code] || KEY2[e.code])) e.preventDefault(); return; }
+    S.unlock();
+    if (screen === 'play') {
+      if (e.code === 'Escape' || (e.code === 'KeyP' && G.mode !== 'duo')) { togglePause(); e.preventDefault(); return; }
+      if (paused) return;
+      var dg = /^(Digit|Numpad)([1-6])$/.exec(e.code);
+      if (dg && (G.mode === 'bot' || G.mode === 'net')) { myEmote(+dg[2] - 1); e.preventDefault(); return; }
+      var i = KEY1[e.code] ? humanFor(0) : KEY2[e.code] ? humanFor(1) : -1;
+      if (i >= 0) { setDown(i, true); e.preventDefault(); }
+    } else if (screen === 'cups' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); cupsNext(); }
+    else if (e.code === 'Escape') { var back = document.querySelector('.scr:not([hidden]) [data-back]'); if (back) back.click(); }
+  });
+  addEventListener('keyup', function (e) {
+    var i = KEY1[e.code] ? humanFor(0) : KEY2[e.code] ? humanFor(1) : -1;
+    if (i >= 0) setDown(i, false);
+  });
+  // touching the court: the left half for the left player, the right half for the right one (one human: anywhere)
+  var touches = {};
+  cv.addEventListener('pointerdown', function (e) {
+    S.unlock(); closeEmotes();
+    if (screen !== 'play' || paused || !G) return;
+    if (view.portrait && e.pointerType !== 'mouse') return; // upright, the big buttons do it
+    var hs = G.pl.filter(function (p) { return p.kind === 'human'; });
+    var pl = hs.length === 1 ? hs[0] : hs[e.clientX < view.w / 2 ? 0 : 1];
+    if (!pl) return;
+    touches[e.pointerId] = pl.i; setDown(pl.i, true);
+    if (cv.setPointerCapture) try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+  });
+  function lift(e) { var i = touches[e.pointerId]; if (i != null) { setDown(i, false); delete touches[e.pointerId]; } }
+  cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
+  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  function allUp() { touches = {}; if (G && G.pl) G.pl.forEach(function (p) { if (p.kind === 'human') p.wantDown = false; }); }
+  addEventListener('blur', function () { allUp(); if (screen === 'play' && !paused && G && G.mode !== 'net') togglePause(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { allUp(); if (screen === 'play' && !paused && G && G.mode !== 'net') togglePause(); } });
+
+  // ---------- emotes (vs computer and online) ----------
+  function emote(M, i, k) {
+    var pl = M.pl[i]; if (!pl || !(k >= 0 && k < EMO.length)) return;
+    if (pl.emo && pl.emo.t < 0.5) return; // not too fast
+    pl.emo = { k: k, t: 0 };
+    if (!pl.hold && pl.hop <= 0) { pl.hopV = 300; pl.earV += 5; }
+    if (M === G) S.play('emote', { pan: pan(pl.x) });
+    if (M.mode === 'net' && i === (M.guest ? 1 : 0)) NET.send({ t: 'emo', k: k });
+    if (M.mode === 'bot' && i === 0) botReact(M, 'emote', k);
+  }
+  function myEmote(k) { if (!G || !G.on || (G.mode !== 'bot' && G.mode !== 'net')) return; emote(G, G.mode === 'net' && G.guest ? 1 : 0, k); closeEmotes(); }
+  function openEmotes() {
+    var tray = $('#emoTray'); if (!G) return;
+    if (!tray.hidden) { closeEmotes(); return; }
+    var me = G.pl[G.mode === 'net' && G.guest ? 1 : 0]; if (!me) return;
+    tray.innerHTML = '';
+    t('emo').forEach(function (word, k) {
+      var b = document.createElement('button'); b.className = 'emo'; b.style.setProperty('--pc', A.char(me.ch).c);
+      b.appendChild(pic(me.ch, 26, EMO[k])); var s = document.createElement('span'); s.textContent = word; b.appendChild(s);
+      if (!touchDev) { var kb = document.createElement('kbd'); kb.textContent = k + 1; b.appendChild(kb); }
+      b.addEventListener('click', function (e) { e.stopPropagation(); myEmote(k); });
+      tray.appendChild(b);
+    });
+    var r = $('#emoB').getBoundingClientRect();
+    tray.style.left = Math.max(8, r.left) + 'px'; tray.style.bottom = (view.h - r.top + 8) + 'px';
+    tray.hidden = false; $('#emoB').setAttribute('aria-expanded', 'true');
+  }
+  function closeEmotes() { var tray = $('#emoTray'); if (tray && !tray.hidden) { tray.hidden = true; $('#emoB').setAttribute('aria-expanded', 'false'); } }
+  $('#emoB').addEventListener('click', function (e) { e.stopPropagation(); S.unlock(); S.play('click'); openEmotes(); });
+  $('#emoB').addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  $('#emoTray').addEventListener('pointerdown', function (e) { e.stopPropagation(); });

@@ -1,15 +1,16 @@
 /* Boing Hoops sound: every effect is made on the spot with WebAudio (no files).
    BHS.unlock() on the first tap; BHS.play(name, {v: impact 0..1, pan: -1..1, pitch}); BHS.setOn(bool); BHS.on;
    BHS.music(true|false) plays a light looped tune (off by default, remembered); BHS.musicOn.
+   BHS.hum(id, pow, pan): a hum that follows the power while a player holds the button (pow < 0 stops it).
    names: hit, rim, board, swish, net, pad, jelly, bumper, boom, pop, shatter, crack, warp, press, gate, throw, charge, recall, reload,
-          bonk, clash, score, cheer, cup, win, lose, click, go, ready, star, drop */
+          bonk, clash, score, cheer, cup, win, lose, click, go, ready, star, drop, land, ooh, streak, bonus, buzzer, emote, tick, whoosh */
 (function (root) {
   'use strict';
   var ac = null, master = null, comp = null, musicBus = null, noiseBuf = null;
   var on = true, musicOn = false;
   try { on = localStorage.getItem('mh_bh_snd') !== '0'; musicOn = localStorage.getItem('mh_bh_music') === '1'; } catch (e) {}
   var lastAt = {}, voices = 0, MAXV = 24;
-  var GAP = { hit: 0.03, rim: 0.04, board: 0.04, net: 0.08, jelly: 0.04, pad: 0.05, bumper: 0.05, crack: 0.05, clash: 0.05, charge: 0.05, click: 0.02 };
+  var GAP = { hit: 0.03, rim: 0.04, board: 0.04, net: 0.08, jelly: 0.04, pad: 0.05, bumper: 0.05, crack: 0.05, clash: 0.05, charge: 0.05, click: 0.02, land: 0.06, ooh: 0.8, emote: 0.15, tick: 0.3 };
 
   function ctx() {
     if (ac) return ac;
@@ -133,7 +134,7 @@
       noise(d, t, 0.18 + v * 0.1, 0.18 + v * 0.14, 'bandpass', 500, 2600 + v * 1500, 1.2, 0.02);
       tone(d, t, 'sine', 300, 520 + v * 300, 0.08, 0.12, 0.002);
     },
-    charge: function (d, t) { tone(d, t, 'triangle', 330, 990, 0.9, 0.06, 0.06, 'lin'); },
+    charge: function (d, t) { tone(d, t, 'triangle', 420, 640, 0.09, 0.1, 0.003); tone(d, t, 'sine', 840, 1280, 0.06, 0.04, 0.003); },
     recall: function (d, t) { tone(d, t, 'sine', 900, 250, 0.16, 0.14, 0.004); noise(d, t, 0.12, 0.08, 'bandpass', 2400, 600, 1.2, 0.01); },
     reload: function (d, t) { tone(d, t, 'sine', 500, 900, 0.06, 0.13, 0.002); tone(d, t + 0.05, 'sine', 1200, 1200, 0.06, 0.06, 0.002); },
     bonk: function (d, t) { // cartoon head bonk
@@ -168,8 +169,47 @@
     go: function (d, t) { tone(d, t, 'square', N(19), N(19), 0.08, 0.06, 0.002); tone(d, t + 0.08, 'square', N(24), N(24), 0.18, 0.07, 0.002); tone(d, t + 0.08, 'triangle', N(24), N(24), 0.25, 0.15, 0.002); },
     ready: function (d, t) { tone(d, t, 'triangle', N(12), N(12), 0.14, 0.14, 0.002); },
     star: function (d, t, v, o) { var k = Math.max(1, Math.min(3, (o && o.pitch) || 1)), f = N(19 + (k - 1) * 5); tone(d, t, 'triangle', f, f, 0.3, 0.2, 0.002); tone(d, t, 'sine', f * 2, f * 2, 0.25, 0.08, 0.002); noise(d, t, 0.15, 0.05, 'highpass', 8000, 8000, 0.7, 0.002); },
-    drop: function (d, t) { tone(d, t, 'sine', 700, 140, 0.45, 0.14, 0.01); }
+    drop: function (d, t) { tone(d, t, 'sine', 700, 140, 0.45, 0.14, 0.01); },
+    land: function (d, t) { tone(d, t, 'sine', 150, 70, 0.12, 0.2, 0.002); noise(d, t, 0.06, 0.08, 'lowpass', 900, 300, 0.7, 0.002); },
+    ooh: function (d, t) { // the crowd: "ooh"
+      noise(d, t, 0.75, 0.2, 'bandpass', 720, 430, 4, 0.12);
+      noise(d, t + 0.02, 0.7, 0.12, 'bandpass', 1150, 800, 5, 0.12);
+      tone(d, t, 'sawtooth', 210, 160, 0.7, 0.02, 0.12);
+    },
+    streak: function (d, t) { // a run of baskets: a quick bright climb
+      notes(d, t, [N(19), N(23), N(26), N(31)], 'square', 0.055, 0.05, 0.12);
+      notes(d, t, [N(19), N(23), N(26), N(31)], 'triangle', 0.055, 0.13, 0.12);
+      noise(d, t + 0.2, 0.3, 0.06, 'highpass', 7000, 9000, 0.7, 0.01);
+    },
+    bonus: function (d, t) { tone(d, t, 'square', N(28), N(28), 0.06, 0.06, 0.002); tone(d, t + 0.07, 'square', N(33), N(33), 0.16, 0.07, 0.002); tone(d, t + 0.07, 'sine', N(45), N(45), 0.2, 0.06, 0.002); },
+    buzzer: function (d, t) { // the arena horn at time up
+      tone(d, t, 'square', 196, 192, 0.75, 0.09, 0.01); tone(d, t, 'sawtooth', 207, 203, 0.75, 0.07, 0.01); tone(d, t, 'sine', 98, 96, 0.8, 0.2, 0.01);
+    },
+    emote: function (d, t) { tone(d, t, 'sine', 520, 880, 0.08, 0.16, 0.003); tone(d, t + 0.07, 'sine', 1320, 1320, 0.08, 0.07, 0.003); },
+    tick: function (d, t, v, o) { var f = o && o.pitch ? 1760 : 1180; tone(d, t, 'square', f, f, 0.03, 0.05, 0.001); tone(d, t, 'sine', f / 2, f / 2, 0.05, 0.1, 0.001); },
+    whoosh: function (d, t) { noise(d, t, 0.42, 0.12, 'bandpass', 700, 3800, 1.4, 0.08); tone(d, t + 0.1, 'sine', 600, 1500, 0.3, 0.05, 0.02); }
   };
+
+  // ---- the charging hum: one voice per player, its pitch follows the power ----
+  var hums = {};
+  function hum(id, pow, pan) {
+    var h = hums[id];
+    if (!on || !ac || ac.state !== 'running' || pow == null || pow < 0) {
+      if (h) { try { h.g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.02); h.o.stop(ac.currentTime + 0.12); h.o2.stop(ac.currentTime + 0.12); } catch (e) {} delete hums[id]; }
+      return;
+    }
+    var now = ac.currentTime;
+    if (!h) {
+      h = hums[id] = { o: ac.createOscillator(), o2: ac.createOscillator(), g: ac.createGain(), f: ac.createBiquadFilter() };
+      h.o.type = 'triangle'; h.o2.type = 'sine'; h.f.type = 'lowpass'; h.f.frequency.value = 2600; h.g.gain.value = 0.0001;
+      h.o.connect(h.f); h.o2.connect(h.f); h.f.connect(h.g); h.g.connect(out(pan));
+      h.o.frequency.value = 220; h.o2.frequency.value = 441;
+      h.o.start(now); h.o2.start(now);
+    }
+    var f = 200 + pow * 560;
+    h.o.frequency.setTargetAtTime(f, now, 0.015); h.o2.frequency.setTargetAtTime(f * 2.01, now, 0.015);
+    h.g.gain.setTargetAtTime(0.025 + pow * 0.05, now, 0.03);
+  }
 
   function play(name, o) {
     if (!on) return;
@@ -215,7 +255,7 @@
   }
 
   root.BHS = {
-    unlock: unlock, play: play, music: music,
+    unlock: unlock, play: play, music: music, hum: hum,
     get on() { return on; }, get musicOn() { return musicOn; },
     setOn: function (v) {
       on = !!v; try { localStorage.setItem('mh_bh_snd', on ? '1' : '0'); } catch (e) {}

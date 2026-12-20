@@ -63,5 +63,13 @@ const base = (parts, extra) => Object.assign({ p1: { x: 200, y: 560, aim: [20, 8
   const w = new P.World(L); const a = w.tryShot(0, 206, 486, 500, -700, 3, 0.5), b = w.tryShot(0, 206, 486, 500, -700, 3, 0.5);
   ok(a.hit === b.hit && a.near === b.near, 'shots repeat exactly'); }
 
+// online: a ball flown on from an earlier time lands where stepping all along puts it
+{ const L = base([{ t: 'bar', x1: 540, y1: 330, x2: 740, y2: 330, rot: { w: 70 } }], { hoops: [{ x: 640, y: 560 }] });
+  const a = new P.World(L), b = new P.World(L);
+  const ba = a.addBall(0, 206, 486, 500, -700); run(a, 0.2);
+  for (let i = 0; i < 48; i++) b.step();
+  const bb = b.addBall(0, 206, 486, 500, -700); b.catchUp([bb], 0, b.t);
+  ok(Math.abs(ba.x - bb.x) < 0.01 && Math.abs(ba.y - bb.y) < 0.01 && Math.abs(ba.age - bb.age) < 1e-9, 'catch-up matches ' + ba.x.toFixed(2) + ' ' + bb.x.toFixed(2)); }
+
 console.log(`physics: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

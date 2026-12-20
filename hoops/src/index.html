@@ -124,6 +124,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .pl .tagp{font:800 10px/1 var(--ui);padding:2px 5px;border-radius:6px;background:var(--pc);color:#fff;border:2px solid var(--ink)}
 .mid{display:flex;flex-direction:column;align-items:center;gap:4px}
 .mid .lvl{pointer-events:none;background:rgba(31,27,58,.78);color:#fff;font:800 12.5px/1 var(--ui);padding:6px 10px;border-radius:999px;white-space:nowrap}
+.mid .ping{font:800 11px/1 var(--ui);background:rgba(31,27,58,.6);padding:4px 9px;border-radius:999px;color:#9ff0a8}.mid .ping.mid{color:#ffe07a}.mid .ping.bad{color:#ff8a80}
 .mid .shots{color:#fff;font:800 12px/1 var(--ui);background:rgba(31,27,58,.6);padding:4px 9px;border-radius:999px}
 #pauseB,#redoB,#skipB{pointer-events:auto}
 .mbtns{display:flex;gap:8px;align-items:center}
@@ -232,7 +233,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 
 <div id="hud" hidden>
   <div class="pl" id="hp1"><div class="av"></div><div class="tx"><span class="nm"></span><span class="cups"></span></div></div>
-  <div class="mid"><div class="mbtns"><button class="cbtn sm" id="redoB" aria-label="Replay"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="cbtn" id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button><button class="cbtn sm" id="skipB" aria-label="Next level"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM17 5v14" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg></button></div><span class="lvl" id="lvl"></span><span class="shots" id="shots" hidden></span></div>
+  <div class="mid"><div class="mbtns"><button class="cbtn sm" id="redoB" aria-label="Replay"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="cbtn" id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button><button class="cbtn sm" id="skipB" aria-label="Next level"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM17 5v14" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg></button></div><span class="lvl" id="lvl"></span><span class="shots" id="shots" hidden></span><span class="ping" id="ping" hidden></span></div>
   <div class="pl r" id="hp2"><div class="av"></div><div class="tx"><span class="nm"></span><span class="cups"></span></div></div>
 </div>
 <div id="pads" hidden></div>

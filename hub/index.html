@@ -390,8 +390,8 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
 /* the four cards whose picture is one drawing (this one, Shiba Stack, Puffy Pals, Corner Café): under a finger or the mouse the whole drawing
    comes a little closer. A part inside a drawing is never given a translate, rotate or scale of its own here: a part that has one can't have its
    animation run off the main thread, and the page would then be redrawn on every frame for as long as the card is on screen */
-.mtfan,.sbfan,.mxfan,.cffan{transition:scale .6s cubic-bezier(.2,.8,.2,1)}
-.game:active :is(.mtfan,.sbfan,.mxfan,.cffan),:is(.g-moontide,.g-shiba,.g-match,.g-cafe):is(:hover,.focus) :is(.mtfan,.sbfan,.mxfan,.cffan){scale:1.045}
+.mtfan,.sbfan,.mxfan,.cffan,.bhfan{transition:scale .6s cubic-bezier(.2,.8,.2,1)}
+.game:active :is(.mtfan,.sbfan,.mxfan,.cffan,.bhfan),:is(.g-moontide,.g-shiba,.g-match,.g-cafe,.g-hoops):is(:hover,.focus) :is(.mtfan,.sbfan,.mxfan,.cffan,.bhfan){scale:1.045}
 
 /* ----- Shiba Stack: the lobby's picture, a night garden with a tower of sleepy blocks, one falling in, and the shiba ----- */
 .g-shiba{--glow:rgba(242,150,80,.36);background:linear-gradient(172deg,#4b2b60 0%,#2b183d 46%,#130a1d 100%)}
@@ -432,6 +432,16 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
 .cffan::before{content:"";position:absolute;left:4.1%;top:15.4%;width:91.8%;height:81.4%;border-radius:11px;box-shadow:0 10px 20px rgba(0,0,0,.4)}
 .cffan .cf-art-scene{position:relative;display:block;width:100%;height:auto;overflow:visible}
 
+/* ----- Boing Hoops: a night court in indigo, two jelly blobs on bouncy platforms, a ball on its way to the hoop ----- */
+.g-hoops{--glow:rgba(255,169,77,.36);background:linear-gradient(172deg,#3d46b4 0%,#25207c 46%,#100c38 100%)}
+.g-hoops .art::before{background:repeating-linear-gradient(90deg,rgba(220,226,255,.07) 0 1px,transparent 1px 24px),repeating-linear-gradient(0deg,rgba(220,226,255,.07) 0 1px,transparent 1px 24px)}
+.g-hoops .art .glow{top:56%;background:radial-gradient(closest-side,rgba(255,196,110,.22),transparent)}
+.g-hoops .lock .tseal{background:linear-gradient(160deg,#ff9a3c,#e2582a);color:#fff6e8}
+.bhfan{position:absolute;left:50%;top:2px;width:340px;margin-left:-170px}
+.bhfan .bh-scene{display:block;width:100%;height:auto;overflow:visible;filter:none}
+.bhfan .bh-spin,.bhfan .bh-sq,.bhfan .bh-sq2,.bhfan .bh-blink,.bhfan .bh-blink2,.bhfan .bh-tw{transform-box:fill-box;transform-origin:50% 50%}
+.bhfan .bh-sq,.bhfan .bh-sq2{transform-origin:50% 100%}
+
 /* ----- how each picture arrives: the cards are dealt, the tiles stand up, the pieces are set down ----- */
 .rv .pc,.rv .mt,.rv .ct{transition:rotate .75s var(--ease) calc(var(--d) + var(--k,0s) + .2s),translate .75s var(--ease) calc(var(--d) + var(--k,0s) + .2s),opacity .35s ease calc(var(--d) + var(--k,0s) + .2s)}
 .game.rv:not(.in) .pc,.game.rv:not(.in) .mt,.game.rv:not(.in) .ct{rotate:0deg;translate:0 30px;opacity:0}
@@ -454,11 +464,21 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
 .game.rv:not(.in) .chp.h2{translate:82px 70px}
 .rv .chfloor{transition:opacity .9s ease calc(var(--d) + .1s)}
 .game.rv:not(.in) .chfloor{opacity:0}
-.rv .mtfan,.rv .sbfan,.rv .mxfan,.rv .cffan{transition:scale 1s var(--ease) calc(var(--d) + .12s)}
-.game.rv:not(.in) :is(.mtfan,.sbfan,.mxfan,.cffan){scale:.92}
+.rv .mtfan,.rv .sbfan,.rv .mxfan,.rv .cffan,.rv .bhfan{transition:scale 1s var(--ease) calc(var(--d) + .12s)}
+.game.rv:not(.in) :is(.mtfan,.sbfan,.mxfan,.cffan,.bhfan){scale:.92}
 
 @media (prefers-reduced-motion:no-preference){
-  .pfan,.mfan,.xfan,.cfan,.chfan,.mtfan,.sbfan,.mxfan,.cffan{animation:float 6s ease-in-out infinite}
+  .pfan,.mfan,.xfan,.cfan,.chfan,.mtfan,.sbfan,.mxfan,.cffan,.bhfan{animation:float 6s ease-in-out infinite}
+  .bhfan{animation-delay:-.6s}
+  .bhfan .bh-fly{animation:bhfly 2.4s ease-in-out infinite}
+  .bhfan .bh-spin{animation:bhspin 1.2s linear infinite}
+  .bhfan .bh-sq{animation:bhsq 2.4s ease-in-out infinite}
+  .bhfan .bh-sq2{animation:bhsq 2.4s ease-in-out -1.2s infinite}
+  .bhfan .bh-blink,.bhfan .bh-blink2{animation:sbblink 5s infinite}
+  .bhfan .bh-blink2{animation-delay:-2.3s}
+  .bhfan .bh-tw{animation:twg 3s ease-in-out infinite}
+  .bhfan .bh-t2{animation-delay:-1s}
+  .bhfan .bh-t3{animation-delay:-2s}
   .mfan{animation-delay:-3s}
   .xfan{animation-delay:-1.5s}
   .cfan{animation-delay:-4.5s}
@@ -523,6 +543,9 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
   .moon .halo{animation:halo 7s ease-in-out infinite}
 }
 @keyframes float{50%{transform:translateY(-5px)}}
+@keyframes bhfly{0%,100%{transform:translate(0,0)}50%{transform:translate(5px,-5px)}}
+@keyframes bhspin{to{transform:rotate(360deg)}}
+@keyframes bhsq{0%,100%{transform:scale(1,1)}40%{transform:scale(1,1)}50%{transform:scale(1.08,.9)}62%{transform:scale(.96,1.06)}74%{transform:scale(1,1)}}
 @keyframes mtspin{to{transform:rotate(360deg)}}
 @keyframes mtbob{50%{transform:translateY(-.55px)}}
 @keyframes mtfin{0%,100%{transform:translate(0,0)}50%{transform:translate(9px,1px)}}
@@ -736,7 +759,7 @@ html.modal{overflow:hidden}
   </div>
 </div>
 <div class="sr" id="live" aria-live="polite"></div>
-<noscript><p style="padding:24px;font:16px/2 system-ui"><a href="poker/">Midnight Hold'em</a> · <a href="mahjong/">Sichuan Mahjong</a> · <a href="xiangqi/">Xiangqi</a> · <a href="cipher/">Cipher</a> · <a href="moontide/">Moontide</a> · <a href="shiba/">Shiba Stack</a> · <a href="match/">Puffy Pals</a> · <a href="chess/">Chess</a> · <a href="cafe/">Corner Café</a></p></noscript>
+<noscript><p style="padding:24px;font:16px/2 system-ui"><a href="poker/">Midnight Hold'em</a> · <a href="mahjong/">Sichuan Mahjong</a> · <a href="xiangqi/">Xiangqi</a> · <a href="cipher/">Cipher</a> · <a href="moontide/">Moontide</a> · <a href="shiba/">Shiba Stack</a> · <a href="match/">Puffy Pals</a> · <a href="chess/">Chess</a> · <a href="cafe/">Corner Café</a> · <a href="hoops/">Boing Hoops</a></p></noscript>
 <script>/*@@ART@@*/</script>
 <script>
 (function () {
@@ -770,6 +793,7 @@ html.modal{overflow:hidden}
     E('match', '<g fill="currentColor"><ellipse cx="5.3" cy="10.6" rx="2.1" ry="2.7" transform="rotate(-18 5.3 10.6)"/><ellipse cx="9.6" cy="6.1" rx="2.2" ry="2.9" transform="rotate(-6 9.6 6.1)"/><ellipse cx="14.4" cy="6.1" rx="2.2" ry="2.9" transform="rotate(6 14.4 6.1)"/><ellipse cx="18.7" cy="10.6" rx="2.1" ry="2.7" transform="rotate(18 18.7 10.6)"/><path d="M12 11.3c2.9 0 5.6 3.2 5.6 6 0 1.8-1.3 3-3.1 3-1 0-1.7-.5-2.5-.5s-1.5.5-2.5.5c-1.8 0-3.1-1.2-3.1-3 0-2.8 2.7-6 5.6-6z"/></g>') +
     E('chess', '<g fill="currentColor" transform="translate(-.6 -.2) scale(.248)"><path d="M65.5 76.4c1.7-8.3 5.5-14.6 6.7-24.6 1.5-12.6-3.6-25.4-15.4-31.6l-2.9-9.1-6.6 6.4-3.9-6.2-2.8 9.2C33 23.6 25.6 32.4 21.9 43.6c-.9 2.8-.1 5.2 2.2 6.6 2.5 1.6 5.3 1.1 7.4-.8l6.8-6.1c2.6-1.7 5.5-1.8 8.3-.6-1.3 6.6-6.8 11.9-11 17.3-3.1 4-4.6 9.7-4.7 16.4z"/><path d="M20.5 88.5c0-5.4 3.4-8.3 7.6-8.3h43.8c4.2 0 7.6 2.9 7.6 8.3v1.1c0 1.6-1.3 2.9-2.9 2.9H23.4c-1.6 0-2.9-1.3-2.9-2.9z"/></g>') +
     E('cafe', '<path fill="currentColor" d="M3.6 11.2h13.8l-1.3 7c-.3 1.8-1.8 2.6-5.6 2.6s-5.3-.8-5.6-2.6z"/><path d="M17.5 12.9c3.6 0 3.6 4.9-.8 4.9M7.7 8.1c-1.3-2 1.3-3.3 0-5.4M13.3 8.1c-1.3-2 1.3-3.3 0-5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>') +
+    E('hoops', '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.9" stroke-width="2.4"/><path d="M3.2 12h17.6M12 3.2v17.6M6 5.6c3.1 3.6 3.1 9.2 0 12.8M18 5.6c-3.1 3.6-3.1 9.2 0 12.8"/></g>') +
     E('pick', '<path fill="currentColor" d="M10.5 3.2c.5 4.7 2.2 6.4 6.9 6.9-4.7.5-6.4 2.2-6.9 6.9-.5-4.7-2.2-6.4-6.9-6.9 4.7-.5 6.4-2.2 6.9-6.9zM18.3 14.2c.3 2.4 1.1 3.2 3.5 3.5-2.4.3-3.2 1.1-3.5 3.5-.3-2.4-1.1-3.2-3.5-3.5 2.4-.3 3.2-1.1 3.5-3.5z"/>');
   document.body.insertAdjacentHTML('afterbegin', Art.sprite(/*@@SEAL@@*/'') +
     '<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">' +
@@ -784,6 +808,7 @@ html.modal{overflow:hidden}
     I('h-bot', '<rect x="5" y="8" width="14" height="11" rx="3.5"/><path d="M12 8V5"/><path d="M9.5 13h.01M14.5 13h.01" stroke-width="2.6"/>') +
     I('h-more', '<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><path d="M16.75 13.8v5.9M13.8 16.75h5.9"/>') +
     I('h-go', '<path d="M5 12h13.5M13 6.5l5.5 5.5-5.5 5.5"/>') +
+    I('h-pad', '<rect x="2.8" y="7" width="18.4" height="11" rx="5.5"/><path d="M7.5 10.6v3.8M5.6 12.5h3.8"/><path d="M15.4 11.4h.01M17.8 13.6h.01" stroke-width="2.6"/>') +
     I('h-me', '<circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20c.6-3.9 3.4-6 7.2-6s6.6 2.1 7.2 6"/>') +
     '</svg>');
 
@@ -830,6 +855,8 @@ html.modal{overflow:hidden}
   const MXSCENE = /*@@MXART@@*/'';
   // the café picture, drawn by cafe/src/art.js (no words in it)
   const CFSCENE = /*@@CFART@@*/'';
+  // the Boing Hoops picture: the orange blob has just thrown, the ball is on its way to the hoop, the purple blob waits with its own ball (no words)
+  const BHSCENE = '<svg class="bh-scene" viewBox="0 0 354 188" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="bh-o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".55" stop-color="#ffb340"/><stop offset="1" stop-color="#e98a1c"/></linearGradient><linearGradient id="bh-p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5b6ff"/><stop offset=".55" stop-color="#b07cff"/><stop offset="1" stop-color="#8350e0"/></linearGradient><linearGradient id="bh-j" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa8cb"/><stop offset="1" stop-color="#f0609a"/></linearGradient><linearGradient id="bh-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ad8ff"/><stop offset="1" stop-color="#4aa8ff"/></linearGradient><radialGradient id="bh-b" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#ffb26a"/><stop offset=".6" stop-color="#ff7d2a"/><stop offset="1" stop-color="#d9531a"/></radialGradient><symbol id="bh-blob" viewBox="-36 -52 72 56" overflow="visible"><path d="M-31 0C-34-30-19-48 0-48S34-30 31 0Q0 5-31 0z"/></symbol></defs><path class="bh-path" d="M82 98Q118 6 168 40" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 9" opacity=".55"/><g class="bh-hoop"><rect x="213" y="6" width="9" height="62" rx="4" fill="#fffaf0" stroke="#1f1b3a" stroke-width="3"/><path class="bh-net" d="M154 48l6 30h22l6-30M160 48l7 30M168 48l3 30M176 48l-1 30M183 48l-5 30M157 62h28M159 72h24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/><rect x="148" y="43" width="66" height="9" rx="4.5" fill="#ff5a36" stroke="#1f1b3a" stroke-width="3"/></g><g class="bh-jl"><rect x="24" y="148" width="100" height="22" rx="11" fill="url(#bh-j)" stroke="#1f1b3a" stroke-width="3.2"/><path d="M36 154h40" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/></g><rect x="236" y="148" width="96" height="22" rx="9" fill="url(#bh-w)" stroke="#1f1b3a" stroke-width="3.2"/><path d="M248 154h34" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/><g transform="translate(74 148)"><g class="bh-sq"><use href="#bh-blob" x="-36" y="-52" width="72" height="56" fill="url(#bh-o)" stroke="#1f1b3a" stroke-width="3.4"/><ellipse cx="-12" cy="-36" rx="8" ry="5" fill="#fff" opacity=".55" transform="rotate(-22 -12 -36)"/><ellipse cx="-18" cy="-16" rx="5.5" ry="3.2" fill="#ff7f6b" opacity=".55"/><ellipse cx="18" cy="-16" rx="5.5" ry="3.2" fill="#ff7f6b" opacity=".55"/><g class="bh-blink"><ellipse cx="-9" cy="-25" rx="4.2" ry="5.6" fill="#1f1b3a"/><ellipse cx="11" cy="-25" rx="4.2" ry="5.6" fill="#1f1b3a"/><circle cx="-7.6" cy="-27" r="1.6" fill="#fff"/><circle cx="12.4" cy="-27" r="1.6" fill="#fff"/></g><path d="M-3-15q4 5 8 0" fill="#1f1b3a" stroke="#1f1b3a" stroke-width="2" stroke-linejoin="round"/></g></g><g transform="translate(284 148)"><g class="bh-sq2"><use href="#bh-blob" x="-36" y="-52" width="72" height="56" fill="url(#bh-p)" stroke="#1f1b3a" stroke-width="3.4"/><ellipse cx="-12" cy="-36" rx="8" ry="5" fill="#fff" opacity=".5" transform="rotate(-22 -12 -36)"/><ellipse cx="-17" cy="-16" rx="5.5" ry="3.2" fill="#ff8fc0" opacity=".6"/><ellipse cx="19" cy="-16" rx="5.5" ry="3.2" fill="#ff8fc0" opacity=".6"/><g class="bh-blink2"><ellipse cx="-12" cy="-25" rx="4.2" ry="5.6" fill="#1f1b3a"/><ellipse cx="8" cy="-25" rx="4.2" ry="5.6" fill="#1f1b3a"/><circle cx="-13.6" cy="-27" r="1.6" fill="#fff"/><circle cx="6.4" cy="-27" r="1.6" fill="#fff"/></g><ellipse cx="-1" cy="-14" rx="3.2" ry="3.8" fill="#1f1b3a"/><g transform="translate(-4 -66)"><circle r="14" fill="url(#bh-b)" stroke="#1f1b3a" stroke-width="2.8"/><path d="M-14 0h28M0-14v28M-9.5-10.5q6 10.5 0 21M9.5-10.5q-6 10.5 0 21" fill="none" stroke="#1f1b3a" stroke-width="1.8"/></g></g></g><g class="bh-fly"><g transform="translate(142 22)"><path d="M-38 24q14-16 26-20" fill="none" stroke="#ffe2a8" stroke-width="10" stroke-linecap="round" opacity=".28"/><g class="bh-spin"><circle r="15" fill="url(#bh-b)" stroke="#1f1b3a" stroke-width="3"/><path d="M-15 0h30M0-15v30M-10-11q6.5 11 0 22M10-11q-6.5 11 0 22" fill="none" stroke="#1f1b3a" stroke-width="2"/></g></g></g><path class="bh-tw" d="M108 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffe16a"/><path class="bh-tw bh-t2" d="M246 98l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" fill="#fff"/><path class="bh-tw bh-t3" d="M30 60l1.4 3.4 3.4 1.4-3.4 1.4-1.4 3.4-1.4-3.4-3.4-1.4 3.4-1.4z" fill="#ffe16a"/></svg>';
   const tile = (cls, t) => `<div class="mt ${cls}"><i class="tb"></i><i class="tf">${t == null ? '' : `<svg viewBox="0 0 60 80"><use href="#t${t}"/></svg>`}</i></div>`;
   // the colour each game's own page opens on (its theme-color), so the way in ends on the colour the game starts with
   const THEME = /*@@THEME@@*/{};
@@ -906,6 +933,15 @@ html.modal{overflow:hidden}
       chips: { en: [['h-save', 'Auto-save'], ['i-globe', 'In Chinese']], zh: [['h-save', '自动存档']] },
       en: { name: 'Corner Café', desc: 'Run a Hong Kong diner on your own. Take orders, cook each dish in a quick mini-game, serve, and grow from two booths into a chain across six cities. The game itself is in Chinese.', players: 'Solo' },
       zh: { name: '巷口茶餐厅', desc: '一个人玩的茶餐厅经营游戏。点单、亲手做菜、上菜、收钱，请伙计、研发新菜，从两张卡座一路开到全国连锁。', players: '1 人' } },
+    { id: 'hoops', href: 'hoops/', added: '2026-12-20', c: '#ffa94d', short: { en: 'Boing Hoops', zh: '弹弹投篮' }, pic: 'h-people',
+      lock: zh => zh ? `<span class="w"><span class="w1 br">弹弹投篮</span></span><span class="tseal" aria-hidden="true">空心</span>`
+        : `<span class="w"><span class="w1">Boing Hoops</span><span class="w2">ONE-BUTTON BASKETBALL</span></span>`,
+      // 两只果冻小团子：橘色的刚把球投出去，球正飞向篮筐，紫色的抱着球等着；画里没有字，两种语言通用
+      art: () => `<div class="glow"></div><div class="bhfan">${BHSCENE}</div>`,
+      // 没有联机房间：同一台设备两人对战，或者和电脑比
+      chips: { en: [['h-pad', 'Same screen'], ['h-bot', 'Bots']], zh: [['h-pad', '同屏对战'], ['h-bot', '电脑陪练']] },
+      en: { name: 'Boing Hoops', desc: 'A one-button basketball race. Tap to aim, hold to power up, let go to shoot. Jelly walls, bombs, balloons, magnets and portals across thirty courts; first basket takes the trophy.', players: '1 to 2 players' },
+      zh: { name: '弹弹投篮', desc: '一个键就能玩的投篮对决。按一下定方向，按住蓄力，松开投篮。果冻墙、炸弹、气球、磁铁、传送门，三十个球场，谁先进球谁拿奖杯。', players: '1 到 2 人' } },
   ];
 
   const S = {
@@ -944,7 +980,7 @@ html.modal{overflow:hidden}
       '<span class="shine" aria-hidden="true"></span><i class="edge" aria-hidden="true"></i>' +
       `<div class="info"><div class="head"><h2 class="lock">${g.lock(zh)}</h2><span class="go">${esc(s.play)}<svg viewBox="0 0 24 24"><use href="#h-go"/></svg></span></div>` +
       `<p class="desc">${esc(t.desc)}</p>` +
-      `<div class="chips"><span class="chip"><svg viewBox="0 0 24 24"><use href="#${g.chips ? 'h-me' : 'h-people'}"/></svg>${esc(t.players)}</span>` +
+      `<div class="chips"><span class="chip"><svg viewBox="0 0 24 24"><use href="#${g.pic || (g.chips ? 'h-me' : 'h-people')}"/></svg>${esc(t.players)}</span>` +
       (g.chips ? g.chips[lang] : [['h-online', s.online], ['h-bot', s.bots]]).map(([ic, tx]) => `<span class="chip"><svg viewBox="0 0 24 24"><use href="#${ic}"/></svg>${esc(tx)}</span>`).join('') + '</div></div></a>';
   }
   function paintMe() {

@@ -79,7 +79,7 @@ cfart = re.sub(r'url\(#([\w-]+)\)', r'url(#cf-\1)', cfart)
 cfart = re.sub(r'class="([^"]+)"', lambda m: 'class="%s"' % ' '.join('cf-' + c for c in m.group(1).split()), cfart)
 assert 'href="#' not in cfart and cfart.count('<svg class="cf-art-scene"') == 1 and not re.search(r'[\u4e00-\u9fff]', cfart), 'the picture stands alone and has no words'
 # the colour each game's page opens on (its theme-color): the card grows into this colour on the way into the game
-GAMES = ('poker', 'mahjong', 'xiangqi', 'cipher', 'moontide', 'shiba', 'match', 'chess', 'cafe')
+GAMES = ('poker', 'mahjong', 'xiangqi', 'cipher', 'moontide', 'shiba', 'match', 'chess', 'cafe', 'hoops')
 theme = {}
 for g in GAMES:
     m = re.search(r'<meta name="theme-color" content="(#[0-9a-fA-F]{6})"', rd(here, '..', g, 'src', 'index.html'))

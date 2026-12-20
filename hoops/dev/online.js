@@ -23,6 +23,13 @@ const { chromium } = require('playwright');
   const gs = await Gs.evaluate(() => { const G = __bh.G; return { shots: G.pl.map(p => p.shots), balls: G.world.balls.length, guest: G.guest, ph: G.phase }; });
   console.log('host', JSON.stringify(st), 'guest', JSON.stringify(gs));
   await Gs.screenshot({ path: '/tmp/claude-0/on-guest.png' }); await H.screenshot({ path: '/tmp/claude-0/on-host.png' });
+  // emotes go both ways: the guest's number key 2 shows on the host, the host's 4 on the guest
+  await Gs.keyboard.press('Digit2'); await H.waitForTimeout(700);
+  const eh = await H.evaluate(() => __bh.G.pl[1].emo && __bh.G.pl[1].emo.k);
+  await H.waitForTimeout(600); await H.keyboard.press('Digit4'); await Gs.waitForTimeout(700);
+  const eg = await Gs.evaluate(() => __bh.G.pl[0].emo && __bh.G.pl[0].emo.k);
+  console.log('emotes: host saw guest', eh, '(want 1), guest saw host', eg, '(want 3)', eh === 1 && eg === 3 ? 'ok' : 'FAIL');
+  await Gs.screenshot({ path: '/tmp/claude-0/on-guest-emote.png' });
   // force a goal on the host: let bots play both seats on the host page
   await H.evaluate(() => { __bh.G.pl[0].kind = 'bot'; });
   for (let i = 0; i < 60; i++) { const s = await Gs.evaluate(() => __bh.screen()); if (s === 'cups') { console.log('guest saw cups'); break; } await Gs.waitForTimeout(500); }

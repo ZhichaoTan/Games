@@ -1,29 +1,53 @@
-<!doctype html><meta charset="utf-8"><body style="margin:0;background:#3a2c86">
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#231a4f">
 <canvas id="c" width="2560" height="1440" style="width:1280px;height:720px"></canvas>
-<script src="../src/physics.js"></script><script src="../src/art.js"></script>
+<script src="../src/physics.js"></script><script src="../src/levels.js"></script>
+<script src="../src/art/00-core.js"></script><script src="../src/art/10-blob.js"></script><script src="../src/art/20-court.js"></script>
+<script src="../src/art/30-parts.js"></script><script src="../src/art/40-hoop.js"></script><script src="../src/art/50-ball.js"></script><script src="../src/art/60-ui.js"></script>
 <script>
-// dev gallery: every blob in every mood, then every part type (?parts)
+// dev gallery. ?blobs (every blob in every mood) · ?parts&th=night (every part) · ?lv=<level id>&t=<seconds> (a level as in play) · ?ui
 var c=document.getElementById('c'),x=c.getContext('2d');x.scale(2,2);
-var A=BHA,P=BHP,q=location.search;
-if(q.indexOf('parts')<0){
+var A=BHA,P=BHP,LV=BHL,q=new URLSearchParams(location.search),tt=+(q.get('t')||1.3);
+function lvById(id){return LV.LEVELS.filter(function(L){return L.id===id;})[0]||LV.LEVELS[0];}
+if(q.has('blobs')){
   A.bg(x,'court',1280,720,{});
-  var moods=[['idle',{}],['blink',{blink:true}],['hold',{hold:true,pow:0.8,holding:true,sq:0.5}],['holding',{holding:true}],['throw',{mood:'throw',hop:20,sq:-0.3}],['happy',{mood:'happy'}],['sad',{mood:'sad'}],['dizzy',{mood:'dizzy'}],['bot',{mood:'bot'}]];
-  A.CHARS.forEach(function(C,i){moods.forEach(function(m,j){var st=Object.assign({mood:'idle',t:0.4+j,look:[0.5,-0.3],facing:1,p:0},m[1]);var px=80+j*135,py=120+i*112;
-    x.save();x.translate(px,py);x.scale(0.85,0.85);A.blob(x,C.id,0,0,st);if(st.holding){A.ball(x,{x:6,y:-74+(st.hold?-8:0)+(st.sq||0)*14,r:20,rot:0.3},0,1,C.id);}x.restore();});});
-}else{
-  var L={theme:'night',p1:{x:100,y:700},p2:{x:1180,y:700},hoops:[{x:1100,y:200,board:1},{x:900,y:200,board:0}],parts:[
+  var moods=[['idle',{}],['blink',{blink:true}],['hold',{hold:true,pow:0.85,holding:true,sq:0.55,bx:7,by:-92}],['holding',{holding:true}],['throw',{mood:'throw',hop:20,sq:-0.3}],['happy',{mood:'happy'}],['sad',{mood:'sad'}],['dizzy',{mood:'dizzy'}],['surprised',{mood:'surprised'}],['proud',{mood:'proud'}],['worried',{mood:'worried'}],['bot',{bot:true}],['fire',{mood:'happy',fire:1}]];
+  A.CHARS.forEach(function(C,i){moods.forEach(function(m,j){var st=Object.assign({mood:'idle',t:0.4+j*0.7,look:[0.5,-0.3],facing:1,p:0},m[1]);var px=55+j*98,py=118+i*110;
+    x.save();x.translate(px,py);x.scale(0.78,0.78);A.blob(x,C.id,0,0,st);if(st.holding){A.ball(x,{x:st.bx!=null?st.bx:6,y:st.by!=null?st.by:-80,r:26,rot:0.3},0,1,C.id,{still:1});}x.restore();});});
+}else if(q.has('parts')){
+  var th=q.get('th')||'night';
+  var L={theme:th,p1:{x:100,y:700},p2:{x:1180,y:700},hoops:[{x:1100,y:200,board:1},{x:900,y:200,board:0}],parts:[
    {t:'box',x:120,y:120,w:180,h:40},{t:'box',x:340,y:120,w:180,h:40,mat:'jelly'},{t:'box',x:560,y:120,w:180,h:40,mat:'pad'},{t:'box',x:120,y:220,w:180,h:40,mat:'ice'},{t:'box',x:340,y:220,w:180,h:40,mat:'honey'},{t:'box',x:560,y:220,w:180,h:36,mat:'belt',speed:300},
    {t:'box',x:120,y:330,w:180,h:40,mat:'glass',hp:2},{t:'box',x:340,y:330,w:120,h:60,mat:'crate'},{t:'box',x:560,y:330,w:40,h:120,mat:'gate',id:'g'},{t:'button',x:700,y:350,w:50,h:14,opens:'g'},
    {t:'bar',x1:80,y1:460,x2:260,y2:420,r:10},{t:'bar',x1:320,y1:450,x2:520,y2:450,r:10,rot:{w:40}},{t:'bumper',x:620,y:450},{t:'bomb',x:720,y:450},{t:'magnet',x:880,y:480,r:22,range:150},{t:'magnet',x:1120,y:480,r:22,range:120,strength:-3000},
    {t:'box',id:'lid',x:200,y:640,w:150,h:24,mat:'crate'},{t:'balloon',x:160,y:560,tie:'lid'},{t:'balloon',x:240,y:550,tie:'lid',color:'#5ec4f2'},
-   {t:'portal',id:'pa',x:420,y:600,to:'pb'},{t:'portal',id:'pb',x:540,y:600,to:'pa',color:'#ff8a3d'},{t:'zone',x:720,y:600,w:160,h:180,fy:-2600},{t:'zone',x:950,y:620,w:180,h:150,grav:0.3},{t:'box',x:1050,y:600,w:30,h:200,mat:'jelly'}]};
+   {t:'portal',id:'pa',x:420,y:600,to:'pb'},{t:'portal',id:'pb',x:540,y:600,to:'pa',color:'#ff8a3d'},{t:'zone',x:720,y:600,w:160,h:180,fy:-2600},{t:'zone',x:950,y:620,w:180,h:150,grav:0.3},{t:'box',x:1050,y:600,w:30,h:200,mat:'jelly'},{t:'box',x:900,y:330,w:200,h:30},{t:'box',x:1200,y:420,w:30,h:160}]};
   var w=new P.World(L);w.parts.forEach(function(p){if(p.d.hp)p.hp=1;});w.ids.g.open=0;
-  A.bg(x,'night',1280,720,{});var t=1.3;
-  w.parts.forEach(function(p){A.part(x,p,t);});w.parts.forEach(function(p){A.part(x,p,t);});
-  w.hoops.forEach(function(h){A.hoopBack(x,h,{sw:0.3,bulge:0.4},t);});A.ball(x,{x:1100,y:230,r:20,rot:1,sq:0.4,sqa:0},0,1,'berry');w.hoops.forEach(function(h){A.hoopFront(x,h,{sw:0.3,bulge:0.4},t);});
-  A.ball(x,{x:820,y:120,r:20,rot:0.5},0,1,'mochi');A.aim(x,820,120,60,0,false,'#ffb340');
-  A.ball(x,{x:1000,y:330,r:20,rot:0.5},1,1,'mint');A.aim(x,1000,330,120,0.7,true,'#5fe0b6',[960,300,930,280,900,270,870,268,840,272]);
+  A.bg(x,th,1280,720,{});A.ambient(x,th,tt,{});
+  w.parts.forEach(function(p){if(p.t==='zone'||p.t==='portal')A.part(x,p,tt,th);});w.parts.forEach(function(p){if(p.t!=='zone'&&p.t!=='portal')A.part(x,p,tt,th);});
+  w.hoops.forEach(function(h){h.net=A.makeNet(h);A.hoopBack(x,h,h.net,tt,th);});A.ball(x,{x:1100,y:230,r:26,rot:1,sq:0.4,sqa:0},0,1,'berry');w.hoops.forEach(function(h){A.hoopFront(x,h,h.net,tt,th);});
+  A.ball(x,{x:820,y:120,r:26,rot:0.5},0,1,'mochi');A.aim(x,820,120,60,0,false,'#ffb340',null,false,{range:[20,80]});
+  A.ball(x,{x:1000,y:330,r:26,rot:0.5},1,1,'mint');A.aim(x,1000,330,120,0.7,true,'#5fe0b6',[960,300,930,280,900,270,870,268,840,272]);
   for(var k=0;k<5;k++)A.trophy(x,820+k*44,40,1,k<2);
-  ['duo','bot','solo'].forEach(function(m,i){x.save();x.translate(20+i*420,0);x.restore();});
+}else if(q.has('ui')){
+  A.bg(x,'night',1280,720,{});
+  ['duo','bot','net','solo','blitz'].forEach(function(m,i){x.save();x.translate(20+i*250,20);x.fillStyle='rgba(255,255,255,.1)';x.fillRect(0,0,230,150);A.modeIcon(x,m,230,150,1.2);x.restore();});
+  for(var k=0;k<5;k++)A.trophy(x,60+k*60,260,1.4,k<3);
+  A.bubble(x,500,300,'好球！','#ffaa3b',1);A.bubble(x,700,300,'Watch this!','#5cb4ff',1);A.bubble(x,900,300,'晕了…','#ad7bff',0.6);
+  LV.LEVELS.slice(0,8).forEach(function(L,i){var w=new P.World(L,{solo:true});x.save();x.translate(20+(i%4)*310,360+Math.floor(i/4)*180);A.levelThumb(x,L,w,300,169);x.restore();});
+}else{
+  var L=lvById(q.get('lv')||'warm'),w=new P.World(L,{}),th=L.theme;
+  for(var s=0;s<Math.round(tt*240);s++)w.step();
+  A.bg(x,th,1280,720,{});A.ambient(x,th,tt,{excite:+(q.get('ex')||0)});
+  w.parts.forEach(function(p){if(p.t==='zone'||p.t==='portal')A.part(x,p,w.t,th);});
+  w.hoops.forEach(function(h){h.net=A.makeNet(h);A.hoopBack(x,h,h.net,w.t,th);});
+  w.parts.forEach(function(p){if(p.t!=='zone'&&p.t!=='portal')A.part(x,p,w.t,th);});
+  var c1=q.get('c1')||'mochi',c2=q.get('c2')||'berry';
+  [[L.p1,c1,1,0],[L.p2,c2,-1,1]].forEach(function(e,i){var sp=e[0];if(!sp)return;x.save();x.translate(w.blobs[i]?w.blobs[i].x:sp.x,w.blobs[i]?w.blobs[i].y:sp.y);x.scale(0.86,0.86);
+    var st=i?{mood:'idle',t:tt,look:[-0.6,-0.5],facing:-1,p:1,holding:true}:{mood:'idle',t:tt,hold:true,pow:0.62,holding:true,sq:0.45,look:[0.6,-0.5],facing:1,p:0,bx:7,by:-90};
+    A.blob(x,e[1],0,0,st);A.ball(x,{x:st.bx!=null?st.bx:-6,y:st.by!=null?st.by:-80,r:26,rot:0.3},i,1,e[1],{still:1});x.restore();});
+  var hp=P.holdPos(L.p1,1);
+  A.trail(x,[400,500,430,450,465,405,500,370,540,340,580,320,620,310],'#ffc566',26,false);A.ball(x,{x:620,y:310,r:26,rot:2,vx:900,vy:-300},0,1,c1);
+  w.hoops.forEach(function(h){A.hoopFront(x,h,h.net,w.t,th);});
+  A.aim(x,P.holdPos(L.p2,-1).x,P.holdPos(L.p2,-1).y,130,0,false,A.char(c2).c,null,false,{range:L.p2.aim});
 }
 </script>

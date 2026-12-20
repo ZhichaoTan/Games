@@ -452,7 +452,10 @@
       magnetDraw(c, p, t, d);
     } else { // plain round peg
       circ(c, p.x + 2, p.y + 4, p.rc); c.fillStyle = 'rgba(31,27,58,.18)'; c.fill();
-      circ(c, p.x, p.y, p.rc); c.fillStyle = '#f7f4ff'; c.fill(); outline(c, 3.6);
+      var bc = BAR[p.mat], wob = p.flash > 0 ? 1 + Math.sin(p.flash * 60) * 0.06 * (p.flash / 0.25) : 1;
+      circ(c, p.x, p.y, p.rc * wob);
+      if (bc && p.mat !== 'wall') { var gg = c.createRadialGradient(p.x - p.rc * 0.3, p.y - p.rc * 0.35, p.rc * 0.1, p.x, p.y, p.rc); gg.addColorStop(0, bc[0]); gg.addColorStop(1, bc[1]); c.fillStyle = gg; } else c.fillStyle = '#f7f4ff';
+      c.fill(); outline(c, 3.6);
       c.fillStyle = 'rgba(255,255,255,.9)'; ell(c, p.x - p.rc * 0.35, p.y - p.rc * 0.4, p.rc * 0.25, p.rc * 0.14, -0.6); c.fill();
     }
     c.restore();
@@ -696,9 +699,9 @@
   }
 
   // ================= HOOP =================
-  var RIM = 46, RIMC = '#ff6a2b', RIMD = '#c9441a';
+  var RIM = 56, RIMC = '#ff6a2b', RIMD = '#c9441a';
   function boardDraw(c, h) {
-    var s = h.side, bx = h.x + s * 60;
+    var s = h.side, bx = h.x + s * (RIM + 14);
     c.lineCap = 'round';
     c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.moveTo(bx - s * 6, h.y - 3); c.lineTo(h.x + s * (RIM + 3), h.y - 1); c.stroke(); c.strokeStyle = '#b9b5d6'; c.lineWidth = 3; c.stroke();
     c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.moveTo(bx - s * 6, h.y - 26); c.lineTo(h.x + s * (RIM - 3), h.y - 2); c.stroke(); c.strokeStyle = '#b9b5d6'; c.lineWidth = 2; c.stroke();
@@ -727,7 +730,7 @@
     }
     var last = rows[rows.length - 1]; c.moveTo(last[0][0], last[0][1]); for (var z = 1; z < last.length; z++) c.lineTo(last[z][0], last[z][1]);
   }
-  function hoopBack(c, h, net, t) {
+  function hoopBack(c, h, net, t) { RIM = h.rim || 56;
     if (h.side) boardDraw(c, h);
     var rows = netRows(h, net);
     netPath(c, rows); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.lineCap = 'round'; c.stroke();
@@ -735,7 +738,7 @@
     c.beginPath(); c.ellipse(h.x, h.y, RIM + 2, 8, 0, Math.PI, TAU); c.strokeStyle = INK; c.lineWidth = 10; c.stroke();
     c.strokeStyle = RIMD; c.lineWidth = 5; c.stroke();
   }
-  function hoopFront(c, h, net, t) {
+  function hoopFront(c, h, net, t) { RIM = h.rim || 56;
     var rows = netRows(h, net);
     netPath(c, rows); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(31,27,58,.85)'; c.lineWidth = 4.4; c.stroke();
     c.strokeStyle = '#ffffff'; c.lineWidth = 2.2; c.stroke();

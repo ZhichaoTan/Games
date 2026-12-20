@@ -3,7 +3,7 @@
    Works in the page (window.BHP) and in node (module.exports). */
 (function (root) {
   'use strict';
-  var W = 1280, H = 720, DT = 1 / 240, G = 1500, BALL_R = 20, RIM = 46, RIM_R = 6;
+  var W = 1280, H = 720, DT = 1 / 240, G = 1500, BALL_R = 26, RIM = 56, RIM_R = 6, BLOB_R = 26, HOLD_Y = 70;
   var D2R = Math.PI / 180;
 
   // what each surface does to a ball
@@ -59,12 +59,12 @@
     var self = this;
     (level.parts || []).forEach(function (d, i) { self.addPart(d, i); });
     (level.hoops || []).forEach(function (h, i) {
-      self.hoops.push({ i: i, d: h, x: h.x, y: h.y, side: h.board == null ? 0 : h.board, vx: 0, vy: 0 });
+      self.hoops.push({ i: i, d: h, x: h.x, y: h.y, side: h.board == null ? 0 : h.board, vx: 0, vy: 0, rim: RIM * (opts.rim || 1) * (h.size || 1) });
     });
     this.blobs = [];
     ['p1', 'p2'].forEach(function (k, i) {
       var s = level[k]; if (!s) return;
-      self.blobs.push({ i: i, x: s.x, y: s.y, bx: s.x, by: s.y, on: s.on, r: 30, hitT: -9 });
+      self.blobs.push({ i: i, x: s.x, y: s.y, bx: s.x, by: s.y, on: s.on, r: BLOB_R, hitT: -9 });
     });
     if (opts.solo) this.blobs.length = Math.min(this.blobs.length, 1);
     this.pose(0); this.pose(0);
@@ -231,22 +231,22 @@
     for (i = 0; i < this.hoops.length; i++) {
       var hp = this.hoops[i];
       for (var s = -1; s <= 1; s += 2) {
-        var hr = hitCircle(b.x, b.y, b.r, hp.x + s * RIM, hp.y, RIM_R);
+        var hr = hitCircle(b.x, b.y, b.r, hp.x + s * hp.rim, hp.y, RIM_R);
         if (hr) { this.contact(b, { mat: 'rim', hoop: hp, sv: [hp.vx, hp.vy] }, hr); b.rimmed = true; }
       }
       if (hp.side) {
-        var bx = hp.x + hp.side * (RIM + 14);
+        var bx = hp.x + hp.side * (hp.rim + 14);
         var hb = hitBar(b.x, b.y, b.r, bx, hp.y - 110, bx, hp.y + 8, 7);
         if (hb) { this.contact(b, { mat: 'board', hoop: hp, sv: [hp.vx, hp.vy] }, hb); }
       }
       // scoring: the centre goes down through the ring, between the rim ends
       var rel = b.x - hp.x;
-      if (!b.scored && oy < hp.y && b.y >= hp.y && b.vy > 0 && Math.abs(rel) < RIM - RIM_R - 2) {
+      if (!b.scored && oy < hp.y && b.y >= hp.y && b.vy > 0 && Math.abs(rel) < hp.rim - RIM_R - 2) {
         b.scored = true; b.inNet = hp;
         this.ev('score', { ball: b, hoop: hp, swish: !b.rimmed && !b.touched, rim: b.rimmed, board: b.boards, pads: b.pads, x: hp.x, y: hp.y });
       }
       // the net slows the ball and keeps it in the middle
-      if (Math.abs(rel) < RIM && b.y > hp.y && b.y < hp.y + 62) {
+      if (Math.abs(rel) < hp.rim && b.y > hp.y && b.y < hp.y + 70) {
         b.vx = b.vx * 0.985 - rel * 0.6 * DT * 60; b.vy *= 0.992;
         if (b.vy > 0) this.ev('net', { hoop: hp, x: b.x, v: b.vy, ball: b, quiet: true });
       }
@@ -255,7 +255,7 @@
     for (i = 0; i < this.blobs.length; i++) {
       var bl = this.blobs[i];
       if (bl.i === b.owner && b.age < 0.5) continue;
-      var hbl = hitCircle(b.x, b.y, b.r, bl.x, bl.y - 30, 30);
+      var hbl = hitCircle(b.x, b.y, b.r, bl.x, bl.y - bl.r, bl.r);
       if (hbl) { this.contact(b, { mat: 'blob', blob: bl }, hbl); }
     }
     // spin follows the motion, slowly
@@ -376,12 +376,12 @@
   };
 
   // where a player's ball sits before a throw, and the speed for an angle and power (0..1)
-  function holdPos(spot, side) { return { x: spot.x + side * 6, y: spot.y - 74 }; }
+  function holdPos(spot, side) { return { x: spot.x + side * 6, y: spot.y - HOLD_Y }; }
   function launch(level, ang, pow) {
     var vmin = level.vmin || 520, vmax = level.vmax || 1400, v = vmin + (vmax - vmin) * pow;
     return { vx: Math.cos(ang * D2R) * v, vy: -Math.sin(ang * D2R) * v };
   }
 
-  var api = { W: W, H: H, DT: DT, G: G, BALL_R: BALL_R, RIM: RIM, RIM_R: RIM_R, MAT: MAT, World: World, motion: motion, apply: apply, holdPos: holdPos, launch: launch };
+  var api = { W: W, H: H, DT: DT, G: G, BALL_R: BALL_R, RIM: RIM, BLOB_R: BLOB_R, HOLD_Y: HOLD_Y, RIM_R: RIM_R, MAT: MAT, World: World, motion: motion, apply: apply, holdPos: holdPos, launch: launch };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BHP = api;
 })(typeof window !== 'undefined' ? window : this);

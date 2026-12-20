@@ -96,7 +96,7 @@
       b.className = 'pad'; b.dataset.i = i; b.style.setProperty('--pc', C.c); b.style.setProperty('--pc2', C.c2);
       b.innerHTML = '<span class="ring"><span class="face"></span></span><span class="lbl"><b>' + (G.mode === 'duo' ? (i ? 'P2' : 'P1') : t('go')) + '</b><small>' + esc(G.mode === 'duo' ? C[lang] : t('holdHint')) + '</small></span>';
       b.querySelector('.face').appendChild(pic(pl.ch, 40, 'idle'));
-      b.addEventListener('pointerdown', function (e) { e.preventDefault(); if (b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (er) {} b.classList.add('down'); S.unlock(); setDown(i, true); });
+      b.addEventListener('pointerdown', function (e) { e.preventDefault(); if (b.setPointerCapture) try { b.setPointerCapture(e.pointerId); } catch (er) {} b.classList.add('down'); S.unlock(); closeEmotes(); setDown(i, true); });
       var up = function () { b.classList.remove('down'); setDown(i, false); };
       b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
       b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -174,9 +174,17 @@
       b.addEventListener('click', function (e) { e.stopPropagation(); myEmote(k); });
       tray.appendChild(b);
     });
-    var r = $('#emoB').getBoundingClientRect();
-    tray.style.left = Math.max(8, r.left) + 'px'; tray.style.bottom = (view.h - r.top + 8) + 'px';
-    tray.hidden = false; $('#emoB').setAttribute('aria-expanded', 'true');
+    // one row low on the screen, where it covers the floor and not your own blob: right of the button if there is room,
+    // else (a phone held upright) a smaller row over the button itself; only a very narrow screen gets three across above it
+    var r = $('#emoB').getBoundingClientRect(), bot = Math.max(4, view.h - r.bottom);
+    tray.className = 'row'; tray.style.left = '0px'; tray.style.bottom = '0px'; tray.hidden = false;
+    if (r.right + 8 + tray.offsetWidth <= view.w - 8) { tray.style.left = (r.right + 8) + 'px'; tray.style.bottom = bot + 'px'; }
+    else {
+      tray.className = 'row tight';
+      if (tray.offsetWidth <= view.w - 16) { tray.style.left = Math.max(8, Math.min(r.left, view.w - 8 - tray.offsetWidth)) + 'px'; tray.style.bottom = bot + 'px'; }
+      else { tray.className = ''; tray.style.left = Math.max(8, r.left) + 'px'; tray.style.bottom = (view.h - r.top + 8) + 'px'; }
+    }
+    $('#emoB').setAttribute('aria-expanded', 'true');
   }
   function closeEmotes() { var tray = $('#emoTray'); if (tray && !tray.hidden) { tray.hidden = true; $('#emoB').setAttribute('aria-expanded', 'false'); } }
   $('#emoB').addEventListener('click', function (e) { e.stopPropagation(); S.unlock(); S.play('click'); openEmotes(); });

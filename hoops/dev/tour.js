@@ -1,5 +1,5 @@
 // node hoops/dev/tour.js <outdir> [only,names] : screenshots of every screen and a few match moments, in both languages
-// and at several sizes; prints page errors. Needs the repo served at http://localhost:8080 (python3 -m http.server 8080).
+// and at several sizes; prints page errors. DPR=2 in the environment for sharper pictures. Needs the repo served at http://localhost:8080 (python3 -m http.server 8080).
 const { chromium } = require('playwright');
 const out = process.argv[2] || '/tmp/claude-0/hb/tour';
 const only = (process.argv[3] || '').split(',').filter(Boolean);
@@ -20,6 +20,8 @@ const shots = [
   ['play-blitz', 'desk', '?debug&mode=blitz', 'zh', async p => { await wait(p, 1500); await p.evaluate(() => { const G = __bh.G; G.score = 700; G.chain = 3; G.clock = 8.6; }); await wait(p, 300); }],
   ['play-blitz', 'phone', '?debug&mode=blitz', 'zh', async p => { await wait(p, 1500); await p.evaluate(() => { const G = __bh.G; G.score = 300; G.chain = 2; G.clock = 31; }); await wait(p, 300); }],
   ['emote', 'desk', '?debug&mode=bot&li=2', 'zh', async p => { await wait(p, 1600); await p.evaluate(() => { __bh.emote(0, 2); }); await wait(p, 300); await p.click('#emoB'); await wait(p, 300); }],
+  ['emote', 'phone', '?debug&mode=bot&li=2', 'zh', async p => { await wait(p, 1600); await p.click('#emoB'); await wait(p, 300); }],
+  ['emote', 'side', '?debug&mode=bot&li=2', 'zh', async p => { await wait(p, 1600); await p.click('#emoB'); await wait(p, 300); }],
   ['cups', 'desk', '?debug&mode=bot&target=5', 'zh', async p => { await wait(p, 800); await p.evaluate(() => { const G = __bh.G; G.wins = [2, 1]; G.winner = 0; G.streak = { who: 0, n: 2 }; G.phase = 'done'; __bh.showCups(G); }); await wait(p, 900); }],
   ['cups', 'phone', '?debug&mode=duo&target=5', 'zh', async p => { await wait(p, 800); await p.evaluate(() => { const G = __bh.G; G.wins = [2, 3]; G.winner = 1; G.phase = 'done'; __bh.showCups(G); }); await wait(p, 900); }],
   ['result', 'desk', '?debug&mode=bot&target=3', 'zh', async p => { await wait(p, 800); await p.evaluate(() => { const G = __bh.G; G.wins = [3, 1]; G.stats = [{ shots: 9, goals: 3, swish: 1 }, { shots: 7, goals: 1, swish: 0 }]; __bh.matchOver(); }); await wait(p, 900); }],
@@ -38,7 +40,7 @@ const shots = [
     const tag = name + '-' + size;
     if (only.length && !only.some(o => tag.includes(o))) continue;
     const [w, h] = SIZES[size], mobile = w < 900 || h < 520;
-    const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: +(process.env.DPR || 1), isMobile: mobile, hasTouch: mobile });
     await ctx.addInitScript(l => { try { localStorage.setItem('mh_lang', JSON.stringify(l)); } catch (e) {} }, lang);
     const p = await ctx.newPage(); const errs = [];
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });

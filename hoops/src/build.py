@@ -16,7 +16,7 @@ fonts = '\n'.join([
 ])
 src = rd(here, 'index.html')
 subs = [('/*@@FONT@@*/', fonts), ('/*@@NOZOOM@@*/', rd(root, 'nozoom.js') + '\n' + rd(root, 'loading.js')),
-        ('/*@@PHYSICS@@*/', rd(here, 'physics.js')), ('/*@@LEVELS@@*/', rd(here, 'levels.js')), ('/*@@ART@@*/', rd(here, 'art.js')),
+        ('/*@@PEERJS@@*/', rd(root, 'peerjs.min.js') + '\n' + rd(root, 'keepalive.js')), ('/*@@PHYSICS@@*/', rd(here, 'physics.js')), ('/*@@LEVELS@@*/', rd(here, 'levels.js')), ('/*@@ART@@*/', rd(here, 'art.js')),
         ('/*@@SOUND@@*/', rd(here, 'sound.js')), ('/*@@GAME@@*/', rd(here, 'game.js'))]
 for tag, body in subs:
     assert src.count(tag) == 1, tag

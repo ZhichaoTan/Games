@@ -59,12 +59,13 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .logo .l1 span{display:inline-block;animation:boing 2.4s var(--spring) infinite;color:var(--c,#fff)}
 .logo .l2{display:block;margin-top:6px;font:800 clamp(14px,2.6vmin,20px)/1 var(--ui);letter-spacing:.32em;color:var(--gold);-webkit-text-stroke:0}
 @keyframes boing{0%,70%,100%{transform:translateY(0) scale(1)}78%{transform:translateY(-14%) scale(.96,1.06)}86%{transform:translateY(0) scale(1.08,.92)}92%{transform:scale(.98,1.02)}}
-.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(10px,2vw,20px);width:min(820px,100%)}
+.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.6vw,18px);width:min(1040px,100%)}
+@media (max-width:900px) and (min-width:561px){.modes{grid-template-columns:repeat(2,minmax(0,1fr));max-width:640px}}
 .mode{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 10px 14px;border-radius:22px;background:var(--paper);border:4px solid var(--ink);box-shadow:0 7px 0 var(--ink);transition:transform .15s var(--out),box-shadow .15s}
 .mode:hover{transform:translateY(-4px) rotate(-1deg);box-shadow:0 11px 0 var(--ink)}
 .mode:active{transform:translateY(5px);box-shadow:0 2px 0 var(--ink)}
 .mode .tag{position:absolute;top:-14px;left:50%;transform:translateX(-50%);padding:5px 12px;border-radius:999px;border:3px solid var(--ink);font:800 13px/1 var(--disp);white-space:nowrap;color:#fff}
-.mode.duo .tag{background:#ff6f61}.mode.bot .tag{background:#4aa8ff}.mode.solo .tag{background:#2fbf8f}
+.mode.duo .tag{background:#ff6f61}.mode.net .tag{background:#b07cff}.mode.bot .tag{background:#4aa8ff}.mode.solo .tag{background:#2fbf8f}
 .mode canvas{width:100%;max-width:200px;aspect-ratio:2/1.15;height:auto}
 .mode b{font:400 clamp(20px,3.2vmin,28px)/1.05 var(--disp)}
 .mode div{display:flex;flex-direction:column;align-items:center;gap:4px}
@@ -124,7 +125,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .mid{display:flex;flex-direction:column;align-items:center;gap:4px}
 .mid .lvl{pointer-events:none;background:rgba(31,27,58,.78);color:#fff;font:800 12.5px/1 var(--ui);padding:6px 10px;border-radius:999px;white-space:nowrap}
 .mid .shots{color:#fff;font:800 12px/1 var(--ui);background:rgba(31,27,58,.6);padding:4px 9px;border-radius:999px}
-#pauseB{pointer-events:auto}
+#pauseB,#redoB,#skipB{pointer-events:auto}
+.mbtns{display:flex;gap:8px;align-items:center}
+.cbtn.sm{width:36px;height:36px;border-radius:12px;box-shadow:0 3px 0 var(--ink)}.cbtn.sm svg{width:18px;height:18px}
 /* big touch buttons when the phone is upright */
 #pads{position:fixed;left:0;right:0;bottom:0;z-index:12;display:flex;gap:12px;padding:10px calc(var(--sar) + 12px) calc(var(--sab) + 14px) calc(var(--sal) + 12px)}
 .pad{flex:1;border-radius:24px;border:4px solid var(--ink);box-shadow:0 7px 0 var(--ink);background:var(--pc,var(--p1));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:400 26px/1 var(--disp);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;touch-action:none;transition:transform .08s}
@@ -166,6 +169,35 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 @keyframes starIn{from{transform:scale(0) rotate(-90deg)}}
 .toggles{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 
+/* online */
+.netcol{width:min(440px,100%);--pc:var(--p1)}
+.field{display:flex;flex-direction:column;gap:6px;width:100%;font:800 13px/1 var(--ui);color:var(--ink2)}
+.field input,.joinrow input{font:700 17px/1 var(--ui);padding:12px 14px;border-radius:14px;border:3px solid var(--ink);background:#fff;color:var(--ink);width:100%;outline:none;-webkit-user-select:text;user-select:text}
+.joinrow{display:flex;gap:10px;width:100%}
+.joinrow input{text-transform:uppercase;letter-spacing:.3em;text-align:center;font-size:20px}
+.joinrow .btn{flex:none}
+.btn.wide{width:100%}
+.roombox{width:min(620px,100%);margin:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding-top:30px}
+.rclabel{color:rgba(255,255,255,.8);font:800 13px/1 var(--ui);letter-spacing:.2em}
+.rcode{display:flex;gap:8px}
+.rcode i{font-style:normal;width:54px;height:64px;display:grid;place-items:center;background:var(--paper);border:4px solid var(--ink);border-radius:16px;box-shadow:0 5px 0 var(--ink);font:400 40px/1 var(--disp);animation:pop .4s var(--spring) both}
+.rcode i:nth-child(2){animation-delay:.05s}.rcode i:nth-child(3){animation-delay:.1s}.rcode i:nth-child(4){animation-delay:.15s}
+.seats{display:flex;align-items:center;gap:12px;width:100%;justify-content:center}
+.seats .vs{font:400 30px/1 var(--disp);color:var(--gold);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
+.rs{flex:1;max-width:230px;background:var(--paper);border:4px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 var(--ink);padding:8px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:170px;justify-content:center}
+.rs canvas{width:110px;height:110px}
+.rs b{font:800 16px/1.2 var(--ui);text-align:center;word-break:break-all}
+.rs small{font:700 12px/1.2 var(--ui);color:var(--ink2)}
+.rs.empty{background:rgba(255,250,240,.6);border-style:dashed}
+.rs.off{opacity:.55}
+.spin{width:26px;height:26px;border-radius:50%;border:3.5px solid rgba(31,27,58,.2);border-top-color:var(--ink);animation:spin .8s linear infinite;display:inline-block;vertical-align:middle;margin-right:8px}
+.wait .spin,.rnote .spin{border-color:rgba(255,255,255,.25);border-top-color:#fff;width:20px;height:20px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.wait,.rnote{color:#fff;font:700 14px/1.4 var(--ui);text-align:center;min-height:20px}
+#toast{position:fixed;left:50%;top:calc(var(--sat) + 62px);transform:translateX(-50%);z-index:60;background:rgba(31,27,58,.92);color:#fff;font:700 14px/1.35 var(--ui);padding:10px 16px;border-radius:14px;max-width:min(92vw,520px);text-align:center;pointer-events:none}
+#toast.on{animation:toastIn .3s var(--spring)}
+@keyframes toastIn{from{transform:translate(-50%,-10px);opacity:0}}
+
 @media (max-height:520px){
   .logo .l1{font-size:clamp(44px,15vh,80px)}
   .mode canvas{max-width:150px}
@@ -200,7 +232,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 
 <div id="hud" hidden>
   <div class="pl" id="hp1"><div class="av"></div><div class="tx"><span class="nm"></span><span class="cups"></span></div></div>
-  <div class="mid"><button class="cbtn" id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button><span class="lvl" id="lvl"></span><span class="shots" id="shots" hidden></span></div>
+  <div class="mid"><div class="mbtns"><button class="cbtn sm" id="redoB" aria-label="Replay"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="cbtn" id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button><button class="cbtn sm" id="skipB" aria-label="Next level"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM17 5v14" fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg></button></div><span class="lvl" id="lvl"></span><span class="shots" id="shots" hidden></span></div>
   <div class="pl r" id="hp2"><div class="av"></div><div class="tx"><span class="nm"></span><span class="cups"></span></div></div>
 </div>
 <div id="pads" hidden></div>
@@ -212,6 +244,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
   <div class="modes">
     <button class="mode duo" data-mode="duo"><span class="tag" data-t="tagDuo"></span><canvas width="400" height="230"></canvas><div><b data-t="duo"></b><small data-t="duoS"></small></div></button>
     <button class="mode bot" data-mode="bot"><span class="tag" data-t="tagBot"></span><canvas width="400" height="230"></canvas><div><b data-t="bot"></b><small data-t="botS"></small></div></button>
+    <button class="mode net" data-mode="net"><span class="tag" data-t="tagNet"></span><canvas width="400" height="230"></canvas><div><b data-t="online"></b><small data-t="onlineS"></small></div></button>
     <button class="mode solo" data-mode="solo"><span class="tag" data-t="tagSolo"></span><canvas width="400" height="230"></canvas><div><b data-t="solo"></b><small data-t="soloS"></small></div></button>
   </div>
   <p class="keys" id="keys"></p>
@@ -228,13 +261,44 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 <section class="scr dim" id="levels" hidden>
   <div class="corner l"><button class="cbtn" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   <h2 class="h2" data-t="solo"></h2>
-  <div class="prog" id="prog"></div>
+  <div class="prog" id="prog"></div><div class="opts" id="ldiff"></div>
   <div class="lgrid" id="lgrid"></div>
 </section>
+
+<section class="scr dim" id="netset" hidden>
+  <div class="corner l"><button class="cbtn" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  <h2 class="h2" data-t="online"></h2>
+  <div class="pcol netcol">
+    <div class="who"><span class="nm" id="netCharName"></span></div>
+    <canvas class="hero" id="netHero" width="264" height="224"></canvas>
+    <div class="chars" id="netChars"></div>
+    <label class="field"><span data-t="yourName"></span><input id="nameIn" maxlength="10" autocomplete="nickname" data-ph="namePh"></label>
+    <button class="btn go wide" id="openB" data-t="openRoom"></button>
+    <div class="hint" data-t="orJoin"></div>
+    <div class="joinrow"><input id="codeIn" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" data-ph="codePh"><button class="btn" id="joinB" data-t="joinRoom"></button></div>
+  </div>
+</section>
+
+<section class="scr dim" id="room" hidden>
+  <div class="corner l"><button class="cbtn" id="roomBack" aria-label="Leave"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+  <div class="roombox">
+    <div class="rclabel" data-t="roomCodeT"></div>
+    <div class="rcode" id="roomCode"></div>
+    <div class="row"><button class="btn sm" id="copyB" data-t="copy"></button><button class="btn sm" id="shareB" data-t="share"></button></div>
+    <div class="seats" id="seats"></div>
+    <div class="opts" id="roomOpts"></div>
+    <button class="btn go" id="roomGo"></button>
+    <div class="wait" id="roomWait"></div>
+    <div class="rnote" id="roomNote"></div>
+  </div>
+</section>
+
+<div id="toast" hidden></div>
 
 <section class="scr" id="cups" hidden><div class="cupbox" id="cupbox"></div><div class="next" id="cupNext"></div></section>
 <section class="scr dim" id="sheet" hidden><div class="sheet" id="sheetIn"></div></section>
 
+<script>/*@@PEERJS@@*/</script>
 <script>/*@@PHYSICS@@*/</script>
 <script>/*@@LEVELS@@*/</script>
 <script>/*@@ART@@*/</script>

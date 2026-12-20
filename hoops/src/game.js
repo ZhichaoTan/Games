@@ -5,7 +5,13 @@
   var W = P.W, H = P.H, DT = P.DT, D2R = Math.PI / 180, TAU = Math.PI * 2;
   var $ = function (s) { return document.querySelector(s); };
   var $$ = function (s) { return Array.prototype.slice.call(document.querySelectorAll(s)); };
-  var SWEEP = 1.7;  // seconds for the aim needle to go there and back
+  var SWEEP = 1.7;  // seconds for the aim needle to go there and back (set from the difficulty)
+  var DIFF = [ // easy, normal, hard: a wider hoop, a slower needle and a longer aiming line make it easier
+    { rim: 1.2, sweep: 2.3, dots: 0.55 },
+    { rim: 1, sweep: 1.75, dots: 0.36 },
+    { rim: 1, sweep: 1.35, dots: 0.2 }
+  ];
+  var BLOB_S = 0.86; // the players are drawn a little smaller than the art's own size
   var CHARGE = 1.0; // seconds for the power to fill (then it falls again)
   var DEBUG = /[?&]debug/.test(location.search);
 
@@ -30,7 +36,12 @@
       goals: '进球', swishes: '空心球', shotsT: '投篮',
       clear: '过关！', nextLv: '下一关', retry: '再玩一次', levels: '选关', stars: function (a, b) { return '星星 ' + a + ' / ' + b; },
       star3: '一投就进，三颗星', star2: '三投以内，两颗星', star1: '进了就有一颗星', recall: '球飞远了？再按一下收回',
-      matchPt: '赛点！', music: '音乐', p1: '左', p2: '右', locked: '先过前一关', rotate: '把手机横过来更好玩'
+      leave: '离开房间', player: '玩家', online: '联机对战', onlineS: '开个房间，两台手机一起玩', tagNet: '联机', yourName: '你的名字', namePh: '最多 10 个字', openRoom: '开房间', joinRoom: '加入', codePh: '房间码', orJoin: '或者输入朋友的房间码',
+      seatOpen: '空位', seatWait: '等朋友加入', hostTag: '房主', guestTag: '客人', offline: '掉线了', waitHost: '等房主开始', roomCodeT: '房间码', copy: '复制邀请', share: '分享',
+      opening: '正在开房间…', roomHint: '把房间码发给朋友，等对方进来再开始', netBad: '网络不太好，正在重连…', dropped: '对方掉线了', joined: function (n) { return n + ' 进来了'; }, left: '对方离开了房间',
+      connecting: function (c) { return '正在连接房间 ' + c + '…'; }, notFound: function (c) { return '找不到房间 ' + c + '，请核对房间码'; }, hostGone: '房主暂时连不上，正在重试…', full: '房间已满', ended: '房主关闭了房间', badCode: '房间码是 4 位字母或数字',
+      asked: '已经告诉房主', redone: '重开了这一关', skipped: '换了一关', copied: '邀请已复制，发给朋友吧', invite: function (c, u) { return '来玩弹弹投篮！房间码 ' + c + '，点链接直接进：' + u; },
+      diff: '难度', redo: '重开这关', skipT: '换一关', matchPt: '赛点！', music: '音乐', p1: '左', p2: '右', locked: '先过前一关', rotate: '把手机横过来更好玩'
     },
     en: {
       title: 'Boing Hoops', sub: 'ONE-BUTTON BASKETBALL', all: 'All games', lang: '中文',
@@ -51,7 +62,12 @@
       goals: 'Baskets', swishes: 'Swishes', shotsT: 'Shots',
       clear: 'Cleared!', nextLv: 'Next level', retry: 'Try again', levels: 'Levels', stars: function (a, b) { return 'Stars ' + a + ' / ' + b; },
       star3: 'First shot in: three stars', star2: 'In three shots: two stars', star1: 'Any basket: one star', recall: 'Ball gone wide? Tap again to call it back',
-      matchPt: 'MATCH POINT!', music: 'Music', p1: 'L', p2: 'R', locked: 'Clear the level before', rotate: 'Turn your phone sideways for more room'
+      leave: 'Leave room', player: 'Player', online: 'Online', onlineS: 'Open a room and play on two phones', tagNet: 'Online', yourName: 'Your name', namePh: 'Up to 10 letters', openRoom: 'Open a room', joinRoom: 'Join', codePh: 'Room code', orJoin: 'or type a friend’s room code',
+      seatOpen: 'Empty seat', seatWait: 'Waiting for a friend', hostTag: 'Host', guestTag: 'Guest', offline: 'offline', waitHost: 'Waiting for the host to start', roomCodeT: 'Room code', copy: 'Copy invite', share: 'Share',
+      opening: 'Opening the room…', roomHint: 'Send the code to a friend and start once they are in', netBad: 'Connection trouble, retrying…', dropped: 'Your friend dropped out', joined: function (n) { return n + ' joined'; }, left: 'Your friend left the room',
+      connecting: function (c) { return 'Connecting to room ' + c + '…'; }, notFound: function (c) { return 'No room ' + c + ' found. Check the code'; }, hostGone: 'The host is unreachable, retrying…', full: 'That room is full', ended: 'The host closed the room', badCode: 'A room code is 4 letters or digits',
+      asked: 'Sent to the host', redone: 'Level restarted', skipped: 'Level changed', copied: 'Invite copied: send it to a friend', invite: function (c, u) { return 'Play Boing Hoops with me! Room ' + c + ': ' + u; },
+      diff: 'Difficulty', redo: 'Replay this level', skipT: 'Next level', matchPt: 'MATCH POINT!', music: 'Music', p1: 'L', p2: 'R', locked: 'Clear the level before', rotate: 'Turn your phone sideways for more room'
     }
   };
   var store = {
@@ -87,7 +103,7 @@
   var G = null;         // the match being played
   var demo = null;      // the match the title screen plays in the background
   var screen = 'title';
-  var prefs = store.get('mh_bh_prefs', { c1: 'mochi', c2: 'berry', target: 5, lv: 1 });
+  var prefs = store.get('mh_bh_prefs', { c1: 'mochi', c2: 'berry', target: 5, lv: 1 }); if (prefs.diff == null) prefs.diff = 1;
   var solo = store.get('mh_bh_solo', {}); // level id -> stars
 
   function newPlayer(i, w, level, kind, charId) {
@@ -118,9 +134,10 @@
   Match.prototype.start = function () {
     var L = LV.LEVELS[this.levelIndex()];
     this.L = L; this.round++;
-    this.world = new P.World(L, { solo: this.mode === 'solo' });
-    var k2 = this.mode === 'duo' ? 'human' : this.mode === 'solo' ? 'none' : 'bot';
-    var k1 = this.mode === 'demo' ? 'bot' : 'human';
+    this.diff = this.opts.diff != null ? this.opts.diff : 1; SWEEP = DIFF[this.diff].sweep;
+    this.world = new P.World(L, { solo: this.mode === 'solo', rim: DIFF[this.diff].rim });
+    var k2 = this.mode === 'duo' ? 'human' : this.mode === 'solo' ? 'none' : this.mode === 'net' ? (this.guest ? 'human' : 'remote') : 'bot';
+    var k1 = this.mode === 'demo' ? 'bot' : this.mode === 'net' && this.guest ? 'remote' : 'human';
     this.pl = [newPlayer(0, this.world, L, k1, this.chars[0])];
     if (k2 !== 'none') this.pl.push(newPlayer(1, this.world, L, k2, this.chars[1]));
     this.phase = 'intro'; this.pt = 0; this.fx = []; this.texts = []; this.shake = 0; this.punch = 0; this.flash = 0; this.slow = 1; this.slowT = 0; this.winner = -1;
@@ -128,7 +145,7 @@
     this.trails = {};
     this.soloShots = 0;
     bgCache.key = '';
-    if (this === G) { hudRound(); if (this.round === 1 || this.mode === 'solo') announce(); }
+    if (this === G) { hudRound(); if (this.mode === 'net' && !this.guest) NET.sendStart(this); }
   };
 
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
@@ -171,6 +188,8 @@
     if (!pl.hold) pl.aimT += dt;
     else pl.holdT += dt;
     if (pl.kind === 'bot') botStep(M, pl, dt, live);
+    if (M.guest) { guestInput(M, pl, dt, live); return; } // the host decides; the guest only shows its own press at once
+    if (pl.kind === 'remote' && pl.netQ && pl.netQ.length) { var q = pl.netQ.shift(); pl.wantDown = q[0] === 'p'; if (q[0] === 'p') pl.netAim = q[1]; else pl.netHold = q[1]; }
     // input
     var down = pl.wantDown;
     if (down && !pl.hold && pl.pressT < 0) { pl.pressT = 0; press(M, pl, live); }
@@ -181,11 +200,13 @@
     if (!live) return;
     if (!pl.hasBall) return;
     pl.hold = true; pl.holdT = 0;
+    if (pl.netAim != null) { pl.aimT = pl.netAim; pl.netAim = null; } // online: the angle the guest saw when pressing
     if (M === G) S.play('charge', { pan: pan(pl.x) });
   }
   function release(M, pl, live) {
     if (!pl.hold) return;
     pl.hold = false;
+    if (pl.netHold != null) { pl.holdT = pl.netHold; pl.netHold = null; }
     if (!live || !pl.hasBall) return;
     if (pl.ball && !pl.ball.dead) { // a new throw takes the old ball away
       var ob = pl.ball; ob.dead = true; puff(M, ob.x, ob.y, 'rgba(255,255,255,.9)', 12); ring(M, ob.x, ob.y, 24, '#fff', 0.25); delete M.trails[ob.id];
@@ -276,7 +297,7 @@
         case 'net':
           var ni = M.world.hoops.indexOf(e.hoop); if (ni >= 0) { M.nets[ni].bulge = Math.min(1, M.nets[ni].bulge + 0.05); M.nets[ni].sv += (e.x - e.hoop.x) * 0.05; }
           break;
-        case 'score': onScore(M, e); break;
+        case 'score': if (M.guest) { var gh = M.world.hoops.indexOf(e.hoop); if (gh >= 0) { M.nets[gh].bulge = 1; M.nets[gh].sv += 6; } } else onScore(M, e); break;
         case 'boom':
           M.shake = Math.max(M.shake, 16); M.flash = 0.35; if (me) { buzz(50); M.slow = 0.35; M.slowT = 0.18; }
           for (var k = 0; k < 26; k++) { var a = Math.random() * TAU, s = 200 + Math.random() * 600; M.fx.push({ k: 'fire', x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5 + Math.random() * 0.4, max: 0.9, r: 10 + Math.random() * 16, g: -200 }); }
@@ -325,15 +346,21 @@
     ring(M, e.x, e.y + 10, 80, '#fff', 0.5);
     M.shake = Math.max(M.shake, 12); M.punch = 1; M.focus = [e.x, e.y]; M.flash = 0.18; if (me) buzz([30, 40, 60]);
     if (M.winner >= 0 || M.phase !== 'live') { if (me) S.play('swish', { pan: pan(e.x) }); return; }
-    M.winner = who; M.phase = 'goal'; M.pt = 0; M.slow = 0.22; M.slowT = 0.9; M.kind = kind;
     M.stats[who].goals++; if (e.swish) M.stats[who].swish++;
+    if (M.mode !== 'solo' && me) M.wins[who]++;
+    if (M.mode === 'net' && !M.guest) NET.send({ t: 'goal', who: who, kind: kind, x: e.x, y: e.y, wins: M.wins, stats: M.stats });
+    goal(M, who, kind);
+  }
+  // the round is won: slow motion, the big word, the faces (also run on the guest when the host says so)
+  function goal(M, who, kind) {
+    var me = M === G;
+    M.winner = who; M.phase = 'goal'; M.pt = 0; M.slow = 0.22; M.slowT = 0.9; M.kind = kind; M.goalReal = 0;
     var pl = M.pl[who]; if (pl) { pl.mood = 'happy'; pl.moodT = 9; pl.hopV = 700; }
     M.pl.forEach(function (o) { if (o.i !== who) { o.mood = 'sad'; o.moodT = 9; } o.wantDown = false; o.hold = false; o.plan = null; });
     var big = { score: t('score'), swish: t('swish'), bank: t('bank'), boing: t('boing'), combo: t('combo'), far: t('far') }[kind];
     pushText(M, big, W / 2, 250, kind === 'score' ? '#fff' : '#ffe14d', 120, 1.6, true);
     if (me) {
-      S.play('swish', { pan: pan(e.x) }); S.play('score'); setTimeout(function () { S.play('cheer'); }, 120);
-      if (M.mode !== 'solo') M.wins[who]++;
+      S.play('swish'); S.play('score'); setTimeout(function () { S.play('cheer'); }, 120);
     }
   }
 
@@ -403,9 +430,9 @@
       if (pl.hasBall && M.phase !== 'goal') {
         var hp = P.holdPos({ x: pl.x, y: pl.y }, pl.side), lift = pl.hold ? -powerOf(pl.holdT) * 10 : Math.sin(tt * 4 + pl.i) * 2;
         st.holding = true;
-        A.blob(c, pl.ch, pl.x, pl.y, st);
+        drawBlob(c, pl, st);
         A.ball(c, { x: hp.x, y: hp.y - pl.hop + lift + pl.sq * 14, r: P.BALL_R, rot: pl.side * 0.4, sq: 0 }, pl.i, 1, M.chars[pl.i]);
-      } else A.blob(c, pl.ch, pl.x, pl.y, st);
+      } else drawBlob(c, pl, st);
     });
     w.balls.forEach(function (b) { A.ball(c, b, b.owner, 1, M.chars[b.owner]); });
     w.hoops.forEach(function (h, i) { A.hoopFront(c, h, M.nets[i], tt); });
@@ -413,7 +440,7 @@
     if (M.phase === 'live' || M.phase === 'intro') M.pl.forEach(function (pl) {
       if (!pl.hasBall || (pl.kind === 'bot' && M.mode === 'demo')) return;
       var hp = P.holdPos({ x: pl.x, y: pl.y }, pl.side), ang = aimAngle(pl), dots = null, pow = 0;
-      if (pl.hold) { pow = powerOf(pl.holdT); var v = P.launch(M.L, ang, pow); dots = w.preview(hp.x, hp.y - pl.hop, v.vx, v.vy, 0.38); }
+      if (pl.hold) { pow = powerOf(pl.holdT); var v = P.launch(M.L, ang, pow); dots = w.preview(hp.x, hp.y - pl.hop, v.vx, v.vy, DIFF[M.diff || 1].dots); }
       A.aim(c, hp.x, hp.y - pl.hop + pl.sq * 14, ang, pow, pl.hold, A.char(pl.ch).c, dots, pl.kind === 'bot');
     });
     // effects
@@ -426,6 +453,7 @@
     if (M.phase === 'intro' && M !== demo) drawIntro(c, M);
     c.restore();
   }
+  function drawBlob(c, pl, st) { c.save(); c.translate(pl.x, pl.y); c.scale(BLOB_S, BLOB_S); A.blob(c, pl.ch, 0, 0, st); c.restore(); }
   function drawFx(c, M) {
     M.fx.forEach(function (f) {
       var a = Math.max(0, f.life / f.max);
@@ -472,7 +500,8 @@
     var realDt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
     var M = G && G.on ? G : demo;
     if (!M) return;
-    if (!(M === G && paused)) {
+    SWEEP = DIFF[M.diff != null ? M.diff : 1].sweep;
+    if (!(M === G && paused && M.mode !== 'net')) {
       if (M.slowT > 0) { M.slowT -= realDt; if (M.slowT <= 0) M.slow = 1; }
       var sim = realDt * (M.slow || 1) * (DEBUG && window.__fast ? window.__fast : 1);
       acc += sim;
@@ -480,7 +509,8 @@
       while (acc >= DT && n < 40) { stepMatch(M, DT); acc -= DT; n++; }
       if (M.phase === 'live') botSearch(M, M === demo ? 3 : 5);
       stepFx(M, sim);
-      if (M.phase === 'goal') { M.goalReal = (M.goalReal || 0) + realDt; if (M.goalReal > 1.7) { M.goalReal = 0; endRound(M); } }
+      if (M.phase === 'goal' && !M.guest) { M.goalReal = (M.goalReal || 0) + realDt; if (M.goalReal > 1.7) { M.goalReal = 0; endRound(M); } }
+      if (M.mode === 'net' && !M.guest) NET.tick(M, realDt);
     }
     drawMatch(M, realDt);
   }
@@ -489,6 +519,7 @@
     M.phase = 'done';
     if (M === demo) { M.start(); return; }
     if (M.mode === 'solo') { soloClear(M); return; }
+    if (M.mode === 'net') NET.send({ t: 'cups', wins: M.wins, winner: M.winner });
     showCups(M);
   }
 
@@ -504,7 +535,7 @@
       el.style.visibility = '';
       var C = A.char(M.chars[i]); el.style.setProperty('--pc', C.c);
       var av = el.querySelector('.av'); av.innerHTML = ''; var pc = portrait(M.chars[i]); var cc = document.createElement('canvas'); cc.width = pc.width; cc.height = pc.height; cc.getContext('2d').drawImage(pc, 0, 0); av.appendChild(cc);
-      el.querySelector('.nm').textContent = M.mode === 'bot' ? (i ? t('cpu') : t('you')) : C[lang];
+      el.querySelector('.nm').textContent = M.mode === 'bot' ? (i ? t('cpu') : t('you')) : M.mode === 'net' ? M.names[i] + ((M.guest ? 1 : 0) === i ? ' (' + t('you') + ')' : '') : C[lang];
       var cups = el.querySelector('.cups'); cups.innerHTML = '';
       if (M.mode !== 'solo') for (var k = 0; k < M.target; k++) cups.appendChild(cupCanvas(k < M.wins[i], 9));
     });
@@ -588,6 +619,7 @@
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
     document.title = t('title') + (lang === 'zh' ? ' · Boing Hoops' : '');
     $$('[data-t]').forEach(function (el) { el.innerHTML = t(el.getAttribute('data-t')); });
+    $$('[data-ph]').forEach(function (el) { el.placeholder = t(el.getAttribute('data-ph')); });
     var title = t('title'), cols = ['#ffcf3a', '#ff8fa8', '#5fe0b6', '#5ec4f2', '#ffb340', '#b07cff', '#ff6f61', '#fff', '#ffcf3a', '#5fe0b6', '#ff8fa8'];
     $('#logo').innerHTML = '<span class="l1">' + title.split('').map(function (ch, i) { return ch === ' ' ? ' ' : '<span style="--c:' + cols[i % cols.length] + ';animation-delay:' + (i * 0.09) + 's">' + ch + '</span>'; }).join('') + '</span><span class="l2">' + t('sub') + '</span>';
     $('#keys').innerHTML = touchDev ? t('keysTouch') : t('keysDesk');
@@ -608,15 +640,22 @@
     $$('.mode').forEach(function (b) {
       var c = b.querySelector('canvas'), x = c.getContext('2d'), list = sets[b.dataset.mode];
       x.clearRect(0, 0, c.width, c.height);
-      if (A.modeArt) { A.modeArt(x, b.dataset.mode, c.width, c.height); return; }
+      if (A.modeArt) { A.modeArt(x, b.dataset.mode === 'net' ? 'duo' : b.dataset.mode, c.width, c.height); if (b.dataset.mode === 'net') netBadge(x, c.width, c.height); return; }
       list.forEach(function (it, i) { var p = portrait(it[0], it[1]); var sz = 170; x.drawImage(p, c.width / 2 - sz / 2 + (list.length > 1 ? (i ? 70 : -70) : 0), c.height - sz - 6, sz, sz); });
     });
+  }
+  function netBadge(x, w, h) { // two phones and waves over the duo picture
+    x.save(); x.translate(w / 2, h * 0.32); x.fillStyle = '#fffaf0'; x.strokeStyle = A.INK; x.lineWidth = 5;
+    x.beginPath(); x.arc(0, 0, 40, 0, TAU); x.fill(); x.stroke();
+    x.strokeStyle = '#7a46d6'; x.lineCap = 'round'; x.lineWidth = 6;
+    [12, 22].forEach(function (r) { x.beginPath(); x.arc(0, 10, r, -Math.PI * 0.78, -Math.PI * 0.22); x.stroke(); });
+    x.fillStyle = '#7a46d6'; x.beginPath(); x.arc(0, 12, 5, 0, TAU); x.fill(); x.restore();
   }
   $$('.mode').forEach(function (b) {
     b.addEventListener('click', function () {
       S.unlock(); S.play('click');
       var m = b.dataset.mode;
-      if (m === 'solo') openLevels(); else openSetup(m);
+      if (m === 'solo') openLevels(); else if (m === 'net') openNet(); else openSetup(m);
     });
   });
   $$('[data-back]').forEach(function (b) { b.addEventListener('click', function () { S.play('click'); toTitle(); }); });
@@ -645,7 +684,7 @@
         if (m === 'duo' && C.id === other) b.disabled = true;
         b.style.setProperty('--pc', C.c);
         var cc = document.createElement('canvas'); cc.width = cc.height = 96; cc.getContext('2d').drawImage(portrait(C.id), 0, 0, 96, 96); b.appendChild(cc);
-        b.addEventListener('click', function () { prefs[key] = C.id; store.set('mh_bh_prefs', prefs); S.play('click'); renderPick(); });
+        b.addEventListener('click', function () { prefs[key] = C.id; store.set('mh_bh_prefs', prefs); S.play('click'); (redraw || renderPick)(); });
         list.appendChild(b);
       });
       box.appendChild(col);
@@ -653,10 +692,11 @@
     // options
     var o = $('#opts'); o.innerHTML = '';
     o.appendChild(segment(t('cupsTo'), [3, 5, 7], prefs.target, function (v) { prefs.target = v; }));
+    o.appendChild(segment(t('diff'), [0, 1, 2], prefs.diff, function (v) { prefs.diff = v; }, t('lv')));
     if (m === 'bot') o.appendChild(segment(t('level'), [0, 1, 2], prefs.lv, function (v) { prefs.lv = v; }, t('lv')));
     $('#startB').textContent = t('start');
   }
-  function segment(label, vals, cur, set, names) {
+  function segment(label, vals, cur, set, names, redraw) {
     var l = document.createElement('label'); l.className = 'olab'; l.innerHTML = '<span>' + label + '</span>';
     var sg = document.createElement('span'); sg.className = 'seg';
     vals.forEach(function (v, i) {
@@ -670,7 +710,7 @@
     S.unlock(); S.play('go');
     var c2 = prefs.c2;
     if (setupMode === 'bot') { var others = A.CHARS.filter(function (C) { return C.id !== prefs.c1; }); c2 = others[Math.floor(Math.random() * others.length)].id; }
-    startMatch(setupMode, { c1: prefs.c1, c2: c2, target: prefs.target, lv: prefs.lv });
+    startMatch(setupMode, { c1: prefs.c1, c2: c2, target: prefs.target, lv: prefs.lv, diff: prefs.diff });
   });
 
   // solo levels
@@ -680,16 +720,17 @@
     var tot = 0, got = 0;
     LV.LEVELS.forEach(function (L, i) {
       var st = solo[L.id] || 0; tot += 3; got += st;
-      var open = i === 0 || (solo[LV.LEVELS[i - 1].id] || 0) > 0 || DEBUG;
+      var prevId = i ? LV.LEVELS[i - 1].id : ''; var open = i === 0 || (solo[prevId] || 0) > 0 || solo['skip:' + prevId] || DEBUG;
       var b = document.createElement('button'); b.className = 'lv'; b.disabled = !open;
       var T = A.THEMES[L.theme] || A.THEMES.court; b.style.setProperty('--lc', T.bot);
       var k = LV.KINDS[L.kind] || { zh: '', en: '' };
       b.innerHTML = '<span class="n">' + (i + 1) + '</span><span class="k">' + k[lang] + '</span>' + (open ? '<span class="st">' + [1, 2, 3].map(function (n) { return '<span class="' + (n <= st ? 'on' : '') + '">★</span>'; }).join('') + '</span>' : '<svg class="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="3" fill="#fff" stroke="#1f1b3a" stroke-width="2.4"/><path d="M8 10V7.5a4 4 0 018 0V10" fill="none" stroke="#1f1b3a" stroke-width="2.4"/></svg>');
       b.title = open ? L.name[lang] : t('locked');
-      b.addEventListener('click', function () { S.unlock(); S.play('click'); startMatch('solo', { c1: prefs.c1, c2: prefs.c2, li: i }); });
+      b.addEventListener('click', function () { S.unlock(); S.play('click'); startMatch('solo', { c1: prefs.c1, c2: prefs.c2, li: i, diff: prefs.diff }); });
       g.appendChild(b);
     });
     $('#prog').textContent = t('stars')(got, tot);
+    var dl = $('#ldiff'); dl.innerHTML = ''; dl.appendChild(segment(t('diff'), [0, 1, 2], prefs.diff, function (v) { prefs.diff = v; }, t('lv'), openLevels));
   }
 
   var paused = false;
@@ -714,7 +755,7 @@
     M.pl.forEach(function (pl, i) {
       var C = A.char(M.chars[i]);
       var row = document.createElement('div'); row.className = 'crow'; row.style.setProperty('--pc', C.c);
-      var label = M.mode === 'bot' ? (i ? t('cpu') : t('you')) : (i ? 'P2' : 'P1');
+      var label = M.mode === 'bot' ? (i ? t('cpu') : t('you')) : M.mode === 'net' ? esc(M.names[i]) : (i ? 'P2' : 'P1');
       row.innerHTML = '<span class="pt">' + label + '</span><div class="av"></div><div class="cl"></div>';
       var av = row.querySelector('.av'), cc = document.createElement('canvas'), pc = portrait(C.id, M.winner === i ? 'happy' : 'sad'); cc.width = pc.width; cc.height = pc.height; cc.getContext('2d').drawImage(pc, 0, 0); av.appendChild(cc);
       var cl = row.querySelector('.cl');
@@ -723,13 +764,13 @@
     });
     setTimeout(function () { S.play('cup'); }, 420);
     var over = M.wins.some(function (n) { return n >= M.target; });
-    $('#cupNext').textContent = t('nextIn');
+    $('#cupNext').textContent = M.guest ? '' : t('nextIn');
     clearTimeout(cupsTimer); cupsTimer = setTimeout(cupsNext, over ? 1900 : 2300);
   }
   function cupsNext() {
     clearTimeout(cupsTimer);
-    if (screen !== 'cups' || !G) return;
-    if (G.wins.some(function (n) { return n >= G.target; })) { matchOver(); return; }
+    if (screen !== 'cups' || !G || G.guest) return;
+    if (G.wins.some(function (n) { return n >= G.target; })) { if (G.mode === 'net') NET.send({ t: 'over', wins: G.wins, stats: G.stats }); matchOver(); return; }
     show('play'); G.start(); resize();
   }
   $('#cups').addEventListener('pointerdown', function () { cupsNext(); });
@@ -738,15 +779,17 @@
   function sheet(html, cls) { var s = $('#sheetIn'); s.className = 'sheet ' + (cls || ''); s.innerHTML = html; show('sheet'); return s; }
   function matchOver() {
     var M = G, w = M.wins[0] >= M.target ? 0 : 1, C = A.char(M.chars[w]);
-    var title = M.mode === 'bot' ? (w === 0 ? t('youWin') : t('youLose')) : t('wins')((w ? 'P2 ' : 'P1 ') + C[lang]);
+    var mine = M.guest ? 1 : 0;
+    var title = M.mode === 'bot' || M.mode === 'net' ? (w === mine ? t('youWin') : M.mode === 'net' ? t('wins')(esc(M.names[w])) : t('youLose')) : t('wins')((w ? 'P2 ' : 'P1 ') + C[lang]);
     var st = M.stats;
     var s = sheet('<canvas class="big" width="400" height="340"></canvas><h3>' + title + '</h3>' +
       '<div class="stats">' + ['goals', 'swishes', 'shotsT'].map(function (k, i) { var key = ['goals', 'swish', 'shots'][i]; return '<div class="stat"><b>' + st[0][key] + ' : ' + st[1][key] + '</b><span>' + t(k) + '</span></div>'; }).join('') + '</div>' +
       '<div class="btns"><button class="btn go" data-a="again">' + t('again') + '</button><button class="btn" data-a="change">' + t('change') + '</button><button class="btn" data-a="home">' + t('home') + '</button></div>', 'win');
     var cx = s.querySelector('canvas').getContext('2d'); cx.drawImage(portrait(C.id, 'happy'), 80, -6, 240, 240);
     for (var k = 0; k < M.target; k++) A.trophy(cx, 200 + (k - (M.target - 1) / 2) * 50, 312, 1, true);
-    S.play(M.mode === 'bot' && w ? 'lose' : 'win');
-    bindSheet(s, { again: function () { startMatch(M.mode, M.opts); }, change: function () { openSetup(M.mode); }, home: toTitle });
+    S.play((M.mode === 'bot' || M.mode === 'net') && w !== mine ? 'lose' : 'win');
+    if (M.mode === 'net') { s.querySelector('[data-a=change]').hidden = true; s.querySelector('[data-a=home]').textContent = t('leave'); }
+    bindSheet(s, { again: function () { if (M.mode === 'net') NET.again(); else startMatch(M.mode, M.opts); }, change: function () { openSetup(M.mode); }, home: function () { if (M.mode === 'net') NET.leave(); else toTitle(); } });
   }
   function soloClear(M) {
     var L = M.L, n = M.soloShots, stars = n <= 1 ? 3 : n <= 3 ? 2 : 1;
@@ -755,22 +798,23 @@
     var s = sheet('<h3>' + t('clear') + '</h3><div class="stars3">' + [1, 2, 3].map(function (k) { return '<span class="' + (k <= stars ? 'on' : '') + '">★</span>'; }).join('') + '</div><p>' + t('shots')(n) + ' · ' + (stars === 3 ? t('star3') : stars === 2 ? t('star2') : t('star1')) + '</p>' +
       '<div class="btns">' + (has ? '<button class="btn go" data-a="next">' + t('nextLv') + '</button>' : '') + '<button class="btn" data-a="retry">' + t('retry') + '</button><button class="btn" data-a="levels">' + t('levels') + '</button></div>');
     [1, 2, 3].forEach(function (k) { if (k <= stars) setTimeout(function () { S.play('star', { pitch: k }); }, 200 + k * 150); });
-    bindSheet(s, { next: function () { startMatch('solo', { c1: M.chars[0], li: M.li + 1 }); }, retry: function () { startMatch('solo', { c1: M.chars[0], li: M.li }); }, levels: function () { G = null; openLevels(); } });
+    bindSheet(s, { next: function () { startMatch('solo', { c1: M.chars[0], li: M.li + 1, diff: M.diff }); }, retry: function () { startMatch('solo', { c1: M.chars[0], li: M.li, diff: M.diff }); }, levels: function () { G = null; openLevels(); } });
   }
   function togglePause() {
     if (!G) return;
     if (paused) { paused = false; show('play'); G.pl.forEach(function (p) { p.wantDown = false; }); return; }
     paused = true; G.pl.forEach(function (p) { p.wantDown = false; p.hold = false; p.pressT = -1; });
     var s = sheet('<h3>' + t('pause') + '</h3><div class="btns"><button class="btn go" data-a="resume">' + t('resume') + '</button>' +
-      (G.mode !== 'solo' ? '<button class="btn" data-a="skip">' + t('skip') + '</button>' : '') +
-      '<button class="btn" data-a="restart">' + t(G.mode === 'solo' ? 'retry' : 'restart') + '</button><button class="btn" data-a="home">' + t('home') + '</button></div>' +
+      '<button class="btn" data-a="skip">' + t('skip') + '</button><button class="btn" data-a="redo">' + t('redo') + '</button>' +
+      (G.mode === 'net' ? '<button class="btn" data-a="home">' + t('leave') + '</button></div>' : '<button class="btn" data-a="restart">' + t(G.mode === 'solo' ? 'retry' : 'restart') + '</button><button class="btn" data-a="home">' + t('home') + '</button></div>') +
       '<div class="toggles"><button class="btn sm" data-a="snd">' + t('sound') + '：' + (S.on ? t('on') : t('off')) + '</button><button class="btn sm" data-a="mus">' + t('music') + '：' + (S.musicOn ? t('on') : t('off')) + '</button><button class="btn sm" data-a="lang">' + t('lang') + '</button></div>');
     var M = G;
     bindSheet(s, {
       resume: togglePause,
-      skip: function () { paused = false; show('play'); M.start(); },
+      skip: skipLevel,
+      redo: redoLevel,
       restart: function () { paused = false; startMatch(M.mode, M.opts); },
-      home: function () { paused = false; toTitle(); },
+      home: function () { paused = false; if (M.mode === 'net') NET.leave(); else toTitle(); },
       snd: function () { S.setOn(!S.on); paused = false; togglePause(); },
       mus: function () { S.unlock(); S.music(!S.musicOn); paused = false; togglePause(); },
       lang: function () { lang = lang === 'zh' ? 'en' : 'zh'; store.set('mh_lang', lang); words(); hudRound(); paused = false; togglePause(); }
@@ -778,8 +822,309 @@
   }
   function bindSheet(s, acts) { s.querySelectorAll('[data-a]').forEach(function (b) { b.addEventListener('click', function () { S.play('click'); acts[b.dataset.a](); }); }); var f = s.querySelector('.btn'); if (f && !touchDev) f.focus({ preventScroll: true }); }
   $('#pauseB').addEventListener('click', function () { S.play('click'); togglePause(); });
+  // change the level, or play this one again, at any moment (no trophy for anyone)
+  function skipLevel() {
+    if (!G || !G.on) return;
+    if (NET.on) { if (paused) togglePause(); NET.ask('skip'); return; }
+    S.play('click'); paused = false;
+    if (G.mode === 'solo') {
+      solo['skip:' + G.L.id] = 1; store.set('mh_bh_solo', solo);
+      if (G.li + 1 < LV.LEVELS.length) startMatch('solo', { c1: G.chars[0], li: G.li + 1, diff: G.diff }); else { G = null; openLevels(); }
+      return;
+    }
+    show('play'); G.start();
+  }
+  function redoLevel() {
+    if (!G || !G.on) return;
+    if (NET.on) { if (paused) togglePause(); NET.ask('redo'); return; }
+    S.play('click'); paused = false;
+    if (G.mode === 'solo') { startMatch('solo', { c1: G.chars[0], li: G.li, diff: G.diff }); return; }
+    G.round--; show('play'); G.start();
+  }
+  $('#skipB').addEventListener('click', skipLevel);
+  $('#redoB').addEventListener('click', redoLevel);
 
   function announce() {}
+
+
+  // ---------- online: a two-seat room over PeerJS. The host's page runs the game; the guest sends its button and draws what the host sends ----------
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function rid(n) { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o = ''; for (var i = 0; i < n; i++) o += a[Math.floor(Math.random() * a.length)]; return o; }
+  var myName = String(store.get('mh_name', '') || '').slice(0, 10);
+  var token = store.get('mh_token', null); if (!token) { token = rid(16); store.set('mh_token', token); }
+  var PREFIX = 'yejubh-v1-';
+  var ICE = [
+    { urls: 'stun:stun.miwifi.com:3478' }, { urls: 'stun:stun.qq.com:3478' },
+    { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
+    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
+  ];
+  function peerOpts() {
+    var o = { config: { iceServers: ICE, iceCandidatePoolSize: 4 }, debug: 1 };
+    var ph = new URLSearchParams(location.search).get('ph'); // a local PeerServer, for tests
+    if (ph) { var hp = ph.split(':'); o.host = hp[0]; o.port = +hp[1] || 9000; o.path = '/'; o.secure = false; o.config = { iceServers: [] }; }
+    return o;
+  }
+  var NET = { on: false, host: false, room: null, conn: null, peer: null, snapT: 0, dead: false };
+  NET.send = function (m) { var c = NET.conn; if (c && c.open) { try { c.send(m); } catch (e) {} } };
+  function toast(txt, ms) {
+    var el = $('#toast'); el.innerHTML = txt; el.hidden = false; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(toast.t); toast.t = setTimeout(function () { el.hidden = true; }, ms || 2600);
+  }
+  function netNames() { var r = NET.room; return [r.p[0] ? r.p[0].name : '', r.p[1] ? r.p[1].name : '']; }
+
+  // the room screen (before a match and between matches)
+  function renderRoom() {
+    var r = NET.room; if (!r) return;
+    if (screen !== 'room') show('room');
+    var rc = $('#roomCode'); if (rc.dataset.c !== r.code) { rc.dataset.c = r.code; rc.innerHTML = r.code.split('').map(function (ch) { return '<i>' + esc(ch) + '</i>'; }).join(''); }
+    var seat = function (i) {
+      var p = r.p[i];
+      if (!p) return '<div class="rs empty"><div class="spin"></div><b>' + t('seatOpen') + '</b><small>' + t('seatWait') + '</small></div>';
+      var C = A.char(p.ch);
+      return '<div class="rs' + (p.on === false ? ' off' : '') + '" style="--pc:' + C.c + '"><canvas width="160" height="160" data-ch="' + esc(p.ch) + '"></canvas><b>' + esc(p.name) + ((NET.host ? 0 : 1) === i ? ' (' + t('you') + ')' : '') + '</b><small>' + (i ? t('guestTag') : t('hostTag')) + (p.on === false ? ' · ' + t('offline') : '') + '</small></div>';
+    };
+    $('#seats').innerHTML = seat(0) + '<span class="vs">VS</span>' + seat(1);
+    $$('#seats canvas').forEach(function (c) { c.getContext('2d').drawImage(portrait(c.dataset.ch, 'happy'), 0, 0, 160, 160); });
+    var o = $('#roomOpts'); o.innerHTML = '';
+    if (NET.host) {
+      o.appendChild(segment(t('cupsTo'), [3, 5, 7], r.opt.target, function (v) { r.opt.target = v; prefs.target = v; }, null, function () { NET.sync(); renderRoom(); }));
+      o.appendChild(segment(t('diff'), [0, 1, 2], r.opt.diff, function (v) { r.opt.diff = v; prefs.diff = v; }, t('lv'), function () { NET.sync(); renderRoom(); }));
+    } else o.innerHTML = '<span class="olab">' + t('cupsTo') + ' ' + r.opt.target + ' · ' + t('diff') + ' ' + t('lv')[r.opt.diff] + '</span>';
+    var a = $('#roomGo');
+    if (NET.host) { a.hidden = false; a.disabled = !(r.p[1] && r.p[1].on !== false); a.textContent = t('start'); }
+    else { a.hidden = true; }
+    $('#roomWait').hidden = NET.host; $('#roomWait').innerHTML = '<div class="spin"></div>' + t('waitHost');
+  }
+  NET.sync = function () { if (NET.host) NET.send({ t: 'room', room: NET.room }); };
+  function inviteUrl(code) { return location.origin + location.pathname + '#' + code; }
+  function invite(share) {
+    var code = NET.room && NET.room.code; if (!code) return;
+    var txt = t('invite')(code, inviteUrl(code));
+    if (share && navigator.share) { navigator.share({ title: t('title'), text: txt, url: inviteUrl(code) }).catch(function () {}); return; }
+    var done = function (ok) { toast(ok ? t('copied') : esc(txt), 3200); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { done(true); }, function () { done(false); }); else done(false);
+  }
+  $('#copyB').addEventListener('click', function () { S.play('click'); invite(false); });
+  $('#shareB').addEventListener('click', function () { S.play('click'); invite(true); });
+  $('#roomBack').addEventListener('click', function () { S.play('click'); NET.leave(); });
+  $('#roomGo').addEventListener('click', function () { S.unlock(); S.play('go'); NET.begin(); });
+
+  // ---- host ----
+  NET.open = function () {
+    NET.on = true; NET.host = true; NET.dead = false;
+    var code = rid(4);
+    NET.room = { code: code, p: [{ name: myName || t('player'), ch: prefs.c1, on: true }, null], opt: { target: prefs.target, diff: prefs.diff } };
+    show('room'); renderRoom(); $('#roomNote').innerHTML = '<div class="spin"></div>' + t('opening');
+    if (window.KeepAlive) { try { KeepAlive.hold(t('title') + ' · ' + code); } catch (e) {} }
+    var tries = 0;
+    (function openPeer() {
+      if (NET.dead) return;
+      var pr = NET.peer = new Peer(PREFIX + NET.room.code, peerOpts());
+      pr.on('open', function () { $('#roomNote').innerHTML = t('roomHint'); });
+      pr.on('connection', function (c) {
+        c.on('data', function (m) { hostData(c, m); });
+        c.on('close', function () { if (c === NET.conn) { NET.conn = null; if (NET.room.p[1]) NET.room.p[1].on = false; toast(t('dropped')); if (screen === 'room') renderRoom(); } });
+        c.on('error', function () {});
+      });
+      pr.on('disconnected', function () { setTimeout(function () { if (!NET.dead && pr.disconnected && !pr.destroyed) { try { pr.reconnect(); } catch (e) {} } }, 1500); });
+      pr.on('error', function (err) {
+        if (NET.dead) return;
+        if (err.type === 'unavailable-id' && ++tries < 6) { try { pr.destroy(); } catch (e) {} NET.room.code = rid(4); renderRoom(); openPeer(); }
+        else if (['network', 'server-error', 'socket-error', 'socket-closed'].indexOf(err.type) >= 0) { $('#roomNote').innerHTML = t('netBad'); setTimeout(function () { if (!NET.dead && pr.destroyed) openPeer(); else if (!NET.dead && pr.disconnected) try { pr.reconnect(); } catch (e) {} }, 3000); }
+      });
+    })();
+  };
+  function hostData(c, m) {
+    if (!m || typeof m !== 'object') return;
+    var r = NET.room;
+    if (m.t === 'hello') {
+      var cur = r.p[1];
+      if (cur && cur.on !== false && NET.conn && NET.conn.open && NET.conn !== c && cur.tk !== m.tk) { try { c.send({ t: 'full' }); } catch (e) {} return; }
+      var ch = A.char(String(m.ch || '')).id; if (ch === r.p[0].ch) ch = A.CHARS.filter(function (C) { return C.id !== r.p[0].ch; })[0].id;
+      var back = cur && cur.tk === m.tk;
+      r.p[1] = { name: String(m.name || '').trim().slice(0, 10) || t('player'), ch: ch, on: true, tk: String(m.tk || '').slice(0, 40) };
+      if (NET.conn && NET.conn !== c) { try { NET.conn.close(); } catch (e) {} }
+      NET.conn = c; c.send({ t: 'welcome' });
+      if (!back) { toast(t('joined')(esc(r.p[1].name))); S.play('ready'); }
+      NET.sync();
+      if (G && G.mode === 'net') { G.names = netNames(); NET.sendStart(G); if (screen === 'sheet' || screen === 'cups') NET.send({ t: screen === 'cups' ? 'cups' : 'over', wins: G.wins, winner: G.winner, stats: G.stats }); }
+      else renderRoom();
+      return;
+    }
+    if (c !== NET.conn) return;
+    if (m.t === 'ping') NET.send({ t: 'pong' });
+    else if ((m.t === 'p' || m.t === 'r') && G && G.mode === 'net' && G.pl[1]) { var pl = G.pl[1]; pl.netQ = pl.netQ || []; if (pl.netQ.length < 6) pl.netQ.push([m.t, +m.v || 0]); }
+    else if (m.t === 'ask') NET.ask(String(m.k), true);
+    else if (m.t === 'leave') { NET.conn = null; r.p[1] = null; toast(t('left')); if (G && G.mode === 'net') { G = null; } show('room'); renderRoom(); }
+  }
+  NET.begin = function () {
+    var r = NET.room; if (!NET.host || !r.p[1]) return;
+    var o = { c1: r.p[0].ch, c2: r.p[1].ch, target: r.opt.target, diff: r.opt.diff };
+    G = new Match('net', o); G.names = netNames(); paused = false;
+    show('play'); G.start(); resize();
+  };
+  NET.sendStart = function (M) {
+    NET.send({ t: 'start', li: M.levelIndex ? LV.LEVELS.indexOf(M.L) : 0, round: M.round, wins: M.wins, target: M.target, chars: M.chars, names: M.names, diff: M.diff, stats: M.stats });
+  };
+  // snapshots, about 30 a second
+  var DYN = { bomb: 1, balloon: 1, button: 1 };
+  NET.tick = function (M, dt) {
+    NET.snapT -= dt; if (NET.snapT > 0 || !NET.conn) return; NET.snapT = 1 / 30;
+    var w = M.world, r1 = function (v) { return Math.round(v * 10) / 10; }, r3 = function (v) { return Math.round(v * 1000) / 1000; };
+    var pa = [];
+    w.parts.forEach(function (p, i) { if (DYN[p.t] || p.mat === 'glass' || p.mat === 'crate' || p.mat === 'gate' || p.fall) pa.push([i, p.alive ? 1 : 0, p.fall ? [r1(p.fall.y), r1(p.fall.v), r3(p.fall.a), p.fall.w] : 0, r3(p.open), p.opening ? 1 : 0, p.pressed ? 1 : 0, p.hp]); });
+    NET.send({ t: 'f', wt: r3(w.t), ph: M.phase, pt: r3(M.pt),
+      pl: M.pl.map(function (p) { return [p.hold ? 1 : 0, r3(p.holdT), r3(p.aimT), p.hasBall ? 1 : 0, p.ball && !p.ball.dead ? p.ball.id : 0, p.shots, r3(p.reload)]; }),
+      b: w.balls.filter(function (b) { return !b.dead; }).map(function (b) { return [b.id, b.owner, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), r3(b.rot), b.scored ? 1 : 0, r3(b.age), b.rimmed ? 1 : 0, b.touched ? 1 : 0]; }),
+      pa: pa });
+  };
+  // a request to change or replay the level, or to play again (from either side)
+  NET.ask = function (k, fromGuest) {
+    if (!NET.host) { NET.send({ t: 'ask', k: k }); toast(t('asked')); return; }
+    if (k === 'again') { NET.begin(); return; }
+    if (!G || G.mode !== 'net' || G.phase === 'done') return;
+    paused = false;
+    if (k === 'redo') G.round--;
+    show('play'); G.start();
+    var msg = k === 'redo' ? t('redone') : t('skipped');
+    toast(fromGuest ? esc(NET.room.p[1].name) + ' · ' + msg : msg);
+    if (!fromGuest) NET.send({ t: 'note', k: k });
+  };
+  NET.again = function () { NET.ask('again'); };
+
+  // ---- guest ----
+  NET.join = function (code) {
+    code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+    if (code.length !== 4) { toast(t('badCode')); return; }
+    NET.on = true; NET.host = false; NET.dead = false;
+    NET.room = { code: code, p: [null, { name: myName || t('player'), ch: prefs.c1, on: true }], opt: { target: 5, diff: 1 } };
+    show('room'); renderRoom(); $('#roomNote').innerHTML = '<div class="spin"></div>' + t('connecting')(esc(code));
+    var ever = false, lastMsg = Date.now(), fails = 0;
+    function connect() {
+      if (NET.dead) return;
+      if (!NET.peer || NET.peer.destroyed || NET.peer.disconnected) {
+        try { NET.peer && NET.peer.destroy(); } catch (e) {}
+        var pr = NET.peer = new Peer(peerOpts());
+        pr.on('open', dial);
+        pr.on('error', function (err) {
+          if (NET.dead) return;
+          if (err.type === 'peer-unavailable') { $('#roomNote').innerHTML = ever ? t('hostGone') : t('notFound')(esc(code)); setTimeout(connect, ever ? 3000 : 5000); }
+          else setTimeout(connect, 2500);
+        });
+      } else dial();
+    }
+    function dial() {
+      if (NET.dead) return;
+      var c = NET.conn = NET.peer.connect(PREFIX + code, { reliable: true, serialization: 'json' });
+      var to = setTimeout(function () { if (c === NET.conn && !c.open) { if (++fails % 2 === 0) { try { NET.peer.destroy(); } catch (e) {} } connect(); } }, 8000);
+      c.on('open', function () { clearTimeout(to); fails = 0; lastMsg = Date.now(); c.send({ t: 'hello', name: myName, ch: prefs.c1, tk: token }); });
+      c.on('data', function (m) { lastMsg = Date.now(); guestData(m); if (m && m.t === 'welcome') { ever = true; $('#roomNote').innerHTML = ''; } });
+      c.on('close', function () { if (c === NET.conn && !NET.dead) setTimeout(connect, 1500); });
+      c.on('error', function () {});
+    }
+    var iv = setInterval(function () {
+      if (NET.dead) { clearInterval(iv); return; }
+      NET.send({ t: 'ping' });
+      if (ever && Date.now() - lastMsg > 10000) { lastMsg = Date.now(); try { NET.peer.destroy(); } catch (e) {} connect(); }
+    }, 3000);
+    connect();
+  };
+  function guestData(m) {
+    if (!m || typeof m !== 'object' || NET.dead) return;
+    if (m.t === 'room') { NET.room = m.room; NET.room.p.forEach(function (p) { if (p) delete p.tk; }); if (!G || G.mode !== 'net' || screen === 'room') renderRoom(); }
+    else if (m.t === 'full') { NET.dead = true; toast(t('full'), 4000); setTimeout(toTitle, 800); }
+    else if (m.t === 'start') guestStart(m);
+    else if (m.t === 'f') { if (G && G.guest) applySnap(G, m); }
+    else if (m.t === 'goal') { if (G && G.guest && G.phase !== 'goal') { G.wins = m.wins; G.stats = m.stats; var hi = 0; confetti(G, m.x, m.y, 70); ring(G, m.x, m.y + 10, 80, '#fff', 0.5); G.shake = 12; G.punch = 1; G.focus = [m.x, m.y]; G.flash = 0.18; buzz([30, 40, 60]); goal(G, m.who, m.kind); } }
+    else if (m.t === 'cups') { if (G && G.guest) { G.wins = m.wins; G.winner = m.winner; G.phase = 'done'; showCups(G); } }
+    else if (m.t === 'over') { if (G && G.guest) { G.wins = m.wins; G.stats = m.stats || G.stats; clearTimeout(cupsTimer); matchOver(); } }
+    else if (m.t === 'note') toast(m.k === 'redo' ? t('redone') : t('skipped'));
+    else if (m.t === 'ended') { NET.dead = true; toast(t('ended'), 4000); setTimeout(toTitle, 1200); }
+  }
+  function guestStart(m) {
+    var o = { c1: m.chars[0], c2: m.chars[1], target: m.target, diff: m.diff };
+    if (!G || G.mode !== 'net' || !G.guest) { G = new Match('net', o); G.guest = true; }
+    G.opts = o; G.chars = m.chars; G.target = m.target; G.names = m.names; G.wins = m.wins; G.stats = m.stats || G.stats;
+    G.order = [m.li]; G.round = 0; paused = false; clearTimeout(cupsTimer);
+    show('play'); G.start(); G.round = m.round; hudRound(); resize();
+  }
+  // the guest's own button: shown at once, sent to the host with the angle and power it saw
+  function guestInput(M, pl, dt, live) {
+    if (pl.kind !== 'human') return;
+    var down = pl.wantDown;
+    if (down && pl.pressT < 0) {
+      pl.pressT = 0;
+      if (live && pl.hasBall && !pl.hold) { pl.hold = true; pl.holdT = 0; pl.mine = 1; S.play('charge'); NET.send({ t: 'p', v: Math.round(pl.aimT * 1000) / 1000 }); }
+    } else if (!down && pl.pressT >= 0) {
+      pl.pressT = -1;
+      if (pl.hold && pl.mine) { pl.hold = false; pl.mine = 2; pl.relAt = M.world.t; NET.send({ t: 'r', v: Math.round(pl.holdT * 1000) / 1000 }); pl.hopV = 520 + powerOf(pl.holdT) * 420; pl.sq = -0.35; pl.mood = 'throw'; pl.moodT = 0.4; S.play('throw', { v: powerOf(pl.holdT) }); }
+    }
+    if (pl.pressT >= 0) pl.pressT += dt;
+  }
+  function applySnap(M, m) {
+    var w = M.world;
+    if (Math.abs(w.t - m.wt) > 0.25) { w.t = m.wt; w.pose(w.t); w.pose(w.t); } // stay on the host's clock
+    if (M.phase !== 'goal') { M.phase = m.ph; if (m.ph !== 'intro') M.pt = m.pt; }
+    m.pl.forEach(function (a, i) {
+      var pl = M.pl[i]; if (!pl) return;
+      var mineBusy = pl.kind === 'human' && (pl.mine === 1 || (pl.mine === 2 && w.t - pl.relAt < 0.4 && !a[4]));
+      if (!mineBusy) {
+        if (pl.kind === 'human' && pl.mine === 2) pl.mine = 0;
+        if (pl.kind === 'remote' && !pl.hold && a[0]) S.play('charge', { pan: pan(pl.x) });
+        if (pl.kind === 'remote' && pl.hold && !a[0]) { pl.hopV = 520 + powerOf(pl.holdT) * 420; pl.sq = -0.35; pl.mood = 'throw'; pl.moodT = 0.4; S.play('throw', { v: powerOf(pl.holdT), pan: pan(pl.x) }); }
+        pl.hold = !!a[0]; pl.holdT = a[1]; pl.aimT = a[2];
+      }
+      if (pl.kind === 'human' && pl.mine === 1 && !a[0] && a[3] === 0) pl.mine = 0; // the host threw for us
+      pl.hasBall = pl.mine === 1 ? pl.hasBall : !!a[3]; pl.reload = a[6];
+      pl.shots = a[5]; pl.netBall = a[4];
+    });
+    // balls: the host's list wins; between snapshots they fly on here
+    var seen = {};
+    m.b.forEach(function (a) {
+      seen[a[0]] = 1;
+      var b = null; for (var k = 0; k < w.balls.length; k++) if (w.balls[k].id === a[0]) { b = w.balls[k]; break; }
+      if (!b) { b = w.addBall(a[1], a[2], a[3], a[4], a[5]); b.id = a[0]; }
+      b.x = a[2]; b.y = a[3]; b.vx = a[4]; b.vy = a[5]; b.rot = a[6]; b.scored = !!a[7]; b.age = a[8]; b.rimmed = !!a[9]; b.touched = !!a[10]; b.dead = false;
+      var pl = M.pl[a[1]]; if (pl && pl.netBall === a[0]) pl.ball = b;
+    });
+    for (var i = w.balls.length - 1; i >= 0; i--) { var ob = w.balls[i]; if (!seen[ob.id]) { if (!ob.scored) puff(M, ob.x, ob.y, 'rgba(255,255,255,.85)', 8); delete M.trails[ob.id]; w.balls.splice(i, 1); } }
+    m.pa.forEach(function (a) {
+      var p = w.parts[a[0]]; if (!p) return;
+      if (p.alive && !a[1]) { if (p.t === 'balloon') { burst(M, p.x, p.y, (p.d.color || '#ff9a2e'), 12, 260); S.play('pop'); } else if (p.t === 'bomb') { M.shake = 14; S.play('boom'); } else shards(M, p, 'rgba(220,240,255,.9)', 10); }
+      p.alive = !!a[1];
+      p.fall = a[2] ? { y: a[2][0], v: a[2][1], a: a[2][2], w: a[2][3] } : null;
+      p.open = a[3]; p.opening = !!a[4]; p.pressed = !!a[5]; if (a[6] != null) p.hp = a[6];
+    });
+  }
+  NET.leave = function () {
+    if (NET.host) NET.send({ t: 'ended' }); else NET.send({ t: 'leave' });
+    NET.dead = true; NET.on = false;
+    setTimeout(function () { try { NET.peer && NET.peer.destroy(); } catch (e) {} NET.peer = null; NET.conn = null; }, 400);
+    if (window.KeepAlive) { try { KeepAlive.release(); } catch (e) {} }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    toTitle();
+  };
+
+  // the online lobby: name, character, open or join
+  function openNet() {
+    show('netset');
+    $('#nameIn').value = myName;
+    var list = $('#netChars'); list.innerHTML = '';
+    A.CHARS.forEach(function (C) {
+      var b = document.createElement('button'); b.className = 'ch'; b.setAttribute('aria-pressed', C.id === prefs.c1); b.style.setProperty('--pc', C.c); b.setAttribute('aria-label', C[lang]);
+      var cc = document.createElement('canvas'); cc.width = cc.height = 96; cc.getContext('2d').drawImage(portrait(C.id), 0, 0, 96, 96); b.appendChild(cc);
+      b.addEventListener('click', function () { prefs.c1 = C.id; store.set('mh_bh_prefs', prefs); S.play('click'); openNet(); });
+      list.appendChild(b);
+    });
+    var hero = $('#netHero').getContext('2d'); hero.clearRect(0, 0, 264, 224); hero.drawImage(portrait(prefs.c1, 'happy'), 32, 0, 200, 200);
+    $('#netCharName').textContent = A.char(prefs.c1)[lang];
+  }
+  function saveName() { myName = $('#nameIn').value.trim().slice(0, 10); store.set('mh_name', myName || null); }
+  $('#nameIn').addEventListener('change', saveName);
+  $('#openB').addEventListener('click', function () { S.unlock(); S.play('click'); saveName(); NET.open(); });
+  $('#joinB').addEventListener('click', function () { S.unlock(); S.play('click'); saveName(); NET.join($('#codeIn').value); });
+  $('#codeIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('#joinB').click(); } });
 
   // ---------- boot ----------
   addEventListener('resize', resize);
@@ -788,7 +1133,8 @@
   if (q.get('mode')) { // test hook: ?mode=duo|bot|solo&lv=&li=&c1=&c2=
     startMatch(q.get('mode'), { c1: q.get('c1') || 'mochi', c2: q.get('c2') || 'berry', target: +(q.get('target') || 5), lv: +(q.get('bot') || 1), li: +(q.get('li') || 0) });
     if (q.get('li') && q.get('mode') !== 'solo') { G.order = [+q.get('li')].concat(G.order); G.round = 0; G.start(); }
-  } else { show('title'); startDemo(); }
+  } else if (/^#[A-Za-z0-9]{4}$/.test(location.hash)) { startDemo(); show('title'); setTimeout(function () { NET.join(location.hash.slice(1)); }, 50); }
+  else { show('title'); startDemo(); }
   drawModeArt();
   requestAnimationFrame(frame);
   if (DEBUG) window.__bh = { get G() { return G; }, get demo() { return demo; }, P: P, LV: LV, startMatch: startMatch, screen: function () { return screen; } };

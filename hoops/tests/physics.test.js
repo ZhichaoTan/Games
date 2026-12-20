@@ -10,7 +10,7 @@ const base = (parts, extra) => Object.assign({ p1: { x: 200, y: 560, aim: [20, 8
   const b = w.addBall(0, 640, 300, 0, 0); let tops = [], up = false, prev = b.y;
   run(w, 3, () => { if (b.vy < 0) up = true; if (up && b.vy >= 0) { tops.push(b.y); up = false; } });
   ok(tops.length >= 2 && tops[1] > tops[0], 'bounces get lower ' + tops.map(Math.round));
-  ok(b.dead || Math.abs(b.y - (600 - 20)) < 3, 'rests on the floor'); }
+  ok(b.dead || Math.abs(b.y - (600 - b.r)) < 3, 'rests on the floor'); }
 
 // a trampoline throws the ball back up hard
 { const w = new P.World(base([{ t: 'box', x: 640, y: 620, w: 300, h: 30, mat: 'pad' }]));

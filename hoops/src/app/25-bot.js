@@ -36,7 +36,7 @@
     M.pl.forEach(function (pl) {
       var pn2 = pl.plan; if (!pn2 || pn2.exec || pl.kind !== 'bot') return;
       var lvB = botLevel(M);
-      var w = M.world, hp = P.holdPos({ x: pl.x, y: pl.y }, pl.side);
+      var w = M.world, riding = !!(w.blobs[pl.i] && w.blobs[pl.i].on), hp = P.holdPos({ x: pl.x, y: pl.y }, pl.side);
       var lag = w.t - pn2.t0; // the plan is made against the time it started; if the search ran long, shift later
       if (!pn2.list.length) {
         for (var a = 0; a < 26; a++) for (var b = 0; b < 15; b++) pn2.list.push([0.35 + a * (SWEEP / 26), 0.06 + b * (CHARGE * 0.94 / 15)]);
@@ -46,6 +46,7 @@
         var c = pn2.list[pn2.k++], tp = pn2.t0 + c[0], tr = tp + c[1];
         if (tp < w.t + 0.03) continue; // that moment has passed
         var ang = aimAngle(pl, pn2.aim0 + c[0]), pow = powerOf(c[1]), v = P.launch(M.L, ang, pow);
+        if (riding) hp = P.holdPos(w.spotAt(pl.i, tr), pl.side); // standing on a lift: where it will be at the release
         var r = w.tryShot(pl.i, hp.x, hp.y, v.vx, v.vy, 3.6, tr);
         var cand = { tp: tp, tr: tr, near: r.near, ft: r.t || 9 };
         if (r.hit) pn2.hits.push(cand);

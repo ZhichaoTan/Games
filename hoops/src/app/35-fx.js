@@ -60,6 +60,8 @@
         else { c.beginPath(); c.moveTo(-f.r, -f.r * 0.6); c.lineTo(f.r, 0); c.lineTo(-f.r * 0.4, f.r * 0.7); c.closePath(); c.fill(); c.strokeStyle = 'rgba(31,27,58,.6)'; c.lineWidth = 1.5; c.stroke(); }
         c.restore();
       }
+      else if (f.k === 'ripple') { var u2 = 1 - a, rx = f.r * (0.25 + u2); c.strokeStyle = f.col; c.lineWidth = 1 + a * 4; c.beginPath(); c.ellipse(f.x, f.y, rx, rx * 0.16, 0, 0, TAU); c.stroke(); }
+      else if (f.k === 'bubble') { c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = 1.8; c.beginPath(); c.arc(f.x + Math.sin(f.life * 12) * 3, f.y, f.r, 0, TAU); c.stroke(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(f.x + Math.sin(f.life * 12) * 3 - f.r * 0.3, f.y - f.r * 0.3, f.r * 0.3, 0, TAU); c.fill(); }
       else if (f.k === 'star') { var sx = f.x + Math.cos(f.a) * 30, sy = f.y + Math.sin(f.a) * 10; A.star5(c, sx, sy, f.r, 0.45); c.fillStyle = '#ffe14d'; c.fill(); c.lineWidth = 2; c.strokeStyle = A.INK; c.stroke(); }
     });
     c.globalAlpha = 1;

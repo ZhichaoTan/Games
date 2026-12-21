@@ -115,11 +115,13 @@
     c.save(); c.scale(s, s);
     var g = c.createLinearGradient(0, 0, 0, 720); g.addColorStop(0, T.sky[0]); g.addColorStop(0.6, T.sky[1]); g.addColorStop(1, T.sky[2]); c.fillStyle = g; c.fillRect(0, 0, 1280, 720);
     if (T.dark) { var r = A.seeded(L.id.length * 31); c.fillStyle = 'rgba(255,255,255,.7)'; for (var i = 0; i < 40; i++) { circ(c, r() * 1280, r() * 500, 2 + r() * 2); c.fill(); } }
+    world.hoops.forEach(function (hp) { if (A.hoopRig) A.hoopRig(c, hp, 0, L.theme); });
     world.parts.forEach(function (p) { if (p.t === 'zone' || p.t === 'portal') A.part(c, p, 0, L.theme); });
     world.hoops.forEach(function (hp) { A.hoopBack(c, hp, null, 0, L.theme); });
-    world.parts.forEach(function (p) { if (p.t !== 'zone' && p.t !== 'portal') A.part(c, p, 0, L.theme); });
-    world.hoops.forEach(function (hp) { A.hoopFront(c, hp, A.staticNet(hp, 0), 0, L.theme, { noMark: true }); });
+    world.parts.forEach(function (p) { if (p.t !== 'zone' && p.t !== 'portal' && p.t !== 'pool') A.part(c, p, 0, L.theme); });
     var sp = L.p1; c.save(); c.translate(sp.x, sp.y); c.scale(1.5, 1.5); A.blob(c, 'mochi', 0, 0, { mood: 'idle', t: 1, look: [0.6, -0.5] }); c.restore();
+    world.parts.forEach(function (p) { if (p.t === 'pool') A.part(c, p, 0, L.theme); });
+    world.hoops.forEach(function (hp) { A.hoopFront(c, hp, A.staticNet(hp, 0), 0, L.theme, { noMark: true }); });
     c.restore();
   }
 

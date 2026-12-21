@@ -40,6 +40,26 @@ const { chromium } = require('playwright');
   const lv0 = await H.evaluate(() => __bh.G.L.id);
   await Gs.evaluate(() => document.querySelector('#skipB').click()); await H.waitForTimeout(800);
   console.log('skip:', lv0, '->', await H.evaluate(() => __bh.G.L.id), 'guest', await Gs.evaluate(() => __bh.G.L.id));
+  // new gadgets (2026-12-21): move the room to the cannon court, put a host ball into the guest-side cannon and one into the
+  // water of the shutter court; the guest must see the ball wait inside the cannon, fly out on the same path, and sink
+  const go = async id => { await H.evaluate(id => { const i = __bh.LV.LEVELS.findIndex(L => L.id === id); __bh.G.pl[0].kind = 'human'; __bh.G.order = __bh.G.order.map(() => i); __bhNet.ask('skip'); }, id); await H.waitForTimeout(2600); };
+  await go('cannon');
+  console.log('court: host', await H.evaluate(() => __bh.G.L.id), 'guest', await Gs.evaluate(() => __bh.G.L.id));
+  await H.evaluate(() => { const w = __bh.G.world, cp = w.parts.find(p => p.t === 'cannon' && p.x > 640); w.addBall(0, cp.x, cp.y - 2, 0, 0); });
+  await H.waitForTimeout(150);
+  const inG = await Gs.evaluate(() => __bh.G.world.balls.filter(b => !b.dead).map(b => b.cap));
+  await H.waitForTimeout(500);
+  const fly = await Promise.all([H, Gs].map(p => p.evaluate(() => __bh.G.world.balls.filter(b => !b.dead && b.cap < 0 && b.y < 500).map(b => [Math.round(b.x), Math.round(b.y), Math.round(b.vx)]))));
+  console.log('cannon: guest sees the ball inside', JSON.stringify(inG), 'then flying: host', JSON.stringify(fly[0]), 'guest', JSON.stringify(fly[1]),
+    inG.some(c => c >= 0) && fly[0].length && fly[1].length && fly[1][0][2] < 0 && Math.abs(fly[0][0][0] - fly[1][0][0]) < 60 ? 'ok' : 'FAIL');
+  await go('shutter');
+  await H.evaluate(() => { const w = __bh.G.world; w.addBall(0, 400, 600, 0, 200); });
+  await H.waitForTimeout(250);
+  const wet = await Gs.evaluate(() => __bh.G.world.balls.filter(b => !b.dead).map(b => b.wet > 0));
+  await H.waitForTimeout(900);
+  const left = await Gs.evaluate(() => __bh.G.world.balls.filter(b => !b.dead && b.wet).length);
+  console.log('water: guest sees the ball wet', JSON.stringify(wet), 'and gone after', left, wet.includes(true) && left === 0 ? 'ok' : 'FAIL');
+  await Gs.screenshot({ path: '/tmp/claude-0/on-guest-gadgets.png' });
   console.log('errors', H.errs, Gs.errs);
   await b.close();
 })();

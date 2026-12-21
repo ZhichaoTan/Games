@@ -59,6 +59,7 @@
       var L = LV.LEVELS[i];
       if (L.rule && (mode === 'blitz' || mode === 'demo' || !ex.rules)) return false; // courts with their own way to win: only with that switch (and alone)
       if (mode === 'blitz' && L.me && L.me.warp) return false;
+      if (mode === 'demo' && (L.dark || (L.me && L.me.warp))) return false; // (behind the menu: courts that can be seen)
       return mode === 'blitz' || mode === 'demo' || set === 'all' || (set === 'old') === isOld(L);
     });
     var order = shuffle(all);
@@ -89,12 +90,17 @@
     });
     this.phase = 'intro'; this.pt = 0; this.fx = []; this.texts = []; this.flash = 0; this.slow = 1; this.slowT = 0; this.stopT = 0; this.winner = -1;
     this.nets = this.world.hoops.map(function (h) { return A.makeNet(h); });
-    this.trails = {}; this.soloShots = 0; this.courtShots = 0; this.bars = 0; this.amb = this.amb || Math.random() * 50; this.excite = 0; this.goalReal = 0; this.cupFly = null; this.closeT = 0;
+    this.trails = {}; this.soloShots = 0; this.courtShots = 0; this.bars = 0; this.amb = this.amb || Math.random() * 50; this.excite = 0; this.goalReal = 0; this.cupFly = null; this.closeT = 0; this.goldHoop = false;
     ruleReset(this); exReset(this);
     camReset(this); this.cam.z = this.mode === 'demo' ? 1 : 1.08;
     bgCache.key = '';
     if (this === G) { hudRound(); showTip(this); if (this.mode === 'net' && !this.guest) NET.sendStart(this); }
   };
+  // the line that says what is new on this court, or how to win here ('' on the 44 first courts)
+  function tipOf(M) {
+    var r = ruleTip(M); if (r || !M.L || isOld(M.L)) return r;
+    var T = LV.TIPS[M.L.id] || LV.TIPS[M.L.kind]; return T ? T[lang] : '';
+  }
   // courts with something to explain (a tip under the ribbon) wait a little longer
   function introLen(M) { return M.mode === 'demo' ? 0.3 : M.mode === 'blitz' ? 0.55 : (M.mode === 'solo' ? 1.0 : 1.25) + (tipOf(M) ? 0.75 : 0); }
 

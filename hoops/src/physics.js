@@ -141,7 +141,7 @@
   }
   // a big ball that belongs to nobody and stays: players push it by hitting it
   World.prototype.addBig = function (g) {
-    var b = this.addBall(-1, g.x, g.y, 0, 0); b.k = 'big'; b.r = g.r || 70; b.m = g.m || 5; b.bg = g.g || 1; b.be = g.be || 1; b.keep = true; b.x0 = g.x; b.y0 = g.y; this.big = b; return b;
+    var b = this.addBall(-1, g.x, g.y, 0, 0); b.k = 'big'; b.r = g.r || 70; b.m = g.m || 5; b.bg = g.g || 1; b.be = g.be || 1; b.keep = true; b.x0 = g.x; b.y0 = g.y; b.look = g.look || ''; this.big = b; return b;
   };
   World.prototype.addPart = function (d, i) {
     var p = { d: d, i: i, t: d.t, mat: d.mat || (d.t === 'bumper' ? 'bumper' : d.t === 'bomb' ? 'bomb' : d.t === 'balloon' ? 'balloon' : d.t === 'button' ? 'button' : 'wall'),

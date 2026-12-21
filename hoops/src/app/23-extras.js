@@ -8,7 +8,7 @@
 
   function exReset(M) {
     M.any = Object.keys(M.ex).length > 0;
-    M.xs = { itIn: 0, itN: 0, evIn: 0, ev: null, last: '', goldIn: 0, live: 0, grow: 1, dark: 0 };
+    M.xs = { itIn: 0, itN: 0, evIn: 0, ev: null, last: '', goldIn: 0, live: 0, grow: 1, dark: 0, k: '', f: 0 }; // (k, f: the event that runs now and how strong it is, 0..1)
     if (!M.any) return;
     M.xs.itIn = rnd(2.2, 3.6); M.xs.evIn = rnd(6, 10); M.xs.goldIn = rnd(7, 13);
     M.world.steal = !!M.ex.steal;
@@ -36,7 +36,7 @@
     w.wx = k === 'wind' ? ev.sd * 460 * f : 0;
     w.rk = xs.grow * (k === 'bighoop' ? 1 + 0.65 * f : k === 'tinyhoop' ? 1 - 0.24 * f : 1);
     w.hox = k === 'roam' ? Math.sin(ev.t * 1.5) * 130 * f : 0; w.hoy = k === 'roam' ? Math.sin(ev.t * 2.3) * 46 * f : 0;
-    xs.dark = k === 'dark' ? f : 0;
+    xs.dark = k === 'dark' ? f : 0; xs.k = k; xs.f = f;
   }
   function stepEvent(M, dt, live, host) {
     var xs = M.xs, ev = xs.ev, w = M.world;

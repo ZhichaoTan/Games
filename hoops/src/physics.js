@@ -121,6 +121,7 @@
     if (level.drag) this.dk = Math.exp(-level.drag * DT); // thick air or water all over the court
     this.ta = 0; // how far a rocking court (tilt) leans now, in radians
     this.steal = false; // a switch: when two balls meet, the faster one takes the other
+    this.tall = false; // a switch: the ball a player holds over the head can be hit too
     var self = this;
     (level.parts || []).forEach(function (d, i) { self.addPart(d, i); });
     (level.hoops || []).forEach(function (h, i) {
@@ -618,6 +619,7 @@
       var bl = this.blobs[i];
       if (bl.i === b.owner && b.age < 0.5 || bl.out) continue;
       var hbl = hitCircle(b.x, b.y, b.r, bl.x, bl.y - bl.r - bl.hop, bl.r);
+      if (!hbl && this.tall && b.owner >= 0 && b.owner !== bl.i) hbl = hitCircle(b.x, b.y, b.r, bl.x, bl.y - HOLD_Y - bl.hop, bl.r); // (the switch 'stun': the other player's ball also hits the ball held over the head)
       if (hbl) { this.contact(b, { mat: 'blob', blob: bl, sv: bl.hv ? [0, -bl.hv] : null }, hbl); } // (hv: a jumping player's speed up: it heads the ball)
     }
     // item bubbles and the golden ball of the extra switches
@@ -869,7 +871,7 @@
   World.prototype.clone = function () {
     var w = Object.create(World.prototype), cp = function (h) { return Object.assign({}, h); }; // (assign keeps the copy a fast object; a key by key copy does not)
     w.L = this.L; w.g = this.g; w.t = this.t; w.ids = {}; w.events = []; w.balls = []; w._bid = 1000;
-    w.gm = this.gm; w.wx = this.wx; w.rk = this.rk; w.hox = this.hox; w.hoy = this.hoy; w.items = this.items.map(cp); w.gold = this.gold && cp(this.gold); w.dk = this.dk; w.ta = this.ta; w.steal = this.steal;
+    w.gm = this.gm; w.wx = this.wx; w.rk = this.rk; w.hox = this.hox; w.hoy = this.hoy; w.items = this.items.map(cp); w.gold = this.gold && cp(this.gold); w.dk = this.dk; w.ta = this.ta; w.steal = this.steal; w.tall = this.tall;
     w.parts = this.parts.map(function (p) {
       var q = cp(p);
       if (p.fall) q.fall = { y: p.fall.y, v: p.fall.v, a: p.fall.a, w: p.fall.w };

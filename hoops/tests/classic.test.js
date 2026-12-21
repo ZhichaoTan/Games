@@ -48,13 +48,13 @@ function hashOf(L) {
 
 const old = fs.existsSync(FILE) ? JSON.parse(fs.readFileSync(FILE, 'utf8')) : {};
 if (W) {
-  const out = ids ? old : {};
+  const out = ids ? old : {}; if (!ids) Object.keys(old).forEach(k => { if (k.startsWith('duel:')) out[k] = old[k]; }); // (the whole matches of play.test.js live in the same file)
   LEVELS.forEach(L => { if (!ids || ids.includes(L.id)) out[L.id] = hashOf(L); });
   fs.writeFileSync(FILE, '{\n' + Object.keys(out).map(k => '  "' + k + '": "' + out[k] + '"').join(',\n') + '\n}\n');
-  console.log('classic: wrote', Object.keys(out).length, 'courts'); process.exit(0);
+  console.log('classic: wrote', Object.keys(out).filter(k => !k.startsWith('duel:')).length, 'courts'); process.exit(0);
 }
 let bad = 0, n = 0;
-Object.keys(old).forEach((id, q) => {
+Object.keys(old).filter(k => !k.startsWith('duel:')).forEach((id, q) => {
   if (q % PT[1] !== PT[0] - 1) return;
   const L = LEVELS.find(v => v.id === id); n++;
   if (!L) { bad++; console.log('FAIL ' + id + ': the court is gone'); return; }

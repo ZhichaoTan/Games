@@ -47,6 +47,8 @@ if (PT[0] === 1 && !only) {
   G.pl[1].wantDown = true; run(G, 0.2); ok(!G.pl[1].hold, 'stun: no charging while dizzy'); G.pl[1].wantDown = false; run(G, 0.02);
   const s1 = G.pl[1].stun; for (let k = 0; k < 4; k++) tap(G, 1, 0.03); ok(G.pl[1].stun < s1 - 0.6, 'stun: tapping wakes sooner');
   run(G, 3.5); ok(G.pl[1].stun === 0, 'stun: it ends'); hit(G, 1, 0, 700); run(G, 0.02); G = go(['stun']); hit(G, 0, 0, 700); run(G, 0.3); ok(G.pl[0].stun === 0, 'stun: not by your own ball');
+  const over = (ex, by) => { const G = go(ex), bl = G.world.blobs[1], b = G.world.addBall(by, bl.x - 70, bl.y - 88, 800, -30); run(G, 0.3); return [G.pl[1].stun > 0, b.vx < 0]; }; // a ball at the height of the ball held over the head
+  ok(over(['stun'], 0).join() === 'true,true', 'stun: hitting the held ball counts'); ok(over([], 0).join() === 'false,false', 'plain: a ball flies through the held one'); ok(over(['stun'], 1).join() === 'false,false', 'stun: your own ball does not');
   G = go(['stun']); G.pl[0].wantDown = true; run(G, 0.3); ok(G.pl[0].hold, 'stun: charging'); g.f.daze(G, G.pl[0], 2.5); run(G, 0.05); ok(!G.pl[0].hold && !G.pl[0].ball, 'stun: a charge is lost'); G.pl[0].wantDown = false; run(G, 0.1); ok(G.pl[0].shots === 0, 'stun: letting go then throws nothing');
   G = go(['jump']); tap(G, 0); ok(G.pl[0].shots === 0 && G.world.blobs[0].hop > 20, 'jump: a tap jumps'); run(G, 1); ok(G.world.blobs[0].hop === 0, 'jump: and comes down'); tap(G, 0, 0.4); ok(G.pl[0].shots === 1, 'jump: holding throws');
   tap(G, 0); ok(G.world.blobs[0].hop > 20 && G.pl[0].shots === 1, 'jump: also with the ball away');

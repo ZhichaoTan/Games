@@ -1,10 +1,10 @@
 // node hoops/tests/all.js [--only=id,id] : every check that needs no browser, split over the processor's cores.
-// The short tests, the old courts' flights (classic), and all the levels in parts. Prints one table of the levels.
+// The short tests, the old courts' flights (classic), whole matches (play), and all the levels in parts. Prints one table of the levels.
 'use strict';
 const { spawn } = require('child_process'), os = require('os'), path = require('path');
 const N = Math.max(2, Math.min(8, os.cpus().length)), only = process.argv.find(a => a.startsWith('--only=')), t0 = Date.now();
 const jobs = [];
-if (!only) { jobs.push(['physics.test.js'], ['gadgets.test.js']); for (let k = 1; k <= N; k++) jobs.push(['classic.test.js', `--part=${k}/${N}`]); }
+if (!only) { jobs.push(['physics.test.js'], ['gadgets.test.js']); for (let k = 1; k <= N; k++) jobs.push(['classic.test.js', `--part=${k}/${N}`], ['play.test.js', `--part=${k}/${N}`]); }
 if (only) only.slice(7).split(',').forEach(id => jobs.push(['levels.test.js', '--only=' + id])); else for (let k = 1; k <= N * 3; k++) jobs.push(['levels.test.js', `--part=${k}/${N * 3}`]);
 let busy = 0, bad = 0, out = [], rows = [], sum = { f: 0, w: 0 };
 function next() {

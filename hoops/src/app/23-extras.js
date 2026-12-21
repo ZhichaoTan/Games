@@ -11,7 +11,7 @@
     M.xs = { itIn: 0, itN: 0, evIn: 0, ev: null, last: '', goldIn: 0, live: 0, grow: 1, dark: 0, k: '', f: 0 }; // (k, f: the event that runs now and how strong it is, 0..1)
     if (!M.any) return;
     M.xs.itIn = rnd(2.2, 3.6); M.xs.evIn = rnd(6, 10); M.xs.goldIn = rnd(7, 13);
-    M.world.steal = !!M.ex.steal;
+    M.world.steal = !!M.ex.steal; M.world.tall = !!M.ex.stun;
   }
   // an effect both screens show: here at once, online also on the guest's screen
   function cue(M, k, d) { showCue(M, k, d); if (M.mode === 'net' && !M.guest) NET.send({ t: 'cue', k: k, d: d }); }

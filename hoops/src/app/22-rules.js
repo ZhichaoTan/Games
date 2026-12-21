@@ -23,7 +23,7 @@
     } else if (k === 'stars' && e.type === 'star') { rs.sc[e.who]++; if (rs.sc[e.who] >= rs.need) ruleWin(M, e.who, e.x, e.y); }
     else if (k === 'dodge' && e.type === 'bonk' && e.ball.owner >= 0 && e.ball.owner !== e.blob.i && w.t - rs.hitT[e.blob.i] > 1) {
       who = e.ball.owner; rs.hitT[e.blob.i] = w.t; rs.sc[who]++;
-      pushText(M, rs.sc[who] + ' / ' + rs.need, e.blob.x, e.blob.y - 130, '#ffe14d', 46, 0.9, 'pop');
+      cue(M, 'count', { n: rs.sc[who], need: rs.need, x: Math.round(e.blob.x), y: Math.round(e.blob.y - 130) });
       if (rs.sc[who] >= rs.need) ruleWin(M, who, e.blob.x, e.blob.y - 60);
     }
   }
@@ -33,11 +33,12 @@
     if (!rs || k === 'lamps') return false;
     if (!rulesOn(M)) return true;
     if (k === 'both') {
-      if (!e.fresh) { pushText(M, t('otherHoop'), e.x, e.y - 100, '#ffe9a8', 38, 1.1, 'pop'); return true; }
-      rs.sc[who]++; if (rs.sc[who] >= rs.need) ruleWin(M, who, e.x, e.y); else { halfFx(M, e, who); pushText(M, t('oneMore'), e.x, e.y - 100, '#ffffff', 42, 1.1, 'pop'); }
+      var at = { i: who, k: 'oneMore', x: Math.round(e.x), y: Math.round(e.y) };
+      if (!e.fresh) { cue(M, 'other', at); return true; }
+      rs.sc[who]++; if (rs.sc[who] >= rs.need) ruleWin(M, who, e.x, e.y); else cue(M, 'half', at);
       return true;
     }
-    if (k === 'king') { if (rs.own !== who) pushText(M, t('kingNow'), e.x, e.y - 100, A.char(M.chars[who]).c, 42, 1.1, 'pop'); rs.own = who; rs.lapse = M.solo() ? 5 : 0; halfFx(M, e, who); return true; }
+    if (k === 'king') { var now = rs.own !== who ? 'kingNow' : ''; rs.own = who; rs.lapse = M.solo() ? 5 : 0; cue(M, 'half', { i: who, k: now, x: Math.round(e.x), y: Math.round(e.y) }); return true; }
     return true;
   }
   function halfFx(M, e, who) { // a basket that does not end the round yet: a smaller celebration

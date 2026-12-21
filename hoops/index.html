@@ -1045,12 +1045,12 @@ var KeepAlive = (function () {
     (level.parts || []).forEach(function (d, i) { self.addPart(d, i); });
     (level.hoops || []).forEach(function (h, i) {
       var r0 = RIM * (opts.rim || 1) * (h.size || 1);
-      self.hoops.push({ i: i, d: h, x: h.x, y: h.y, side: h.board == null ? 0 : h.board, vx: 0, vy: 0, rim: r0, rim0: r0, rk: 1, flip: !!h.flip, jumpT: -9, ang: (h.ang || 0) * D2R, ch: 0, cv: 0, lock: !!h.lock, done: 0 });
+      self.hoops.push({ i: i, d: h, x: h.x, y: h.y, side: h.board == null ? 0 : h.board, vx: 0, vy: 0, rim: r0, rim0: r0, rk: 1, flip: !!h.flip, jumpT: -9, ang: (h.ang || 0) * D2R, ch: 0, cv: 0, lock: !!h.lock, done: 0, lt: -9, mine: false });
     });
     this.blobs = [];
     ['p1', 'p2'].forEach(function (k, i) {
       var s = level[k]; if (!s) return;
-      self.blobs.push({ i: i, x: s.x, y: s.y, bx: s.x, by: s.y, on: s.on, r: BLOB_R, hitT: -9, hop: 0, hv: 0, ox: 0, sv: 0, ch: 0, air: null, out: 0 }); // hop: px above its spot; ox: px beside it (sv: how fast it slides); air: [x, y] when it is away from its spot
+      self.blobs.push({ i: i, x: s.x, y: s.y, bx: s.x, by: s.y, on: s.on, r: BLOB_R, hitT: -9, hop: 0, hv: 0, ox: 0, sv: 0, ch: 0, air: null, out: 0, lt: -9, mine: false }); // hop: px above its spot; ox: px beside it (sv: how fast it slides); air: [x, y] when it is away from its spot
     });
     if (opts.solo && !(level.rule && level.rule.k === 'dodge')) this.blobs.length = Math.min(this.blobs.length, 1); // (alone on a dodgeball court: a dummy stands there)
     if (opts.walls) this.blobs.forEach(function (b) { // two hidden jelly walls, one in front of each player (the item 'wall' brings them up)
@@ -1068,9 +1068,10 @@ var KeepAlive = (function () {
       alive: true, move: d.move, rot: d.rot, swing: d.swing, hp: d.mat === 'glass' || d.mat === 'cookie' ? (d.hp || 1) : d.mat === 'brick' ? (d.hp || 2) : 0, flash: 0, open: 0, opening: false, fall: null,
       // (every part has the same fields in the same order: the engine reads them much faster that way)
       fix: false, set: 0, trg: -9, cx: 0, cy: 0, hw: 0, hh: 0, a0: 0, rc: 0, x: 0, y: 0, a: 0, cs: 1, sn: 0, ax: 0, ay: 0, bx: 0, by: 0, mo: null, prev: null,
-      solid: undefined, blinkU: undefined, gf: undefined, ca: 0, su: null, shutT: 0, pressed: false, fa: 0, fw: 0, ch: 0, cv: 0, re: 0, len: null, segs: null, lit: 0, own: -1, hurtT: -9 };
+      solid: undefined, blinkU: undefined, gf: undefined, ca: 0, su: null, shutT: 0, pressed: false, fa: 0, fw: 0, ch: 0, cv: 0, re: 0, len: null, segs: null, lit: 0, own: -1, hurtT: -9, hp0: 0, lt: -9, mine: false };
     // a part that never moves is put in its place once (the same numbers, only quicker)
     p.fix = !(d.move || d.rot || d.swing || d.blink || d.gust || d.free || d.chase || d.push || d.punch || d.t === 'cannon');
+    // hp0: the hits it takes at the start; lt, mine: only for the guest's page online (when it last changed there, and that it is not to be overwritten now)
     // fa, fw: the angle and speed of a part that turns freely round (px,py); ch, cv: how far a part that runs after the ball, or slides
     // when it is hit, is from its place, and its speed; re: when a burst bubble grows again
     if (d.t === 'box' || d.t === 'button') { p.cx = d.x; p.cy = d.y; p.hw = d.w / 2; p.hh = d.h / 2; p.a0 = (d.a || 0) * D2R; p.rc = d.r != null ? d.r : 4; }
@@ -1094,6 +1095,7 @@ var KeepAlive = (function () {
     }
     else if (d.t === 'pool') { p.cx = d.x; p.cy = d.y; p.hw = d.w / 2; p.hh = d.h / 2; }
     else { p.cx = d.x || 0; p.cy = d.y || 0; }
+    p.hp0 = p.hp;
     if (d.id) this.ids[d.id] = p;
     this.parts.push(p);
   };
@@ -1228,7 +1230,7 @@ var KeepAlive = (function () {
     var b = { id: (this._bid = (this._bid || 0) + 1), owner: owner, x: x, y: y, vx: vx, vy: vy, r: BALL_R, age: 0, still: 0, spin: 0, rot: 0,
       touched: false, rimmed: false, boards: 0, pads: 0, warp: 0, inNet: false, scored: false, dead: false, sq: 0, sqa: 0, lastHit: '',
       cap: -1, capT: 0, capCool: 0, wet: 0, // cap: the cannon, pipe or bubble (part index) holding it since capT; wet: when it fell into water
-      k: '', bg: 1, be: 1, bd: 0, m: 1, turn: 0, kid: 0, tr: -1, trT: 0, owi: -1, capD: 1, auto: null, flT: -9, keep: false, loose: false }; // k: a special ball (home, bomb, ...); kid: 1 + its number when it split off; tr: the ring it just used, until trT; owi: the one-way board it is passing
+      k: '', bg: 1, be: 1, bd: 0, m: 1, turn: 0, kid: 0, tr: -1, trT: 0, owi: -1, capD: 1, auto: null, flT: -9, keep: false, loose: false, hitT: -9 }; // k: a special ball (home, bomb, ...); kid: 1 + its number when it split off; tr: the ring it just used, until trT; owi: the one-way board it is passing; hitT: when it last touched something
     this.balls.push(b);
     return b;
   };
@@ -1572,7 +1574,7 @@ var KeepAlive = (function () {
   World.prototype.contact = function (b, p, h) {
     var nx = h[0], ny = h[1], m = MAT[p.mat] || MAT.wall;
     if (p.mat === 'spike') { b.dead = true; this.ev('spike', { x: b.x - nx * b.r * 0.5, y: b.y - ny * b.r * 0.5, bx: b.x, by: b.y, ball: b, part: p.d ? p : null, nx: nx, ny: ny }); return; }
-    b.x += nx * h[2]; b.y += ny * h[2];
+    b.x += nx * h[2]; b.y += ny * h[2]; b.hitT = this.t;
     var sv = p.sv || (p.d ? surfVel(p, b.x - nx * b.r, b.y - ny * b.r) : [0, 0]);
     var svx = sv[0], svy = sv[1];
     if (p.mat === 'belt') { // a conveyor carries along its surface
@@ -1602,7 +1604,7 @@ var KeepAlive = (function () {
     if (p.mat === 'board') b.boards++;
     if (p.mat === 'pad' || p.mat === 'jelly') b.pads++;
     if (p.flash != null && imp > 60) p.flash = 0.25;
-    var ev = { x: b.x - nx * b.r, y: b.y - ny * b.r, v: imp, mat: p.mat, part: p.d ? p : null, ball: b, nx: nx, ny: ny };
+    var ev = { x: b.x - nx * b.r, y: b.y - ny * b.r, v: imp, mat: p.mat, part: p.d ? p : null, hoop: p.hoop || null, ball: b, nx: nx, ny: ny };
     if (imp > 70 || m.boost || m.kick) this.ev('hit', ev);
     // what some parts do when hit
     if (p.blob) { if (imp > 150) { p.blob.hitT = this.t; this.ev('bonk', { blob: p.blob, ball: b, v: imp }); if (this.L.me && this.L.me.ice) p.blob.sv -= nx * imp * 0.55; } }
@@ -1665,7 +1667,7 @@ var KeepAlive = (function () {
     b.kid = 1;
     for (var k = 1; k < n; k++) {
       var o = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (spread / Math.max(1, n - 1)) * D2R, sv = Math.max(sp, 260), c = this.addBall(b.owner, b.x, b.y, Math.cos(a + o) * sv, Math.sin(a + o) * sv);
-      this._bid--; c.id = b.id + k / 10; if (b.k) setKind(c, b.k); c.r = b.r; c.age = b.age; c.kid = k + 1; c.touched = b.touched; c.loose = b.loose; c.tr = b.tr; c.trT = b.trT; c.gs = b.gs; c.apart = this.t + 0.25; kids.push(c);
+      this._bid--; c.id = Math.round(b.id * 10 + k) / 10; if (b.k) setKind(c, b.k); c.r = b.r; c.age = b.age; c.kid = k + 1; c.touched = b.touched; c.loose = b.loose; c.tr = b.tr; c.trT = b.trT; c.gs = b.gs; c.apart = this.t + 0.25; kids.push(c);
     }
     b.apart = this.t + 0.25;
     return kids;
@@ -1803,13 +1805,16 @@ var KeepAlive = (function () {
     return w;
   };
   // online: balls known as they were at world time t0 are flown on to time t1 in a copy of the world,
-  // so a throw or a snapshot that arrives late lands where it would be now
-  World.prototype.catchUp = function (list, t0, t1) {
-    var n = Math.min(144, Math.round((t1 - t0) / DT));
-    if (!list.length || n < 1) return;
+  // so a throw or a snapshot that arrives late lands where it would be now.
+  // all (the guest's page): the whole world is as it was at t0, and everything in it that is not marked 'mine' comes back as it is at t1.
+  // Answers the balls that split off on the way
+  World.prototype.catchUp = function (list, t0, t1, all) {
+    var n = Math.min(144, Math.round((t1 - t0) / DT)), came = [];
+    if (n < 1 || (!list.length && !all)) return came;
     var w = this.clone(), self = this;
     w.t = t1 - n * DT; w.pose(w.t); w.pose(w.t);
     var cp = list.map(function (b) {
+      if (b === self.big && w.big) return w.big;
       var q = {}; for (var k in b) q[k] = b[k];
       if (b.inNet) q.inNet = w.hoops[self.hoops.indexOf(b.inNet)] || null;
       w.balls.push(q); return q;
@@ -1818,15 +1823,25 @@ var KeepAlive = (function () {
     list.forEach(function (b, j) {
       var q = cp[j];
       BALL_KEYS.forEach(function (k) { if (q[k] !== undefined) b[k] = q[k]; });
-      b.inNet = q.inNet ? self.hoops[w.hoops.indexOf(q.inNet)] || null : null;
+      b.inNet = q.inNet ? self.hoops[w.hoops.indexOf(q.inNet)] || null : null; if (all && q.dead) b.dead = true;
     });
     w.balls.forEach(function (q) { // a ball that split on the way: its new pieces come along
-      if (cp.indexOf(q) >= 0 || q.dead || self.balls.some(function (b) { return b.id === q.id; })) return;
-      q.inNet = q.inNet ? self.hoops[w.hoops.indexOf(q.inNet)] || null : null; self.balls.push(q);
+      if (cp.indexOf(q) >= 0 || q.dead || q === w.big) return;
+      var old = self.balls.filter(function (b) { return b.id === q.id; })[0]; if (old && !all) return;
+      q.inNet = q.inNet ? self.hoops[w.hoops.indexOf(q.inNet)] || null : null;
+      if (old) BALL_KEYS.forEach(function (k) { if (q[k] !== undefined) old[k] = q[k]; }); else self.balls.push(q);
+      came.push(old || q);
     });
+    if (!all) return came;
+    this.parts.forEach(function (p, i) { var q = w.parts[i]; if (p.mine) return; if (p.open !== q.open || (p.fall && !q.fall)) p.set = 0; PART_KEYS.forEach(function (k) { p[k] = q[k]; }); });
+    this.hoops.forEach(function (h, i) { if (!h.mine) HOOP_KEYS.forEach(function (k) { h[k] = w.hoops[i][k]; }); });
+    this.blobs.forEach(function (b, i) { if (!b.mine) BLOB_KEYS.forEach(function (k) { b[k] = w.blobs[i][k]; }); });
+    this.pose(this.t); this.pose(this.t); // (twice: what was put right has no speed of its own)
+    return came;
   };
+  var PART_KEYS = ['alive', 'hp', 'fall', 'open', 'opening', 'shutT', 'pressed', 'lit', 'own', 'hurtT', 'trg', 're', 'fa', 'fw', 'ch', 'cv'], HOOP_KEYS = ['ch', 'cv', 'lock', 'done'], BLOB_KEYS = ['ox', 'sv', 'out'];
   var BALL_KEYS = ['x', 'y', 'vx', 'vy', 'rot', 'spin', 'age', 'still', 'warp', 'touched', 'rimmed', 'boards', 'pads', 'sq', 'sqa', 'scored', 'magT', 'cap', 'capT', 'capCool', 'wet',
-    'r', 'k', 'kid', 'tr', 'trT', 'owi', 'capD', 'sink', 'apart', 'owner', 'flT', 'laps'];
+    'r', 'k', 'kid', 'tr', 'trT', 'owi', 'capD', 'sink', 'apart', 'owner', 'flT', 'laps', 'hitT'];
   // fly one ball in a copy of the world; true if it goes in (and how)
   // atT: fly it from that later time (moving parts are where they will be then); the answer also says how close it came
   // o: what kind of ball ({r, k}); the answer also has the first item bubble it takes, whether it hits the golden ball or the other player
@@ -6406,7 +6421,9 @@ var KeepAlive = (function () {
       x: sp.x, y: sp.y, ear: 0, earV: 0, emo: null, fire: 0,
       // the extra switches (23-extras.js) and courts where the player moves: dizzy, safe for a moment, frozen, a mad needle (seconds left);
       // the item in hand and for how many throws; big balls, the long aiming line (throws left); a shield; the jump's speed; hovering since
-      stun: 0, stunMax: 1, guard: 0, ice: 0, spin: 0, item: '', itemN: 0, giant: 0, scope: 0, shield: 0, wallT: 0, jv: 0, airT: 0, tapUsed: 0, fallT: 0 };
+      stun: 0, stunMax: 1, guard: 0, ice: 0, spin: 0, item: '', itemN: 0, giant: 0, scope: 0, shield: 0, wallT: 0, jv: 0, airT: 0, tapUsed: 0, fallT: 0,
+      // online: when it was knocked out and when it woke up, a knock that waits a moment, and what the guest's button brought along (65-sync.js)
+      stuckT: -9, freeT: -9, knock: null, netQ: null, netAt: null, netHas: null, netT: null, netHop: null };
   }
   function aimRange(pl) { return pl.spot.aim || (pl.seat ? [100, 160] : [20, 80]); }
   function aimAngle(pl, tt) {
@@ -6417,8 +6434,8 @@ var KeepAlive = (function () {
   function powerOf(holdT) { var u = (holdT / CHARGE) % 2; return u <= 1 ? u : 2 - u; }
   // where a player's throw leaves from and how fast it goes, for an angle and a power
   function throwFrom(M, pl, ang, pow) {
-    var w = M.world, bl = w.blobs[pl.i], v = P.throwOf(M.L, w.spotAt(pl.i, w.t) || pl, pl.side, ang, pow);
-    if (bl && bl.hop) v.y -= bl.hop; // a jump shot
+    var w = M.world, bl = w.blobs[pl.i], late = pl.netT != null, v = P.throwOf(M.L, w.spotAt(pl.i, late ? pl.netT : w.t) || pl, pl.side, ang, pow), hop = late ? pl.netHop : bl ? bl.hop : 0; // (netT, netHop: online, when and how high the guest let go)
+    if (hop) v.y -= hop; // a jump shot
     return v;
   }
 
@@ -6579,7 +6596,7 @@ var KeepAlive = (function () {
       pl.jv -= 2600 * dt; bl.hop += pl.jv * dt; bl.hv = pl.jv;
       if (bl.hop <= 0) { bl.hop = 0; bl.hv = pl.jv = 0; pl.sq = 0.5; pl.earV -= 4; if (M === G) land(M, pl); }
     }
-    if (bl.air) { pl.airT += dt; if (pl.airT > (pl.hasBall ? 2.6 : 0.32)) comeDown(M, pl, bl); }
+    if (bl.air) { pl.airT += dt; if (pl.airT > (pl.hasBall ? 2.6 : 0.32) && !(M.guest && pl.kind === 'remote')) comeDown(M, pl, bl); }
     pl.fallT = bl.out ? pl.fallT + dt : 0;
   }
   // on some courts the two players change places or ride to the other side: then the aim is the other one's
@@ -6591,29 +6608,12 @@ var KeepAlive = (function () {
   // back from hovering to the court
   function comeDown(M, pl, bl) {
     if (M === G) puff(M, bl.air[0], bl.air[1] - 30, 'rgba(255,255,255,.85)', 8);
-    bl.air = null; pl.airT = 0; pl.hold = false; pl.hop = 90; pl.hopV = -100;
+    bl.air = null; bl.lt = M.world.t; pl.airT = 0; pl.hold = false; pl.hop = 90; pl.hopV = -100;
   }
   function land(M, pl) { puff(M, pl.x - 20, pl.y - 4, 'rgba(255,255,255,.8)', 4); puff(M, pl.x + 20, pl.y - 4, 'rgba(255,255,255,.8)', 4); S.play('land', { pan: pan(pl.x) }); }
-  // online, on the host: the guest's press and throw, with the angle, power and world time the guest saw.
-  // The ball is flown on from that time, so it is where the guest's own screen already shows it
-  function netRemote(M, pl, live) {
-    var q = pl.netQ; if (!q) return;
-    while (q.length) {
-      var m = q.shift(), stuck = stuckNow(M, pl);
-      if (m.t === 'k') { if (live) { pl.netAt = m.x != null ? [m.x, m.y] : null; pressed(M, pl); pl.netAt = null; } continue; } // the button went down
-      if (m.t === 'j') { pl.hold = false; if (live) tapped(M, pl); continue; } // it was only a tap
-      if (m.t === 'p') { if (live && pl.hasBall && !pl.hold && !stuck) { pl.hold = true; pl.holdT = 0; pl.aimT = m.a; if (M === G) S.play('charge', { pan: pan(pl.x) }); } continue; }
-      if (!live || stuck || (!pl.hasBall && pl.reload > 0.25)) { pl.hold = false; continue; }
-      pl.hasBall = true; pl.hold = true; pl.aimT = m.a; pl.holdT = m.h;
-      release(M, pl, live);
-      var b = pl.ball, w = M.world;
-      if (b) { var th = throwOfBall(w, b); th.forEach(function (x) { x.gs = m.s; }); w.catchUp(th, Math.max(w.t - 0.4, Math.min(m.wt, w.t)), w.t); }
-    }
-  }
   function press(M, pl, live) {
     if (!live || !pl.hasBall) return;
     pl.hold = true; pl.holdT = 0;
-    if (pl.netAim != null) { pl.aimT = pl.netAim; pl.netAim = null; } // online: the angle the guest saw when pressing
     if (M === G) S.play('charge', { pan: pan(pl.x) });
   }
   // all pieces of one throw (a ball that split, or its twin on a mirror court)
@@ -6635,7 +6635,6 @@ var KeepAlive = (function () {
   function release(M, pl, live) {
     if (!pl.hold) return;
     pl.hold = false;
-    if (pl.netHold != null) { pl.holdT = pl.netHold; pl.netHold = null; }
     if (!live || !pl.hasBall) return;
     clearOld(M, pl);
     var ang = aimAngle(pl), pow = powerOf(pl.holdT), v = throwFrom(M, pl, ang, pow);
@@ -6674,7 +6673,7 @@ var KeepAlive = (function () {
     } else if (k === 'stars' && e.type === 'star') { rs.sc[e.who]++; if (rs.sc[e.who] >= rs.need) ruleWin(M, e.who, e.x, e.y); }
     else if (k === 'dodge' && e.type === 'bonk' && e.ball.owner >= 0 && e.ball.owner !== e.blob.i && w.t - rs.hitT[e.blob.i] > 1) {
       who = e.ball.owner; rs.hitT[e.blob.i] = w.t; rs.sc[who]++;
-      pushText(M, rs.sc[who] + ' / ' + rs.need, e.blob.x, e.blob.y - 130, '#ffe14d', 46, 0.9, 'pop');
+      cue(M, 'count', { n: rs.sc[who], need: rs.need, x: Math.round(e.blob.x), y: Math.round(e.blob.y - 130) });
       if (rs.sc[who] >= rs.need) ruleWin(M, who, e.blob.x, e.blob.y - 60);
     }
   }
@@ -6684,11 +6683,12 @@ var KeepAlive = (function () {
     if (!rs || k === 'lamps') return false;
     if (!rulesOn(M)) return true;
     if (k === 'both') {
-      if (!e.fresh) { pushText(M, t('otherHoop'), e.x, e.y - 100, '#ffe9a8', 38, 1.1, 'pop'); return true; }
-      rs.sc[who]++; if (rs.sc[who] >= rs.need) ruleWin(M, who, e.x, e.y); else { halfFx(M, e, who); pushText(M, t('oneMore'), e.x, e.y - 100, '#ffffff', 42, 1.1, 'pop'); }
+      var at = { i: who, k: 'oneMore', x: Math.round(e.x), y: Math.round(e.y) };
+      if (!e.fresh) { cue(M, 'other', at); return true; }
+      rs.sc[who]++; if (rs.sc[who] >= rs.need) ruleWin(M, who, e.x, e.y); else cue(M, 'half', at);
       return true;
     }
-    if (k === 'king') { if (rs.own !== who) pushText(M, t('kingNow'), e.x, e.y - 100, A.char(M.chars[who]).c, 42, 1.1, 'pop'); rs.own = who; rs.lapse = M.solo() ? 5 : 0; halfFx(M, e, who); return true; }
+    if (k === 'king') { var now = rs.own !== who ? 'kingNow' : ''; rs.own = who; rs.lapse = M.solo() ? 5 : 0; cue(M, 'half', { i: who, k: now, x: Math.round(e.x), y: Math.round(e.y) }); return true; }
     return true;
   }
   function halfFx(M, e, who) { // a basket that does not end the round yet: a smaller celebration
@@ -6836,7 +6836,7 @@ var KeepAlive = (function () {
     else if (k === 'shield') pl.shield = 12;
     else if (op && !shielded(M, op)) { // the others are for the other player
       cue(M, 'hex', { i: op.i, k: k });
-      if (k === 'freeze') { op.ice = 2.3; op.hold = false; }
+      if (k === 'freeze') { op.ice = 2.3; op.hold = false; op.stuckT = M.world.t; }
       if (k === 'spin') op.spin = 5;
       if (k === 'big') op.giant = 2;
       if (k === 'wall') op.wallT = 6.5;
@@ -6861,9 +6861,9 @@ var KeepAlive = (function () {
   function behind(M, pl) { return M.wins[1 - pl.i] - M.wins[pl.i] >= 2; }
   function exPlayer(M, pl, dt) {
     var w = M.world, ev = M.xs.ev, k = 1;
-    if (pl.stun > 0) { pl.stun -= dt; if (pl.stun <= 0) { pl.stun = 0; pl.guard = 1.5; pl.mood = 'idle'; pl.moodT = 0; pl.hopV = 300; if (M === G) S.play('wake', { pan: pan(pl.x) }); } }
+    if (pl.stun > 0) { pl.stun -= dt; if (pl.stun <= 0) wake(M, pl); }
     else if (pl.guard > 0) pl.guard -= dt;
-    if (pl.ice > 0) { pl.ice -= dt; if (pl.ice <= 0) { pl.ice = 0; pl.guard = 1; if (M === G) { shards(M, { x: pl.x, y: pl.y - 34, hw: 30, hh: 34 }, 'rgba(200,240,255,.95)', 16); S.play('shatter', { pan: pan(pl.x), v: 0.5 }); } } }
+    if (pl.ice > 0) { pl.ice -= dt; if (pl.ice <= 0) thaw(M, pl); }
     if (pl.spin > 0) pl.spin -= dt;
     if (pl.shield > 0) pl.shield -= dt;
     if (M.ex.items) { if (pl.wallT > 0) pl.wallT -= dt; for (var i = 0; i < w.parts.length; i++) if (w.parts[i].d.xw === pl.i + 1) { var up = pl.wallT > 0; if (w.parts[i].alive !== up) { w.parts[i].alive = up; if (M === G) puff(M, w.parts[i].x, w.parts[i].y, 'rgba(255,170,210,.9)', 14); } } }
@@ -6872,23 +6872,29 @@ var KeepAlive = (function () {
     if (M.ex.help && behind(M, pl)) k *= 0.76; // two trophies behind: a slower needle
     pl.aimK = k;
   }
+  // awake again, and out of the ice (freeT: when, for the guest's page)
+  function wake(M, pl) { pl.stun = 0; pl.guard = 1.5; pl.mood = 'idle'; pl.moodT = 0; pl.hopV = 300; pl.freeT = M.world.t; if (M === G) S.play('wake', { pan: pan(pl.x) }); }
+  function thaw(M, pl) { pl.ice = 0; pl.guard = 1; pl.freeT = M.world.t; if (M === G) { shards(M, { x: pl.x, y: pl.y - 34, hw: 30, hh: 34 }, 'rgba(200,240,255,.95)', 16); S.play('shatter', { pan: pan(pl.x), v: 0.5 }); } }
   // a hard knock on the head: the player can do nothing for a while. Tapping the button wakes it up sooner
   function daze(M, pl, T) {
     if (M.guest || pl.stun > 0 || pl.guard > 0 || shielded(M, pl)) return;
-    pl.stun = pl.stunMax = T; pl.hold = false; pl.ice = 0;
+    pl.stun = pl.stunMax = T; pl.hold = false; pl.ice = 0; pl.stuckT = M.world.t;
     cue(M, 'stun', { i: pl.i, T: T });
   }
   // a ball on a player's head. Answers true when a switch has dealt with it
   function exBonk(M, e) {
     var pl = M.pl[e.blob.i], b = e.ball; if (!pl || M.phase !== 'live') return false;
-    if (M.ex.jump && e.blob.hop > 5) { // it jumped: a header. The ball is its own now, and goes the other way
-      if (M.guest) return true;
-      b.owner = pl.i; b.touched = true; b.vx = b.vx * 0.5 + pl.side * 330; b.vy = Math.min(b.vy, -620); if (!pl.ball || pl.ball.dead) pl.ball = b;
-      cue(M, 'head', { i: pl.i, x: e.x, y: e.y }); return true;
-    }
+    if (M.ex.jump && e.blob.hop > 5) { header(M, pl, b, b.x, b.y); return true; } // it jumped
     if (!M.ex.stun || b.owner < 0 || b.owner === pl.i) return false;
-    daze(M, pl, clamp(2 + (e.v - 300) / 800 * 1.5, 2, 3.5));
+    var T = clamp(2 + (e.v - 300) / 800 * 1.5, 2, 3.5);
+    if (pl.kind === 'remote' && !M.guest && M.ex.jump) { pl.knock = pl.knock || { t: M.world.t, T: T, b: b }; return true; } // online: it may have jumped in time; its button is still on the way (65-sync.js)
+    daze(M, pl, T);
     return true;
+  }
+  // a header: the ball is the jumper's own now, and goes the other way. (The guest's page moves the ball at once; the words come from the host)
+  function header(M, pl, b, x, y) {
+    var from = b.owner; b.owner = pl.i; b.touched = true; b.vx = b.vx * 0.5 + pl.side * 330; b.vy = Math.min(b.vy, -620); b.lt = M.world.t; if (from !== pl.i) passBall(M, b, from, pl.i);
+    if (!M.guest) cue(M, 'head', { i: pl.i, x: x, y: y });
   }
   // the moment the button goes down, before any charge
   function pressed(M, pl) {
@@ -6898,7 +6904,7 @@ var KeepAlive = (function () {
     if (stuckNow(M, pl)) return;
     if (fly && M.L.me && M.L.me.warp && blink(M, pl)) return;
     if (fly && (b.k === 'flap' || (M.ex.flap && !b.flapd))) { throwOfBall(w, b).forEach(function (q) { if (w.flap(q)) { q.flapd = 1; pl.tapUsed = 1; } }); }
-    if (M.ex.jump && !pl.hasBall && !pl.tapUsed) { if (jump(M, pl)) pl.tapUsed = 1; }
+    if (M.ex.jump && !(pl.netHas != null ? pl.netHas : pl.hasBall) && !pl.tapUsed) { if (jump(M, pl)) pl.tapUsed = 1; } // (netHas: online, whether the guest's page had the ball back)
   }
   // the button came up at once: only a tap. Answers true when it was used for something (then there is no throw)
   function tapped(M, pl) {
@@ -6909,21 +6915,24 @@ var KeepAlive = (function () {
   }
   function jump(M, pl) {
     var bl = M.world.blobs[pl.i]; if (!bl || bl.hop > 0 || bl.air || stuckNow(M, pl)) return false;
-    pl.jv = bl.hv = 780; bl.hop = 0.01; pl.sq = -0.35; pl.earV += 9;
-    if (M === G) { S.play('jump', { pan: pan(pl.x) }); puff(M, pl.x, pl.y - 4, 'rgba(255,255,255,.85)', 7); }
+    pl.jv = bl.hv = 780; bl.hop = 0.01; jumpFx(M, pl);
     return true;
   }
+  function jumpFx(M, pl) { pl.sq = -0.35; pl.earV += 9; if (M === G) { S.play('jump', { pan: pan(pl.x) }); puff(M, pl.x, pl.y - 4, 'rgba(255,255,255,.85)', 7); } }
   // a court where the player goes to where its ball is, hovers there and throws from there
   function blink(M, pl) {
     var b = pl.ball, w = M.world, bl = w.blobs[pl.i]; if (!b || b.wet || b.cap >= 0) return false;
     var at = pl.netAt && Math.hypot(pl.netAt[0] - b.x, pl.netAt[1] - b.y) < 320 ? pl.netAt : [b.x, b.y], x = clamp(at[0], 26, W - 26), y = clamp(at[1], 74, H - 24);
-    puff(M, pl.x, pl.y - 34, 'rgba(255,255,255,.9)', 12); ring(M, pl.x, pl.y - 34, 44, '#c9a3ff', 0.3);
+    var x0 = pl.x, y0 = pl.y;
     throwOfBall(w, b).forEach(function (q) { q.dead = true; delete M.trails[q.id]; });
     bl.air = [x - pl.side * 6, y + P.HOLD_Y]; bl.x = pl.x = bl.air[0]; bl.y = pl.y = bl.air[1];
-    pl.ball = null; pl.hasBall = true; pl.reload = 0; pl.airT = 0; pl.tapUsed = 1; pl.hop = 0; pl.hopV = 0; pl.sq = -0.4; pl.earV += 8;
-    ring(M, x, y + 34, 50, '#c9a3ff', 0.35); sparks(M, x, y + 34, '#e2ccff', 12, 360);
-    if (M === G) S.play('warp', { pan: pan(x) });
+    pl.ball = null; pl.hasBall = true; pl.reload = 0; pl.airT = 0; pl.tapUsed = 1; bl.lt = w.t;
+    blinkFx(M, pl, x0, y0, bl.air[0], bl.air[1]);
     return true;
+  }
+  function blinkFx(M, pl, x0, y0, x, y) {
+    puff(M, x0, y0 - 34, 'rgba(255,255,255,.9)', 12); ring(M, x0, y0 - 34, 44, '#c9a3ff', 0.3); pl.hop = 0; pl.hopV = 0; pl.sq = -0.4; pl.earV += 8;
+    ring(M, x, y - 36, 50, '#c9a3ff', 0.35); sparks(M, x, y - 36, '#e2ccff', 12, 360); if (M === G) S.play('warp', { pan: pan(x) });
   }
 
   // ---- what the players see and hear of it ----
@@ -6943,22 +6952,10 @@ var KeepAlive = (function () {
       else { shock(M, x, y + 20, 60, ITEM_COL[d.k], 0.4); pl.mood = 'worried'; pl.moodT = 1.4; }
       pushText(M, t('hexN')[d.k], x, y - 90, ITEM_COL[d.k], 38, 1.2, 'pop'); if (me) S.play(d.k === 'freeze' ? 'freeze' : 'hex', { pan: pan(x) });
     } else if (k === 'event') { pushText(M, t('evN')[d.k] + (d.k === 'wind' ? (d.sd > 0 ? ' →' : ' ←') : ''), W / 2, 236, '#ffe14d', 70, EV_WARN + 0.2, 'big'); if (me) S.play('evwarn'); }
+    else if (k === 'half') { halfFx(M, d, d.i); if (d.k) pushText(M, t(d.k), d.x, d.y - 100, d.k === 'kingNow' ? A.char(M.chars[d.i]).c : '#ffffff', 42, 1.1, 'pop'); } // a basket that does not end the round yet (22-rules.js)
+    else if (k === 'other') pushText(M, t('otherHoop'), d.x, d.y - 100, '#ffe9a8', 38, 1.1, 'pop');
+    else if (k === 'count') pushText(M, d.n + ' / ' + d.need, d.x, d.y, '#ffe14d', 46, 0.9, 'pop');
     else if (k === 'goldIn') { pushText(M, t('goldInT'), W / 2, 200, '#ffd84d', 52, 1.5, 'big'); if (me) S.play('goldin'); }
-  }
-  // the extras' part of a snapshot, and back (online)
-  function exPack(M) {
-    var w = M.world, xs = M.xs, r2 = function (v) { return Math.round(v * 100) / 100; };
-    return { p: M.pl.map(function (p) { return [r2(Math.max(0, p.stun)), r2(Math.max(0, p.guard)), r2(Math.max(0, p.ice)), r2(Math.max(0, p.spin)), p.item, p.itemN, p.giant, p.scope, r2(Math.max(0, p.shield)), r2(Math.max(0, p.wallT))]; }),
-      i: w.items.map(function (q) { return [q.id, q.k, Math.round(q.x0), Math.round(q.y0), r2(q.a)]; }), g: w.gold ? [Math.round(w.gold.x), Math.round(w.gold.y0), r2(w.gold.vx), r2(w.gold.a)] : 0,
-      e: xs.ev ? [xs.ev.k, r2(xs.ev.t), xs.ev.sd] : 0, l: r2(xs.live) };
-  }
-  function exUnpack(M, m) {
-    var w = M.world, xs = M.xs, L = NET.lat();
-    m.p.forEach(function (a, i) { var p = M.pl[i]; if (!p) return; p.stun = a[0]; p.guard = a[1]; p.ice = a[2]; p.spin = a[3]; p.item = a[4]; p.itemN = a[5]; p.giant = a[6]; p.scope = a[7]; p.shield = a[8]; p.wallT = a[9]; });
-    w.items = m.i.filter(function (a) { return !(xs.eaten === a[0] && w.t - xs.eatT < 0.7); }).map(function (a) { var old = w.items.filter(function (q) { return q.id === a[0]; })[0]; return old || { id: a[0], k: a[1], x: a[2], y: a[3], x0: a[2], y0: a[3], r: 34, a: a[4] + L, gone: false }; });
-    if (!m.g) w.gold = null; else { var g = w.gold = w.gold || { r: 20, y: m.g[1], gone: false }; g.x = m.g[0] + m.g[2] * L; g.y0 = m.g[1]; g.vx = m.g[2]; g.a = m.g[3] + L; }
-    if (!m.e) xs.ev = null; else if (!xs.ev || xs.ev.k !== m.e[0] || Math.abs(xs.ev.t - m.e[1] - L) > 0.25) xs.ev = { k: m.e[0], t: m.e[1] + L, sd: m.e[2] };
-    xs.live = m.l + L;
   }
 
   // ---------- the bot ----------
@@ -7093,6 +7090,7 @@ var KeepAlive = (function () {
     var me = M === G;
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i], v;
+      if (M.guest) noteLocal(M, e);
       if (M.rs) ruleEvent(M, e);
       switch (e.type) {
         case 'hit':
@@ -7109,7 +7107,7 @@ var KeepAlive = (function () {
           if (e.mat === 'rim' || e.mat === 'board') { var hh = e.hoop || e.ball.inNet || nearestHoop(M, e.x), hi = M.world.hoops.indexOf(hh); if (hi >= 0) { var n = M.nets[hi]; if (e.mat === 'rim') n.rim = Math.min(1, n.rim + 0.4 + v * 0.6); else n.board = Math.min(1, n.board + 0.5 + v); } }
           break;
         case 'net': break; // the cloth feels the ball by itself
-        case 'score': if (M.guest) { var gh = M.world.hoops.indexOf(e.hoop); if (gh >= 0) { M.nets[gh].kick(1); M.nets[gh].flash = 1; } } else onScore(M, e); break;
+        case 'score': if (M.guest) { var gh = M.world.hoops.indexOf(e.hoop); if (gh >= 0) { M.nets[gh].kick(1); M.nets[gh].flash = 1; } if (e.ball.owner >= 0 && !P.counts(e.hoop, e.ball.owner)) wrongHoop(M, e); } else onScore(M, e); break;
         case 'boom':
           camShake(M, 0.75); M.flash = Math.max(M.flash, 0.35); hitStop(M, 0.07); if (me) { buzz(50); M.slow = 0.35; M.slowT = 0.2; }
           for (var k = 0; k < 26; k++) { var a = Math.random() * TAU, s = 200 + Math.random() * 600; M.fx.push({ k: 'fire', x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5 + Math.random() * 0.4, max: 0.9, r: 10 + Math.random() * 16, g: -200, add: 1 }); }
@@ -7211,7 +7209,7 @@ var KeepAlive = (function () {
         case 'back': var pb = M.pl[e.blob.i]; if (pb) { pb.hop = 240; pb.hopV = -100; pb.fallT = 0; pb.mood = 'dizzy'; pb.moodT = 0.8; } break;
         case 'steal': passBall(M, e.ball, e.from, e.who); ring(M, e.x, e.y, 46, A.char(M.chars[e.who] || 'mochi').c, 0.35); pushText(M, t('stealT'), e.x, e.y - 60, A.char(M.chars[e.who] || 'mochi').c, 40, 0.9, 'pop'); if (me) S.play('steal', { pan: pan(e.x) }); break;
         case 'item': if (M.guest) { M.xs.eaten = e.item.id; M.xs.eatT = M.world.t; } else if (M.phase === 'live') giveItem(M, e.ball.owner, e.item.k, e.x, e.y); break;
-        case 'gold': shock(M, e.x, e.y, 90, '#ffd23f', 0.5); sparks(M, e.x, e.y, '#fff2a0', 24, 760); if (M.phase === 'live' && !M.guest) roundWin(M, e.ball.owner, 'gold', e.x, e.y); break;
+        case 'gold': shock(M, e.x, e.y, 90, '#ffd23f', 0.5); sparks(M, e.x, e.y, '#fff2a0', 24, 760); M.xs.goldT = M.world.t; if (M.phase === 'live' && !M.guest) roundWin(M, e.ball.owner, 'gold', e.x, e.y); break;
         case 'gone':
           if (e.sunk) { for (var k6 = 0; k6 < 7; k6++) M.fx.push({ k: 'bubble', x: e.ball.x + (Math.random() - 0.5) * 30, y: e.ball.y, vx: (Math.random() - 0.5) * 30, vy: -60 - Math.random() * 90, life: 0.8 + Math.random() * 0.4, max: 1.2, r: 3 + Math.random() * 5, g: -60 }); if (me) S.play('sink', { pan: pan(e.ball.x) }); }
           else if (e.ball && !e.ball.scored && !e.out) puff(M, e.ball.x, e.ball.y, 'rgba(255,255,255,.85)', 10);
@@ -7243,12 +7241,13 @@ var KeepAlive = (function () {
     if (pl && pl.kind !== 'bot') botReact(M, 'theyClose');
   }
 
+  function wrongHoop(M, e) { if (M === G) S.play('close', { pan: pan(e.x) }); if (M.phase === 'live') pushText(M, t('wrongHoop'), e.x, e.y - 90, '#ffe9a8', 38, 1.1, 'close'); }
   function onScore(M, e) {
     var b = e.ball, who = b.owner, me = M === G;
     var hi = M.world.hoops.indexOf(e.hoop); if (hi >= 0) { M.nets[hi].kick(1.4); M.nets[hi].flash = 1; }
     if (who < 0) { if (me) S.play('swish', { pan: pan(e.x) }); return; } // a loose ball: nobody's basket
     if (!P.counts(e.hoop, who)) { // the other player's own hoop
-      if (me) S.play('close', { pan: pan(e.x) }); if (M.phase === 'live') pushText(M, t('wrongHoop'), e.x, e.y - 90, '#ffe9a8', 38, 1.1, 'close'); return;
+      wrongHoop(M, e); return;
     }
     if (M.rs && ruleScore(M, e, who)) { if (M.phase === 'live' || M.phase === 'goal') { M.stats[who].goals++; if (e.swish) M.stats[who].swish++; } return; }
     var kind = e.swish ? 'swish' : e.pads ? (e.pads > 1 ? 'combo' : 'boing') : e.board ? 'bank' : 'score';
@@ -8411,11 +8410,308 @@ var KeepAlive = (function () {
   $('#skipB').addEventListener('click', skipLevel);
   $('#redoB').addEventListener('click', redoLevel);
 
+  // ---------- online: what the host sends 30 times a second, how the guest takes it over, and the guest's button ----------
+  // The host's page runs the game. A message may get lost, so each one is complete; only what is as it was at the start of the round is
+  // left out. The guest's page runs the same world on the host's clock, so it shows everything where it is now, not where it was.
+  // The guest's own button works at once. Each thing it does has a number (NET.seq), and the host sends back the last number it has
+  // seen (ak). Until then the guest keeps its own ball and its own body as it has them. What broke or changed on the guest's page after
+  // the moment a message tells of (lt) is not put back by that message either: so nothing flickers.
+  var NONE = {}, STILL = [0, 0, 0, 0, 0];
+  function r1(v) { return Math.round(v * 10) / 10; }
+  function r3(v) { return Math.round(v * 1000) / 1000; }
+  function part10(id) { return r1(id - Math.floor(id)); } // which piece of a throw a ball is (0, .1, .2 ... ; .5 its twin in the mirror)
+
+  // ---- the host packs the match ----
+  function packPart(p, t) {
+    var d = p.d, o = {}, n = 0;
+    function put(k, v) { o[k] = v; n++; }
+    if (d.xw) return null; // (the walls of the item 'wall' follow the players' clocks)
+    if (!p.alive) put('x', 1);
+    else {
+      if (p.fall) put('f', [r1(p.fall.y), r1(p.fall.v), r3(p.fall.a), r3(p.fall.w)]);
+      if (p.open || p.opening) put('o', [r3(p.open), p.opening ? 1 : 0, r3(p.shutT)]);
+      if (p.hp !== p.hp0) put('h', p.hp);
+      if (Math.abs(p.fa) > 0.0005 || Math.abs(p.fw) > 0.0005) put('a', [r3(p.fa), r3(p.fw)]);
+      if (Math.abs(p.ch) > 0.05 || Math.abs(p.cv) > 0.05) put('c', [r1(p.ch), r1(p.cv)]);
+      if (d.punch && t - p.trg < d.punch.T) put('t', r3(p.trg));
+      if (p.re > t) put('r', r3(p.re));
+      if (t - p.hurtT < 1) put('u', r3(p.hurtT));
+    }
+    if (p.pressed) put('p', 1);
+    if (p.lit) put('l', 1);
+    if (p.own >= 0) put('w', p.own);
+    return n ? o : null;
+  }
+  function packBall(b, t) {
+    var o = null, K = P.BALLS[b.k];
+    function put(k, v) { (o = o || {})[k] = v; }
+    if (b.gs) put('g', b.gs);
+    if (b.k) put('k', b.k);
+    if (Math.abs(b.r - (K && K.r || P.BALL_R)) > 0.05) put('r', r1(b.r));
+    if (b.kid) put('d', b.kid);
+    if (b.cap >= 0) put('c', [b.cap, r3(b.capT), b.capD]);
+    if (b.capCool > 0) put('q', r3(b.capCool));
+    if (b.wet) put('w', [r3(b.wet), b.sink || 0.55]);
+    if (b.tr >= 0 && b.trT > t) put('t', [b.tr, r3(b.trT)]);
+    if (b.owi >= 0) put('o', b.owi);
+    if (b.apart > t) put('a', r3(b.apart));
+    if (b.turn && !b.touched) put('n', r3(b.turn));
+    if (b.warp > 0) put('p', r3(b.warp));
+    if (t - b.flT < 0.5) put('f', r3(b.flT));
+    var a = [r1(b.id), b.owner, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), r3(b.rot), (b.scored ? 1 : 0) | (b.rimmed ? 2 : 0) | (b.touched ? 4 : 0) | (b.loose ? 8 : 0) | (b.flapd ? 16 : 0), r3(b.age)];
+    if (o) a.push(o);
+    return a;
+  }
+  // the extra switches: the players' clocks and what they have in hand, the bubbles, the golden ball, the surprise that runs now
+  function exPack(M) {
+    var w = M.world, xs = M.xs, r2 = function (v) { return Math.round(Math.max(0, v) * 100) / 100; };
+    return { p: M.pl.map(function (p) { return [r2(p.stun), r2(p.guard), r2(p.ice), r2(p.spin), p.item, p.itemN, p.giant, p.scope, r2(p.shield), r2(p.wallT), r2(p.stunMax)]; }),
+      i: w.items.map(function (q) { return [q.id, q.k, Math.round(q.x0), Math.round(q.y0), r2(q.a)]; }), g: w.gold ? [Math.round(w.gold.x), Math.round(w.gold.y0), r1(w.gold.vx), r2(w.gold.a)] : 0,
+      e: M.xs.ev ? [xs.ev.k, Math.round(xs.ev.t * 100) / 100, xs.ev.sd] : 0, l: r2(xs.live) };
+  }
+  function packSnap(M) {
+    var w = M.world, t = w.t, rs = M.rs, pa = [], ho = [], o;
+    var m = { t: 'f', n: ++NET.n, e: NET.epoch, wt: r3(t), ph: M.phase, pt: r3(M.pt), ak: NET.ak || 0,
+      pl: M.pl.map(function (p) { return [p.hold ? 1 : 0, r3(p.holdT), r3(p.aimT), p.hasBall ? 1 : 0, p.ball && !p.ball.dead ? r1(p.ball.id) : 0, p.shots, r3(p.reload)]; }),
+      b: w.balls.filter(function (b) { return !b.dead; }).map(function (b) { return packBall(b, t); }) };
+    w.parts.forEach(function (p, i) { o = packPart(p, t); if (o) pa.push([i, o]); }); if (pa.length) m.pa = pa;
+    w.hoops.forEach(function (h, i) { if (Math.abs(h.ch) > 0.05 || Math.abs(h.cv) > 0.05 || h.done || (h.d.lock && !h.lock)) ho.push([i, r1(h.ch), r1(h.cv), h.lock ? 1 : 0, h.done]); }); if (ho.length) m.ho = ho;
+    o = w.blobs.map(function (b) { return b.hop || b.ox || b.sv || b.out || b.air ? [r1(b.hop), r1(b.hv), r1(b.ox), r1(b.sv), r3(b.out)].concat(b.air ? [r1(b.air[0]), r1(b.air[1])] : []) : 0; }); if (o.some(Boolean)) m.bl = o;
+    if (rs) m.rs = [r3(rs.sc[0]), r3(rs.sc[1]), rs.own, r3(rs.left), r3(rs.lapse)];
+    if (M.any) m.x = exPack(M);
+    return m;
+  }
+
+  // ---- the guest takes it over ----
+  function takePart(p, o) {
+    var op = o.o, f = o.f;
+    if ((p.open && !op) || (p.fall && !f)) p.set = 0;
+    p.alive = !o.x; p.fall = f ? { y: f[0], v: f[1], a: f[2], w: f[3] } : null;
+    p.open = op ? op[0] : 0; p.opening = !!(op && op[1]); p.shutT = op ? op[2] : 0; p.pressed = !!o.p;
+    p.hp = o.h != null ? o.h : p.hp0; p.lit = o.l || 0; p.own = o.w != null ? o.w : -1; p.hurtT = o.u != null ? o.u : -9;
+    p.fa = o.a ? o.a[0] : 0; p.fw = o.a ? o.a[1] : 0; p.ch = o.c ? o.c[0] : 0; p.cv = o.c ? o.c[1] : 0;
+    p.trg = o.t != null ? o.t : -9; p.re = o.r || 0;
+  }
+  function takeBall(b, a, big) {
+    var o = a[9] || NONE, f = a[7], K;
+    b.owner = a[1]; b.x = a[2]; b.y = a[3]; b.vx = a[4]; b.vy = a[5]; b.rot = a[6]; b.age = a[8]; b.dead = false;
+    b.scored = !!(f & 1); b.rimmed = !!(f & 2); b.touched = !!(f & 4); b.loose = !!(f & 8); b.flapd = f & 16 ? 1 : 0;
+    if (big) return;
+    if ((o.k || '') !== b.k) { b.k = ''; b.bg = b.be = b.m = 1; b.bd = 0; if (o.k) P.setKind(b, o.k); }
+    K = P.BALLS[b.k]; b.r = o.r || K && K.r || P.BALL_R;
+    b.gs = o.g || 0; b.kid = o.d || 0; b.turn = o.n || 0; b.warp = o.p || 0; b.apart = o.a || 0; b.owi = o.o != null ? o.o : -1; b.flT = o.f != null ? o.f : -9;
+    b.cap = o.c ? o.c[0] : -1; b.capT = o.c ? o.c[1] : 0; b.capD = o.c ? o.c[2] : 1; b.capCool = o.q || 0; b.wet = o.w ? Math.max(1e-6, o.w[0]) : 0; b.sink = o.w ? o.w[1] : 0.55;
+    b.tr = o.t ? o.t[0] : -1; b.trT = o.t ? o.t[1] : 0;
+  }
+  // wt: the moment the message tells of; open: the host has not seen all this page did yet
+  function exUnpack(M, m, wt, open) {
+    var w = M.world, xs = M.xs, L = w.t - wt;
+    m.p.forEach(function (a, i) {
+      var p = M.pl[i], own = open && p && p.kind === 'human', st = Math.max(0, a[0] - L), ic = Math.max(0, a[2] - L); if (!p) return;
+      if (p.freeT > wt) st = ic = 0; // it woke up here since then
+      if (own && p.stun > 0 && st) st = Math.min(st, p.stun); if (own && p.ice > 0 && ic) ic = Math.min(ic, p.ice); // (taps on the way)
+      if (p.stun > 0 && !st) wake(M, p); else p.stun = st;
+      if (p.ice > 0 && !ic) thaw(M, p); else p.ice = ic;
+      if (st || ic) p.hold = false;
+      p.stunMax = a[10] || 1; p.guard = a[1]; p.spin = a[3]; p.shield = a[8]; p.wallT = a[9];
+      if (!own) { p.item = a[4]; p.itemN = a[5]; p.giant = a[6]; p.scope = a[7]; }
+    });
+    w.items = m.i.filter(function (a) { return !(xs.eaten === a[0] && w.t - xs.eatT < 0.7); }).map(function (a) { var old = w.items.filter(function (q) { return q.id === a[0]; })[0]; return old || { id: a[0], k: a[1], x: a[2], y: a[3], x0: a[2], y0: a[3], r: 34, a: a[4] + L, gone: false }; });
+    if (!m.g) w.gold = null; else if (!(xs.goldT > wt)) { var g = w.gold = w.gold || { r: 20, y: m.g[1], gone: false }; g.x = m.g[0] + m.g[2] * L; g.y0 = m.g[1]; g.vx = m.g[2]; g.a = m.g[3] + L; }
+    if (!m.e) xs.ev = null; else if (!xs.ev || xs.ev.k !== m.e[0] || Math.abs(xs.ev.t - m.e[1] - L) > 0.25) xs.ev = { k: m.e[0], t: m.e[1] + L, sd: m.e[2] };
+    xs.live = m.l + L;
+  }
+  // what happened on this page is newer than the messages still on their way (called for every event of the guest's world)
+  function noteLocal(M, e) {
+    var t = M.world.t;
+    if (e.part) e.part.lt = t; if (e.gate) e.gate.lt = t; if (e.hoop) e.hoop.lt = t;
+    if (e.blob) e.blob.lt = t; if (e.ball && e.ball.dead) NET.died[e.ball.id] = t;
+  }
+  // a part is gone and this page has not shown how: a short effect
+  function goneFx(M, p) {
+    if (p.y > H + 60) return;
+    if (p.t === 'balloon') { burst(M, p.x, p.y, A.balloonCol(p.d), 12, 260); S.play('pop', { pan: pan(p.x) }); }
+    else if (p.t === 'bomb') { boomFx(M, p.x, p.y, 200); }
+    else if (p.t === 'star') { burst(M, p.x, p.y, '#ffe14d', 14, 340); S.play('starget', { pan: pan(p.x) }); }
+    else if (p.t === 'boss') burst(M, p.x, p.y, '#c58bff', 20, 420);
+    else { shards(M, p, p.mat === 'cookie' ? '#d9954a' : p.mat === 'brick' ? '#c65a45' : p.mat === 'crate' ? '#d99a55' : 'rgba(220,240,255,.9)', 10); S.play(p.mat === 'cookie' ? 'crumble' : p.mat === 'brick' || p.mat === 'crate' ? 'brick' : 'shatter', { pan: pan(p.x), v: 0.5 }); }
+  }
+  // a message from the host. It tells how the world was a moment ago (m.wt), so everything in it is flown on to now
+  function applySnap(M, m) {
+    var w = M.world, L = NET.lat(), target = m.wt + L, me = 1, parts = {}, ho = {}, seen = {}, list = [], olds = [], was, i;
+    var open = (m.ak || 0) < NET.seq && NET.seq > NET.old && performance.now() - NET.sentAt < 1500;
+    if (Math.abs(w.t - target) > 0.3) { w.t = target; w.pose(w.t); w.pose(w.t); } // run on the host's clock
+    else w.t += (target - w.t) * 0.2;
+    w.events.length = 0;
+    // (the end of a round comes with a message of its own; a snapshot that overtakes it must not say so first)
+    if (M.phase !== 'goal' && m.ph !== 'goal' && m.ph !== 'done' && !(M.phase === 'live' && m.ph === 'intro')) { var began = M.phase === 'intro' && m.ph === 'live'; M.phase = m.ph; if (m.ph !== 'intro') M.pt = m.pt; if (began) onLive(M); }
+    m.pl.forEach(function (a, i) {
+      var pl = M.pl[i]; if (!pl) return;
+      if (i !== me || !open) pl.shots = a[5];
+      if (pl.kind === 'human') return; // our own player is run here
+      if (!pl.hold && a[0]) S.play('charge', { pan: pan(pl.x) });
+      if (pl.hold && !a[0] && !stuckNow(M, pl)) { pl.hopV = 520 + powerOf(pl.holdT) * 420; pl.sq = -0.35; pl.mood = 'throw'; pl.moodT = 0.4; S.play('throw', { v: powerOf(pl.holdT), pan: pan(pl.x) }); }
+      pl.hold = !!a[0]; pl.holdT = a[1] + (a[0] ? L : 0); pl.aimT = a[2] + (a[0] ? 0 : L);
+      pl.hasBall = !!a[3]; pl.reload = a[6];
+    });
+    // the court's things, the hoops and the players' places at that moment
+    (m.pa || []).forEach(function (a) { parts[a[0]] = a[1]; }); (m.ho || []).forEach(function (a) { ho[a[0]] = a; });
+    was = w.parts.map(function (p) { return p.alive; });
+    w.parts.forEach(function (p, i) { p.mine = !!p.d.xw || p.lt > m.wt || (open && !!p.d.free); if (!p.mine) takePart(p, parts[i] || NONE); });
+    w.hoops.forEach(function (h, i) { var a = ho[i]; h.mine = h.lt > m.wt; if (h.mine) return; h.ch = a ? a[1] : 0; h.cv = a ? a[2] : 0; h.done = a ? a[4] : 0; if (h.d.lock) h.lock = a ? !!a[3] : true; });
+    w.blobs.forEach(function (bl, i) { bl.mine = (i === me && open) || bl.lt > m.wt - (i === me ? 0.05 : 0); if (!bl.mine) takeBody(M, bl, M.pl[i], m.bl && m.bl[i] || STILL, w.t - m.wt, i === me); });
+    // the balls: the host's list wins
+    m.b.forEach(function (a) {
+      var o = a[9] || NONE, id = a[0], gs = o.g || 0, fr = part10(id), b = null, k, q;
+      if (o.k === 'big') { b = w.big; if (!b) return; }
+      else for (k = 0; k < w.balls.length; k++) { q = w.balls[k]; if (q.id === id || (gs && q.gs === gs && part10(q.id) === fr)) { b = q; break; } }
+      if (open && a[1] === me) { if (b) seen[b.id] = 1; return; }  // ours: as it is here until the host has seen what we did
+      if (b && b.lt > m.wt) { seen[b.id] = 1; return; }            // it changed hands here a moment ago
+      if (!b && (NET.died[id] > m.wt || (gs && NET.died[r1(1e6 + gs + fr)] > m.wt))) return; // it is gone here since then
+      olds.push(b ? [b.x, b.y] : null);
+      if (!b) b = w.addBall(a[1], a[2], a[3], a[4], a[5]);
+      if (b.id !== id) { if (M.trails[b.id]) { M.trails[id] = M.trails[b.id]; delete M.trails[b.id]; } b.id = id; }
+      takeBall(b, a, b === w.big); seen[id] = 1; list.push(b);
+    });
+    w.catchUp(list, m.wt, w.t, true).forEach(function (b) { seen[b.id] = 1; });
+    list.forEach(function (b, i) { // no jumps: the drawing slides from where the ball was to where it is
+      var o = olds[i]; if (!o) return;
+      var ex = (b.ex || 0) + o[0] - b.x, ey = (b.ey || 0) + o[1] - b.y;
+      if (ex * ex + ey * ey > 180 * 180) ex = ey = 0;
+      b.ex = ex; b.ey = ey;
+    });
+    for (i = w.balls.length - 1; i >= 0; i--) {
+      var ob = w.balls[i]; if (!ob.dead && (seen[ob.id] || (open && ob.owner === me))) continue;
+      if (!ob.scored) puff(M, ob.x, ob.y, 'rgba(255,255,255,.85)', 8); delete M.trails[ob.id]; w.balls.splice(i, 1); if (ob === w.big) w.big = null;
+    }
+    M.pl.forEach(function (pl, i) { // whose ball is whose
+      var id = m.pl[i] ? m.pl[i][4] : 0, b = null; if (i === me && open) return;
+      if (id) { b = w.balls.filter(function (q) { return q.id === id; })[0]; if (!b) return; } pl.ball = b;
+    });
+    if (m.rs && M.rs) {
+      var rs = M.rs, d = w.t - m.wt; rs.sc = [m.rs[0], m.rs[1]]; rs.own = m.rs[2]; rs.lapse = m.rs[4];
+      if (rs.k === 'potato') rs.left = m.rs[3] - d;
+      if (rs.k === 'king' && rs.own >= 0 && M.phase === 'live') rs.sc[rs.own] = Math.min(rs.T, rs.sc[rs.own] + d);
+    }
+    if (m.x && M.any) exUnpack(M, m.x, m.wt, open);
+    w.parts.forEach(function (p, i) { if (was[i] && !p.alive && !p.mine) goneFx(M, p); });
+    if (w.events.length) handleEvents(M, w.events.slice()); // (a hoop that has just jumped)
+  }
+  // a player's body: sliding on ice, jumping (flown on by d seconds), hovering where its ball was
+  function takeBody(M, bl, pl, a, d, own) {
+    var h = a[0] > 0 || a[1] ? a[0] + a[1] * d - 1300 * d * d : 0, v = a[1] - 2600 * d, air = a.length > 5 ? [a[5], a[6]] : null; if (h <= 0) h = v = 0;
+    bl.ox = a[2]; bl.sv = a[3]; bl.out = a[4];
+    if (Math.abs(h - bl.hop) > (own ? 14 : 3)) { if (pl && !own && !bl.hop) jumpFx(M, pl); bl.hop = h; bl.hv = v; if (pl) pl.jv = v; }
+    if (!pl) return;
+    if (air && !bl.air) { blinkFx(M, pl, pl.x, pl.y, air[0], air[1]); pl.airT = 0; }
+    if (!air && bl.air) comeDown(M, pl, bl); else bl.air = air;
+  }
+
+  // ---- the guest's own button: it works here at once, and the host is told what, when and where ----
+  function netInput(m) { m.s = ++NET.seq; NET.sentAt = performance.now(); NET.send(m); return m.s; }
+  function guestInput(M, pl, dt, live) {
+    if (pl.kind !== 'human') return;
+    var down = pl.wantDown, w = M.world, bl = w.blobs[pl.i], b, f;
+    if (down && pl.pressT < 0) {
+      pl.pressT = 0;
+      if (live && (M.any || M.L.ball === 'flap' || (M.L.me && M.L.me.warp))) { // a press can do more than charge
+        b = pl.ball && !pl.ball.dead ? pl.ball : null; f = { t: 'k', wt: r3(w.t), h: pl.hasBall ? 1 : 0 }; if (b) { f.x = Math.round(b.x); f.y = Math.round(b.y); }
+        netInput(f); pressed(M, pl);
+      }
+    }
+    if (down && !pl.hold && live && pl.hasBall && !stuckNow(M, pl)) { pl.hold = true; pl.holdT = 0; S.play('charge', { pan: pan(pl.x) }); NET.send({ t: 'p', a: r3(pl.aimT) }); } // a press made early starts when the ball is back
+    if (!down && pl.pressT >= 0) {
+      var quick = pl.pressT < TAP; pl.pressT = -1;
+      if (live && quick && tapped(M, pl)) { pl.hold = false; if (!stuckNow(M, pl)) netInput({ t: 'j', wt: r3(w.t) }); }
+      else if (pl.hold) {
+        var a = pl.aimT, h = pl.holdT, hop = bl && bl.hop, old = pl.ball;
+        release(M, pl, live); b = pl.ball;
+        if (b && b !== old) {
+          f = { t: 'r', a: r3(a), h: r3(h), wt: r3(w.t) }; if (hop) f.y = r1(hop);
+          var s = netInput(f), all = throwOfBall(w, b);
+          all.forEach(function (q) { q.id = r1(1e6 + s + part10(q.id)); q.gs = s; });
+        }
+      }
+    }
+    if (pl.pressT >= 0) pl.pressT += dt;
+  }
+
+  // ---- the host: the guest's button, with the angle, power and world time the guest saw ----
+  // Its ball is flown on from that time, so it is where the guest's own screen already shows it
+  function netRemote(M, pl, live) {
+    var q = pl.netQ || [], w = M.world, bl = w.blobs[pl.i];
+    if (pl.knock && w.t - pl.knock.t > Math.min(0.16, NET.lat() + 0.03)) { var kn = pl.knock; pl.knock = null; daze(M, pl, kn.T); } // no jump came in time
+    while (q.length) {
+      var m = q.shift(), late = clamp(w.t - m.wt, 0, 0.3), stuck = stuckNow(M, pl) && !(pl.stuckT > m.wt && w.t - pl.stuckT < 0.3); // (what it did before the knock still counts)
+      if (m.s) NET.ak = m.s;
+      if (m.t === 'k' || m.t === 'j') { // the button went down; it was only a tap
+        if (m.t === 'j') pl.hold = false;
+        if (!live) continue;
+        var was = bl && bl.hop, up = bl && bl.air, b0 = pl.ball && !pl.ball.dead ? throwOfBall(w, pl.ball) : []; b0.forEach(function (b) { b.f0 = b.flT; b.v0 = b.vy; });
+        pl.netAt = m.x != null ? [m.x, m.y] : null; pl.netHas = m.t === 'k' ? !!m.h : null;
+        if (m.t === 'k') pressed(M, pl); else tapped(M, pl);
+        pl.netAt = pl.netHas = null;
+        if (bl && !was && bl.hop > 0) { // it jumped a moment ago: it is up there by now
+          bl.hop = Math.max(0.01, pl.jv * late - 1300 * late * late); pl.jv -= 2600 * late; bl.hv = pl.jv;
+          if (pl.knock) { if (m.wt <= pl.knock.t && !pl.knock.b.dead) header(M, pl, pl.knock.b, pl.knock.b.x, pl.knock.b.y); pl.knock = null; }
+        }
+        if (bl && bl.air && !up) pl.airT = late;
+        b0 = b0.filter(function (b) { return b.flT !== b.f0 && !b.dead && b.hitT < m.wt; }); // it flapped a moment ago: back to there, and on from there
+        b0.forEach(function (b) { b.x -= b.vx * late; b.y -= b.v0 * late - w.g * w.gm * b.bg * late * late / 2; }); w.catchUp(b0, w.t - late, w.t);
+        continue;
+      }
+      if (m.t === 'p') { if (live && pl.hasBall && !pl.hold && !stuck) { pl.hold = true; pl.holdT = 0; pl.aimT = m.a; if (M === G) S.play('charge', { pan: pan(pl.x) }); } continue; }
+      if (!live || stuck || (!pl.hasBall && pl.reload > 0.25)) { pl.hold = false; continue; }
+      var seat = pl.seat, side = pl.side, spot = pl.spot, sv = bl ? bl.sv : 0;
+      pl.seat = w.seat(pl.i, m.wt); pl.side = pl.seat ? -1 : 1; pl.spot = M.L[pl.seat ? 'p2' : 'p1']; // (where it stood then)
+      pl.hasBall = true; pl.hold = true; pl.aimT = m.a; pl.holdT = m.h; pl.netT = Math.max(w.t - 0.4, Math.min(m.wt, w.t)); pl.netHop = m.y || 0;
+      release(M, pl, live);
+      var th = pl.ball ? throwOfBall(w, pl.ball) : []; th.forEach(function (x) { x.gs = m.s; }); w.catchUp(th, pl.netT, w.t);
+      if (bl && bl.sv !== sv) bl.ox += (bl.sv - sv) * late; // the push back on ice
+      if (bl && bl.air) pl.airT = late;
+      pl.netT = pl.netHop = null; pl.seat = seat; pl.side = side; pl.spot = spot;
+    }
+  }
+
+  // ---- messages about the match ----
+  // to the host: the guest's button. Answers true when it was that
+  function hostPlay(m) {
+    if (m.t !== 'p' && m.t !== 'r' && m.t !== 'k' && m.t !== 'j') return false;
+    var pl = G && G.mode === 'net' && !G.guest ? G.pl[1] : null, q; if (!pl) { if (m.s) NET.ak = +m.s || 0; return true; }
+    q = pl.netQ = pl.netQ || []; if (q.length >= 30) q.shift();
+    q.push({ t: m.t, s: +m.s || 0, a: +m.a || 0, h: +m.h || 0, wt: +m.wt || 0, x: m.x != null ? +m.x || 0 : null, y: m.y != null ? +m.y || 0 : null });
+    return true;
+  }
+  // to the guest: a round starts
+  function startMsg(M) { return { t: 'start', e: NET.epoch, li: LV.LEVELS.indexOf(M.L), round: M.round, wins: M.wins, target: M.target, chars: M.chars, names: M.names, diff: M.diff, stats: M.stats, ex: Object.keys(M.ex) }; }
+  // to the guest: the state, a basket, an effect of the switches and the rules. Answers true when it was one of these
+  function guestPlay(m) {
+    var M = G && G.guest ? G : null;
+    if (m.t === 'f') { if (M && m.e === NET.epoch && !(m.n <= NET.lastN)) { NET.lastN = m.n; applySnap(M, m); } }
+    else if (m.t === 'cue') { if (M && screen === 'play') showCue(M, String(m.k), m.d || {}); }
+    else if (m.t === 'goal') {
+      if (!M || M.winner >= 0) return true;
+      var x = +m.x || W / 2, y = +m.y || H / 2; M.wins = m.wins; M.stats = m.stats;
+      if (m.kind === 'rule' && M.rs && M.rs.k === 'potato') { boomFx(M, x, y, 230); if (M.world.big) { M.world.big.dead = true; M.world.big = null; } }
+      goalFx(M, x, y, m.who, m.kind); buzz([30, 40, 60]); goal(M, m.who, m.kind, x, y);
+    } else return false;
+    return true;
+  }
+  function guestStart(m) {
+    var o = { c1: m.chars[0], c2: m.chars[1], target: m.target, diff: m.diff, ex: m.ex || [] };
+    if (!G || G.mode !== 'net' || !G.guest) { G = new Match('net', o); G.guest = true; }
+    G.ex = {}; o.ex.forEach(function (k) { G.ex[k] = 1; });
+    G.opts = o; G.chars = m.chars; G.target = m.target; G.names = m.names; G.wins = m.wins; G.stats = m.stats || G.stats;
+    G.order = [m.li]; G.round = 0; paused = false; clearTimeout(cupsTimer);
+    NET.epoch = m.e; NET.lastN = -1; NET.died = {}; NET.old = NET.seq;
+    show('play'); G.start(); G.round = m.round; hudRound(); resize();
+  }
+
   // ---------- online: a two-seat room over PeerJS. The host's page runs the game; the guest sends its button and draws what the host sends ----------
   function rid(n) { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o = ''; for (var i = 0; i < n; i++) o += a[Math.floor(Math.random() * a.length)]; return o; }
   var myName = String(store.get('mh_name', '') || '').slice(0, 10);
   var token = store.get('mh_token', null); if (!token) { token = rid(16); store.set('mh_token', token); }
-  var PREFIX = 'yejubh-v4-'; // v3: emotes; v4: 44 levels and the new gadgets (2026-12-21)
+  var PREFIX = 'yejubh-v5-'; // v3: emotes; v4: 44 levels and the new gadgets; v5: the extra switches and 123 courts (2026-12-21). Both pages must be of the same version
   var ICE = [
     { urls: 'stun:stun.miwifi.com:3478' }, { urls: 'stun:stun.qq.com:3478' },
     { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' },
@@ -8428,7 +8724,8 @@ var KeepAlive = (function () {
     if (ph) { var hp = ph.split(':'); o.host = hp[0]; o.port = +hp[1] || 9000; o.path = '/'; o.secure = false; o.config = { iceServers: [] }; }
     return o;
   }
-  var NET = { on: false, host: false, room: null, conn: null, fast: null, peer: null, snapT: 0, dead: false, n: 0, epoch: 0, lastN: -1, seq: 0, gone: {}, rtt: 0, relay: false, relayG: false };
+  var NET = { on: false, host: false, room: null, conn: null, fast: null, peer: null, snapT: 0, dead: false, n: 0, epoch: 0, lastN: -1, rtt: 0, relay: false, relayG: false,
+    seq: 0, old: 0, sentAt: -1e9, ak: 0, died: {} }; // the guest's button: how many things it did, up to where the round before went, when the last one was; the host: the last one it has seen (65-sync.js)
   var LAG = DEBUG ? +(new URLSearchParams(location.search).get('lag') || 0) : 0; // tests: delay everything this page sends (ms)
   NET.send = function (m, via) {
     var c = via || NET.conn; if (!(c && c.open)) return;
@@ -8551,7 +8848,7 @@ var KeepAlive = (function () {
       var back = cur && cur.tk === m.tk;
       r.p[1] = { name: String(m.name || '').trim().slice(0, 10) || t('player'), ch: ch, on: true, tk: String(m.tk || '').slice(0, 40) };
       if (NET.conn && NET.conn !== c) { try { NET.conn.close(); } catch (e) {} }
-      NET.conn = c; c.send({ t: 'welcome' });
+      NET.conn = c; NET.ak = 0; c.send({ t: 'welcome' });
       if (!back) { toast(t('joined')(esc(r.p[1].name))); S.play('ready'); }
       NET.sync();
       if (G && G.mode === 'net') { G.names = netNames(); NET.sendStart(G); if (screen === 'sheet' || screen === 'cups') NET.send({ t: screen === 'cups' ? 'cups' : 'over', wins: G.wins, winner: G.winner, stats: G.stats }); }
@@ -8560,7 +8857,7 @@ var KeepAlive = (function () {
     }
     if (c !== NET.conn) return;
     if (m.t === 'ping') { NET.send({ t: 'pong', c: m.c }); if (m.rtt) NET.rtt = +m.rtt; if (m.relay != null) NET.relayG = !!m.relay; }
-    else if ((m.t === 'p' || m.t === 'r') && G && G.mode === 'net' && G.pl[1]) { var pl = G.pl[1]; pl.netQ = pl.netQ || []; if (pl.netQ.length < 8) pl.netQ.push({ t: m.t, a: +m.a || 0, h: +m.h || 0, wt: +m.wt || 0, s: +m.s || 0 }); }
+    else if (hostPlay(m)) return; // the guest's button
     else if (m.t === 'ask') NET.ask(String(m.k), true);
     else if (m.t === 'emo') { if (G && G.mode === 'net' && !G.guest && G.pl[1] && screen === 'play') emote(G, 1, (+m.k) | 0); }
     else if (m.t === 'leave') { NET.conn = null; r.p[1] = null; toast(t('left')); if (G && G.mode === 'net') { G = null; } show('room'); renderRoom(); }
@@ -8571,24 +8868,12 @@ var KeepAlive = (function () {
     G = new Match('net', o); G.names = netNames(); paused = false;
     show('play'); G.start(); resize();
   };
-  NET.sendStart = function (M) {
-    NET.epoch++;
-    NET.send({ t: 'start', e: NET.epoch, li: M.levelIndex ? LV.LEVELS.indexOf(M.L) : 0, round: M.round, wins: M.wins, target: M.target, chars: M.chars, names: M.names, diff: M.diff, stats: M.stats, ex: Object.keys(M.ex) });
-  };
-  // snapshots, about 30 a second
-  var DYN = { bomb: 1, balloon: 1, button: 1 };
+  NET.sendStart = function (M) { NET.epoch++; NET.send(startMsg(M)); };
+  // the state of the match, about 30 times a second (65-sync.js), on the channel where a lost message does not hold up the next one
   NET.tick = function (M, dt) {
     NET.snapT -= dt; if (NET.snapT > 0 || !NET.conn) return; NET.snapT = 1 / 30;
     var fc = NET.fast && NET.fast.open && NET.room.p[1] && NET.fastTk === NET.room.p[1].tk ? NET.fast : NET.conn;
-    var w = M.world, r1 = function (v) { return Math.round(v * 10) / 10; }, r3 = function (v) { return Math.round(v * 1000) / 1000; };
-    var pa = [];
-    w.parts.forEach(function (p, i) { if (DYN[p.t] || p.mat === 'glass' || p.mat === 'crate' || p.mat === 'gate' || p.fall) pa.push([i, p.alive ? 1 : 0, p.fall ? [r1(p.fall.y), r1(p.fall.v), r3(p.fall.a), p.fall.w] : 0, r3(p.open), p.opening ? 1 : 0, p.pressed ? 1 : 0, p.hp]); });
-    NET.send({ t: 'f', n: ++NET.n, e: NET.epoch, wt: r3(w.t), ph: M.phase, pt: r3(M.pt),
-      pl: M.pl.map(function (p) { return [p.hold ? 1 : 0, r3(p.holdT), r3(p.aimT), p.hasBall ? 1 : 0, p.ball && !p.ball.dead ? p.ball.id : 0, p.shots, r3(p.reload)]; }),
-      // a ball in a cannon: which cannon and how long it has waited; a ball in water: how long since it fell in
-      b: w.balls.filter(function (b) { return !b.dead; }).map(function (b) { return [b.id, b.owner, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), r3(b.rot), b.scored ? 1 : 0, r3(b.age), b.rimmed ? 1 : 0, b.touched ? 1 : 0, b.gs || 0,
-        b.cap, b.cap >= 0 ? r3(w.t - b.capT) : 0, r3(b.capCool), b.wet ? r3(w.t - b.wet) : -1]; }),
-      pa: pa }, fc);
+    NET.send(packSnap(M), fc);
   };
   // a request to change or replay the level, or to play again (from either side)
   NET.ask = function (k, fromGuest) {
@@ -8652,96 +8937,13 @@ var KeepAlive = (function () {
     if (m.t === 'room') { NET.room = m.room; NET.room.p.forEach(function (p) { if (p) delete p.tk; }); if (!G || G.mode !== 'net' || screen === 'room') renderRoom(); }
     else if (m.t === 'full') { NET.dead = true; toast(t('full'), 4000); setTimeout(toTitle, 800); }
     else if (m.t === 'start') guestStart(m);
-    else if (m.t === 'f') { if (G && G.guest && m.e === NET.epoch && !(m.n <= NET.lastN)) { NET.lastN = m.n; applySnap(G, m); } }
+    else if (guestPlay(m)) return; // the state, a basket, an effect
     else if (m.t === 'pong') { var smp = performance.now() - (+m.c || 0); if (smp > 0 && smp < 5000) NET.rtt = !NET.rtt ? smp : smp < NET.rtt ? NET.rtt * 0.5 + smp * 0.5 : NET.rtt * 0.85 + smp * 0.15; }
-    else if (m.t === 'goal') { if (G && G.guest && G.phase !== 'goal') { G.wins = m.wins; G.stats = m.stats; goalFx(G, +m.x || W / 2, +m.y || H / 2, m.who, m.kind); buzz([30, 40, 60]); goal(G, m.who, m.kind, +m.x || W / 2, +m.y || H / 2); } }
     else if (m.t === 'emo') { if (G && G.guest && screen === 'play') emote(G, 0, (+m.k) | 0); }
     else if (m.t === 'cups') { if (G && G.guest) { G.wins = m.wins; G.winner = m.winner; G.phase = 'done'; showCups(G); } }
     else if (m.t === 'over') { if (G && G.guest) { G.wins = m.wins; G.stats = m.stats || G.stats; clearTimeout(cupsTimer); matchOver(); } }
     else if (m.t === 'note') toast(m.k === 'redo' ? t('redone') : t('skipped'));
     else if (m.t === 'ended') { NET.dead = true; toast(t('ended'), 4000); setTimeout(toTitle, 1200); }
-  }
-  function guestStart(m) {
-    var o = { c1: m.chars[0], c2: m.chars[1], target: m.target, diff: m.diff, ex: m.ex || [] };
-    if (!G || G.mode !== 'net' || !G.guest) { G = new Match('net', o); G.guest = true; }
-    G.ex = {}; o.ex.forEach(function (k) { G.ex[k] = 1; });
-    G.opts = o; G.chars = m.chars; G.target = m.target; G.names = m.names; G.wins = m.wins; G.stats = m.stats || G.stats;
-    G.order = [m.li]; G.round = 0; paused = false; clearTimeout(cupsTimer);
-    NET.epoch = m.e; NET.lastN = -1; NET.gone = {};
-    show('play'); G.start(); G.round = m.round; hudRound(); resize();
-  }
-  // the guest's own button: the throw happens here at once (the host is told the angle, power and time and flies the same ball)
-  function guestInput(M, pl, dt, live) {
-    if (pl.kind !== 'human') return;
-    var down = pl.wantDown, r3 = function (v) { return Math.round(v * 1000) / 1000; };
-    if (down && pl.pressT < 0) pl.pressT = 0;
-    if (down && !pl.hold && live && pl.hasBall) { pl.hold = true; pl.holdT = 0; S.play('charge'); NET.send({ t: 'p', a: r3(pl.aimT) }); } // a press made early starts when the ball is back
-    if (!down && pl.pressT >= 0) {
-      pl.pressT = -1;
-      if (pl.hold) {
-        var a = pl.aimT, h = pl.holdT, old = pl.ball && !pl.ball.dead ? pl.ball : null;
-        release(M, pl, live);
-        var b = pl.ball;
-        if (b && b !== old) {
-          if (old && old.gs) NET.gone[old.gs] = 1;
-          b.gs = ++NET.seq; b.pred = true; b.born = M.world.t; b.id = 1e6 + NET.seq;
-          NET.send({ t: 'r', a: r3(a), h: r3(h), wt: r3(M.world.t), s: b.gs });
-        }
-      }
-    }
-    if (pl.pressT >= 0) pl.pressT += dt;
-  }
-  // a snapshot from the host. It shows the world as it was a moment ago, so the balls in it are flown on to now
-  function applySnap(M, m) {
-    var w = M.world, L = NET.lat(), target = m.wt + L;
-    if (Math.abs(w.t - target) > 0.3) { w.t = target; w.pose(w.t); w.pose(w.t); } // run on the host's clock, a little ahead
-    else w.t += (target - w.t) * 0.2;
-    if (M.phase !== 'goal') { M.phase = m.ph; if (m.ph !== 'intro') M.pt = m.pt; }
-    m.pl.forEach(function (a, i) {
-      var pl = M.pl[i]; if (!pl) return;
-      pl.shots = a[5];
-      if (pl.kind === 'human') return; // our own player is run here
-      if (!pl.hold && a[0]) S.play('charge', { pan: pan(pl.x) });
-      if (pl.hold && !a[0]) { pl.hopV = 520 + powerOf(pl.holdT) * 420; pl.sq = -0.35; pl.mood = 'throw'; pl.moodT = 0.4; S.play('throw', { v: powerOf(pl.holdT), pan: pan(pl.x) }); }
-      pl.hold = !!a[0]; pl.holdT = a[1] + (a[0] ? L : 0); pl.aimT = a[2] + (a[0] ? 0 : L);
-      pl.hasBall = !!a[3]; pl.reload = a[6]; pl.netBall = a[4];
-    });
-    // parts first, so the balls fly on among them as they are
-    m.pa.forEach(function (a) {
-      var p = w.parts[a[0]]; if (!p) return;
-      if (p.alive && !a[1]) { if (p.t === 'balloon') { burst(M, p.x, p.y, A.balloonCol(p.d), 12, 260); S.play('pop'); } else if (p.t === 'bomb') { camShake(M, 0.7); M.flash = Math.max(M.flash, 0.3); S.play('boom'); } else shards(M, p, 'rgba(220,240,255,.9)', 10); }
-      p.alive = !!a[1];
-      p.fall = a[2] ? { y: a[2][0], v: a[2][1], a: a[2][2], w: a[2][3] } : null;
-      p.open = a[3]; p.opening = !!a[4]; p.pressed = !!a[5]; if (a[6] != null) p.hp = a[6];
-    });
-    // balls: the host's list wins; ours that the host has not seen yet stay
-    var seen = {}, list = [], olds = [];
-    m.b.forEach(function (a) {
-      var gs = a[11] || 0;
-      if (gs && NET.gone[gs]) return; // we already threw again; this one is gone here
-      var b = null;
-      for (var k = 0; k < w.balls.length; k++) { var q = w.balls[k]; if (q.id === a[0] || (gs && q.gs === gs)) { b = q; break; } }
-      olds.push(b ? [b.x, b.y] : null);
-      if (!b) b = w.addBall(a[1], a[2], a[3], a[4], a[5]);
-      if (b.id !== a[0]) { if (M.trails[b.id]) { M.trails[a[0]] = M.trails[b.id]; delete M.trails[b.id]; } b.id = a[0]; }
-      b.gs = gs; b.pred = false; seen[b.id] = 1;
-      b.x = a[2]; b.y = a[3]; b.vx = a[4]; b.vy = a[5]; b.rot = a[6]; b.scored = !!a[7]; b.age = a[8]; b.rimmed = !!a[9]; b.touched = !!a[10]; b.dead = false;
-      if (a.length > 12) { b.cap = a[12]; b.capT = m.wt - a[13]; b.capCool = a[14]; b.wet = a[15] >= 0 ? Math.max(1e-6, m.wt - a[15]) : 0; } // times on the host's clock: the ball is flown on from m.wt
-      list.push(b);
-      var pl = M.pl[a[1]]; if (pl && pl.kind !== 'human' && pl.netBall === a[0]) pl.ball = b;
-    });
-    w.catchUp(list, m.wt, w.t);
-    list.forEach(function (b, i) { // no jumps: the drawing slides from where the ball was to where it is
-      var o = olds[i]; if (!o) return;
-      var ex = (b.ex || 0) + o[0] - b.x, ey = (b.ey || 0) + o[1] - b.y;
-      if (ex * ex + ey * ey > 180 * 180) ex = ey = 0;
-      b.ex = ex; b.ey = ey;
-    });
-    var keep = NET.rtt / 1000 + 0.5;
-    for (var i = w.balls.length - 1; i >= 0; i--) {
-      var ob = w.balls[i]; if (seen[ob.id] || (ob.pred && w.t - ob.born < keep)) continue;
-      if (!ob.scored) puff(M, ob.x, ob.y, 'rgba(255,255,255,.85)', 8); delete M.trails[ob.id]; w.balls.splice(i, 1);
-    }
   }
   NET.leave = function () {
     if (NET.host) NET.send({ t: 'ended' }); else NET.send({ t: 'leave' });

@@ -126,12 +126,12 @@
     (level.parts || []).forEach(function (d, i) { self.addPart(d, i); });
     (level.hoops || []).forEach(function (h, i) {
       var r0 = RIM * (opts.rim || 1) * (h.size || 1);
-      self.hoops.push({ i: i, d: h, x: h.x, y: h.y, side: h.board == null ? 0 : h.board, vx: 0, vy: 0, rim: r0, rim0: r0, rk: 1, flip: !!h.flip, jumpT: -9, ang: (h.ang || 0) * D2R, ch: 0, cv: 0, lock: !!h.lock, done: 0 });
+      self.hoops.push({ i: i, d: h, x: h.x, y: h.y, side: h.board == null ? 0 : h.board, vx: 0, vy: 0, rim: r0, rim0: r0, rk: 1, flip: !!h.flip, jumpT: -9, ang: (h.ang || 0) * D2R, ch: 0, cv: 0, lock: !!h.lock, done: 0, lt: -9, mine: false });
     });
     this.blobs = [];
     ['p1', 'p2'].forEach(function (k, i) {
       var s = level[k]; if (!s) return;
-      self.blobs.push({ i: i, x: s.x, y: s.y, bx: s.x, by: s.y, on: s.on, r: BLOB_R, hitT: -9, hop: 0, hv: 0, ox: 0, sv: 0, ch: 0, air: null, out: 0 }); // hop: px above its spot; ox: px beside it (sv: how fast it slides); air: [x, y] when it is away from its spot
+      self.blobs.push({ i: i, x: s.x, y: s.y, bx: s.x, by: s.y, on: s.on, r: BLOB_R, hitT: -9, hop: 0, hv: 0, ox: 0, sv: 0, ch: 0, air: null, out: 0, lt: -9, mine: false }); // hop: px above its spot; ox: px beside it (sv: how fast it slides); air: [x, y] when it is away from its spot
     });
     if (opts.solo && !(level.rule && level.rule.k === 'dodge')) this.blobs.length = Math.min(this.blobs.length, 1); // (alone on a dodgeball court: a dummy stands there)
     if (opts.walls) this.blobs.forEach(function (b) { // two hidden jelly walls, one in front of each player (the item 'wall' brings them up)
@@ -149,9 +149,10 @@
       alive: true, move: d.move, rot: d.rot, swing: d.swing, hp: d.mat === 'glass' || d.mat === 'cookie' ? (d.hp || 1) : d.mat === 'brick' ? (d.hp || 2) : 0, flash: 0, open: 0, opening: false, fall: null,
       // (every part has the same fields in the same order: the engine reads them much faster that way)
       fix: false, set: 0, trg: -9, cx: 0, cy: 0, hw: 0, hh: 0, a0: 0, rc: 0, x: 0, y: 0, a: 0, cs: 1, sn: 0, ax: 0, ay: 0, bx: 0, by: 0, mo: null, prev: null,
-      solid: undefined, blinkU: undefined, gf: undefined, ca: 0, su: null, shutT: 0, pressed: false, fa: 0, fw: 0, ch: 0, cv: 0, re: 0, len: null, segs: null, lit: 0, own: -1, hurtT: -9 };
+      solid: undefined, blinkU: undefined, gf: undefined, ca: 0, su: null, shutT: 0, pressed: false, fa: 0, fw: 0, ch: 0, cv: 0, re: 0, len: null, segs: null, lit: 0, own: -1, hurtT: -9, hp0: 0, lt: -9, mine: false };
     // a part that never moves is put in its place once (the same numbers, only quicker)
     p.fix = !(d.move || d.rot || d.swing || d.blink || d.gust || d.free || d.chase || d.push || d.punch || d.t === 'cannon');
+    // hp0: the hits it takes at the start; lt, mine: only for the guest's page online (when it last changed there, and that it is not to be overwritten now)
     // fa, fw: the angle and speed of a part that turns freely round (px,py); ch, cv: how far a part that runs after the ball, or slides
     // when it is hit, is from its place, and its speed; re: when a burst bubble grows again
     if (d.t === 'box' || d.t === 'button') { p.cx = d.x; p.cy = d.y; p.hw = d.w / 2; p.hh = d.h / 2; p.a0 = (d.a || 0) * D2R; p.rc = d.r != null ? d.r : 4; }
@@ -175,6 +176,7 @@
     }
     else if (d.t === 'pool') { p.cx = d.x; p.cy = d.y; p.hw = d.w / 2; p.hh = d.h / 2; }
     else { p.cx = d.x || 0; p.cy = d.y || 0; }
+    p.hp0 = p.hp;
     if (d.id) this.ids[d.id] = p;
     this.parts.push(p);
   };
@@ -309,7 +311,7 @@
     var b = { id: (this._bid = (this._bid || 0) + 1), owner: owner, x: x, y: y, vx: vx, vy: vy, r: BALL_R, age: 0, still: 0, spin: 0, rot: 0,
       touched: false, rimmed: false, boards: 0, pads: 0, warp: 0, inNet: false, scored: false, dead: false, sq: 0, sqa: 0, lastHit: '',
       cap: -1, capT: 0, capCool: 0, wet: 0, // cap: the cannon, pipe or bubble (part index) holding it since capT; wet: when it fell into water
-      k: '', bg: 1, be: 1, bd: 0, m: 1, turn: 0, kid: 0, tr: -1, trT: 0, owi: -1, capD: 1, auto: null, flT: -9, keep: false, loose: false }; // k: a special ball (home, bomb, ...); kid: 1 + its number when it split off; tr: the ring it just used, until trT; owi: the one-way board it is passing
+      k: '', bg: 1, be: 1, bd: 0, m: 1, turn: 0, kid: 0, tr: -1, trT: 0, owi: -1, capD: 1, auto: null, flT: -9, keep: false, loose: false, hitT: -9 }; // k: a special ball (home, bomb, ...); kid: 1 + its number when it split off; tr: the ring it just used, until trT; owi: the one-way board it is passing; hitT: when it last touched something
     this.balls.push(b);
     return b;
   };
@@ -653,7 +655,7 @@
   World.prototype.contact = function (b, p, h) {
     var nx = h[0], ny = h[1], m = MAT[p.mat] || MAT.wall;
     if (p.mat === 'spike') { b.dead = true; this.ev('spike', { x: b.x - nx * b.r * 0.5, y: b.y - ny * b.r * 0.5, bx: b.x, by: b.y, ball: b, part: p.d ? p : null, nx: nx, ny: ny }); return; }
-    b.x += nx * h[2]; b.y += ny * h[2];
+    b.x += nx * h[2]; b.y += ny * h[2]; b.hitT = this.t;
     var sv = p.sv || (p.d ? surfVel(p, b.x - nx * b.r, b.y - ny * b.r) : [0, 0]);
     var svx = sv[0], svy = sv[1];
     if (p.mat === 'belt') { // a conveyor carries along its surface
@@ -683,7 +685,7 @@
     if (p.mat === 'board') b.boards++;
     if (p.mat === 'pad' || p.mat === 'jelly') b.pads++;
     if (p.flash != null && imp > 60) p.flash = 0.25;
-    var ev = { x: b.x - nx * b.r, y: b.y - ny * b.r, v: imp, mat: p.mat, part: p.d ? p : null, ball: b, nx: nx, ny: ny };
+    var ev = { x: b.x - nx * b.r, y: b.y - ny * b.r, v: imp, mat: p.mat, part: p.d ? p : null, hoop: p.hoop || null, ball: b, nx: nx, ny: ny };
     if (imp > 70 || m.boost || m.kick) this.ev('hit', ev);
     // what some parts do when hit
     if (p.blob) { if (imp > 150) { p.blob.hitT = this.t; this.ev('bonk', { blob: p.blob, ball: b, v: imp }); if (this.L.me && this.L.me.ice) p.blob.sv -= nx * imp * 0.55; } }
@@ -746,7 +748,7 @@
     b.kid = 1;
     for (var k = 1; k < n; k++) {
       var o = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (spread / Math.max(1, n - 1)) * D2R, sv = Math.max(sp, 260), c = this.addBall(b.owner, b.x, b.y, Math.cos(a + o) * sv, Math.sin(a + o) * sv);
-      this._bid--; c.id = b.id + k / 10; if (b.k) setKind(c, b.k); c.r = b.r; c.age = b.age; c.kid = k + 1; c.touched = b.touched; c.loose = b.loose; c.tr = b.tr; c.trT = b.trT; c.gs = b.gs; c.apart = this.t + 0.25; kids.push(c);
+      this._bid--; c.id = Math.round(b.id * 10 + k) / 10; if (b.k) setKind(c, b.k); c.r = b.r; c.age = b.age; c.kid = k + 1; c.touched = b.touched; c.loose = b.loose; c.tr = b.tr; c.trT = b.trT; c.gs = b.gs; c.apart = this.t + 0.25; kids.push(c);
     }
     b.apart = this.t + 0.25;
     return kids;
@@ -884,13 +886,16 @@
     return w;
   };
   // online: balls known as they were at world time t0 are flown on to time t1 in a copy of the world,
-  // so a throw or a snapshot that arrives late lands where it would be now
-  World.prototype.catchUp = function (list, t0, t1) {
-    var n = Math.min(144, Math.round((t1 - t0) / DT));
-    if (!list.length || n < 1) return;
+  // so a throw or a snapshot that arrives late lands where it would be now.
+  // all (the guest's page): the whole world is as it was at t0, and everything in it that is not marked 'mine' comes back as it is at t1.
+  // Answers the balls that split off on the way
+  World.prototype.catchUp = function (list, t0, t1, all) {
+    var n = Math.min(144, Math.round((t1 - t0) / DT)), came = [];
+    if (n < 1 || (!list.length && !all)) return came;
     var w = this.clone(), self = this;
     w.t = t1 - n * DT; w.pose(w.t); w.pose(w.t);
     var cp = list.map(function (b) {
+      if (b === self.big && w.big) return w.big;
       var q = {}; for (var k in b) q[k] = b[k];
       if (b.inNet) q.inNet = w.hoops[self.hoops.indexOf(b.inNet)] || null;
       w.balls.push(q); return q;
@@ -899,15 +904,25 @@
     list.forEach(function (b, j) {
       var q = cp[j];
       BALL_KEYS.forEach(function (k) { if (q[k] !== undefined) b[k] = q[k]; });
-      b.inNet = q.inNet ? self.hoops[w.hoops.indexOf(q.inNet)] || null : null;
+      b.inNet = q.inNet ? self.hoops[w.hoops.indexOf(q.inNet)] || null : null; if (all && q.dead) b.dead = true;
     });
     w.balls.forEach(function (q) { // a ball that split on the way: its new pieces come along
-      if (cp.indexOf(q) >= 0 || q.dead || self.balls.some(function (b) { return b.id === q.id; })) return;
-      q.inNet = q.inNet ? self.hoops[w.hoops.indexOf(q.inNet)] || null : null; self.balls.push(q);
+      if (cp.indexOf(q) >= 0 || q.dead || q === w.big) return;
+      var old = self.balls.filter(function (b) { return b.id === q.id; })[0]; if (old && !all) return;
+      q.inNet = q.inNet ? self.hoops[w.hoops.indexOf(q.inNet)] || null : null;
+      if (old) BALL_KEYS.forEach(function (k) { if (q[k] !== undefined) old[k] = q[k]; }); else self.balls.push(q);
+      came.push(old || q);
     });
+    if (!all) return came;
+    this.parts.forEach(function (p, i) { var q = w.parts[i]; if (p.mine) return; if (p.open !== q.open || (p.fall && !q.fall)) p.set = 0; PART_KEYS.forEach(function (k) { p[k] = q[k]; }); });
+    this.hoops.forEach(function (h, i) { if (!h.mine) HOOP_KEYS.forEach(function (k) { h[k] = w.hoops[i][k]; }); });
+    this.blobs.forEach(function (b, i) { if (!b.mine) BLOB_KEYS.forEach(function (k) { b[k] = w.blobs[i][k]; }); });
+    this.pose(this.t); this.pose(this.t); // (twice: what was put right has no speed of its own)
+    return came;
   };
+  var PART_KEYS = ['alive', 'hp', 'fall', 'open', 'opening', 'shutT', 'pressed', 'lit', 'own', 'hurtT', 'trg', 're', 'fa', 'fw', 'ch', 'cv'], HOOP_KEYS = ['ch', 'cv', 'lock', 'done'], BLOB_KEYS = ['ox', 'sv', 'out'];
   var BALL_KEYS = ['x', 'y', 'vx', 'vy', 'rot', 'spin', 'age', 'still', 'warp', 'touched', 'rimmed', 'boards', 'pads', 'sq', 'sqa', 'scored', 'magT', 'cap', 'capT', 'capCool', 'wet',
-    'r', 'k', 'kid', 'tr', 'trT', 'owi', 'capD', 'sink', 'apart', 'owner', 'flT', 'laps'];
+    'r', 'k', 'kid', 'tr', 'trT', 'owi', 'capD', 'sink', 'apart', 'owner', 'flT', 'laps', 'hitT'];
   // fly one ball in a copy of the world; true if it goes in (and how)
   // atT: fly it from that later time (moving parts are where they will be then); the answer also says how close it came
   // o: what kind of ball ({r, k}); the answer also has the first item bubble it takes, whether it hits the golden ball or the other player

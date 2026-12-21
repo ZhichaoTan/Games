@@ -24,7 +24,9 @@
       x: sp.x, y: sp.y, ear: 0, earV: 0, emo: null, fire: 0,
       // the extra switches (23-extras.js) and courts where the player moves: dizzy, safe for a moment, frozen, a mad needle (seconds left);
       // the item in hand and for how many throws; big balls, the long aiming line (throws left); a shield; the jump's speed; hovering since
-      stun: 0, stunMax: 1, guard: 0, ice: 0, spin: 0, item: '', itemN: 0, giant: 0, scope: 0, shield: 0, wallT: 0, jv: 0, airT: 0, tapUsed: 0, fallT: 0 };
+      stun: 0, stunMax: 1, guard: 0, ice: 0, spin: 0, item: '', itemN: 0, giant: 0, scope: 0, shield: 0, wallT: 0, jv: 0, airT: 0, tapUsed: 0, fallT: 0,
+      // online: when it was knocked out and when it woke up, a knock that waits a moment, and what the guest's button brought along (65-sync.js)
+      stuckT: -9, freeT: -9, knock: null, netQ: null, netAt: null, netHas: null, netT: null, netHop: null };
   }
   function aimRange(pl) { return pl.spot.aim || (pl.seat ? [100, 160] : [20, 80]); }
   function aimAngle(pl, tt) {
@@ -35,8 +37,8 @@
   function powerOf(holdT) { var u = (holdT / CHARGE) % 2; return u <= 1 ? u : 2 - u; }
   // where a player's throw leaves from and how fast it goes, for an angle and a power
   function throwFrom(M, pl, ang, pow) {
-    var w = M.world, bl = w.blobs[pl.i], v = P.throwOf(M.L, w.spotAt(pl.i, w.t) || pl, pl.side, ang, pow);
-    if (bl && bl.hop) v.y -= bl.hop; // a jump shot
+    var w = M.world, bl = w.blobs[pl.i], late = pl.netT != null, v = P.throwOf(M.L, w.spotAt(pl.i, late ? pl.netT : w.t) || pl, pl.side, ang, pow), hop = late ? pl.netHop : bl ? bl.hop : 0; // (netT, netHop: online, when and how high the guest let go)
+    if (hop) v.y -= hop; // a jump shot
     return v;
   }
 
@@ -197,7 +199,7 @@
       pl.jv -= 2600 * dt; bl.hop += pl.jv * dt; bl.hv = pl.jv;
       if (bl.hop <= 0) { bl.hop = 0; bl.hv = pl.jv = 0; pl.sq = 0.5; pl.earV -= 4; if (M === G) land(M, pl); }
     }
-    if (bl.air) { pl.airT += dt; if (pl.airT > (pl.hasBall ? 2.6 : 0.32)) comeDown(M, pl, bl); }
+    if (bl.air) { pl.airT += dt; if (pl.airT > (pl.hasBall ? 2.6 : 0.32) && !(M.guest && pl.kind === 'remote')) comeDown(M, pl, bl); }
     pl.fallT = bl.out ? pl.fallT + dt : 0;
   }
   // on some courts the two players change places or ride to the other side: then the aim is the other one's
@@ -209,29 +211,12 @@
   // back from hovering to the court
   function comeDown(M, pl, bl) {
     if (M === G) puff(M, bl.air[0], bl.air[1] - 30, 'rgba(255,255,255,.85)', 8);
-    bl.air = null; pl.airT = 0; pl.hold = false; pl.hop = 90; pl.hopV = -100;
+    bl.air = null; bl.lt = M.world.t; pl.airT = 0; pl.hold = false; pl.hop = 90; pl.hopV = -100;
   }
   function land(M, pl) { puff(M, pl.x - 20, pl.y - 4, 'rgba(255,255,255,.8)', 4); puff(M, pl.x + 20, pl.y - 4, 'rgba(255,255,255,.8)', 4); S.play('land', { pan: pan(pl.x) }); }
-  // online, on the host: the guest's press and throw, with the angle, power and world time the guest saw.
-  // The ball is flown on from that time, so it is where the guest's own screen already shows it
-  function netRemote(M, pl, live) {
-    var q = pl.netQ; if (!q) return;
-    while (q.length) {
-      var m = q.shift(), stuck = stuckNow(M, pl);
-      if (m.t === 'k') { if (live) { pl.netAt = m.x != null ? [m.x, m.y] : null; pressed(M, pl); pl.netAt = null; } continue; } // the button went down
-      if (m.t === 'j') { pl.hold = false; if (live) tapped(M, pl); continue; } // it was only a tap
-      if (m.t === 'p') { if (live && pl.hasBall && !pl.hold && !stuck) { pl.hold = true; pl.holdT = 0; pl.aimT = m.a; if (M === G) S.play('charge', { pan: pan(pl.x) }); } continue; }
-      if (!live || stuck || (!pl.hasBall && pl.reload > 0.25)) { pl.hold = false; continue; }
-      pl.hasBall = true; pl.hold = true; pl.aimT = m.a; pl.holdT = m.h;
-      release(M, pl, live);
-      var b = pl.ball, w = M.world;
-      if (b) { var th = throwOfBall(w, b); th.forEach(function (x) { x.gs = m.s; }); w.catchUp(th, Math.max(w.t - 0.4, Math.min(m.wt, w.t)), w.t); }
-    }
-  }
   function press(M, pl, live) {
     if (!live || !pl.hasBall) return;
     pl.hold = true; pl.holdT = 0;
-    if (pl.netAim != null) { pl.aimT = pl.netAim; pl.netAim = null; } // online: the angle the guest saw when pressing
     if (M === G) S.play('charge', { pan: pan(pl.x) });
   }
   // all pieces of one throw (a ball that split, or its twin on a mirror court)
@@ -253,7 +238,6 @@
   function release(M, pl, live) {
     if (!pl.hold) return;
     pl.hold = false;
-    if (pl.netHold != null) { pl.holdT = pl.netHold; pl.netHold = null; }
     if (!live || !pl.hasBall) return;
     clearOld(M, pl);
     var ang = aimAngle(pl), pow = powerOf(pl.holdT), v = throwFrom(M, pl, ang, pow);

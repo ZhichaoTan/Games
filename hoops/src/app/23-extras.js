@@ -93,7 +93,7 @@
     else if (k === 'shield') pl.shield = 12;
     else if (op && !shielded(M, op)) { // the others are for the other player
       cue(M, 'hex', { i: op.i, k: k });
-      if (k === 'freeze') { op.ice = 2.3; op.hold = false; }
+      if (k === 'freeze') { op.ice = 2.3; op.hold = false; op.stuckT = M.world.t; }
       if (k === 'spin') op.spin = 5;
       if (k === 'big') op.giant = 2;
       if (k === 'wall') op.wallT = 6.5;
@@ -118,9 +118,9 @@
   function behind(M, pl) { return M.wins[1 - pl.i] - M.wins[pl.i] >= 2; }
   function exPlayer(M, pl, dt) {
     var w = M.world, ev = M.xs.ev, k = 1;
-    if (pl.stun > 0) { pl.stun -= dt; if (pl.stun <= 0) { pl.stun = 0; pl.guard = 1.5; pl.mood = 'idle'; pl.moodT = 0; pl.hopV = 300; if (M === G) S.play('wake', { pan: pan(pl.x) }); } }
+    if (pl.stun > 0) { pl.stun -= dt; if (pl.stun <= 0) wake(M, pl); }
     else if (pl.guard > 0) pl.guard -= dt;
-    if (pl.ice > 0) { pl.ice -= dt; if (pl.ice <= 0) { pl.ice = 0; pl.guard = 1; if (M === G) { shards(M, { x: pl.x, y: pl.y - 34, hw: 30, hh: 34 }, 'rgba(200,240,255,.95)', 16); S.play('shatter', { pan: pan(pl.x), v: 0.5 }); } } }
+    if (pl.ice > 0) { pl.ice -= dt; if (pl.ice <= 0) thaw(M, pl); }
     if (pl.spin > 0) pl.spin -= dt;
     if (pl.shield > 0) pl.shield -= dt;
     if (M.ex.items) { if (pl.wallT > 0) pl.wallT -= dt; for (var i = 0; i < w.parts.length; i++) if (w.parts[i].d.xw === pl.i + 1) { var up = pl.wallT > 0; if (w.parts[i].alive !== up) { w.parts[i].alive = up; if (M === G) puff(M, w.parts[i].x, w.parts[i].y, 'rgba(255,170,210,.9)', 14); } } }
@@ -129,23 +129,29 @@
     if (M.ex.help && behind(M, pl)) k *= 0.76; // two trophies behind: a slower needle
     pl.aimK = k;
   }
+  // awake again, and out of the ice (freeT: when, for the guest's page)
+  function wake(M, pl) { pl.stun = 0; pl.guard = 1.5; pl.mood = 'idle'; pl.moodT = 0; pl.hopV = 300; pl.freeT = M.world.t; if (M === G) S.play('wake', { pan: pan(pl.x) }); }
+  function thaw(M, pl) { pl.ice = 0; pl.guard = 1; pl.freeT = M.world.t; if (M === G) { shards(M, { x: pl.x, y: pl.y - 34, hw: 30, hh: 34 }, 'rgba(200,240,255,.95)', 16); S.play('shatter', { pan: pan(pl.x), v: 0.5 }); } }
   // a hard knock on the head: the player can do nothing for a while. Tapping the button wakes it up sooner
   function daze(M, pl, T) {
     if (M.guest || pl.stun > 0 || pl.guard > 0 || shielded(M, pl)) return;
-    pl.stun = pl.stunMax = T; pl.hold = false; pl.ice = 0;
+    pl.stun = pl.stunMax = T; pl.hold = false; pl.ice = 0; pl.stuckT = M.world.t;
     cue(M, 'stun', { i: pl.i, T: T });
   }
   // a ball on a player's head. Answers true when a switch has dealt with it
   function exBonk(M, e) {
     var pl = M.pl[e.blob.i], b = e.ball; if (!pl || M.phase !== 'live') return false;
-    if (M.ex.jump && e.blob.hop > 5) { // it jumped: a header. The ball is its own now, and goes the other way
-      if (M.guest) return true;
-      b.owner = pl.i; b.touched = true; b.vx = b.vx * 0.5 + pl.side * 330; b.vy = Math.min(b.vy, -620); if (!pl.ball || pl.ball.dead) pl.ball = b;
-      cue(M, 'head', { i: pl.i, x: e.x, y: e.y }); return true;
-    }
+    if (M.ex.jump && e.blob.hop > 5) { header(M, pl, b, b.x, b.y); return true; } // it jumped
     if (!M.ex.stun || b.owner < 0 || b.owner === pl.i) return false;
-    daze(M, pl, clamp(2 + (e.v - 300) / 800 * 1.5, 2, 3.5));
+    var T = clamp(2 + (e.v - 300) / 800 * 1.5, 2, 3.5);
+    if (pl.kind === 'remote' && !M.guest && M.ex.jump) { pl.knock = pl.knock || { t: M.world.t, T: T, b: b }; return true; } // online: it may have jumped in time; its button is still on the way (65-sync.js)
+    daze(M, pl, T);
     return true;
+  }
+  // a header: the ball is the jumper's own now, and goes the other way. (The guest's page moves the ball at once; the words come from the host)
+  function header(M, pl, b, x, y) {
+    var from = b.owner; b.owner = pl.i; b.touched = true; b.vx = b.vx * 0.5 + pl.side * 330; b.vy = Math.min(b.vy, -620); b.lt = M.world.t; if (from !== pl.i) passBall(M, b, from, pl.i);
+    if (!M.guest) cue(M, 'head', { i: pl.i, x: x, y: y });
   }
   // the moment the button goes down, before any charge
   function pressed(M, pl) {
@@ -155,7 +161,7 @@
     if (stuckNow(M, pl)) return;
     if (fly && M.L.me && M.L.me.warp && blink(M, pl)) return;
     if (fly && (b.k === 'flap' || (M.ex.flap && !b.flapd))) { throwOfBall(w, b).forEach(function (q) { if (w.flap(q)) { q.flapd = 1; pl.tapUsed = 1; } }); }
-    if (M.ex.jump && !pl.hasBall && !pl.tapUsed) { if (jump(M, pl)) pl.tapUsed = 1; }
+    if (M.ex.jump && !(pl.netHas != null ? pl.netHas : pl.hasBall) && !pl.tapUsed) { if (jump(M, pl)) pl.tapUsed = 1; } // (netHas: online, whether the guest's page had the ball back)
   }
   // the button came up at once: only a tap. Answers true when it was used for something (then there is no throw)
   function tapped(M, pl) {
@@ -166,21 +172,24 @@
   }
   function jump(M, pl) {
     var bl = M.world.blobs[pl.i]; if (!bl || bl.hop > 0 || bl.air || stuckNow(M, pl)) return false;
-    pl.jv = bl.hv = 780; bl.hop = 0.01; pl.sq = -0.35; pl.earV += 9;
-    if (M === G) { S.play('jump', { pan: pan(pl.x) }); puff(M, pl.x, pl.y - 4, 'rgba(255,255,255,.85)', 7); }
+    pl.jv = bl.hv = 780; bl.hop = 0.01; jumpFx(M, pl);
     return true;
   }
+  function jumpFx(M, pl) { pl.sq = -0.35; pl.earV += 9; if (M === G) { S.play('jump', { pan: pan(pl.x) }); puff(M, pl.x, pl.y - 4, 'rgba(255,255,255,.85)', 7); } }
   // a court where the player goes to where its ball is, hovers there and throws from there
   function blink(M, pl) {
     var b = pl.ball, w = M.world, bl = w.blobs[pl.i]; if (!b || b.wet || b.cap >= 0) return false;
     var at = pl.netAt && Math.hypot(pl.netAt[0] - b.x, pl.netAt[1] - b.y) < 320 ? pl.netAt : [b.x, b.y], x = clamp(at[0], 26, W - 26), y = clamp(at[1], 74, H - 24);
-    puff(M, pl.x, pl.y - 34, 'rgba(255,255,255,.9)', 12); ring(M, pl.x, pl.y - 34, 44, '#c9a3ff', 0.3);
+    var x0 = pl.x, y0 = pl.y;
     throwOfBall(w, b).forEach(function (q) { q.dead = true; delete M.trails[q.id]; });
     bl.air = [x - pl.side * 6, y + P.HOLD_Y]; bl.x = pl.x = bl.air[0]; bl.y = pl.y = bl.air[1];
-    pl.ball = null; pl.hasBall = true; pl.reload = 0; pl.airT = 0; pl.tapUsed = 1; pl.hop = 0; pl.hopV = 0; pl.sq = -0.4; pl.earV += 8;
-    ring(M, x, y + 34, 50, '#c9a3ff', 0.35); sparks(M, x, y + 34, '#e2ccff', 12, 360);
-    if (M === G) S.play('warp', { pan: pan(x) });
+    pl.ball = null; pl.hasBall = true; pl.reload = 0; pl.airT = 0; pl.tapUsed = 1; bl.lt = w.t;
+    blinkFx(M, pl, x0, y0, bl.air[0], bl.air[1]);
     return true;
+  }
+  function blinkFx(M, pl, x0, y0, x, y) {
+    puff(M, x0, y0 - 34, 'rgba(255,255,255,.9)', 12); ring(M, x0, y0 - 34, 44, '#c9a3ff', 0.3); pl.hop = 0; pl.hopV = 0; pl.sq = -0.4; pl.earV += 8;
+    ring(M, x, y - 36, 50, '#c9a3ff', 0.35); sparks(M, x, y - 36, '#e2ccff', 12, 360); if (M === G) S.play('warp', { pan: pan(x) });
   }
 
   // ---- what the players see and hear of it ----
@@ -200,20 +209,8 @@
       else { shock(M, x, y + 20, 60, ITEM_COL[d.k], 0.4); pl.mood = 'worried'; pl.moodT = 1.4; }
       pushText(M, t('hexN')[d.k], x, y - 90, ITEM_COL[d.k], 38, 1.2, 'pop'); if (me) S.play(d.k === 'freeze' ? 'freeze' : 'hex', { pan: pan(x) });
     } else if (k === 'event') { pushText(M, t('evN')[d.k] + (d.k === 'wind' ? (d.sd > 0 ? ' →' : ' ←') : ''), W / 2, 236, '#ffe14d', 70, EV_WARN + 0.2, 'big'); if (me) S.play('evwarn'); }
+    else if (k === 'half') { halfFx(M, d, d.i); if (d.k) pushText(M, t(d.k), d.x, d.y - 100, d.k === 'kingNow' ? A.char(M.chars[d.i]).c : '#ffffff', 42, 1.1, 'pop'); } // a basket that does not end the round yet (22-rules.js)
+    else if (k === 'other') pushText(M, t('otherHoop'), d.x, d.y - 100, '#ffe9a8', 38, 1.1, 'pop');
+    else if (k === 'count') pushText(M, d.n + ' / ' + d.need, d.x, d.y, '#ffe14d', 46, 0.9, 'pop');
     else if (k === 'goldIn') { pushText(M, t('goldInT'), W / 2, 200, '#ffd84d', 52, 1.5, 'big'); if (me) S.play('goldin'); }
-  }
-  // the extras' part of a snapshot, and back (online)
-  function exPack(M) {
-    var w = M.world, xs = M.xs, r2 = function (v) { return Math.round(v * 100) / 100; };
-    return { p: M.pl.map(function (p) { return [r2(Math.max(0, p.stun)), r2(Math.max(0, p.guard)), r2(Math.max(0, p.ice)), r2(Math.max(0, p.spin)), p.item, p.itemN, p.giant, p.scope, r2(Math.max(0, p.shield)), r2(Math.max(0, p.wallT))]; }),
-      i: w.items.map(function (q) { return [q.id, q.k, Math.round(q.x0), Math.round(q.y0), r2(q.a)]; }), g: w.gold ? [Math.round(w.gold.x), Math.round(w.gold.y0), r2(w.gold.vx), r2(w.gold.a)] : 0,
-      e: xs.ev ? [xs.ev.k, r2(xs.ev.t), xs.ev.sd] : 0, l: r2(xs.live) };
-  }
-  function exUnpack(M, m) {
-    var w = M.world, xs = M.xs, L = NET.lat();
-    m.p.forEach(function (a, i) { var p = M.pl[i]; if (!p) return; p.stun = a[0]; p.guard = a[1]; p.ice = a[2]; p.spin = a[3]; p.item = a[4]; p.itemN = a[5]; p.giant = a[6]; p.scope = a[7]; p.shield = a[8]; p.wallT = a[9]; });
-    w.items = m.i.filter(function (a) { return !(xs.eaten === a[0] && w.t - xs.eatT < 0.7); }).map(function (a) { var old = w.items.filter(function (q) { return q.id === a[0]; })[0]; return old || { id: a[0], k: a[1], x: a[2], y: a[3], x0: a[2], y0: a[3], r: 34, a: a[4] + L, gone: false }; });
-    if (!m.g) w.gold = null; else { var g = w.gold = w.gold || { r: 20, y: m.g[1], gone: false }; g.x = m.g[0] + m.g[2] * L; g.y0 = m.g[1]; g.vx = m.g[2]; g.a = m.g[3] + L; }
-    if (!m.e) xs.ev = null; else if (!xs.ev || xs.ev.k !== m.e[0] || Math.abs(xs.ev.t - m.e[1] - L) > 0.25) xs.ev = { k: m.e[0], t: m.e[1] + L, sd: m.e[2] };
-    xs.live = m.l + L;
   }

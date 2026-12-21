@@ -5,6 +5,7 @@
     var me = M === G;
     for (var i = 0; i < evs.length; i++) {
       var e = evs[i], v;
+      if (M.guest) noteLocal(M, e);
       if (M.rs) ruleEvent(M, e);
       switch (e.type) {
         case 'hit':
@@ -21,7 +22,7 @@
           if (e.mat === 'rim' || e.mat === 'board') { var hh = e.hoop || e.ball.inNet || nearestHoop(M, e.x), hi = M.world.hoops.indexOf(hh); if (hi >= 0) { var n = M.nets[hi]; if (e.mat === 'rim') n.rim = Math.min(1, n.rim + 0.4 + v * 0.6); else n.board = Math.min(1, n.board + 0.5 + v); } }
           break;
         case 'net': break; // the cloth feels the ball by itself
-        case 'score': if (M.guest) { var gh = M.world.hoops.indexOf(e.hoop); if (gh >= 0) { M.nets[gh].kick(1); M.nets[gh].flash = 1; } } else onScore(M, e); break;
+        case 'score': if (M.guest) { var gh = M.world.hoops.indexOf(e.hoop); if (gh >= 0) { M.nets[gh].kick(1); M.nets[gh].flash = 1; } if (e.ball.owner >= 0 && !P.counts(e.hoop, e.ball.owner)) wrongHoop(M, e); } else onScore(M, e); break;
         case 'boom':
           camShake(M, 0.75); M.flash = Math.max(M.flash, 0.35); hitStop(M, 0.07); if (me) { buzz(50); M.slow = 0.35; M.slowT = 0.2; }
           for (var k = 0; k < 26; k++) { var a = Math.random() * TAU, s = 200 + Math.random() * 600; M.fx.push({ k: 'fire', x: e.x, y: e.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5 + Math.random() * 0.4, max: 0.9, r: 10 + Math.random() * 16, g: -200, add: 1 }); }
@@ -123,7 +124,7 @@
         case 'back': var pb = M.pl[e.blob.i]; if (pb) { pb.hop = 240; pb.hopV = -100; pb.fallT = 0; pb.mood = 'dizzy'; pb.moodT = 0.8; } break;
         case 'steal': passBall(M, e.ball, e.from, e.who); ring(M, e.x, e.y, 46, A.char(M.chars[e.who] || 'mochi').c, 0.35); pushText(M, t('stealT'), e.x, e.y - 60, A.char(M.chars[e.who] || 'mochi').c, 40, 0.9, 'pop'); if (me) S.play('steal', { pan: pan(e.x) }); break;
         case 'item': if (M.guest) { M.xs.eaten = e.item.id; M.xs.eatT = M.world.t; } else if (M.phase === 'live') giveItem(M, e.ball.owner, e.item.k, e.x, e.y); break;
-        case 'gold': shock(M, e.x, e.y, 90, '#ffd23f', 0.5); sparks(M, e.x, e.y, '#fff2a0', 24, 760); if (M.phase === 'live' && !M.guest) roundWin(M, e.ball.owner, 'gold', e.x, e.y); break;
+        case 'gold': shock(M, e.x, e.y, 90, '#ffd23f', 0.5); sparks(M, e.x, e.y, '#fff2a0', 24, 760); M.xs.goldT = M.world.t; if (M.phase === 'live' && !M.guest) roundWin(M, e.ball.owner, 'gold', e.x, e.y); break;
         case 'gone':
           if (e.sunk) { for (var k6 = 0; k6 < 7; k6++) M.fx.push({ k: 'bubble', x: e.ball.x + (Math.random() - 0.5) * 30, y: e.ball.y, vx: (Math.random() - 0.5) * 30, vy: -60 - Math.random() * 90, life: 0.8 + Math.random() * 0.4, max: 1.2, r: 3 + Math.random() * 5, g: -60 }); if (me) S.play('sink', { pan: pan(e.ball.x) }); }
           else if (e.ball && !e.ball.scored && !e.out) puff(M, e.ball.x, e.ball.y, 'rgba(255,255,255,.85)', 10);
@@ -155,12 +156,13 @@
     if (pl && pl.kind !== 'bot') botReact(M, 'theyClose');
   }
 
+  function wrongHoop(M, e) { if (M === G) S.play('close', { pan: pan(e.x) }); if (M.phase === 'live') pushText(M, t('wrongHoop'), e.x, e.y - 90, '#ffe9a8', 38, 1.1, 'close'); }
   function onScore(M, e) {
     var b = e.ball, who = b.owner, me = M === G;
     var hi = M.world.hoops.indexOf(e.hoop); if (hi >= 0) { M.nets[hi].kick(1.4); M.nets[hi].flash = 1; }
     if (who < 0) { if (me) S.play('swish', { pan: pan(e.x) }); return; } // a loose ball: nobody's basket
     if (!P.counts(e.hoop, who)) { // the other player's own hoop
-      if (me) S.play('close', { pan: pan(e.x) }); if (M.phase === 'live') pushText(M, t('wrongHoop'), e.x, e.y - 90, '#ffe9a8', 38, 1.1, 'close'); return;
+      wrongHoop(M, e); return;
     }
     if (M.rs && ruleScore(M, e, who)) { if (M.phase === 'live' || M.phase === 'goal') { M.stats[who].goals++; if (e.swish) M.stats[who].swish++; } return; }
     var kind = e.swish ? 'swish' : e.pads ? (e.pads > 1 ? 'combo' : 'boing') : e.board ? 'bank' : 'score';

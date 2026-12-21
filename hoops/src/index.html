@@ -142,7 +142,8 @@ html[lang=en] .pcard .who{font-weight:700}
 .seg{display:inline-flex;padding:3px;border-radius:14px;background:rgba(10,6,30,.55);border:1px solid var(--edge)}
 .seg button{min-width:52px;padding:9px 13px;border-radius:11px;font:800 14px/1 var(--head);color:var(--ink2);transition:background .2s,color .2s}
 .seg button[aria-pressed=true]{background:linear-gradient(180deg,var(--g1),var(--g2));color:#3a2203;box-shadow:0 2px 6px rgba(0,0,0,.25)}
-#startB{margin-bottom:auto;min-width:220px}
+#startB{min-width:220px}
+#setup .goon{position:static;padding:0;margin-bottom:auto;background:none}
 
 /* the button to the extra switches, on the set-up page and in a room */
 .exb{position:relative;display:flex;align-items:center;gap:12px;width:min(560px,100%);min-height:62px;padding:8px 14px 8px 12px;border-radius:20px;text-align:left;background:var(--panel);border:1px solid var(--edge);box-shadow:0 10px 24px rgba(5,2,20,.35),inset 0 1px 0 rgba(255,255,255,.1);transition:transform .15s var(--out),border-color .2s,box-shadow .2s}
@@ -204,7 +205,8 @@ html[lang^=zh] .ltab b{font-weight:400;font-size:15.5px}
 .ltab[aria-selected=true] small{color:#7a4c06}
 .ltab[aria-selected=true] small i{background:rgba(90,50,0,.25)}
 .ltab[aria-selected=true] small i::after{background:#fff}
-.ltab .nw{position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:#ff5d6c;box-shadow:0 0 0 2px rgba(20,12,50,.6)}
+.ltab.fresh{padding-right:23px}
+.ltab .nw{position:absolute;right:8px;top:8px;width:9px;height:9px;border-radius:50%;background:#ff5d6c;box-shadow:0 0 0 2px rgba(20,12,50,.6)}
 .lhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;width:min(1040px,100%)}
 .lhead .lt{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
 .lhead .lt b{font:800 20px/1.2 var(--head);color:#fff}
@@ -492,6 +494,17 @@ html[lang=en] .sheet h3{font-weight:700}
   .pcard .who{font-size:18px}
   .pcard.info .art canvas{width:150px;height:94px}
   .pcard.info p{font-size:12px}
+  #setup{padding-bottom:calc(var(--sab) + 92px);gap:10px}
+  #setup .pick{margin-top:0}
+  #setup .goon{position:fixed;padding:26px calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px);margin:0;background:linear-gradient(180deg,rgba(14,9,36,0),rgba(14,9,36,.9) 46%)}
+  .pick.duo .pcard{gap:5px;padding:8px 8px 9px}
+  .pick.duo .pcard .stage{height:74px}.pick.duo .pcard .stage canvas{width:100px;height:100px;margin-left:-50px}
+  .pick.bot .pcard.cpu{display:none}
+  .pick.bot .pcard{max-width:none;display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-areas:"stage who" "stage chars" "stage hint";gap:5px 10px;justify-items:start;align-items:center;padding:8px 12px 9px 6px}
+  .pick.bot .pcard::before{right:auto;width:190px;height:100%;background:radial-gradient(80% 100% at 25% 40%,var(--pc),transparent 75%)}
+  .pick.bot .pcard .who{grid-area:who}.pick.bot .pcard .chars{grid-area:chars}.pick.bot .pcard .hint{grid-area:hint;text-align:left}
+  .pick.bot .pcard .stage{grid-area:stage;width:112px;height:104px}.pick.bot .pcard .stage canvas{width:118px;height:118px;margin-left:-59px}
+  .pick.bot .pcard .chars{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
   .pick.blitz{flex-direction:column;align-items:center}
   .pick.blitz .pcard{width:100%;max-width:400px}
   .pick.blitz .pcard .chars{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -671,7 +684,7 @@ html[lang=en] .sheet h3{font-weight:700}
   <header class="topbar"><button class="ib" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 class="h2" id="setupT"></h2><span></span></header>
   <div class="pick" id="pick"></div>
   <div class="opts" id="opts"></div>
-  <button class="btn go" id="startB"></button>
+  <div class="goon"><button class="btn go" id="startB"></button></div>
 </section>
 
 <section class="scr deep" id="levels" hidden>

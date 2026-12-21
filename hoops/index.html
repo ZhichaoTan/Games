@@ -227,7 +227,8 @@ html[lang=en] .pcard .who{font-weight:700}
 .seg{display:inline-flex;padding:3px;border-radius:14px;background:rgba(10,6,30,.55);border:1px solid var(--edge)}
 .seg button{min-width:52px;padding:9px 13px;border-radius:11px;font:800 14px/1 var(--head);color:var(--ink2);transition:background .2s,color .2s}
 .seg button[aria-pressed=true]{background:linear-gradient(180deg,var(--g1),var(--g2));color:#3a2203;box-shadow:0 2px 6px rgba(0,0,0,.25)}
-#startB{margin-bottom:auto;min-width:220px}
+#startB{min-width:220px}
+#setup .goon{position:static;padding:0;margin-bottom:auto;background:none}
 
 /* the button to the extra switches, on the set-up page and in a room */
 .exb{position:relative;display:flex;align-items:center;gap:12px;width:min(560px,100%);min-height:62px;padding:8px 14px 8px 12px;border-radius:20px;text-align:left;background:var(--panel);border:1px solid var(--edge);box-shadow:0 10px 24px rgba(5,2,20,.35),inset 0 1px 0 rgba(255,255,255,.1);transition:transform .15s var(--out),border-color .2s,box-shadow .2s}
@@ -289,7 +290,8 @@ html[lang^=zh] .ltab b{font-weight:400;font-size:15.5px}
 .ltab[aria-selected=true] small{color:#7a4c06}
 .ltab[aria-selected=true] small i{background:rgba(90,50,0,.25)}
 .ltab[aria-selected=true] small i::after{background:#fff}
-.ltab .nw{position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:#ff5d6c;box-shadow:0 0 0 2px rgba(20,12,50,.6)}
+.ltab.fresh{padding-right:23px}
+.ltab .nw{position:absolute;right:8px;top:8px;width:9px;height:9px;border-radius:50%;background:#ff5d6c;box-shadow:0 0 0 2px rgba(20,12,50,.6)}
 .lhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;width:min(1040px,100%)}
 .lhead .lt{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
 .lhead .lt b{font:800 20px/1.2 var(--head);color:#fff}
@@ -577,6 +579,17 @@ html[lang=en] .sheet h3{font-weight:700}
   .pcard .who{font-size:18px}
   .pcard.info .art canvas{width:150px;height:94px}
   .pcard.info p{font-size:12px}
+  #setup{padding-bottom:calc(var(--sab) + 92px);gap:10px}
+  #setup .pick{margin-top:0}
+  #setup .goon{position:fixed;padding:26px calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px);margin:0;background:linear-gradient(180deg,rgba(14,9,36,0),rgba(14,9,36,.9) 46%)}
+  .pick.duo .pcard{gap:5px;padding:8px 8px 9px}
+  .pick.duo .pcard .stage{height:74px}.pick.duo .pcard .stage canvas{width:100px;height:100px;margin-left:-50px}
+  .pick.bot .pcard.cpu{display:none}
+  .pick.bot .pcard{max-width:none;display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-areas:"stage who" "stage chars" "stage hint";gap:5px 10px;justify-items:start;align-items:center;padding:8px 12px 9px 6px}
+  .pick.bot .pcard::before{right:auto;width:190px;height:100%;background:radial-gradient(80% 100% at 25% 40%,var(--pc),transparent 75%)}
+  .pick.bot .pcard .who{grid-area:who}.pick.bot .pcard .chars{grid-area:chars}.pick.bot .pcard .hint{grid-area:hint;text-align:left}
+  .pick.bot .pcard .stage{grid-area:stage;width:112px;height:104px}.pick.bot .pcard .stage canvas{width:118px;height:118px;margin-left:-59px}
+  .pick.bot .pcard .chars{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
   .pick.blitz{flex-direction:column;align-items:center}
   .pick.blitz .pcard{width:100%;max-width:400px}
   .pick.blitz .pcard .chars{grid-template-columns:repeat(6,minmax(0,1fr))}
@@ -756,7 +769,7 @@ html[lang=en] .sheet h3{font-weight:700}
   <header class="topbar"><button class="ib" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 class="h2" id="setupT"></h2><span></span></header>
   <div class="pick" id="pick"></div>
   <div class="opts" id="opts"></div>
-  <button class="btn go" id="startB"></button>
+  <div class="goon"><button class="btn go" id="startB"></button></div>
 </section>
 
 <section class="scr deep" id="levels" hidden>
@@ -7507,11 +7520,12 @@ var KeepAlive = (function () {
       if (pl.emo) {
         var e = pl.emo, k = Math.min(1, e.t / 0.22), fade = Math.min(1, (2.2 - e.t) / 0.3);
         c.save(); c.globalAlpha = Math.max(0, fade); A.bubble(c, B.x, top, t('emo')[e.k], A.char(pl.ch).c, k, '700 26px ' + fontOf('head')); c.restore();
+      } else if (pl.stun > 0 && pl.kind === 'human' && M === G) { c.save(); A.bubble(c, B.x, top - 34, t('wakeT'), '#ffcf3a', 1 + Math.sin(tt * 22) * 0.001, '700 24px ' + fontOf('head')); c.restore();
       } else if (M.round === 1 && M.mode !== 'demo' && M.mode !== 'net' && pl.kind === 'human' && (M.phase === 'intro' || (M.phase === 'live' && M.pt < 2.2 && !pl.shots))) {
         var hint = M.mode === 'duo' ? t(touchDev ? (pl.i ? 'p2touch' : 'p1touch') : (pl.i ? 'p2keys' : 'p1keys')) : t('holdHint');
         var ka = M.phase === 'intro' ? Math.min(1, M.pt * 4) : Math.min(1, (2.2 - M.pt) * 3);
         c.save(); c.globalAlpha = Math.max(0, ka); A.bubble(c, B.x, top, hint, A.char(pl.ch).c, 1, '700 22px ' + fontOf('head')); c.restore();
-      } else if (pl.stun > 0 && pl.kind === 'human' && M === G) { c.save(); A.bubble(c, B.x, top - 34, t('wakeT'), '#ffcf3a', 1 + Math.sin(tt * 22) * 0.001, '700 24px ' + fontOf('head')); c.restore(); }
+      }
     });
     c.restore();
     c.restore();
@@ -7618,34 +7632,36 @@ var KeepAlive = (function () {
     var realDt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
     var M = G && G.on ? G : demo;
     if (!M) return;
-    SWEEP = DIFF[M.diff != null ? M.diff : 1].sweep;
-    var frozen = M === G && paused && M.mode !== 'net', sim = 0;
-    if (!frozen) {
-      var fast = DEBUG && window.__fast ? window.__fast : 1;
-      if (M.stopT > 0) M.stopT = Math.max(0, M.stopT - realDt); // hit-stop: the world holds still for a blink
-      else {
-        if (M.slowT > 0) { M.slowT -= realDt; if (M.slowT <= 0) M.slow = 1; }
-        sim = realDt * (M.slow || 1) * fast;
-        acc += sim;
-        var n = 0;
-        while (acc >= DT && n < 40 * fast) { stepMatch(M, DT); acc -= DT; n++; }
-        if (acc > DT * 8) acc = 0;
-        if (M.phase === 'live') botSearch(M, M === demo ? 3 : 5);
-        for (var i = 0; i < M.nets.length; i++) A.stepNet(M.nets[i], M.world.hoops[i], sim, M.world.balls, M.L.tilt ? M.world.ta : 0);
-      }
-      stepFx(M, sim, M.stopT > 0 ? 0 : realDt * fast);
-      M.amb = (M.amb || 0) + sim;
-      camStep(M, realDt);
-      if (M.cupFly && !M.cupFly.done) M.cupFly.t += realDt;
-      var barT = M.phase === 'goal' && M.mode !== 'blitz' && M.mode !== 'demo' && M.slowT > 0 ? 1 : 0;
-      M.bars += (barT - M.bars) * Math.min(1, realDt * (barT ? 9 : 5));
-      phases(M, realDt * fast);
-      if (M.mode === 'net' && !M.guest) NET.tick(M, realDt);
-    }
+    var frozen = M === G && paused && M.mode !== 'net';
+    if (!frozen) advance(M, realDt);
     hums(M, frozen);
     drawMatch(M, realDt);
     if (M === G) hudFrame(M);
     if (screen === 'title') lobbyFrame(realDt);
+  }
+  // the match moves on by one frame (no drawing in here: tests/app.js plays whole matches with it)
+  function advance(M, realDt) {
+    SWEEP = DIFF[M.diff != null ? M.diff : 1].sweep;
+    var fast = DEBUG && window.__fast ? window.__fast : 1, sim = 0;
+    if (M.stopT > 0) M.stopT = Math.max(0, M.stopT - realDt); // hit-stop: the world holds still for a blink
+    else {
+      if (M.slowT > 0) { M.slowT -= realDt; if (M.slowT <= 0) M.slow = 1; }
+      sim = realDt * (M.slow || 1) * fast;
+      acc += sim;
+      var n = 0;
+      while (acc >= DT && n < 40 * fast) { stepMatch(M, DT); acc -= DT; n++; }
+      if (acc > DT * 8) acc = 0;
+      if (M.phase === 'live') botSearch(M, M === demo ? 3 : 5);
+      for (var i = 0; i < M.nets.length; i++) A.stepNet(M.nets[i], M.world.hoops[i], sim, M.world.balls, M.L.tilt ? M.world.ta : 0);
+    }
+    stepFx(M, sim, M.stopT > 0 ? 0 : realDt * fast);
+    M.amb = (M.amb || 0) + sim;
+    camStep(M, realDt);
+    if (M.cupFly && !M.cupFly.done) M.cupFly.t += realDt;
+    var barT = M.phase === 'goal' && M.mode !== 'blitz' && M.mode !== 'demo' && M.slowT > 0 ? 1 : 0;
+    M.bars += (barT - M.bars) * Math.min(1, realDt * (barT ? 9 : 5));
+    phases(M, realDt * fast);
+    if (M.mode === 'net' && !M.guest) NET.tick(M, realDt);
   }
   // what happens with real time: the end of a basket's moment, and the 60-second clock
   function phases(M, dt) {
@@ -8019,13 +8035,11 @@ var KeepAlive = (function () {
     if (m === 'bot') { var v2 = document.createElement('div'); v2.className = 'vsx'; v2.textContent = 'VS'; box.appendChild(v2); box.appendChild(cpuCard()); }
     if (m === 'blitz') box.appendChild(blitzCard());
     var o = $('#opts'); o.innerHTML = '';
+    if (m !== 'blitz') o.appendChild(exButton(prefs.ex, function () { openExtras('setup'); }));
     if (m !== 'blitz') o.appendChild(segment(t('cupsTo'), [3, 5, 7], prefs.target, function (v) { prefs.target = v; }, null, renderPick));
     if (m === 'bot') o.appendChild(segment(t('level'), [0, 1, 2], prefs.lv, function (v) { prefs.lv = v; }, t('lv'), renderPick));
     o.appendChild(segment(t('diff'), [0, 1, 2], prefs.diff, function (v) { prefs.diff = v; }, t('lv'), renderPick));
-    if (m !== 'blitz') {
-      o.appendChild(segment(t('setT'), SETS, prefs.set, function (v) { prefs.set = v; }, t('setN'), renderPick));
-      o.appendChild(exButton(prefs.ex, function () { openExtras('setup'); }));
-    }
+    if (m !== 'blitz') o.appendChild(segment(t('setT'), SETS, prefs.set, function (v) { prefs.set = v; }, t('setN'), renderPick));
     $('#startB').textContent = t('start');
   }
 
@@ -8148,8 +8162,8 @@ var KeepAlive = (function () {
     LV.CHAPTERS.forEach(function (c) {
       var ls = LV.LEVELS.filter(function (L) { return L.ch === c.id; }), done = ls.filter(function (L) { return solo[L.id] > 0; }).length, on = c === C;
       ls.forEach(function (L) { got += solo[L.id] || 0; });
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'ltab'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', on);
-      b.innerHTML = '<b>' + esc(c[lang]) + '</b><small>' + esc(t('chDone')(done, ls.length)) + '<i style="--k:' + (done / ls.length * 100).toFixed(0) + '%"></i></small>' + (!done && !on && !isOld(ls[0]) ? '<span class="nw"></span>' : '');
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ltab' + (!done && !on && !isOld(ls[0]) ? ' fresh' : ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', on);
+      b.innerHTML = '<b>' + esc(c[lang]) + '</b><small>' + esc(t('chDone')(done, ls.length)) + '<i style="--k:' + (done / ls.length * 100).toFixed(0) + '%"></i></small>' + (b.classList.contains('fresh') ? '<span class="nw"></span>' : '');
       b.addEventListener('click', function () { S.unlock(); S.play('click'); openLevels(c.id); });
       tabs.appendChild(b); if (on) requestAnimationFrame(function () { tabs.scrollLeft = b.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2; });
     });
@@ -8408,10 +8422,10 @@ var KeepAlive = (function () {
     });
     var o = $('#roomOpts'); o.innerHTML = '';
     if (NET.host) {
+      o.appendChild(exButton(r.opt.ex || [], function () { openExtras('room'); }));
       o.appendChild(segment(t('cupsTo'), [3, 5, 7], r.opt.target, function (v) { r.opt.target = v; prefs.target = v; }, null, function () { NET.sync(); renderRoom(); }));
       o.appendChild(segment(t('diff'), [0, 1, 2], r.opt.diff, function (v) { r.opt.diff = v; prefs.diff = v; }, t('lv'), function () { NET.sync(); renderRoom(); }));
       o.appendChild(segment(t('setT'), SETS, r.opt.set, function (v) { r.opt.set = v; prefs.set = v; }, t('setN'), function () { NET.sync(); renderRoom(); }));
-      o.appendChild(exButton(r.opt.ex || [], function () { openExtras('room'); }));
     } else {
       o.innerHTML = '<span class="olab info">' + esc(t('cupsTo')) + ' ' + r.opt.target + ' · ' + esc(t('diff')) + ' ' + esc(t('lv')[r.opt.diff]) + ' · ' + esc(t('setT')) + ' ' + esc(t('setN')[Math.max(0, SETS.indexOf(r.opt.set))]) + '</span>';
       o.appendChild(exButton((r.opt.ex || []).filter(function (k) { return EX.indexOf(k) >= 0; })));

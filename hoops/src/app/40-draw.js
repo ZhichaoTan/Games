@@ -159,11 +159,12 @@
       if (pl.emo) {
         var e = pl.emo, k = Math.min(1, e.t / 0.22), fade = Math.min(1, (2.2 - e.t) / 0.3);
         c.save(); c.globalAlpha = Math.max(0, fade); A.bubble(c, B.x, top, t('emo')[e.k], A.char(pl.ch).c, k, '700 26px ' + fontOf('head')); c.restore();
+      } else if (pl.stun > 0 && pl.kind === 'human' && M === G) { c.save(); A.bubble(c, B.x, top - 34, t('wakeT'), '#ffcf3a', 1 + Math.sin(tt * 22) * 0.001, '700 24px ' + fontOf('head')); c.restore();
       } else if (M.round === 1 && M.mode !== 'demo' && M.mode !== 'net' && pl.kind === 'human' && (M.phase === 'intro' || (M.phase === 'live' && M.pt < 2.2 && !pl.shots))) {
         var hint = M.mode === 'duo' ? t(touchDev ? (pl.i ? 'p2touch' : 'p1touch') : (pl.i ? 'p2keys' : 'p1keys')) : t('holdHint');
         var ka = M.phase === 'intro' ? Math.min(1, M.pt * 4) : Math.min(1, (2.2 - M.pt) * 3);
         c.save(); c.globalAlpha = Math.max(0, ka); A.bubble(c, B.x, top, hint, A.char(pl.ch).c, 1, '700 22px ' + fontOf('head')); c.restore();
-      } else if (pl.stun > 0 && pl.kind === 'human' && M === G) { c.save(); A.bubble(c, B.x, top - 34, t('wakeT'), '#ffcf3a', 1 + Math.sin(tt * 22) * 0.001, '700 24px ' + fontOf('head')); c.restore(); }
+      }
     });
     c.restore();
     c.restore();
@@ -270,34 +271,36 @@
     var realDt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
     var M = G && G.on ? G : demo;
     if (!M) return;
-    SWEEP = DIFF[M.diff != null ? M.diff : 1].sweep;
-    var frozen = M === G && paused && M.mode !== 'net', sim = 0;
-    if (!frozen) {
-      var fast = DEBUG && window.__fast ? window.__fast : 1;
-      if (M.stopT > 0) M.stopT = Math.max(0, M.stopT - realDt); // hit-stop: the world holds still for a blink
-      else {
-        if (M.slowT > 0) { M.slowT -= realDt; if (M.slowT <= 0) M.slow = 1; }
-        sim = realDt * (M.slow || 1) * fast;
-        acc += sim;
-        var n = 0;
-        while (acc >= DT && n < 40 * fast) { stepMatch(M, DT); acc -= DT; n++; }
-        if (acc > DT * 8) acc = 0;
-        if (M.phase === 'live') botSearch(M, M === demo ? 3 : 5);
-        for (var i = 0; i < M.nets.length; i++) A.stepNet(M.nets[i], M.world.hoops[i], sim, M.world.balls, M.L.tilt ? M.world.ta : 0);
-      }
-      stepFx(M, sim, M.stopT > 0 ? 0 : realDt * fast);
-      M.amb = (M.amb || 0) + sim;
-      camStep(M, realDt);
-      if (M.cupFly && !M.cupFly.done) M.cupFly.t += realDt;
-      var barT = M.phase === 'goal' && M.mode !== 'blitz' && M.mode !== 'demo' && M.slowT > 0 ? 1 : 0;
-      M.bars += (barT - M.bars) * Math.min(1, realDt * (barT ? 9 : 5));
-      phases(M, realDt * fast);
-      if (M.mode === 'net' && !M.guest) NET.tick(M, realDt);
-    }
+    var frozen = M === G && paused && M.mode !== 'net';
+    if (!frozen) advance(M, realDt);
     hums(M, frozen);
     drawMatch(M, realDt);
     if (M === G) hudFrame(M);
     if (screen === 'title') lobbyFrame(realDt);
+  }
+  // the match moves on by one frame (no drawing in here: tests/app.js plays whole matches with it)
+  function advance(M, realDt) {
+    SWEEP = DIFF[M.diff != null ? M.diff : 1].sweep;
+    var fast = DEBUG && window.__fast ? window.__fast : 1, sim = 0;
+    if (M.stopT > 0) M.stopT = Math.max(0, M.stopT - realDt); // hit-stop: the world holds still for a blink
+    else {
+      if (M.slowT > 0) { M.slowT -= realDt; if (M.slowT <= 0) M.slow = 1; }
+      sim = realDt * (M.slow || 1) * fast;
+      acc += sim;
+      var n = 0;
+      while (acc >= DT && n < 40 * fast) { stepMatch(M, DT); acc -= DT; n++; }
+      if (acc > DT * 8) acc = 0;
+      if (M.phase === 'live') botSearch(M, M === demo ? 3 : 5);
+      for (var i = 0; i < M.nets.length; i++) A.stepNet(M.nets[i], M.world.hoops[i], sim, M.world.balls, M.L.tilt ? M.world.ta : 0);
+    }
+    stepFx(M, sim, M.stopT > 0 ? 0 : realDt * fast);
+    M.amb = (M.amb || 0) + sim;
+    camStep(M, realDt);
+    if (M.cupFly && !M.cupFly.done) M.cupFly.t += realDt;
+    var barT = M.phase === 'goal' && M.mode !== 'blitz' && M.mode !== 'demo' && M.slowT > 0 ? 1 : 0;
+    M.bars += (barT - M.bars) * Math.min(1, realDt * (barT ? 9 : 5));
+    phases(M, realDt * fast);
+    if (M.mode === 'net' && !M.guest) NET.tick(M, realDt);
   }
   // what happens with real time: the end of a basket's moment, and the 60-second clock
   function phases(M, dt) {

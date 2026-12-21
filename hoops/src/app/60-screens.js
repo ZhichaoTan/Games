@@ -90,13 +90,11 @@
     if (m === 'bot') { var v2 = document.createElement('div'); v2.className = 'vsx'; v2.textContent = 'VS'; box.appendChild(v2); box.appendChild(cpuCard()); }
     if (m === 'blitz') box.appendChild(blitzCard());
     var o = $('#opts'); o.innerHTML = '';
+    if (m !== 'blitz') o.appendChild(exButton(prefs.ex, function () { openExtras('setup'); }));
     if (m !== 'blitz') o.appendChild(segment(t('cupsTo'), [3, 5, 7], prefs.target, function (v) { prefs.target = v; }, null, renderPick));
     if (m === 'bot') o.appendChild(segment(t('level'), [0, 1, 2], prefs.lv, function (v) { prefs.lv = v; }, t('lv'), renderPick));
     o.appendChild(segment(t('diff'), [0, 1, 2], prefs.diff, function (v) { prefs.diff = v; }, t('lv'), renderPick));
-    if (m !== 'blitz') {
-      o.appendChild(segment(t('setT'), SETS, prefs.set, function (v) { prefs.set = v; }, t('setN'), renderPick));
-      o.appendChild(exButton(prefs.ex, function () { openExtras('setup'); }));
-    }
+    if (m !== 'blitz') o.appendChild(segment(t('setT'), SETS, prefs.set, function (v) { prefs.set = v; }, t('setN'), renderPick));
     $('#startB').textContent = t('start');
   }
 
@@ -219,8 +217,8 @@
     LV.CHAPTERS.forEach(function (c) {
       var ls = LV.LEVELS.filter(function (L) { return L.ch === c.id; }), done = ls.filter(function (L) { return solo[L.id] > 0; }).length, on = c === C;
       ls.forEach(function (L) { got += solo[L.id] || 0; });
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'ltab'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', on);
-      b.innerHTML = '<b>' + esc(c[lang]) + '</b><small>' + esc(t('chDone')(done, ls.length)) + '<i style="--k:' + (done / ls.length * 100).toFixed(0) + '%"></i></small>' + (!done && !on && !isOld(ls[0]) ? '<span class="nw"></span>' : '');
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ltab' + (!done && !on && !isOld(ls[0]) ? ' fresh' : ''); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', on);
+      b.innerHTML = '<b>' + esc(c[lang]) + '</b><small>' + esc(t('chDone')(done, ls.length)) + '<i style="--k:' + (done / ls.length * 100).toFixed(0) + '%"></i></small>' + (b.classList.contains('fresh') ? '<span class="nw"></span>' : '');
       b.addEventListener('click', function () { S.unlock(); S.play('click'); openLevels(c.id); });
       tabs.appendChild(b); if (on) requestAnimationFrame(function () { tabs.scrollLeft = b.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2; });
     });

@@ -637,4 +637,5 @@
   }
 
   A.part = part; A.MAT = MAT;
+  A.kit = { out: out, T_: T_, shadowCol: shadowCol, rod: rod, hubDot: hubDot, wallBox: wallBox, boxDraw: boxDraw, danger: danger, OL: OL }; // for the later files (35-gadgets.js)
 })(window.BHA);

@@ -1,4 +1,4 @@
-// node hoops/dev/skill.js [--only=id,id] [--diff=1] [--both] [--quick] [--map]  (--map prints each hit map)
+// node hoops/dev/skill.js [--only=id,id] [--ch=win,self] [--diff=1] [--both] [--quick] [--map] [--part=k/n]  (--map prints each hit map; --part: run a share, e.g. four at the same time)
 // How forgiving each court is for a person (no browser). The tap time (where the needle is) and the hold time (the power)
 // are swept on a grid; every shot is flown with the real physics. Then the hit map is blurred by a person's timing:
 // a tap lands about ±0.045 s off, a release about ±0.05 s off (one standard deviation).
@@ -9,6 +9,7 @@
 'use strict';
 const P = require('../src/physics.js');
 const { LEVELS } = require('../src/levels.js');
+const { period, at, stand, shoot, part } = require('../tests/lib.js');
 const fs = require('fs'), path = require('path');
 const arg = k => { const a = process.argv.find(s => s.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : null; };
 const only = arg('only') ? arg('only').split(',') : null;
@@ -18,36 +19,14 @@ const DIFF = eval('(' + base.match(/var DIFF = (\[[\s\S]*?\]);/)[1].replace(/\/\
 const CHARGE = +base.match(/var CHARGE = ([\d.]+)/)[1];
 const SWEEP = DIFF[diff].sweep, RIM = DIFF[diff].rim;
 const ST = quick ? 0.035 : 0.025, SIG_T = 0.045, SIG_H = 0.05;
-// the longest cycle on the court; moving courts are measured from three moments spread over it
-function period(L) {
-  let T = 0;
-  (L.parts || []).forEach(p => {
-    if (p.move) T = Math.max(T, p.move.T); if (p.swing) T = Math.max(T, p.swing.T); if (p.rot && p.rot.w) T = Math.max(T, 360 / Math.abs(p.rot.w));
-    if (p.blink) T = Math.max(T, p.blink.T); if (p.gust) T = Math.max(T, p.gust.T);
-  });
-  (L.hoops || []).forEach(h => { if (h.move) T = Math.max(T, h.move.T); if (h.hops) T = Math.max(T, h.hopT * h.hops.length); if (h.pulse) T = Math.max(T, h.pulse.T); });
-  return T;
-}
-
-function aimAt(spot, i, tau) {
-  const a = spot.aim || (i ? [100, 160] : [20, 80]);
-  return a[0] + (a[1] - a[0]) * (0.5 - 0.5 * Math.cos(2 * Math.PI * tau / SWEEP));
-}
+const mine = part(), chs = arg('ch') ? arg('ch').split(',') : null;
+const share = tau => 0.5 - 0.5 * Math.cos(2 * Math.PI * tau / SWEEP); // where the needle is in its range, 0..1
 // hit map over tau in [0, SWEEP/2] and hold in [0, CHARGE]
 function hitMap(L, i, start) {
-  const w0 = new P.World(L, { rim: RIM });
-  const spot = L[i ? 'p2' : 'p1'], side = i ? -1 : 1;
-  const nt = Math.round(SWEEP / 2 / ST) + 1, nh = Math.round(CHARGE / ST) + 1, map = [];
+  const w0 = new P.World(L, { rim: RIM }), nt = Math.round(SWEEP / 2 / ST) + 1, nh = Math.round(CHARGE / ST) + 1, map = [];
   for (let a = 0; a < nt; a++) {
     const row = [];
-    for (let h = 0; h < nh; h++) {
-      const tau = a * ST, hold = h * ST, tr = start + tau + hold;
-      const w = w0.clone(); if (tr > 0) { w.t = tr; w.pose(tr); w.pose(tr); }
-      const bl = w.blobs[i], hp = P.holdPos({ x: bl.x, y: bl.y }, side);
-      const v = P.launch(L, aimAt(spot, i, tau), Math.min(1, hold / CHARGE));
-      const r = w.tryShot(i, hp.x, hp.y, v.vx, v.vy, 4.2);
-      row.push(r.hit ? 1 : 0);
-    }
+    for (let h = 0; h < nh; h++) { const tau = a * ST, hold = h * ST; row.push(shoot(at(w0, start + tau + hold), L, i, share(tau), Math.min(1, hold / CHARGE)).hit); }
     map.push(row);
   }
   return map;
@@ -69,7 +48,7 @@ function blurBest(map) {
 
 const t0 = Date.now(), rows = [];
 LEVELS.forEach((L, li) => {
-  if (only && !only.includes(L.id)) return;
+  if (only && !only.includes(L.id) || chs && !chs.includes(L.ch) || !mine(li)) return;
   const per = period(L), starts = per ? [0, per / 3, per * 2 / 3] : [0];
   const spots = both ? [0, 1] : [0];
   const res = spots.map(i => {
@@ -77,15 +56,15 @@ LEVELS.forEach((L, li) => {
     starts.forEach(s => {
       const m = hitMap(L, i, s), r = blurBest(m); b += r.best; a += r.area;
       if (showMap) { // rows: the needle (tap time), columns: the power (hold time); # scores
-        console.log(`${L.id} p${i + 1} from ${s.toFixed(2)} s: rows angle ${L[i ? 'p2' : 'p1'].aim.join('..')}°, columns power 0..1`);
-        m.forEach((row, a) => console.log(aimAt(L[i ? 'p2' : 'p1'], i, a * ST).toFixed(0).padStart(4) + ' ' + row.map(v => v ? '#' : '.').join('')));
+        console.log(`${L.id} p${i + 1} from ${s.toFixed(2)} s: rows angle, columns power 0..1`);
+        const aim = stand(new P.World(L), L, i, s).aim; m.forEach((row, a) => console.log((aim[0] + (aim[1] - aim[0]) * share(a * ST)).toFixed(0).padStart(4) + ' ' + row.map(v => v ? '#' : '.').join('')));
       }
     });
     return { best: b / starts.length, area: a / starts.length };
   });
   const down = (L.hoops || []).every(h => h.y > L.p1.y + 60);
   rows.push({ li, id: L.id, kind: L.kind, down, res });
-  console.log(String(li + 1).padStart(2), L.id.padEnd(10), L.kind.padEnd(8), (down ? 'down' : '').padEnd(5),
+  console.log(String(li + 1).padStart(3), L.id.padEnd(11), (L.kind || '').padEnd(9), (down ? 'down' : '').padEnd(5),
     res.map(r => 'area ' + (r.area * 100).toFixed(1).padStart(5) + '%  best ' + (r.best * 100).toFixed(0).padStart(3) + '%').join('   '));
 });
 const avg = f => rows.length ? rows.reduce((s, r) => s + f(r), 0) / rows.length : 0;

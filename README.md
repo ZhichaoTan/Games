@@ -12,7 +12,7 @@ Table games for phone browsers that you play online with friends. There's no sig
 - **Puffy Pals** (match three): https://zhichaotan.github.io/Games/match/
 - **Chess**: https://zhichaotan.github.io/Games/chess/
 - **Corner Café** (巷口茶餐厅, a Hong Kong diner to run on your own, in Chinese): https://zhichaotan.github.io/Games/cafe/
-- **Boing Hoops** (弹弹投篮, a one-button basketball race for two on one device, against the computer, or through solo levels): https://zhichaotan.github.io/Games/hoops/
+- **Boing Hoops** (弹弹投篮, a one-button basketball race: two on one device, online, against the computer, or alone through 123 courts; eleven extra switches add knock-outs, jumping, items and more): https://zhichaotan.github.io/Games/hoops/
 
 Tap a game on the home page to open its lobby, and the "All games" button at the top of each lobby goes back. Each game has its own rooms, so friends can be in different games at the same time. Your name, avatar and language carry over from game to game. Everything is in English by default, and the globe button switches to Chinese.
 

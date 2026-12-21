@@ -203,6 +203,43 @@ html[lang^=zh] .hp .nm{font-weight:400;font-size:14px}
 .chip2{background:rgba(16,10,42,.66);border:1px solid var(--edge);color:#fff;font:800 12px/1 var(--ui);padding:6px 11px;border-radius:999px;white-space:nowrap}
 .chip2.sm{font-size:11px;padding:4px 9px;color:var(--ink2)}
 .chip2.ping.ok{color:#9ff0a8}.chip2.ping.mid{color:#ffe07a}.chip2.ping.bad{color:#ff8a80}
+/* the count of a court's own rule, under each player's name; what both share, and what the court does now, in the middle */
+.mrow{display:flex;flex-direction:column;align-items:center;gap:5px}
+.rl{position:absolute;top:calc(100% + 5px);left:8px;display:flex;align-items:center;gap:4px;padding:3px 9px 3px 4px;border-radius:999px;background:rgba(16,10,42,.74);border:1px solid var(--edge);box-shadow:0 4px 12px rgba(5,2,20,.25);white-space:nowrap}
+.hp.r .rl{left:auto;right:8px}
+.rl canvas,.rc canvas,.evc canvas{display:block;flex:none}
+.rl .d{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
+.rl .d.on{background:radial-gradient(circle at 35% 30%,#fff,var(--pc) 60%);box-shadow:inset 0 0 0 1.5px #fff}
+.rl .d.s{border-radius:0;width:14px;height:14px;box-shadow:none;background:rgba(255,255,255,.28);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.rl .d.s.on{background:linear-gradient(180deg,#fff3a6,#ffc21f);box-shadow:none}
+.rl b{font:700 16px/1 var(--num);color:#fff;min-width:12px;text-align:center}
+.rl .bar{position:relative;width:74px;height:9px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}
+.rl .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:linear-gradient(180deg,rgba(255,255,255,.55),transparent 60%),var(--pc)}
+.rl.own{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 16px rgba(255,200,60,.5)}
+.rl.bump{animation:tick .45s var(--out)}
+.chip2.rc,.chip2.evc{display:flex;align-items:center;gap:5px;padding:3px 11px 3px 5px;font-size:12.5px}
+.rc b{font:700 15px/1 var(--num)}
+.rc.low{background:rgba(190,30,50,.85);animation:tick .5s var(--out) infinite}
+.evc{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(255,196,60,.96),rgba(255,138,61,.96));border-color:rgba(255,255,255,.5);color:#3a1a00}
+.evc b{font:800 12.5px/1 var(--head)}
+.evc .tb{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(80,30,0,.25)}
+.evc .tb i{position:absolute;left:0;top:0;bottom:0;background:#fff;width:100%}
+.evc.warn{animation:warn .42s ease-in-out infinite alternate}
+@keyframes warn{to{filter:brightness(1.25);transform:scale(1.05)}}
+#shots{display:flex;align-items:center;gap:2px}
+#shots span{margin-right:4px}
+#shots i{width:11px;height:11px;background:rgba(255,255,255,.22);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+#shots i.on{background:linear-gradient(180deg,#fff3a6,#ffc21f)}
+#hud [hidden]{display:none!important}
+/* one line of help: what is new on this court, how to win here, what a tap does */
+#tip{position:fixed;left:50%;z-index:11;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:min(94vw,640px);padding:8px 16px 8px 10px;border-radius:16px;background:rgba(16,10,42,.86);border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 26px rgba(5,2,20,.4);color:#fff;font:700 14.5px/1.35 var(--ui);pointer-events:none}
+#tip[hidden]{display:none}
+#tip.on{animation:tipIn .3s var(--spring)}
+#tip.off{opacity:0;transition:opacity .25s}
+#tip.rule{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 10px 26px rgba(5,2,20,.4)}
+#tip.plain{padding-left:16px}
+#tip canvas{flex:none}
+@keyframes tipIn{from{opacity:0;transform:translate(-50%,12px)}}
 /* the 60-second rush */
 .bzc{position:relative;width:62px;height:62px;display:grid;place-items:center;order:-1}
 .bzc svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
@@ -227,6 +264,7 @@ html[lang^=zh] .hp .nm{font-weight:400;font-size:14px}
 .pad{position:relative;flex:1;min-width:0;border-radius:26px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:12px;padding:8px 10px;color:#fff;touch-action:none;
   background:linear-gradient(180deg,var(--pc),var(--pc2));box-shadow:0 6px 0 rgba(0,0,0,.35),0 14px 26px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.45);transition:transform .07s,box-shadow .07s,opacity .2s,filter .2s;opacity:.7;filter:saturate(.7)}
 .pad.ready{opacity:1;filter:none}
+.pad.wake{animation:warn .28s ease-in-out infinite alternate}
 .pad.down{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.35),0 6px 14px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.45)}
 .pad .ring{position:relative;flex:none;width:76px;height:76px;border-radius:50%;background:conic-gradient(#fff calc(var(--pw,0) * 360deg),rgba(0,0,0,.22) 0);box-shadow:0 3px 8px rgba(0,0,0,.2)}
 .pad .ring::after{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.55),var(--pc) 72%)}
@@ -409,6 +447,9 @@ html[lang=en] .sheet h3{font-weight:700}
   .bzc{width:52px;height:52px}.bzc b{font-size:20px}
   .bzs b{font-size:21px}
   .chip2{font-size:11px;padding:5px 9px}
+  .rl{left:2px;padding:2px 7px 2px 3px;gap:3px}.hp.r .rl{right:2px}
+  .rl .d{width:10px;height:10px}.rl .d.s{width:12px;height:12px}.rl .bar{width:56px}
+  #tip{font-size:13.5px;padding:7px 13px 7px 9px}
   .crow{gap:8px;padding:7px 10px 7px 7px}
   .crow .av{width:46px;height:46px}.crow .av canvas{width:60px;height:60px}
   .crow .who{min-width:0}.crow .who b{font-size:17px}
@@ -464,6 +505,8 @@ html[lang=en] .sheet h3{font-weight:700}
   .lgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
   .hp .av{width:34px;height:34px}.hp .av canvas{width:44px;height:44px}
   .hp .cups canvas{width:13px;height:14.3px}
+  .mrow{flex-direction:row}
+  #tip{font-size:13px;padding:6px 14px 6px 9px}
   .cupbox{padding:10px;gap:6px}
   .crow .av{width:42px;height:42px}.crow .av canvas{width:56px;height:56px}
   .crow .cl canvas{width:24px;height:26px}
@@ -502,7 +545,7 @@ html[lang=en] .sheet h3{font-weight:700}
 <canvas id="cv"></canvas>
 
 <div id="hud" hidden>
-  <div class="hp l" id="hp1"><div class="av"></div><div class="tx"><b class="nm"></b><span class="sub" hidden></span><span class="cups"></span></div><i class="flame" aria-hidden="true"></i></div>
+  <div class="hp l" id="hp1"><div class="av"></div><div class="tx"><b class="nm"></b><span class="sub" hidden></span><span class="cups"></span></div><i class="flame" aria-hidden="true"></i><span class="rl" hidden></span></div>
   <div class="mid">
     <div class="mbtns">
       <button class="ib sm" id="redoB" data-tt="redo"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -510,13 +553,14 @@ html[lang=en] .sheet h3{font-weight:700}
       <div class="bzc" id="bzc" hidden><svg viewBox="0 0 44 44"><circle class="trk" cx="22" cy="22" r="19"/><circle class="arc" id="bzArc" cx="22" cy="22" r="19"/></svg><b id="bzT">60</b></div>
       <button class="ib sm" id="skipB" data-tt="skipT"><svg viewBox="0 0 24 24"><path d="M5.5 5.5l8.5 6.5-8.5 6.5zM17.5 5.5v13" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
     </div>
-    <span class="chip2" id="lvl"></span>
-    <span class="chip2 sm" id="shots" hidden></span>
+    <div class="mrow"><span class="chip2" id="lvl"></span><span class="chip2 rc" id="ruleC" hidden></span><span class="chip2 evc" id="evC" hidden><span class="ic"></span><b></b><i class="tb"><i></i></i></span></div>
+    <span class="chip2 sm" id="shots" hidden><span></span><i></i><i></i><i></i></span>
     <span class="chip2 sm ping" id="ping" hidden></span>
   </div>
-  <div class="hp r" id="hp2"><div class="av"></div><div class="tx"><b class="nm"></b><span class="sub" hidden></span><span class="cups"></span></div><i class="flame" aria-hidden="true"></i></div>
+  <div class="hp r" id="hp2"><div class="av"></div><div class="tx"><b class="nm"></b><span class="sub" hidden></span><span class="cups"></span></div><i class="flame" aria-hidden="true"></i><span class="rl" hidden></span></div>
   <div class="hp r bzs" id="bzs" hidden><span class="combo" id="bzCombo" hidden></span><div class="tx"><small data-t="scoreT"></small><b id="bzScore">0</b></div></div>
 </div>
+<div id="tip" hidden></div>
 <div id="pads" hidden></div>
 <button class="ib" id="emoB" data-tt="emoT" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.4" fill="currentColor"/><circle cx="15" cy="10" r="1.4" fill="currentColor"/><path d="M8 14.2c1.9 2.4 6.1 2.4 8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 <div id="emoTray" hidden></div>

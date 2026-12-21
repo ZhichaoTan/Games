@@ -173,7 +173,7 @@
   }
   // under water: the deep behind the court ...
   function deep(c, x0, y0, x1, y1, t) {
-    var g = c.createLinearGradient(0, y0, 0, y1), k, r = A.seeded(9); g.addColorStop(0, 'rgba(22,130,190,.84)'); g.addColorStop(0.45, 'rgba(12,78,150,.88)'); g.addColorStop(1, 'rgba(6,28,84,.94)'); c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    var g = c.createLinearGradient(0, y0, 0, y1), k, r = A.seeded(9); g.addColorStop(0, '#1a86c0'); g.addColorStop(0.45, '#0f5298'); g.addColorStop(1, '#081f58'); c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, y1 - y0);
     c.save(); c.globalCompositeOperation = 'lighter';
     for (k = 0; k < 6; k++) { var x = 120 + k * 215 + Math.sin(t * 0.3 + k) * 46, w = 46 + (k % 3) * 26, a = 0.12 + 0.05 * Math.sin(t * 0.8 + k * 2); var lgx = c.createLinearGradient(0, -20, 0, 620); lgx.addColorStop(0, 'rgba(160,240,255,' + a.toFixed(3) + ')'); lgx.addColorStop(1, 'rgba(120,220,255,0)'); c.fillStyle = lgx; c.beginPath(); c.moveTo(x - w * 0.4, -20); c.lineTo(x + w * 0.5, -20); c.lineTo(x + w * 1.7 - 130, 640); c.lineTo(x - w * 1.3 - 130, 640); c.closePath(); c.fill(); }
     c.restore();

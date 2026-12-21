@@ -362,8 +362,10 @@
     c.restore();
     c.fillStyle = 'rgba(255,255,255,.75)'; ell(c, -R * 0.45, -R * 0.55, R * 0.2, R * 0.11, -0.6); c.fill();
   }
+  // a balloon's colour: its own, or that of the player it belongs to
+  function balloonCol(d) { return d.color || (d.of != null ? A.char((A.own || [])[d.of] || (d.of ? 'berry' : 'mochi')).c : '#ff9a2e'); }
   function balloonDraw(c, p, t, d, T) {
-    var col = d.color || '#ff9a2e', R = p.rc, bob = Math.sin(t * 2 + p.i) * 2;
+    var col = balloonCol(d), R = p.rc, bob = Math.sin(t * 2 + p.i) * 2;
     var x = p.x, y = p.y + bob;
     var tg = d.tie && tieAt[d.tie], ex = x, ey = y + R + 60;
     if (d.tx != null) { ex = d.tx; ey = d.ty; }
@@ -636,6 +638,6 @@
     c.restore();
   }
 
-  A.part = part; A.MAT = MAT;
+  A.part = part; A.MAT = MAT; A.balloonCol = balloonCol;
   A.kit = { out: out, T_: T_, shadowCol: shadowCol, rod: rod, hubDot: hubDot, wallBox: wallBox, boxDraw: boxDraw, danger: danger, OL: OL }; // for the later files (35-gadgets.js)
 })(window.BHA);

@@ -44,7 +44,7 @@
   // opts.ex: the extra switches that are on (a list of keys of EX), opts.set: which courts are drawn (all, old, new)
   function Match(mode, opts) {
     this.mode = mode; this.opts = opts; this.wins = [0, 0]; this.round = 0; this.on = mode !== 'demo';
-    this.chars = [opts.c1, opts.c2]; this.target = opts.target || 5;
+    this.chars = [opts.c1, opts.c2 || (opts.c1 === prefs.c2 ? prefs.c1 : prefs.c2)]; this.target = opts.target || 5; // (alone, the second one only gives its colour)
     this.ex = {}; if (mode === 'duo' || mode === 'bot' || mode === 'net') (opts.ex || []).forEach(function (k) { this.ex[k] = 1; }, this);
     this.order = drawCourts(mode, this.ex, opts.set || 'all');
     this.li = opts.li || 0;

@@ -289,7 +289,7 @@
     // parts first, so the balls fly on among them as they are
     m.pa.forEach(function (a) {
       var p = w.parts[a[0]]; if (!p) return;
-      if (p.alive && !a[1]) { if (p.t === 'balloon') { burst(M, p.x, p.y, (p.d.color || '#ff9a2e'), 12, 260); S.play('pop'); } else if (p.t === 'bomb') { camShake(M, 0.7); M.flash = Math.max(M.flash, 0.3); S.play('boom'); } else shards(M, p, 'rgba(220,240,255,.9)', 10); }
+      if (p.alive && !a[1]) { if (p.t === 'balloon') { burst(M, p.x, p.y, A.balloonCol(p.d), 12, 260); S.play('pop'); } else if (p.t === 'bomb') { camShake(M, 0.7); M.flash = Math.max(M.flash, 0.3); S.play('boom'); } else shards(M, p, 'rgba(220,240,255,.9)', 10); }
       p.alive = !!a[1];
       p.fall = a[2] ? { y: a[2][0], v: a[2][1], a: a[2][2], w: a[2][3] } : null;
       p.open = a[3]; p.opening = !!a[4]; p.pressed = !!a[5]; if (a[6] != null) p.hp = a[6];

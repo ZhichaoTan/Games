@@ -15,7 +15,7 @@
     view.ox = (w - W * view.s) / 2;
     view.oy = view.portrait ? top + (availH - H * view.s) / 2 : (h - H * view.s) / 2;
     bgCache.key = '';
-    layoutPads();
+    layoutPads(); placeTip();
   }
   function safe(side) { var v = getComputedStyle(document.documentElement).getPropertyValue('--sa' + side[0]); return parseFloat(v) || 0; }
   // a rocking court (tilt) is drawn leaning by this angle, so that down stays down on the screen; 0 on all the others

@@ -3,6 +3,7 @@
     screen = id;
     $$('.scr').forEach(function (s) { var on = s.id === id; s.hidden = !on; if (on) { s.classList.remove('enter'); void s.offsetWidth; s.classList.add('enter'); } });
     if (id !== 'play' && id !== 'cups') $('#hud').hidden = true;
+    if (id !== 'play') { $('#tip').hidden = true; tipAt = -1; }
     if (id !== 'play') { closeEmotes(); $('#emoB').hidden = true; } else if (G) $('#emoB').hidden = !(G.mode === 'bot' || G.mode === 'net');
     document.body.setAttribute('data-scr', id);
     layoutPads();

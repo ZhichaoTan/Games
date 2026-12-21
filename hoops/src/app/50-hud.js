@@ -43,7 +43,7 @@
       var el = $('#hp' + (i + 1)), cups = el.querySelector('.cups'); cups.innerHTML = '';
       if (!M.pl[i] || M.solo()) { cups.hidden = true; return; }
       cups.hidden = false;
-      var shown = M.wins[i] - (M.cupFly && !M.cupFly.done && M.cupFly.who === i ? 1 : 0);
+      var shown = M.wins[i] - (M.cupFly && !M.cupFly.done && M.cupFly.who === i ? M.cupFly.n || 1 : 0);
       for (var k = 0; k < M.target; k++) { var cc = cupCanvas(k < shown, 9); if (landed === i && k === shown - 1) cc.className = 'pop'; cups.appendChild(cc); }
       if (landed === i) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
     });
@@ -54,7 +54,11 @@
     var r = (cups[k] && cups[k].offsetWidth ? cups[k] : el.querySelector('.av') || el).getBoundingClientRect();
     return [r.left + r.width / 2, r.top + r.height / 2];
   }
-  function hudShots() { if (G && G.mode === 'solo') $('#shots').textContent = t('shots')(G.soloShots); }
+  function starsFor(L, n, gold) { var p = L.par || [1, 3]; return gold || n <= p[0] ? 3 : n <= p[1] ? 2 : 1; } // alone: how many stars a basket with the n-th throw earns
+  function hudShots() {
+    if (!G || G.mode !== 'solo') return; var el = $('#shots'), n = starsFor(G.L, Math.max(1, G.soloShots));
+    el.firstElementChild.textContent = t('shots')(G.soloShots); el.querySelectorAll('i').forEach(function (s, k) { s.classList.toggle('on', k < n); });
+  }
   function hudBlitz(force) {
     var M = G; if (!M || M.mode !== 'blitz') return;
     var sc = $('#bzScore'); if (force || sc.dataset.v !== String(M.score)) { sc.dataset.v = M.score; sc.textContent = M.score; sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump'); }
@@ -67,17 +71,69 @@
     if (!$('#pads').hidden) $$('#pads .pad').forEach(function (el) {
       var pl = M.pl[+el.dataset.i], p = pl && pl.hold ? powerOf(pl.holdT) : 0;
       el.style.setProperty('--pw', p.toFixed(3));
-      var ready = !!(pl && pl.hasBall && M.phase === 'live'); if (el._ready !== ready) { el._ready = ready; el.classList.toggle('ready', ready); }
+      var stuck = !!(pl && M.any && (pl.stun > 0 || pl.ice > 0)); if (el._stuck !== stuck) { el._stuck = stuck; el.classList.toggle('wake', stuck); var big = el.querySelector('.lbl b'); if (!el._word) el._word = big.textContent; big.textContent = stuck ? t('wakeT') : el._word; }
+      var ready = !!(pl && (stuck || pl.hasBall) && M.phase === 'live'); if (el._ready !== ready) { el._ready = ready; el.classList.toggle('ready', ready); }
     });
     M.pl.forEach(function (pl, i) {
       var f = pl.fire >= 1 ? 2 : pl.fire > 0 ? 1 : 0;
       if (hudLast['f' + i] !== f) { hudLast['f' + i] = f; var el = $('#hp' + (i + 1)); el.classList.toggle('fire', f > 0); el.classList.toggle('hot', f > 1); }
     });
+    hudRule(M); hudEvent(M); tipFrame(M);
     if (M.mode === 'blitz') {
       var sec = Math.max(0, Math.ceil(M.clock));
       if (sec !== hudLast.sec) { hudLast.sec = sec; $('#bzT').textContent = sec; $('#bzc').classList.toggle('low', sec <= 10); }
       $('#bzArc').style.strokeDashoffset = (ARC * (1 - clamp(M.clock / BLITZ_T, 0, 1))).toFixed(1);
     }
+  }
+
+  // the count of a court's own rule: dots, a number or a bar under each name; the lamps and the bomb's clock are in the middle, for both
+  function hudRule(M) {
+    var rs = M.rs, k = rs ? rs.k : '', key = '', mid = $('#ruleC');
+    if (rs) key = [k, rs.need, lang, k === 'king' ? rs.own + '/' + Math.floor(rs.sc[0] * 5) + '/' + Math.floor(rs.sc[1] * 5) : k === 'potato' ? Math.max(0, Math.ceil(rs.left)) : rs.sc.join('/')].join();
+    if (hudLast.rule === key) return;
+    var was = hudLast.sc || [0, 0]; hudLast.rule = key; hudLast.sc = rs ? rs.sc.slice() : null;
+    [0, 1].forEach(function (i) {
+      var el = $('#hp' + (i + 1) + ' .rl'), n, h = ''; el.hidden = !(rs && M.pl[i]) || k === 'lamps' || k === 'potato' || k === 'big'; if (el.hidden) return;
+      if (k === 'king') h = '<span class="bar"><i style="width:' + Math.min(100, rs.sc[i] / rs.T * 100).toFixed(0) + '%"></i></span>';
+      else if (k === 'boss') h = '<b>' + rs.sc[i] + '</b>';
+      else for (n = 0; n < rs.need; n++) h += '<i class="d' + (k === 'stars' ? ' s' : '') + (n < rs.sc[i] ? ' on' : '') + '"></i>';
+      el.innerHTML = h; el.classList.toggle('own', k === 'king' && rs.own === i);
+      el.insertBefore(A.iconCanvas(k, 20, k === 'paint' ? A.char(M.chars[i]).c : ''), el.firstChild);
+      if (k !== 'king' && rs.sc[i] > was[i]) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+    });
+    mid.hidden = k !== 'lamps' && k !== 'potato'; if (mid.hidden) return;
+    mid.innerHTML = '<b>' + (k === 'lamps' ? rs.sc[0] + ' / ' + rs.need : Math.max(0, Math.ceil(rs.left))) + '</b>'; mid.insertBefore(A.iconCanvas(k, 20), mid.firstChild);
+    mid.classList.toggle('low', k === 'potato' && rs.left <= 5);
+  }
+  // what the court does right now (the switch 'event'): its name, and a bar that runs out
+  function hudEvent(M) {
+    var ev = M.any && M.xs.ev, el = $('#evC'), key = ev ? ev.k + (ev.t <= 0) + lang : '';
+    if (hudLast.ev !== key) {
+      hudLast.ev = key; el.hidden = !ev; if (!ev) return;
+      el.classList.toggle('warn', ev.t <= 0); var ic = el.querySelector('.ic'); ic.innerHTML = ''; ic.appendChild(A.iconCanvas(ev.k, 22)); el.querySelector('b').textContent = t('evN')[ev.k];
+    }
+    if (ev) el.querySelector('.tb i').style.width = (ev.t <= 0 ? 100 : clamp(1 - ev.t / EV_LEN, 0, 1) * 100).toFixed(1) + '%';
+  }
+
+  // ---- one line of help under the court: what is new here or how to win here; in the first round also what a tap does ----
+  var tips = [], tipAt = -1;
+  function showTip(M) {
+    tips = []; tipAt = -1; var a = tipOf(M); if (a) tips.push([a, M.rs ? M.rs.k : '']);
+    if (M.round === 1 && (M.ex.jump || M.ex.flap)) tips.push([t(M.ex.jump && M.ex.flap ? 'tapBoth' : M.ex.jump ? 'tapJump' : 'tapFlap'), M.ex.jump ? 'jump' : 'flap', 1]);
+    $('#tip').hidden = true; tipFrame(M);
+  }
+  function tipFrame(M) {
+    var el = $('#tip'), long = M.rs ? 4.6 : 3.2, k = screen !== 'play' ? -1 : M.phase === 'intro' ? 0 : M.phase === 'live' ? (M.pt < long ? 0 : M.pt < long + 3.4 ? 1 : 2) : 2;
+    if (k === 0 && !tips[0]) k = tips[1] ? 1 : 2;
+    if (k === tipAt) return; tipAt = k;
+    var q = tips[k]; if (!q) { if (!el.hidden) { el.classList.add('off'); } return; }
+    el.innerHTML = ''; el.className = q[1] && !q[2] ? 'rule' : q[1] ? '' : 'plain'; if (q[1]) el.appendChild(A.iconCanvas(q[1] === 'big' ? 'bigball' : q[1], 28)); // (the switch 'big' and the rule 'big' have different pictures)
+    var s = document.createElement('span'); s.textContent = q[0]; el.appendChild(s); el.hidden = false; void el.offsetWidth; el.classList.add('on'); placeTip();
+  }
+  function placeTip() { // upright: between the court and the buttons; else low on the court
+    var el = $('#tip'); if (el.hidden) return;
+    if (view.portrait) { var h = el.offsetHeight, a = view.oy + H * view.s, b = view.h - view.padH - 12; el.style.top = Math.max(view.oy + 60, Math.min(a + 10, b - h)) + 'px'; el.style.bottom = 'auto'; }
+    else { el.style.top = 'auto'; el.style.bottom = (safe('bottom') + (view.h < 520 ? 8 : 18)) + 'px'; }
   }
 
   // the big buttons when the phone is upright

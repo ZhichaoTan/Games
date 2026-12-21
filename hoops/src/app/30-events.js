@@ -37,7 +37,7 @@
         case 'shatter': shards(M, e.part, 'rgba(200,240,255,.9)', 22); sparks(M, e.x, e.y, '#e6faff', 10, 500); camShake(M, 0.25); hitStop(M, 0.04); if (me) S.play('shatter', { pan: pan(e.x) }); break;
         case 'crack': if (me) S.play('crack'); if (e.x != null && e.part) shards(M, { x: e.x, y: e.y, hw: 8, hh: 8 }, e.part.mat === 'brick' ? '#c65a45' : '#ffffff', 4); break;
         case 'pop':
-          var col = (e.part.d && e.part.d.color) || '#ff9a2e';
+          var col = A.balloonCol(e.part.d || {});
           burst(M, e.x, e.y, col, 16, 320); ring(M, e.x, e.y, 34, '#ffffff', 0.25); camShake(M, 0.1);
           if (me) S.play('pop', { pan: pan(e.x) });
           break;

@@ -93,7 +93,7 @@
     // blocks on strings: knock them down
     sym({ id: 'hanging', theme: 'peach', kind: 'loose', name: { zh: '打掉积木', en: 'Knock them down' }, par: [2, 4],
       p1: { x: 180, y: 540, aim: [10, 82] }, hoops: [{ x: 640, y: 440 }] },
-    [plat(180, 540, 124), box(470, 200, 66, 92, { loose: true, look: 'toy' }), box(490, 340, 66, 92, { loose: true, look: 'toy' }), box(470, 480, 66, 92, { loose: true, look: 'toy' })],
+    [plat(180, 540, 124), box(470, 480, 66, 92, { loose: true, look: 'toy' }), box(490, 340, 66, 92, { loose: true, look: 'toy' }), box(470, 200, 66, 92, { loose: true, look: 'toy' })],
     [box(640, 280, 120, 34, { loose: true, look: 'toy' }), box(640, 620, 22, 200)]),
 
     // an eagle takes the ball along and drops it on its way

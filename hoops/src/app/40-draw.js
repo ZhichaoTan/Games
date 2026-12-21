@@ -224,8 +224,9 @@
     var len = introLen(M), p = M.pt, a = Math.min(1, p * 7) * Math.min(1, (len - p) * 6);
     if (a <= 0) return;
     var k = LV.KINDS[M.L.kind] || { zh: '', en: '' }, T = A.THEMES[M.L.theme] || A.THEMES.court;
-    var label = M.mode === 'solo' ? t('lvl')(M.li + 1, k[lang]) : M.mode === 'blitz' ? T[lang] + ' · ' + k[lang] : t('round')(M.round) + ' · ' + k[lang];
-    var name = M.L.name[lang], slide = (1 - Math.min(1, p / 0.22)), out = Math.max(0, 1 - (len - p) / 0.2);
+    var name = M.L.name[lang], what = k[lang] === name ? '' : ' · ' + k[lang]; // (some courts are called what they are)
+    var label = M.mode === 'solo' ? t('lvl')(M.li + 1) + what : M.mode === 'blitz' ? T[lang] + what : t('round')(M.round) + what;
+    var slide = (1 - Math.min(1, p / 0.22)), out = Math.max(0, 1 - (len - p) / 0.2);
     var dx = -slide * slide * 900 + out * out * 900, y = M.mode === 'blitz' ? 330 : 318, hh = M.mode === 'blitz' ? 104 : 136;
     c.save(); c.globalAlpha = a; c.translate(dx, 0);
     // the band: dark glass, slanted ends, a line of the court's colour

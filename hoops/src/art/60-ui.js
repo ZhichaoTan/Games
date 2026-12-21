@@ -115,13 +115,23 @@
     c.save(); c.scale(s, s);
     var g = c.createLinearGradient(0, 0, 0, 720); g.addColorStop(0, T.sky[0]); g.addColorStop(0.6, T.sky[1]); g.addColorStop(1, T.sky[2]); c.fillStyle = g; c.fillRect(0, 0, 1280, 720);
     if (T.dark) { var r = A.seeded(L.id.length * 31); c.fillStyle = 'rgba(255,255,255,.7)'; for (var i = 0; i < 40; i++) { circ(c, r() * 1280, r() * 500, 2 + r() * 2); c.fill(); } }
-    world.hoops.forEach(function (hp) { if (A.hoopRig) A.hoopRig(c, hp, 0, L.theme); });
+    if (L.drag) A.deep(c, 0, 0, 1280, 720, 2);
+    A.bigWheel(c, world, 0, L.theme);
+    if (L.rule && L.rule.k === 'big') A.endZones(c, L.rule.x, ['#ffaa3b', '#ff6f91'], 0, -1);
+    if (L.wrap) A.joined(c, L.wrap, 0.4);
+    if (L.tilt && L.tilt.still) A.compass(c, 0.5, 0);
+    if (L.me && L.me.lift) [L.p1, L.p2].forEach(function (q) { if (q) A.pillar(c, q.x, q.y, 0, L.theme); });
+    A.hoopRigs(c, world.hoops, 0, L.theme, 0, 0);
     world.parts.forEach(function (p) { if (p.t === 'zone' || p.t === 'portal') A.part(c, p, 0, L.theme); });
     world.hoops.forEach(function (hp) { A.hoopBack(c, hp, null, 0, L.theme); });
     world.parts.forEach(function (p) { if (p.t !== 'zone' && p.t !== 'portal' && p.t !== 'pool') A.part(c, p, 0, L.theme); });
     var sp = L.p1; c.save(); c.translate(sp.x, sp.y); c.scale(1.5, 1.5); A.blob(c, 'mochi', 0, 0, { mood: 'idle', t: 1, look: [0.6, -0.5] }); c.restore();
+    if (world.big) A.ball(c, world.big, -1, 1, null, { still: 1, t: 0 });
+    world.parts.forEach(function (p) { A.partFront(c, p, 0, L.theme); });
     world.parts.forEach(function (p) { if (p.t === 'pool') A.part(c, p, 0, L.theme); });
     world.hoops.forEach(function (hp) { A.hoopFront(c, hp, A.staticNet(hp, 0), 0, L.theme, { noMark: true }); });
+    if (L.tilt && !L.tilt.still) A.sea(c, 0, 1280, 720, 1);
+    if (L.dark) { var dg = c.createRadialGradient(640, 330, 60, 640, 360, 760); dg.addColorStop(0, 'rgba(7,3,24,.2)'); dg.addColorStop(0.4, 'rgba(7,3,24,.62)'); dg.addColorStop(1, 'rgba(7,3,24,.9)'); c.fillStyle = dg; c.fillRect(0, 0, 1280, 720); }
     c.restore();
   }
 

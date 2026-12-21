@@ -306,7 +306,7 @@ html[lang^=zh] .lhead .lt b{font-weight:400;font-size:21px}
 @keyframes fadeIn{from{opacity:0}}
 .lv::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,9,38,0) 38%,rgba(14,9,38,.86));pointer-events:none}
 .lv .n{position:absolute;z-index:1;left:8px;top:8px;min-width:30px;height:30px;padding:0 7px;border-radius:10px;display:grid;place-items:center;background:rgba(14,9,38,.75);border:1px solid var(--edge);font:700 16px/1 var(--num);color:#fff}
-.lv .k{position:absolute;z-index:1;left:10px;bottom:9px;right:62px;font:800 12px/1.2 var(--ui);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv .k{position:absolute;z-index:1;left:10px;bottom:9px;right:62px;font:800 12px/1.2 var(--ui);color:#fff;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:balance}
 .lv .st{position:absolute;z-index:1;right:9px;bottom:9px;display:flex;gap:2px}
 .lv .st i,.stars3 i{display:block;width:15px;height:15px;background:rgba(255,255,255,.25);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
 .lv .st i.on{background:linear-gradient(180deg,#fff3a6,#ffc21f)}
@@ -613,6 +613,7 @@ html[lang=en] .sheet h3{font-weight:700}
   .bzc{width:52px;height:52px}.bzc b{font-size:20px}
   .bzs b{font-size:21px}
   .chip2{font-size:11px;padding:5px 9px}
+  .mrow{margin:0 -70px}
   .rl{left:2px;padding:2px 7px 2px 3px;gap:3px}.hp.r .rl{right:2px}
   .rl .d{width:10px;height:10px}.rl .d.s{width:12px;height:12px}.rl .bar{width:56px}
   #tip{font-size:13.5px;padding:7px 13px 7px 9px}
@@ -696,7 +697,7 @@ html[lang=en] .sheet h3{font-weight:700}
   .champ.sm canvas{width:84px;height:84px}
   .stars3 i{width:34px;height:34px}.stars3 i:nth-child(2){width:42px;height:42px}
   .vsrow .big{font-size:32px}
-  .stats2{padding:4px 10px;gap:0}.srow b{font-size:16px}
+  .stats2{padding:4px 10px;gap:0}.srow b{font-size:16px}.srow.opt{display:none}
   .stat{padding:6px 4px}.stat b{font-size:19px}
   .bzres .big{font-size:44px}
   .sheet .btns{max-width:none;flex-direction:row;flex-wrap:wrap}
@@ -5594,17 +5595,18 @@ var KeepAlive = (function () {
   }
 
   // a speech bubble pointing down at (x, y)
-  function bubble(c, x, y, text, col, k, font) {
+  function bubble(c, x, y, text, col, k, font, lim) { // lim: [left, right] of what can be seen; the box moves over to stay inside, its tip stays at x
     if (k <= 0) return;
     c.save(); c.translate(x, y); var sc = k < 1 ? 0.4 + 0.6 * (1 - Math.pow(1 - k, 3)) + Math.sin(k * Math.PI) * 0.12 : 1; c.scale(sc, sc);
     c.font = font || '700 26px Fredoka, "BHRound", sans-serif';
-    var tw = Math.max(40, c.measureText(text).width), bw = tw + 30, bh = 46;
-    c.beginPath(); rrPath(c, -bw / 2, -bh - 14, bw, bh, 18); c.moveTo(-9, -15); c.lineTo(0, -2); c.lineTo(9, -15);
+    var tw = Math.max(40, c.measureText(text).width), bw = tw + 30, bh = 46, bx = -bw / 2;
+    if (lim) bx = Math.min(-26, Math.max(26 - bw, Math.max(lim[0] + 8 - x, Math.min(lim[1] - 8 - x - bw, bx))));
+    c.beginPath(); rrPath(c, bx, -bh - 14, bw, bh, 18); c.moveTo(-9, -15); c.lineTo(0, -2); c.lineTo(9, -15);
     c.fillStyle = 'rgba(20,14,48,.25)'; c.save(); c.translate(0, 4); c.fill(); c.restore();
-    c.beginPath(); rrPath(c, -bw / 2, -bh - 14, bw, bh, 18); c.fillStyle = '#ffffff'; c.fill();
+    c.beginPath(); rrPath(c, bx, -bh - 14, bw, bh, 18); c.fillStyle = '#ffffff'; c.fill();
     c.beginPath(); c.moveTo(-10, -15.5); c.lineTo(0, -2); c.lineTo(10, -15.5); c.closePath(); c.fill();
-    c.beginPath(); rrPath(c, -bw / 2, -bh - 14, bw, bh, 18); c.lineWidth = 3; c.strokeStyle = col || OL; c.stroke();
-    c.fillStyle = OL; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, -bh / 2 - 13);
+    c.beginPath(); rrPath(c, bx, -bh - 14, bw, bh, 18); c.lineWidth = 3; c.strokeStyle = col || OL; c.stroke();
+    c.fillStyle = OL; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, bx + bw / 2, -bh / 2 - 13);
     c.restore();
   }
   function rrPath(c, x, y, w, h, r) { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
@@ -6249,7 +6251,7 @@ var KeepAlive = (function () {
       wins: function (n) { return n + ' 赢了！'; }, youWin: '你赢了！', youLose: '电脑赢了', nextIn: '点一下继续', firstTo: function (n) { return '先拿 ' + n + ' 座奖杯的人赢'; },
       again: '再来一局', change: '换角色', home: '回到主页', resume: '继续', restart: '重新开始这局', pause: '暂停', skip: '跳过这关',
       sound: '声音', music: '音乐', on: '开', off: '关',
-      goals: '进球', swishes: '空心球', shotsT: '投篮',
+      goals: '进球', swishes: '空心球', shotsT: '投篮', kos: '打晕对方',
       clear: '过关！', nextLv: '下一关', retry: '再玩一次', levels: '选关', starsT: '星星', stars: function (a, b) { return '星星 ' + a + ' / ' + b; },
       star3: '一投就进，三颗星', star2: '三投以内，两颗星', star1: '进了就有一颗星',
       secNew: '新机关', secNewS: '水池、尖刺、炮台、弹板、倒挂篮筐……不用打完上面的关，直接从这里开始', tagNew2: '新',
@@ -6285,7 +6287,7 @@ var KeepAlive = (function () {
       ruleWin: { both: '两个都进了！', paint: '地盘到手！', boss: '怪兽打跑了！', pop: '气球全破了！', big: '推过去了！', potato: '炸了！', king: '守住了！', dodge: '打中啦！', stars: '星星够了！' },
       ruleTip: {
         both: ['两个篮筐都要投进，先做到的人赢', '两个篮筐都要投进'], lamps: ['打亮所有的灯，篮筐才会打开。然后谁先进球谁赢', '打亮所有的灯，篮筐才会打开'],
-        paint: ['球碰到哪块板，哪块就变成你的颜色。先占 4 块的人赢', '球碰到哪块板，哪块就变色。占到 4 块就过关'], boss: ['用球打怪兽。打跑它的时候，打中次数多的人赢', '用球把怪兽打跑'],
+        paint: ['球碰到的板会变成你的颜色。先占 4 块的人赢', '球碰到哪块板，哪块就变色。占到 4 块就过关'], boss: ['用球打怪兽。打跑它的时候，打中次数多的人赢', '用球把怪兽打跑'],
         pop: ['先戳破对方 3 个气球的人赢', '戳破对面的 3 个气球'], big: ['用球撞大球，把它推到对方那边就赢', '用球撞大球，把它推到对面'],
         potato: ['15 秒后爆炸。爆炸时大球在谁那边，谁就输', '15 秒后爆炸，在那之前把大球推到对面'], king: ['最后进球的人占着篮筐。一共占满 12 秒就赢', '进一球能占住篮筐 5 秒。一共占满 12 秒就过关'],
         dodge: ['先打中对方 3 次的人赢', '打中对面的假人 3 次'], stars: ['先用球接到 3 颗星星的人赢', '用球接到 3 颗星星']
@@ -6311,7 +6313,7 @@ var KeepAlive = (function () {
       wins: function (n) { return n + ' wins!'; }, youWin: 'You win!', youLose: 'The computer wins', nextIn: 'Tap to go on', firstTo: function (n) { return 'First to ' + n + ' trophies wins'; },
       again: 'Play again', change: 'Change blobs', home: 'Main menu', resume: 'Resume', restart: 'Restart this match', pause: 'Paused', skip: 'Skip this level',
       sound: 'Sound', music: 'Music', on: 'On', off: 'Off',
-      goals: 'Baskets', swishes: 'Swishes', shotsT: 'Shots',
+      goals: 'Baskets', swishes: 'Swishes', shotsT: 'Shots', kos: 'Knock-outs',
       clear: 'Cleared!', nextLv: 'Next level', retry: 'Try again', levels: 'Levels', starsT: 'Stars', stars: function (a, b) { return 'Stars ' + a + ' / ' + b; },
       star3: 'First shot in: three stars', star2: 'In three shots: two stars', star1: 'Any basket: one star',
       secNew: 'New gadgets', secNewS: 'Water, spikes, cannons, flippers, an upside-down hoop… start here any time, no need to finish the levels above', tagNew2: 'New',
@@ -6547,7 +6549,7 @@ var KeepAlive = (function () {
     });
   }
   function onLive(M) {
-    pushText(M, t('go'), W / 2, 160, '#ffffff', 92, 0.75, 'go');
+    pushText(M, t('go'), W / 2, view.h < 520 ? 300 : 160, '#ffffff', 92, 0.75, 'go'); // (on a short screen the score bar is in the way higher up)
     S.play('go');
     if (M.mode !== 'solo' && M.mode !== 'blitz' && M.wins.some(function (n) { return n === M.target - 1; })) { pushText(M, t('matchPt'), W / 2, 236, '#ff6f61', 40, 1.4, 'tag'); S.play('ready'); }
   }
@@ -6879,7 +6881,7 @@ var KeepAlive = (function () {
   // a hard knock on the head: the player can do nothing for a while. Tapping the button wakes it up sooner
   function daze(M, pl, T) {
     if (M.guest || pl.stun > 0 || pl.guard > 0 || shielded(M, pl)) return;
-    pl.stun = pl.stunMax = T; pl.hold = false; pl.ice = 0; pl.stuckT = M.world.t;
+    pl.stun = pl.stunMax = T; pl.hold = false; pl.ice = 0; pl.stuckT = M.world.t; if (M.stats[1 - pl.i]) M.stats[1 - pl.i].ko = (M.stats[1 - pl.i].ko || 0) + 1;
     cue(M, 'stun', { i: pl.i, T: T });
   }
   // a ball on a player's head. Answers true when a switch has dealt with it
@@ -6943,7 +6945,7 @@ var KeepAlive = (function () {
     if (k === 'stun') {
       pl.mood = 'dizzy'; pl.moodT = d.T; pl.stunMax = d.T; pl.sq = 0.8; pl.earV += 14; pl.hold = false;
       stars(M, x, y - 20); burst(M, x, y - 10, '#ffe14d', 14, 380); shock(M, x, y, 70, '#fff2a0', 0.35); camShake(M, 0.4, 0, 5); hitStop(M, 0.06);
-      pushText(M, t('stunT'), x, y - 110, '#ffe14d', 50, 1.2, 'big'); if (me) { S.play('stun', { pan: pan(x) }); buzz(pl.kind === 'human' ? [60, 40, 60] : 30); }
+      pushText(M, t('stunT'), x, Math.max(96, y - 156), '#ffe14d', 50, 1.2, 'big'); if (me) { S.play('stun', { pan: pan(x) }); buzz(pl.kind === 'human' ? [60, 40, 60] : 30); }
       if (pl.kind !== 'bot') botReact(M, 'iStunned');
     } else if (k === 'block') { shock(M, x, y + 20, 80, '#8fe8b0', 0.45); sparks(M, x, y + 20, '#d8ffe6', 18, 520); pushText(M, t('blockT'), x, y - 100, '#a8f5c4', 42, 1.0, 'pop'); if (me) S.play('block', { pan: pan(x) }); }
     else if (k === 'head') { burst(M, d.x, d.y, A.char(M.chars[d.i]).c, 14, 380); shock(M, d.x, d.y, 60, '#ffffff', 0.3); camShake(M, 0.2, 0, -4); hitStop(M, 0.04); pl.mood = 'proud'; pl.moodT = 1; pushText(M, t('headT'), d.x, d.y - 80, '#ffffff', 46, 1.0, 'pop'); if (me) S.play('head', { pan: pan(d.x) }); }
@@ -6951,7 +6953,7 @@ var KeepAlive = (function () {
     else if (k === 'hex') {
       if (d.k === 'freeze') { shock(M, x, y + 20, 70, '#c4f0ff', 0.4); sparks(M, x, y + 20, '#e6faff', 14, 420); pl.hold = false; pl.mood = 'surprised'; pl.moodT = 2.3; }
       else { shock(M, x, y + 20, 60, ITEM_COL[d.k], 0.4); pl.mood = 'worried'; pl.moodT = 1.4; }
-      pushText(M, t('hexN')[d.k], x, y - 90, ITEM_COL[d.k], 38, 1.2, 'pop'); if (me) S.play(d.k === 'freeze' ? 'freeze' : 'hex', { pan: pan(x) });
+      pushText(M, t('hexN')[d.k], x, d.k === 'freeze' ? Math.max(96, y - 146) : y - 90, ITEM_COL[d.k], 38, 1.2, 'pop'); if (me) S.play(d.k === 'freeze' ? 'freeze' : 'hex', { pan: pan(x) });
     } else if (k === 'event') { pushText(M, t('evN')[d.k] + (d.k === 'wind' ? (d.sd > 0 ? ' →' : ' ←') : ''), W / 2, 236, '#ffe14d', 70, EV_WARN + 0.2, 'big'); if (me) S.play('evwarn'); }
     else if (k === 'half') { halfFx(M, d, d.i); if (d.k) pushText(M, t(d.k), d.x, d.y - 100, d.k === 'kingNow' ? A.char(M.chars[d.i]).c : '#ffffff', 42, 1.1, 'pop'); } // a basket that does not end the round yet (22-rules.js)
     else if (k === 'other') pushText(M, t('otherHoop'), d.x, d.y - 100, '#ffe9a8', 38, 1.1, 'pop');
@@ -7404,9 +7406,11 @@ var KeepAlive = (function () {
     else if (k === 'pop') { dy = -age * 60; sc = age < 0.12 ? 0.5 + age / 0.12 * 0.6 : 1.1 - Math.min(0.1, (age - 0.12)); }
     else if (k === 'close') { rot = Math.sin(age * 18) * 0.08 * a; sc = age < 0.15 ? 0.6 + age / 0.15 * 0.4 : 1; dy = -age * 20; }
     else if (k === 'tag') { sc = age < 0.2 ? 0.7 + age / 0.2 * 0.3 : 1; }
-    c.save(); c.translate(tx.x, tx.y + dy); c.scale(sc, sc); c.rotate(rot);
+    c.save(); c.font = '700 ' + tx.size + 'px ' + fontOf('head');
+    if (tx.w == null) tx.w = c.measureText(tx.s).width / 2 + tx.size * 0.2; // (half of it: a word near the edge moves in, so that all of it is seen)
+    var l = -view.ox / view.s + tx.w * sc + 6, r = (view.w - view.ox) / view.s - tx.w * sc - 6;
+    c.translate(l < r ? clamp(tx.x, l, r) : tx.x, tx.y + dy); c.scale(sc, sc); c.rotate(rot);
     c.globalAlpha = Math.min(1, a * 3.2);
-    c.font = '700 ' + tx.size + 'px ' + fontOf('head');
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     var lw = Math.max(4, tx.size * 0.17);
     c.fillStyle = 'rgba(20,12,46,.45)'; c.fillText(tx.s, 0, tx.size * 0.1); // a soft drop shadow
@@ -7577,16 +7581,17 @@ var KeepAlive = (function () {
     drawFx(c, M, false);
     c.save(); c.globalCompositeOperation = 'lighter'; drawFx(c, M, true); c.restore();
     // words above the players: the emotes, and in the first round a hint about the keys
+    var seen = [vx0 + 70, vx1 - 70];
     M.pl.forEach(function (pl) {
       var B = bodyOf(M, pl), top = B.y - B.up - (pl.hop + 74) * BLOB_S - 22; if (B.fall) return;
       if (pl.emo) {
         var e = pl.emo, k = Math.min(1, e.t / 0.22), fade = Math.min(1, (2.2 - e.t) / 0.3);
-        c.save(); c.globalAlpha = Math.max(0, fade); A.bubble(c, B.x, top, t('emo')[e.k], A.char(pl.ch).c, k, '700 26px ' + fontOf('head')); c.restore();
-      } else if (pl.stun > 0 && pl.kind === 'human' && M === G) { c.save(); A.bubble(c, B.x, top - 34, t('wakeT'), '#ffcf3a', 1 + Math.sin(tt * 22) * 0.001, '700 24px ' + fontOf('head')); c.restore();
+        c.save(); c.globalAlpha = Math.max(0, fade); A.bubble(c, B.x, top, t('emo')[e.k], A.char(pl.ch).c, k, '700 26px ' + fontOf('head'), seen); c.restore();
+      } else if ((pl.stun > 0 || pl.ice > 0) && pl.kind === 'human' && M === G) { c.save(); A.bubble(c, B.x, top - 34, t('wakeT'), '#ffcf3a', 1, '700 24px ' + fontOf('head'), seen); c.restore();
       } else if (M.round === 1 && M.mode !== 'demo' && M.mode !== 'net' && pl.kind === 'human' && (M.phase === 'intro' || (M.phase === 'live' && M.pt < 2.2 && !pl.shots))) {
         var hint = M.mode === 'duo' ? t(touchDev ? (pl.i ? 'p2touch' : 'p1touch') : (pl.i ? 'p2keys' : 'p1keys')) : t('holdHint');
         var ka = M.phase === 'intro' ? Math.min(1, M.pt * 4) : Math.min(1, (2.2 - M.pt) * 3);
-        c.save(); c.globalAlpha = Math.max(0, ka); A.bubble(c, B.x, top, hint, A.char(pl.ch).c, 1, '700 22px ' + fontOf('head')); c.restore();
+        c.save(); c.globalAlpha = Math.max(0, ka); A.bubble(c, B.x, top, hint, A.char(pl.ch).c, 1, '700 22px ' + fontOf('head'), seen); c.restore();
       }
     });
     c.restore();
@@ -7890,7 +7895,12 @@ var KeepAlive = (function () {
   }
   function placeTip() { // upright: between the court and the buttons; else low on the court, or under the score bar when there is something to hit down there
     var el = $('#tip'); if (el.hidden) return;
-    if (view.portrait) { var h = el.offsetHeight, a = view.oy + H * view.s, b = view.h - view.padH - 12; el.style.top = Math.max(view.oy + 60, Math.min(a + 10, b - h)) + 'px'; el.style.bottom = 'auto'; }
+    el.style.left = el.style.maxWidth = '';
+    if (view.portrait) {
+      var put = function () { var y = Math.max(view.oy + 60, Math.min(view.oy + H * view.s + 10, view.h - view.padH - 12 - el.offsetHeight)); el.style.top = y + 'px'; el.style.bottom = 'auto'; return y + el.offsetHeight; };
+      var end = put(), r = $('#emoB').getBoundingClientRect();
+      if (r.width && (view.w - el.offsetWidth) / 2 < r.right + 4 && end > r.top - 2) { el.style.left = (view.w + r.right) / 2 + 'px'; el.style.maxWidth = (view.w - r.right - 16) + 'px'; put(); } // beside the button of the emotes, not over it
+    }
     else {
       var bot = safe('bottom') + (view.h < 520 ? 8 : 18), y0 = (view.h - bot - el.offsetHeight - 6 - view.oy) / view.s, x1 = el.offsetWidth / 2 / view.s + 20;
       var busy = !!(G && G.world && G.rs) && G.world.parts.some(function (p) { return (p.mat === 'paint' || p.t === 'lamp' || p.t === 'star') && p.y > y0 && Math.abs(p.x - W / 2) < x1; });
@@ -8317,9 +8327,9 @@ var KeepAlive = (function () {
     var mine = M.guest ? 1 : 0, vsMe = M.mode === 'bot' || M.mode === 'net', lost = vsMe && w !== mine;
     var title = vsMe ? (!lost ? t('youWin') : M.mode === 'net' ? t('wins')(M.names[w]) : t('youLose')) : t('wins')((w ? 'P2 ' : 'P1 ') + C[lang]);
     var st = M.stats, nm = function (i) { return M.mode === 'bot' ? (i ? t('cpu') : t('you')) : M.mode === 'net' ? (M.names && M.names[i]) || t('player') : (i ? 'P2' : 'P1'); };
-    var rows = [['goals', 'goals'], ['swishes', 'swish'], ['shotsT', 'shots']].map(function (r) {
-      var a = st[0][r[1]], b = st[1][r[1]];
-      return '<div class="srow"><b class="' + (a > b && r[1] !== 'shots' ? 'hi' : '') + '">' + a + '</b><span>' + esc(t(r[0])) + '</span><b class="' + (b > a && r[1] !== 'shots' ? 'hi' : '') + '">' + b + '</b></div>';
+    var ko = M.ex && M.ex.stun, rows = [['goals', 'goals'], ['swishes', 'swish']].concat(ko ? [['kos', 'ko']] : [], [['shotsT', 'shots']]).map(function (r) {
+      var a = st[0][r[1]] || 0, b = st[1][r[1]] || 0;
+      return '<div class="srow' + (ko && r[1] === 'swish' ? ' opt' : '') + '"><b class="' + (a > b && r[1] !== 'shots' ? 'hi' : '') + '">' + a + '</b><span>' + esc(t(r[0])) + '</span><b class="' + (b > a && r[1] !== 'shots' ? 'hi' : '') + '">' + b + '</b></div>';
     }).join('');
     var s = sheet('<div class="podium"><div class="rays"></div><div class="champ"></div><div class="tro"></div></div><h3>' + esc(title) + '</h3>' +
       '<div class="vsrow"><div class="side" style="--pc:' + A.char(M.chars[0]).c + '"><span class="av"></span><b>' + esc(nm(0)) + '</b></div><div class="big">' + M.wins[0] + '<i>:</i>' + M.wins[1] + '</div><div class="side" style="--pc:' + A.char(M.chars[1]).c + '"><span class="av"></span><b>' + esc(nm(1)) + '</b></div></div>' +

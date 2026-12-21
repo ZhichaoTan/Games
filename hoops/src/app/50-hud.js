@@ -132,7 +132,12 @@
   }
   function placeTip() { // upright: between the court and the buttons; else low on the court, or under the score bar when there is something to hit down there
     var el = $('#tip'); if (el.hidden) return;
-    if (view.portrait) { var h = el.offsetHeight, a = view.oy + H * view.s, b = view.h - view.padH - 12; el.style.top = Math.max(view.oy + 60, Math.min(a + 10, b - h)) + 'px'; el.style.bottom = 'auto'; }
+    el.style.left = el.style.maxWidth = '';
+    if (view.portrait) {
+      var put = function () { var y = Math.max(view.oy + 60, Math.min(view.oy + H * view.s + 10, view.h - view.padH - 12 - el.offsetHeight)); el.style.top = y + 'px'; el.style.bottom = 'auto'; return y + el.offsetHeight; };
+      var end = put(), r = $('#emoB').getBoundingClientRect();
+      if (r.width && (view.w - el.offsetWidth) / 2 < r.right + 4 && end > r.top - 2) { el.style.left = (view.w + r.right) / 2 + 'px'; el.style.maxWidth = (view.w - r.right - 16) + 'px'; put(); } // beside the button of the emotes, not over it
+    }
     else {
       var bot = safe('bottom') + (view.h < 520 ? 8 : 18), y0 = (view.h - bot - el.offsetHeight - 6 - view.oy) / view.s, x1 = el.offsetWidth / 2 / view.s + 20;
       var busy = !!(G && G.world && G.rs) && G.world.parts.some(function (p) { return (p.mat === 'paint' || p.t === 'lamp' || p.t === 'star') && p.y > y0 && Math.abs(p.x - W / 2) < x1; });

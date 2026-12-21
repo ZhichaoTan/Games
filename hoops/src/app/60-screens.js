@@ -306,9 +306,9 @@
     var mine = M.guest ? 1 : 0, vsMe = M.mode === 'bot' || M.mode === 'net', lost = vsMe && w !== mine;
     var title = vsMe ? (!lost ? t('youWin') : M.mode === 'net' ? t('wins')(M.names[w]) : t('youLose')) : t('wins')((w ? 'P2 ' : 'P1 ') + C[lang]);
     var st = M.stats, nm = function (i) { return M.mode === 'bot' ? (i ? t('cpu') : t('you')) : M.mode === 'net' ? (M.names && M.names[i]) || t('player') : (i ? 'P2' : 'P1'); };
-    var rows = [['goals', 'goals'], ['swishes', 'swish'], ['shotsT', 'shots']].map(function (r) {
-      var a = st[0][r[1]], b = st[1][r[1]];
-      return '<div class="srow"><b class="' + (a > b && r[1] !== 'shots' ? 'hi' : '') + '">' + a + '</b><span>' + esc(t(r[0])) + '</span><b class="' + (b > a && r[1] !== 'shots' ? 'hi' : '') + '">' + b + '</b></div>';
+    var ko = M.ex && M.ex.stun, rows = [['goals', 'goals'], ['swishes', 'swish']].concat(ko ? [['kos', 'ko']] : [], [['shotsT', 'shots']]).map(function (r) {
+      var a = st[0][r[1]] || 0, b = st[1][r[1]] || 0;
+      return '<div class="srow' + (ko && r[1] === 'swish' ? ' opt' : '') + '"><b class="' + (a > b && r[1] !== 'shots' ? 'hi' : '') + '">' + a + '</b><span>' + esc(t(r[0])) + '</span><b class="' + (b > a && r[1] !== 'shots' ? 'hi' : '') + '">' + b + '</b></div>';
     }).join('');
     var s = sheet('<div class="podium"><div class="rays"></div><div class="champ"></div><div class="tro"></div></div><h3>' + esc(title) + '</h3>' +
       '<div class="vsrow"><div class="side" style="--pc:' + A.char(M.chars[0]).c + '"><span class="av"></span><b>' + esc(nm(0)) + '</b></div><div class="big">' + M.wins[0] + '<i>:</i>' + M.wins[1] + '</div><div class="side" style="--pc:' + A.char(M.chars[1]).c + '"><span class="av"></span><b>' + esc(nm(1)) + '</b></div></div>' +

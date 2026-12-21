@@ -149,7 +149,7 @@
     });
   }
   function onLive(M) {
-    pushText(M, t('go'), W / 2, 160, '#ffffff', 92, 0.75, 'go');
+    pushText(M, t('go'), W / 2, view.h < 520 ? 300 : 160, '#ffffff', 92, 0.75, 'go'); // (on a short screen the score bar is in the way higher up)
     S.play('go');
     if (M.mode !== 'solo' && M.mode !== 'blitz' && M.wins.some(function (n) { return n === M.target - 1; })) { pushText(M, t('matchPt'), W / 2, 236, '#ff6f61', 40, 1.4, 'tag'); S.play('ready'); }
   }

@@ -136,17 +136,18 @@
   }
 
   // a speech bubble pointing down at (x, y)
-  function bubble(c, x, y, text, col, k, font) {
+  function bubble(c, x, y, text, col, k, font, lim) { // lim: [left, right] of what can be seen; the box moves over to stay inside, its tip stays at x
     if (k <= 0) return;
     c.save(); c.translate(x, y); var sc = k < 1 ? 0.4 + 0.6 * (1 - Math.pow(1 - k, 3)) + Math.sin(k * Math.PI) * 0.12 : 1; c.scale(sc, sc);
     c.font = font || '700 26px Fredoka, "BHRound", sans-serif';
-    var tw = Math.max(40, c.measureText(text).width), bw = tw + 30, bh = 46;
-    c.beginPath(); rrPath(c, -bw / 2, -bh - 14, bw, bh, 18); c.moveTo(-9, -15); c.lineTo(0, -2); c.lineTo(9, -15);
+    var tw = Math.max(40, c.measureText(text).width), bw = tw + 30, bh = 46, bx = -bw / 2;
+    if (lim) bx = Math.min(-26, Math.max(26 - bw, Math.max(lim[0] + 8 - x, Math.min(lim[1] - 8 - x - bw, bx))));
+    c.beginPath(); rrPath(c, bx, -bh - 14, bw, bh, 18); c.moveTo(-9, -15); c.lineTo(0, -2); c.lineTo(9, -15);
     c.fillStyle = 'rgba(20,14,48,.25)'; c.save(); c.translate(0, 4); c.fill(); c.restore();
-    c.beginPath(); rrPath(c, -bw / 2, -bh - 14, bw, bh, 18); c.fillStyle = '#ffffff'; c.fill();
+    c.beginPath(); rrPath(c, bx, -bh - 14, bw, bh, 18); c.fillStyle = '#ffffff'; c.fill();
     c.beginPath(); c.moveTo(-10, -15.5); c.lineTo(0, -2); c.lineTo(10, -15.5); c.closePath(); c.fill();
-    c.beginPath(); rrPath(c, -bw / 2, -bh - 14, bw, bh, 18); c.lineWidth = 3; c.strokeStyle = col || OL; c.stroke();
-    c.fillStyle = OL; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, -bh / 2 - 13);
+    c.beginPath(); rrPath(c, bx, -bh - 14, bw, bh, 18); c.lineWidth = 3; c.strokeStyle = col || OL; c.stroke();
+    c.fillStyle = OL; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, bx + bw / 2, -bh / 2 - 13);
     c.restore();
   }
   function rrPath(c, x, y, w, h, r) { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }

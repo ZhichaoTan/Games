@@ -135,7 +135,7 @@
   // a hard knock on the head: the player can do nothing for a while. Tapping the button wakes it up sooner
   function daze(M, pl, T) {
     if (M.guest || pl.stun > 0 || pl.guard > 0 || shielded(M, pl)) return;
-    pl.stun = pl.stunMax = T; pl.hold = false; pl.ice = 0; pl.stuckT = M.world.t;
+    pl.stun = pl.stunMax = T; pl.hold = false; pl.ice = 0; pl.stuckT = M.world.t; if (M.stats[1 - pl.i]) M.stats[1 - pl.i].ko = (M.stats[1 - pl.i].ko || 0) + 1;
     cue(M, 'stun', { i: pl.i, T: T });
   }
   // a ball on a player's head. Answers true when a switch has dealt with it
@@ -199,7 +199,7 @@
     if (k === 'stun') {
       pl.mood = 'dizzy'; pl.moodT = d.T; pl.stunMax = d.T; pl.sq = 0.8; pl.earV += 14; pl.hold = false;
       stars(M, x, y - 20); burst(M, x, y - 10, '#ffe14d', 14, 380); shock(M, x, y, 70, '#fff2a0', 0.35); camShake(M, 0.4, 0, 5); hitStop(M, 0.06);
-      pushText(M, t('stunT'), x, y - 110, '#ffe14d', 50, 1.2, 'big'); if (me) { S.play('stun', { pan: pan(x) }); buzz(pl.kind === 'human' ? [60, 40, 60] : 30); }
+      pushText(M, t('stunT'), x, Math.max(96, y - 156), '#ffe14d', 50, 1.2, 'big'); if (me) { S.play('stun', { pan: pan(x) }); buzz(pl.kind === 'human' ? [60, 40, 60] : 30); }
       if (pl.kind !== 'bot') botReact(M, 'iStunned');
     } else if (k === 'block') { shock(M, x, y + 20, 80, '#8fe8b0', 0.45); sparks(M, x, y + 20, '#d8ffe6', 18, 520); pushText(M, t('blockT'), x, y - 100, '#a8f5c4', 42, 1.0, 'pop'); if (me) S.play('block', { pan: pan(x) }); }
     else if (k === 'head') { burst(M, d.x, d.y, A.char(M.chars[d.i]).c, 14, 380); shock(M, d.x, d.y, 60, '#ffffff', 0.3); camShake(M, 0.2, 0, -4); hitStop(M, 0.04); pl.mood = 'proud'; pl.moodT = 1; pushText(M, t('headT'), d.x, d.y - 80, '#ffffff', 46, 1.0, 'pop'); if (me) S.play('head', { pan: pan(d.x) }); }
@@ -207,7 +207,7 @@
     else if (k === 'hex') {
       if (d.k === 'freeze') { shock(M, x, y + 20, 70, '#c4f0ff', 0.4); sparks(M, x, y + 20, '#e6faff', 14, 420); pl.hold = false; pl.mood = 'surprised'; pl.moodT = 2.3; }
       else { shock(M, x, y + 20, 60, ITEM_COL[d.k], 0.4); pl.mood = 'worried'; pl.moodT = 1.4; }
-      pushText(M, t('hexN')[d.k], x, y - 90, ITEM_COL[d.k], 38, 1.2, 'pop'); if (me) S.play(d.k === 'freeze' ? 'freeze' : 'hex', { pan: pan(x) });
+      pushText(M, t('hexN')[d.k], x, d.k === 'freeze' ? Math.max(96, y - 146) : y - 90, ITEM_COL[d.k], 38, 1.2, 'pop'); if (me) S.play(d.k === 'freeze' ? 'freeze' : 'hex', { pan: pan(x) });
     } else if (k === 'event') { pushText(M, t('evN')[d.k] + (d.k === 'wind' ? (d.sd > 0 ? ' →' : ' ←') : ''), W / 2, 236, '#ffe14d', 70, EV_WARN + 0.2, 'big'); if (me) S.play('evwarn'); }
     else if (k === 'half') { halfFx(M, d, d.i); if (d.k) pushText(M, t(d.k), d.x, d.y - 100, d.k === 'kingNow' ? A.char(M.chars[d.i]).c : '#ffffff', 42, 1.1, 'pop'); } // a basket that does not end the round yet (22-rules.js)
     else if (k === 'other') pushText(M, t('otherHoop'), d.x, d.y - 100, '#ffe9a8', 38, 1.1, 'pop');

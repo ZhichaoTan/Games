@@ -154,16 +154,17 @@
     drawFx(c, M, false);
     c.save(); c.globalCompositeOperation = 'lighter'; drawFx(c, M, true); c.restore();
     // words above the players: the emotes, and in the first round a hint about the keys
+    var seen = [vx0 + 70, vx1 - 70];
     M.pl.forEach(function (pl) {
       var B = bodyOf(M, pl), top = B.y - B.up - (pl.hop + 74) * BLOB_S - 22; if (B.fall) return;
       if (pl.emo) {
         var e = pl.emo, k = Math.min(1, e.t / 0.22), fade = Math.min(1, (2.2 - e.t) / 0.3);
-        c.save(); c.globalAlpha = Math.max(0, fade); A.bubble(c, B.x, top, t('emo')[e.k], A.char(pl.ch).c, k, '700 26px ' + fontOf('head')); c.restore();
-      } else if (pl.stun > 0 && pl.kind === 'human' && M === G) { c.save(); A.bubble(c, B.x, top - 34, t('wakeT'), '#ffcf3a', 1 + Math.sin(tt * 22) * 0.001, '700 24px ' + fontOf('head')); c.restore();
+        c.save(); c.globalAlpha = Math.max(0, fade); A.bubble(c, B.x, top, t('emo')[e.k], A.char(pl.ch).c, k, '700 26px ' + fontOf('head'), seen); c.restore();
+      } else if ((pl.stun > 0 || pl.ice > 0) && pl.kind === 'human' && M === G) { c.save(); A.bubble(c, B.x, top - 34, t('wakeT'), '#ffcf3a', 1, '700 24px ' + fontOf('head'), seen); c.restore();
       } else if (M.round === 1 && M.mode !== 'demo' && M.mode !== 'net' && pl.kind === 'human' && (M.phase === 'intro' || (M.phase === 'live' && M.pt < 2.2 && !pl.shots))) {
         var hint = M.mode === 'duo' ? t(touchDev ? (pl.i ? 'p2touch' : 'p1touch') : (pl.i ? 'p2keys' : 'p1keys')) : t('holdHint');
         var ka = M.phase === 'intro' ? Math.min(1, M.pt * 4) : Math.min(1, (2.2 - M.pt) * 3);
-        c.save(); c.globalAlpha = Math.max(0, ka); A.bubble(c, B.x, top, hint, A.char(pl.ch).c, 1, '700 22px ' + fontOf('head')); c.restore();
+        c.save(); c.globalAlpha = Math.max(0, ka); A.bubble(c, B.x, top, hint, A.char(pl.ch).c, 1, '700 22px ' + fontOf('head'), seen); c.restore();
       }
     });
     c.restore();

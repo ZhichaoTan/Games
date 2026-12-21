@@ -1,13 +1,14 @@
-// node hoops/dev/online2.js [out folder] : the extra switches online, in two browser pages, with pictures of both at the same moment.
+// node hoops/dev/online2.js [out folder] [--host=1280x720] [--guest=844x390] : the extra switches online, in two browser pages, with pictures of both at the same moment.
 // The host switches some on in the room; the guest sees them there. Then on a few courts: items, a surprise, a knock-out, a jump, a rule.
 // needs: server on 8080 at the repo root, and `npx -p peer@1 peerjs --port 9000 --host 127.0.0.1`. About 50 s.
 const { chromium } = require('playwright'), path = require('path');
-const OUT = process.argv[2] || '/tmp/claude-0'; let bad = 0;
+const OUT = process.argv.slice(2).find(a => a[0] !== '-') || '/tmp/claude-0'; let bad = 0;
+const size = (k, d) => ((process.argv.find(a => a.startsWith('--' + k + '=')) || '=' + d).split('=')[1]).split('x').map(Number), HS = size('host', '1280x720'), GS = size('guest', '844x390');
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; };
 (async () => {
   const b = await chromium.launch();
   const mk = async (w, h, touch) => { const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch, isMobile: !!touch, locale: 'zh-CN' }); const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); return p; };
-  const H = await mk(1280, 720), E = await mk(844, 390, true), url = 'http://localhost:8080/hoops/?debug&ph=127.0.0.1:9000&lag=40';
+  const H = await mk(HS[0], HS[1], HS[0] < 1000), E = await mk(GS[0], GS[1], GS[0] < 1000), url = 'http://localhost:8080/hoops/?debug&ph=127.0.0.1:9000&lag=40';
   await Promise.all([H.goto(url), E.goto(url)]); await H.waitForTimeout(700);
   await H.click('.mode.net'); await H.fill('#nameIn', '小王'); await H.click('#openB'); await H.waitForTimeout(1300);
   const code = await H.evaluate(() => document.querySelector('#roomCode').dataset.c);

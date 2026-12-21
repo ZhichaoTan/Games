@@ -221,7 +221,7 @@ html[lang^=zh] .lhead .lt b{font-weight:400;font-size:21px}
 @keyframes fadeIn{from{opacity:0}}
 .lv::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,9,38,0) 38%,rgba(14,9,38,.86));pointer-events:none}
 .lv .n{position:absolute;z-index:1;left:8px;top:8px;min-width:30px;height:30px;padding:0 7px;border-radius:10px;display:grid;place-items:center;background:rgba(14,9,38,.75);border:1px solid var(--edge);font:700 16px/1 var(--num);color:#fff}
-.lv .k{position:absolute;z-index:1;left:10px;bottom:9px;right:62px;font:800 12px/1.2 var(--ui);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv .k{position:absolute;z-index:1;left:10px;bottom:9px;right:62px;font:800 12px/1.2 var(--ui);color:#fff;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:balance}
 .lv .st{position:absolute;z-index:1;right:9px;bottom:9px;display:flex;gap:2px}
 .lv .st i,.stars3 i{display:block;width:15px;height:15px;background:rgba(255,255,255,.25);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
 .lv .st i.on{background:linear-gradient(180deg,#fff3a6,#ffc21f)}
@@ -528,6 +528,7 @@ html[lang=en] .sheet h3{font-weight:700}
   .bzc{width:52px;height:52px}.bzc b{font-size:20px}
   .bzs b{font-size:21px}
   .chip2{font-size:11px;padding:5px 9px}
+  .mrow{margin:0 -70px}
   .rl{left:2px;padding:2px 7px 2px 3px;gap:3px}.hp.r .rl{right:2px}
   .rl .d{width:10px;height:10px}.rl .d.s{width:12px;height:12px}.rl .bar{width:56px}
   #tip{font-size:13.5px;padding:7px 13px 7px 9px}
@@ -611,7 +612,7 @@ html[lang=en] .sheet h3{font-weight:700}
   .champ.sm canvas{width:84px;height:84px}
   .stars3 i{width:34px;height:34px}.stars3 i:nth-child(2){width:42px;height:42px}
   .vsrow .big{font-size:32px}
-  .stats2{padding:4px 10px;gap:0}.srow b{font-size:16px}
+  .stats2{padding:4px 10px;gap:0}.srow b{font-size:16px}.srow.opt{display:none}
   .stat{padding:6px 4px}.stat b{font-size:19px}
   .bzres .big{font-size:44px}
   .sheet .btns{max-width:none;flex-direction:row;flex-wrap:wrap}

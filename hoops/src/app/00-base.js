@@ -41,7 +41,7 @@
       wins: function (n) { return n + ' 赢了！'; }, youWin: '你赢了！', youLose: '电脑赢了', nextIn: '点一下继续', firstTo: function (n) { return '先拿 ' + n + ' 座奖杯的人赢'; },
       again: '再来一局', change: '换角色', home: '回到主页', resume: '继续', restart: '重新开始这局', pause: '暂停', skip: '跳过这关',
       sound: '声音', music: '音乐', on: '开', off: '关',
-      goals: '进球', swishes: '空心球', shotsT: '投篮',
+      goals: '进球', swishes: '空心球', shotsT: '投篮', kos: '打晕对方',
       clear: '过关！', nextLv: '下一关', retry: '再玩一次', levels: '选关', starsT: '星星', stars: function (a, b) { return '星星 ' + a + ' / ' + b; },
       star3: '一投就进，三颗星', star2: '三投以内，两颗星', star1: '进了就有一颗星',
       secNew: '新机关', secNewS: '水池、尖刺、炮台、弹板、倒挂篮筐……不用打完上面的关，直接从这里开始', tagNew2: '新',
@@ -77,7 +77,7 @@
       ruleWin: { both: '两个都进了！', paint: '地盘到手！', boss: '怪兽打跑了！', pop: '气球全破了！', big: '推过去了！', potato: '炸了！', king: '守住了！', dodge: '打中啦！', stars: '星星够了！' },
       ruleTip: {
         both: ['两个篮筐都要投进，先做到的人赢', '两个篮筐都要投进'], lamps: ['打亮所有的灯，篮筐才会打开。然后谁先进球谁赢', '打亮所有的灯，篮筐才会打开'],
-        paint: ['球碰到哪块板，哪块就变成你的颜色。先占 4 块的人赢', '球碰到哪块板，哪块就变色。占到 4 块就过关'], boss: ['用球打怪兽。打跑它的时候，打中次数多的人赢', '用球把怪兽打跑'],
+        paint: ['球碰到的板会变成你的颜色。先占 4 块的人赢', '球碰到哪块板，哪块就变色。占到 4 块就过关'], boss: ['用球打怪兽。打跑它的时候，打中次数多的人赢', '用球把怪兽打跑'],
         pop: ['先戳破对方 3 个气球的人赢', '戳破对面的 3 个气球'], big: ['用球撞大球，把它推到对方那边就赢', '用球撞大球，把它推到对面'],
         potato: ['15 秒后爆炸。爆炸时大球在谁那边，谁就输', '15 秒后爆炸，在那之前把大球推到对面'], king: ['最后进球的人占着篮筐。一共占满 12 秒就赢', '进一球能占住篮筐 5 秒。一共占满 12 秒就过关'],
         dodge: ['先打中对方 3 次的人赢', '打中对面的假人 3 次'], stars: ['先用球接到 3 颗星星的人赢', '用球接到 3 颗星星']
@@ -103,7 +103,7 @@
       wins: function (n) { return n + ' wins!'; }, youWin: 'You win!', youLose: 'The computer wins', nextIn: 'Tap to go on', firstTo: function (n) { return 'First to ' + n + ' trophies wins'; },
       again: 'Play again', change: 'Change blobs', home: 'Main menu', resume: 'Resume', restart: 'Restart this match', pause: 'Paused', skip: 'Skip this level',
       sound: 'Sound', music: 'Music', on: 'On', off: 'Off',
-      goals: 'Baskets', swishes: 'Swishes', shotsT: 'Shots',
+      goals: 'Baskets', swishes: 'Swishes', shotsT: 'Shots', kos: 'Knock-outs',
       clear: 'Cleared!', nextLv: 'Next level', retry: 'Try again', levels: 'Levels', starsT: 'Stars', stars: function (a, b) { return 'Stars ' + a + ' / ' + b; },
       star3: 'First shot in: three stars', star2: 'In three shots: two stars', star1: 'Any basket: one star',
       secNew: 'New gadgets', secNewS: 'Water, spikes, cannons, flippers, an upside-down hoop… start here any time, no need to finish the levels above', tagNew2: 'New',

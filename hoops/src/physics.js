@@ -130,9 +130,9 @@
     this.blobs = [];
     ['p1', 'p2'].forEach(function (k, i) {
       var s = level[k]; if (!s) return;
-      self.blobs.push({ i: i, x: s.x, y: s.y, bx: s.x, by: s.y, on: s.on, r: BLOB_R, hitT: -9, hop: 0, ox: 0, sv: 0, ch: 0, air: null, out: 0 }); // hop: px above its spot; ox: px beside it (sv: how fast it slides); air: [x, y] when it is away from its spot
+      self.blobs.push({ i: i, x: s.x, y: s.y, bx: s.x, by: s.y, on: s.on, r: BLOB_R, hitT: -9, hop: 0, hv: 0, ox: 0, sv: 0, ch: 0, air: null, out: 0 }); // hop: px above its spot; ox: px beside it (sv: how fast it slides); air: [x, y] when it is away from its spot
     });
-    if (opts.solo) this.blobs.length = Math.min(this.blobs.length, 1);
+    if (opts.solo && !(level.rule && level.rule.k === 'dodge')) this.blobs.length = Math.min(this.blobs.length, 1); // (alone on a dodgeball court: a dummy stands there)
     if (opts.walls) this.blobs.forEach(function (b) { // two hidden jelly walls, one in front of each player (the item 'wall' brings them up)
       var sd = b.i ? -1 : 1; self.addPart({ t: 'box', x: b.x + sd * 118, y: b.y - 150, w: 24, h: 190, r: 12, mat: 'jelly', xw: b.i + 1 }, self.parts.length); self.parts[self.parts.length - 1].alive = false;
     });
@@ -308,7 +308,7 @@
     var b = { id: (this._bid = (this._bid || 0) + 1), owner: owner, x: x, y: y, vx: vx, vy: vy, r: BALL_R, age: 0, still: 0, spin: 0, rot: 0,
       touched: false, rimmed: false, boards: 0, pads: 0, warp: 0, inNet: false, scored: false, dead: false, sq: 0, sqa: 0, lastHit: '',
       cap: -1, capT: 0, capCool: 0, wet: 0, // cap: the cannon, pipe or bubble (part index) holding it since capT; wet: when it fell into water
-      k: '', bg: 1, be: 1, bd: 0, m: 1, turn: 0, kid: 0, tr: -1, trT: 0, owi: -1, capD: 1, auto: null, flT: -9, keep: false }; // k: a special ball (home, bomb, ...); kid: 1 + its number when it split off; tr: the ring it just used, until trT; owi: the one-way board it is passing
+      k: '', bg: 1, be: 1, bd: 0, m: 1, turn: 0, kid: 0, tr: -1, trT: 0, owi: -1, capD: 1, auto: null, flT: -9, keep: false, loose: false }; // k: a special ball (home, bomb, ...); kid: 1 + its number when it split off; tr: the ring it just used, until trT; owi: the one-way board it is passing
     this.balls.push(b);
     return b;
   };
@@ -618,7 +618,7 @@
       var bl = this.blobs[i];
       if (bl.i === b.owner && b.age < 0.5 || bl.out) continue;
       var hbl = hitCircle(b.x, b.y, b.r, bl.x, bl.y - bl.r - bl.hop, bl.r);
-      if (hbl) { this.contact(b, { mat: 'blob', blob: bl }, hbl); }
+      if (hbl) { this.contact(b, { mat: 'blob', blob: bl, sv: bl.hv ? [0, -bl.hv] : null }, hbl); } // (hv: a jumping player's speed up: it heads the ball)
     }
     // item bubbles and the golden ball of the extra switches
     for (i = 0; i < this.items.length; i++) { var it = this.items[i]; if (it.gone || b.owner < 0) continue; var ir = it.r + b.r; if ((b.x - it.x) * (b.x - it.x) + (b.y - it.y) * (b.y - it.y) < ir * ir) { it.gone = true; this.ev('item', { item: it, ball: b, x: it.x, y: it.y }); } }
@@ -744,7 +744,7 @@
     b.kid = 1;
     for (var k = 1; k < n; k++) {
       var o = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (spread / Math.max(1, n - 1)) * D2R, sv = Math.max(sp, 260), c = this.addBall(b.owner, b.x, b.y, Math.cos(a + o) * sv, Math.sin(a + o) * sv);
-      this._bid--; c.id = b.id + k / 10; if (b.k) setKind(c, b.k); c.r = b.r; c.age = b.age; c.kid = k + 1; c.touched = b.touched; c.tr = b.tr; c.trT = b.trT; c.gs = b.gs; c.apart = this.t + 0.25; kids.push(c);
+      this._bid--; c.id = b.id + k / 10; if (b.k) setKind(c, b.k); c.r = b.r; c.age = b.age; c.kid = k + 1; c.touched = b.touched; c.loose = b.loose; c.tr = b.tr; c.trT = b.trT; c.gs = b.gs; c.apart = this.t + 0.25; kids.push(c);
     }
     b.apart = this.t + 0.25;
     return kids;

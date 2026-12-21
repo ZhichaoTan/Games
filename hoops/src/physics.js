@@ -31,10 +31,11 @@
     brick: { e: 0.5, mu: 0.25, tough: 150 },  // cracks, then breaks (hp knocks, 2 unless the court says so)
     gear: { e: 0.45, mu: 0.95 },     // grips the ball and flings it the way it turns
     critter: { e: 0.78, mu: 0.08 },  // an animal, a ghost, a robot: a soft knock
-    glove: { e: 0.7, mu: 0.1 },      // a boxing glove on a spring
+    glove: { e: 0.25, mu: 0.1 },     // a boxing glove on a spring
     lamp: { e: 0.75, mu: 0.08 },     // a lamp to light by hitting it
     paint: { e: 0.86, mu: 0.08 },    // takes the colour of whoever hits it
-    lid: { e: 0.55, mu: 0.15 }       // the lid of a locked hoop
+    lid: { e: 0.55, mu: 0.15 },      // the lid of a locked hoop
+    flap: { e: 0.12, mu: 0.04 }      // a trapdoor on a spring: it gives way
   };
   // kinds of ball: a court can use one (ball: 'beach'), an item can give one. r size, g its weight, drag thick air for it,
   // be how much bouncier it is, m its mass when balls knock each other, turn how fast its way bends (radians a second)
@@ -57,12 +58,12 @@
     if (s < a + b + c) { k = (s - a - b) / c; return 1 - k * k * (3 - 2 * k); }
     return 0;
   }
-  // a punch over one cycle: it waits, jumps out (8 %), stays out a moment and is pulled back slowly
+  // a punch over one cycle: it jumps out (13 %), stays out a moment and is pulled back slowly
   function punchCurve(u) {
     var k;
-    if (u < 0.08) { k = u / 0.08; return 1 - (1 - k) * (1 - k); }
-    if (u < 0.18) return 1;
-    if (u < 0.5) { k = (u - 0.18) / 0.32; return 1 - k * k * (3 - 2 * k); }
+    if (u < 0.13) { k = u / 0.13; return 1 - (1 - k) * (1 - k); }
+    if (u < 0.2) return 1;
+    if (u < 0.55) { k = (u - 0.2) / 0.35; return 1 - k * k * (3 - 2 * k); }
     return 0;
   }
   function motion(p, t) {
@@ -129,7 +130,7 @@
     this.blobs = [];
     ['p1', 'p2'].forEach(function (k, i) {
       var s = level[k]; if (!s) return;
-      self.blobs.push({ i: i, x: s.x, y: s.y, bx: s.x, by: s.y, on: s.on, r: BLOB_R, hitT: -9, hop: 0, ox: 0, sv: 0, air: null }); // hop: px above its spot; ox: px beside it (sv: how fast it slides); air: [x, y] when it is away from its spot
+      self.blobs.push({ i: i, x: s.x, y: s.y, bx: s.x, by: s.y, on: s.on, r: BLOB_R, hitT: -9, hop: 0, ox: 0, sv: 0, ch: 0, air: null, out: 0 }); // hop: px above its spot; ox: px beside it (sv: how fast it slides); air: [x, y] when it is away from its spot
     });
     if (opts.solo) this.blobs.length = Math.min(this.blobs.length, 1);
     if (opts.walls) this.blobs.forEach(function (b) { // two hidden jelly walls, one in front of each player (the item 'wall' brings them up)
@@ -146,10 +147,10 @@
     var p = { d: d, i: i, t: d.t, mat: d.mat || (d.t === 'bumper' ? 'bumper' : d.t === 'bomb' ? 'bomb' : d.t === 'balloon' ? 'balloon' : d.t === 'button' ? 'button' : 'wall'),
       alive: true, move: d.move, rot: d.rot, swing: d.swing, hp: d.mat === 'glass' || d.mat === 'cookie' ? (d.hp || 1) : d.mat === 'brick' ? (d.hp || 2) : 0, flash: 0, open: 0, opening: false, fall: null,
       // (every part has the same fields in the same order: the engine reads them much faster that way)
-      fix: false, set: 0, cx: 0, cy: 0, hw: 0, hh: 0, a0: 0, rc: 0, x: 0, y: 0, a: 0, cs: 1, sn: 0, ax: 0, ay: 0, bx: 0, by: 0, mo: null, prev: null,
+      fix: false, set: 0, trg: -9, cx: 0, cy: 0, hw: 0, hh: 0, a0: 0, rc: 0, x: 0, y: 0, a: 0, cs: 1, sn: 0, ax: 0, ay: 0, bx: 0, by: 0, mo: null, prev: null,
       solid: undefined, blinkU: undefined, gf: undefined, ca: 0, su: null, shutT: 0, pressed: false, fa: 0, fw: 0, ch: 0, cv: 0, re: 0, len: null, segs: null, lit: 0, own: -1, hurtT: -9 };
     // a part that never moves is put in its place once (the same numbers, only quicker)
-    p.fix = !(d.move || d.rot || d.swing || d.blink || d.gust || d.free || d.chase || d.push || d.t === 'cannon');
+    p.fix = !(d.move || d.rot || d.swing || d.blink || d.gust || d.free || d.chase || d.push || d.punch || d.t === 'cannon');
     // fa, fw: the angle and speed of a part that turns freely round (px,py); ch, cv: how far a part that runs after the ball, or slides
     // when it is hit, is from its place, and its speed; re: when a burst bubble grows again
     if (d.t === 'box' || d.t === 'button') { p.cx = d.x; p.cy = d.y; p.hw = d.w / 2; p.hh = d.h / 2; p.a0 = (d.a || 0) * D2R; p.rc = d.r != null ? d.r : 4; }
@@ -180,6 +181,7 @@
     var mo = motion(p, t), d = p.d;
     if (d.chase || d.push) { if ((d.chase || d.push).dy) mo.oy += p.ch; else mo.ox += p.ch; }
     if (d.free) { var fm = d.free.link ? this.ids[d.free.link] : p; mo.ang += fm.fa; mo.px = d.free.px; mo.py = d.free.py; }
+    if (d.punch && t - p.trg < d.punch.T) { var pk = punchCurve((t - p.trg) / d.punch.T); mo.ox += (d.punch.dx || 0) * pk; mo.oy += (d.punch.dy || 0) * pk; } // a glove that waits for a ball
     return mo;
   };
   // put every moving thing where it is at time t (keeps the last place to work out surface speed)
@@ -207,6 +209,11 @@
       else if (bl.ox || bl.oxd) { bl.x = bl.bx + bl.ox; bl.oxd = bl.ox !== 0; }
       if (bl.air) { bl.x = bl.air[0]; bl.y = bl.air[1]; } else if (bl.aird) { bl.x = bl.bx + bl.ox; bl.y = bl.by; }
       bl.aird = !!bl.air;
+      if (this.L.me) { // charging lifts the player or makes it run; on a trampoline it hops all the time
+        var me = this.L.me, moved = bl.ch && (me.lift || me.run);
+        if ((moved || bl.chd) && !on && !bl.air) { bl.x = bl.bx + (bl.i ? -1 : 1) * (me.run || 0) * bl.ch; bl.y = bl.by - (me.lift || 0) * bl.ch; bl.chd = !!moved; }
+        if (me.pogo) bl.y = bl.by - pogoAt(me.pogo, t);
+      }
     }
     if (this.L.tilt) this.ta = tiltA(this.L, t);
     for (var j = 0; j < this.hoops.length; j++) {
@@ -233,16 +240,24 @@
       if (hd.turn) h.lock = blinkU(hd.turn, t) >= (hd.turn.on == null ? 0.5 : hd.turn.on); // hoops that open in turn
     }
   };
+  // how high a hopping player is at time t
+  function pogoAt(g, t) { var u = frac(t / g.T); return 4 * g.h * u * (1 - u); }
   // do the two players stand in each other's place at time t?
   World.prototype.swapped = function (t) { return !!this.L.swap && Math.floor(t / this.L.swap) % 2 === 1; };
   // how far a rocking court leans at time t
   function tiltA(L, t) { return L.tilt.amp * D2R * Math.sin(2 * Math.PI * (t / L.tilt.T + (L.tilt.ph || 0))); }
+  // which of the court's two aims player i has at time t: 0 throws to the right, 1 to the left (they may change places, or ride to the other side)
+  World.prototype.seat = function (i, t) {
+    if (this.L.me && this.L.me.face) { var s = this.spotAt(i, t); return s && s.x > W / 2 ? 1 : 0; }
+    return this.L.swap && Math.floor(t / this.L.swap) % 2 === 1 ? 1 - i : i;
+  };
   // where player i stands at time t (a player on a moving part rides it)
   World.prototype.spotAt = function (i, t) {
     var bl = this.blobs[i]; if (!bl) return null;
     var on = bl.on && this.ids[bl.on];
     if (bl.air) return { x: bl.air[0], y: bl.air[1] };
     if (this.L.swap && this.swapped(t) && this.blobs[1 - i]) return { x: this.blobs[1 - i].bx, y: this.blobs[1 - i].by };
+    if (this.L.me && this.L.me.pogo) return { x: bl.bx, y: bl.by - pogoAt(this.L.me.pogo, t) };
     if (!on) return { x: bl.bx + bl.ox, y: bl.by };
     return apply(this.motionOf(on, t), bl.bx, bl.by);
   };
@@ -308,6 +323,9 @@
     if (this.L.ball) setKind(b, this.L.ball);
     if (o && o.k) setKind(b, o.k);
     if (o) for (var q in o) if (q !== 'k') b[q] = o[q];
+    var bl = this.blobs[owner], on = bl && bl.on && this.ids[bl.on], ice = bl && this.L.me && this.L.me.ice;
+    if (ice) bl.sv -= vx * (ice.k || 0.3);
+    if (on && on.d.free) { var fr = on.d.free, fm = fr.link ? this.ids[fr.link] : on, rx = bl.x - fr.px, ry = bl.y - fr.py; fm.fw += (rx * -vy - ry * -vx) * (fr.back == null ? 1 : fr.back) / (fr.I || 26000); } // the plank under the player is pushed back
     if (this.L.twin) { // the same throw from the other side of the mirror
       var c = this.addBall(owner, W - x, y, -vx, vy); this._bid--; c.id = b.id + 0.5; c.kid = 1; b.kid = 1; if (this.L.ball) setKind(c, this.L.ball); if (o && o.k) setKind(c, o.k); if (o) for (var q2 in o) if (q2 !== 'k') c[q2] = o[q2];
     }
@@ -335,6 +353,10 @@
         if (fr.max) { var mx = fr.max * D2R; if (p.fa > mx) { p.fa = mx; p.fw = -p.fw * 0.25; } else if (p.fa < -mx) { p.fa = -mx; p.fw = -p.fw * 0.25; } }
       }
       if (p.d.chase) this.chase(p, p.d.chase, p.cx, p.cy);
+      if (p.d.punch && this.t - p.trg > p.d.punch.T) for (j = 0; j < this.balls.length; j++) { // a ball comes near: out it goes
+        var pb = this.balls[j]; if (pb.dead || pb.cap >= 0 || Math.hypot(pb.x - p.x, pb.y - p.y) > (p.d.punch.see || 120)) continue;
+        p.trg = this.t; this.ev('punch', { part: p, x: p.x, y: p.y }); break;
+      }
       if (p.d.push) slideOn(p, p.d.push);
       if (p.flash > 0) p.flash -= DT;
     }
@@ -342,6 +364,7 @@
       if (this.hoops[i].d.chase) this.chase(this.hoops[i], this.hoops[i].d.chase, this.hoops[i].d.x, this.hoops[i].d.y);
       if (this.hoops[i].d.push) slideOn(this.hoops[i], this.hoops[i].d.push);
     }
+    if (this.L.me && this.L.me.ice) this.slide(this.L.me.ice);
     for (i = 0; i < this.balls.length; i++) this.stepBall(this.balls[i]);
     // balls knock each other
     for (i = 0; i < this.balls.length; i++) for (j = i + 1; j < this.balls.length; j++) {
@@ -363,6 +386,16 @@
     for (i = this.balls.length - 1; i >= 0; i--) if (this.balls[i].dead) this.balls.splice(i, 1);
   };
 
+  // players on ice: a throw or a hit makes them slide; over the edge they fall, and are back a little later
+  World.prototype.slide = function (ice) {
+    for (var i = 0; i < this.blobs.length; i++) {
+      var bl = this.blobs[i];
+      if (bl.out) { if (this.t < bl.out) continue; bl.out = 0; bl.ox = bl.sv = 0; this.ev('back', { blob: bl, x: bl.bx, y: bl.by }); continue; }
+      if (!bl.sv) continue;
+      bl.ox += bl.sv * DT; bl.sv *= Math.exp(-(ice.c || 1.1) * DT); if (Math.abs(bl.sv) < 6) bl.sv = 0;
+      if (Math.abs(bl.ox) > ice.half) { bl.out = this.t + (ice.wait || 1.4); bl.sv = 0; this.ev('slip', { blob: bl, x: bl.x, y: bl.y, dir: bl.ox > 0 ? 1 : -1 }); }
+    }
+  };
   // two balls of different weight meet
   World.prototype.knock = function (a, b, nx, ny, pen) {
     var M = a.m + b.m, wa = b.m / M, wb = a.m / M;
@@ -583,7 +616,7 @@
     // blobs: a ball bounces off a player's head (not its own for the first moment)
     for (i = 0; i < this.blobs.length; i++) {
       var bl = this.blobs[i];
-      if (bl.i === b.owner && b.age < 0.5) continue;
+      if (bl.i === b.owner && b.age < 0.5 || bl.out) continue;
       var hbl = hitCircle(b.x, b.y, b.r, bl.x, bl.y - bl.r - bl.hop, bl.r);
       if (hbl) { this.contact(b, { mat: 'blob', blob: bl }, hbl); }
     }
@@ -651,7 +684,7 @@
     var ev = { x: b.x - nx * b.r, y: b.y - ny * b.r, v: imp, mat: p.mat, part: p.d ? p : null, ball: b, nx: nx, ny: ny };
     if (imp > 70 || m.boost || m.kick) this.ev('hit', ev);
     // what some parts do when hit
-    if (p.blob) { if (imp > 150) { p.blob.hitT = this.t; this.ev('bonk', { blob: p.blob, ball: b, v: imp }); } }
+    if (p.blob) { if (imp > 150) { p.blob.hitT = this.t; this.ev('bonk', { blob: p.blob, ball: b, v: imp }); if (this.L.me && this.L.me.ice) p.blob.sv -= nx * imp * 0.55; } }
     if (p.mat === 'glass' && imp > 140) { if (--p.hp <= 0) { p.alive = false; this.ev('shatter', { part: p, x: p.x, y: p.y, ball: b }); } else this.ev('crack', { part: p }); }
     var slide = p.d && p.d.push ? p : p.hoop && p.hoop.d.push ? p.hoop : null; // on a rail: the hit moves it
     if (slide) { var sr = slide.d.push; slide.cv += -(sr.dy ? b.vy - ovy : b.vx - ovx) * b.m / (sr.m || 3); }
@@ -904,8 +937,6 @@
     if (me) { if (me.lift) hp.y -= me.lift * pow; if (me.run) hp.x += side * me.run * pow; }
     return { x: hp.x, y: hp.y, vx: v.vx, vy: v.vy };
   }
-  // which of the court's two places (0 left, 1 right) player i uses at time t
-  function seatOf(level, i, t) { return level.swap && Math.floor(t / level.swap) % 2 === 1 ? 1 - i : i; }
   function launch(level, ang, pow) {
     var vmin = level.vmin || 520, vmax = level.vmax || 1400, v = vmin + (vmax - vmin) * pow;
     return { vx: Math.cos(ang * D2R) * v, vy: -Math.sin(ang * D2R) * v };
@@ -913,6 +944,6 @@
 
   var api = { W: W, H: H, DT: DT, G: G, BALL_R: BALL_R, RIM: RIM, BLOB_R: BLOB_R, HOLD_Y: HOLD_Y, RIM_R: RIM_R, MAT: MAT, World: World, motion: motion, apply: apply, holdPos: holdPos, launch: launch,
     gustF: gustF, blinkU: blinkU, cannonAng: cannonAng, flickCurve: flickCurve, counts: counts, pipeAt: pipeAt, BREAKS: BREAKS,
-    BALLS: BALLS, setKind: setKind, throwOf: throwOf, seatOf: seatOf, tiltA: tiltA };
+    BALLS: BALLS, setKind: setKind, throwOf: throwOf, tiltA: tiltA, pogoAt: pogoAt, punchCurve: punchCurve };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BHP = api;
 })(typeof window !== 'undefined' ? window : this);

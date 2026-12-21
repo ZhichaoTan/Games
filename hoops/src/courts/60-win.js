@@ -38,10 +38,10 @@
     [{ t: 'boss', x: 640, y: 330, r: 58, hp: 5, move: { dx: 210, dy: 90, T: 7, eight: true } }, plat(640, 664, 300, 22, 'jelly')]),
 
     // burst the balloons over the other player's head
-    sym({ id: 'popwar', theme: 'beach', kind: 'pop', rule: { k: 'pop' }, par: [4, 6], vmin: 640, name: { zh: '戳气球', en: 'Balloon war' },
+    sym({ id: 'popwar', theme: 'beach', kind: 'pop', rule: { k: 'pop' }, par: [4, 6], vmin: 680, vmax: 1580, name: { zh: '戳气球', en: 'Balloon war' },
       p1: { x: 170, y: 590, aim: [15, 84] }, hoops: [] },
-    [plat(170, 590, 120), { t: 'balloon', x: 310, y: 250, r: 38, of: 0, move: { dy: 26, T: 3 } }, { t: 'balloon', x: 400, y: 345, r: 38, of: 0, move: { dy: 26, T: 3.4 } }, { t: 'balloon', x: 480, y: 225, r: 38, of: 0, move: { dy: 26, T: 2.7 } }],
-    [box(640, 560, 26, 320, { r: 10 })]),
+    [plat(170, 590, 120), { t: 'balloon', x: 92, y: 250, r: 42, of: 0, move: { dy: 22, T: 2.7 } }, { t: 'balloon', x: 190, y: 335, r: 42, of: 0, move: { dy: 22, T: 3.1 } }, { t: 'balloon', x: 290, y: 230, r: 42, of: 0, move: { dy: 22, T: 3.5 } }],
+    [box(640, 580, 26, 280, { r: 10 })]),
 
     // push the big ball off the table, on the other player's side
     sym({ id: 'bigball', theme: 'lime', kind: 'big', rule: { k: 'big', x: 330 }, par: [5, 8], big: { x: 640, y: 440, r: 66, m: 4.5, be: 0.7 }, name: { zh: '推大球', en: 'Big push' },

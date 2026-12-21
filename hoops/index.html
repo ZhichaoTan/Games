@@ -229,13 +229,73 @@ html[lang=en] .pcard .who{font-weight:700}
 .seg button[aria-pressed=true]{background:linear-gradient(180deg,var(--g1),var(--g2));color:#3a2203;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 #startB{margin-bottom:auto;min-width:220px}
 
+/* the button to the extra switches, on the set-up page and in a room */
+.exb{position:relative;display:flex;align-items:center;gap:12px;width:min(560px,100%);min-height:62px;padding:8px 14px 8px 12px;border-radius:20px;text-align:left;background:var(--panel);border:1px solid var(--edge);box-shadow:0 10px 24px rgba(5,2,20,.35),inset 0 1px 0 rgba(255,255,255,.1);transition:transform .15s var(--out),border-color .2s,box-shadow .2s}
+.exb:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.32)}
+.exb:active{transform:scale(.985)}
+.exb.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 10px 26px rgba(255,170,40,.22),inset 0 1px 0 rgba(255,255,255,.14)}
+.exb .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.exb b{font:800 17px/1.1 var(--head);color:#fff}
+html[lang^=zh] .exb b{font-weight:400;font-size:18px}
+.exb small{font:700 12.5px/1.25 var(--ui);color:var(--ink3)}
+.exb.on small{color:var(--g1)}
+.exb .ics{display:flex;align-items:center;flex:none;order:2}
+.exb .ics canvas{margin-left:-6px}
+.exb:not(.on) .ics{opacity:.55}
+.exb .ics i{font:800 13px/1 var(--num);font-style:normal;color:var(--g1);margin-left:2px}
+.exb .go2{flex:none;order:3;width:20px;height:20px;color:var(--ink3)}
+.exb.ro{pointer-events:none}.exb.ro .go2{display:none}
+/* the page of extra switches */
+#extras,#levels{padding-bottom:calc(var(--sab) + 92px)}
+.exhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;width:min(1040px,100%)}
+.exhead p{margin:0;font:600 13.5px/1.45 var(--ui);color:var(--ink2)}
+.exgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(1040px,100%)}
+.ext{position:relative;display:grid;grid-template-columns:58px minmax(0,1fr) 46px;grid-template-rows:auto 1fr;gap:3px 10px;align-items:center;padding:11px 12px 12px 10px;border-radius:20px;text-align:left;background:var(--panel);border:1px solid var(--edge);box-shadow:0 10px 22px rgba(5,2,20,.32),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .15s var(--out),border-color .2s,box-shadow .2s,background .2s}
+.ext:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.3)}
+.ext:active{transform:scale(.985)}
+.ext .ic{grid-row:1 / span 2;width:58px;height:58px;border-radius:17px;display:grid;place-items:center;background:rgba(10,6,30,.5);transition:background .2s,transform .25s var(--spring)}
+.ext b{font:800 17px/1.15 var(--head);color:#fff}
+html[lang^=zh] .ext b{font-weight:400;font-size:18.5px}
+.ext small{grid-column:2 / span 2;align-self:start;font:600 12.5px/1.45 var(--ui);color:var(--ink3)}
+.ext .tg{justify-self:end;width:44px;height:26px;border-radius:26px;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);position:relative;transition:background .2s}
+.ext .tg::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.35);transition:transform .22s var(--spring)}
+.ext[aria-checked=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 12px 26px rgba(255,170,40,.2),inset 0 1px 0 rgba(255,255,255,.12)}
+.ext[aria-checked=true] .ic{background:linear-gradient(180deg,rgba(255,233,145,.34),rgba(255,191,46,.18));transform:scale(1.05)}
+.ext[aria-checked=true] .tg{background:linear-gradient(180deg,var(--g1),var(--g2))}
+.ext[aria-checked=true] .tg::after{transform:translateX(18px)}
+.ext[aria-checked=true] small{color:var(--ink2)}
+/* the main button of a long page floats at its foot */
+.goon{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;padding:26px calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px);background:linear-gradient(180deg,rgba(14,9,36,0),rgba(14,9,36,.9) 46%);pointer-events:none}
+.goon .btn{pointer-events:auto;min-width:min(300px,100%)}
+/* the switches that are on, in the pause sheet */
+.exrow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.exrow span{display:flex;align-items:center;gap:4px;padding:3px 10px 3px 4px;border-radius:99px;background:rgba(255,255,255,.08);font:700 12.5px/1 var(--ui);color:var(--ink2)}
+
 /* ===== levels ===== */
 .prog{font:800 13.5px var(--ui);color:var(--g1);white-space:nowrap}
+.topbar .h2+.prog{width:auto;min-width:42px;text-align:right}
+.ltabs{display:flex;gap:8px;width:min(1040px,100%);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none;padding:3px 2px 5px;flex:none;scroll-padding:0 40px}
+.ltabs::-webkit-scrollbar{display:none}
+.ltab{position:relative;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:92px;padding:9px 13px 9px;border-radius:15px;background:var(--glass);border:1px solid var(--edge);transition:background .2s,border-color .2s,transform .12s}
+.ltab:hover{background:rgba(255,255,255,.12)}
+.ltab:active{transform:scale(.97)}
+.ltab b{font:800 14.5px/1.1 var(--head);color:var(--ink);white-space:nowrap}
+html[lang^=zh] .ltab b{font-weight:400;font-size:15.5px}
+.ltab small{display:flex;align-items:center;gap:6px;width:100%;font:800 11px/1 var(--num);color:var(--ink3)}
+.ltab small i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
+.ltab small i::after{content:"";display:block;height:100%;width:var(--k,0%);border-radius:4px;background:var(--gold)}
+.ltab[aria-selected=true]{background:linear-gradient(180deg,var(--g1),var(--g2));border-color:transparent;box-shadow:0 5px 16px rgba(255,170,40,.28)}
+.ltab[aria-selected=true] b{color:#3a2203}
+.ltab[aria-selected=true] small{color:#7a4c06}
+.ltab[aria-selected=true] small i{background:rgba(90,50,0,.25)}
+.ltab[aria-selected=true] small i::after{background:#fff}
+.ltab .nw{position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:#ff5d6c;box-shadow:0 0 0 2px rgba(20,12,50,.6)}
+.lhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;width:min(1040px,100%)}
+.lhead .lt{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
+.lhead .lt b{font:800 20px/1.2 var(--head);color:#fff}
+html[lang^=zh] .lhead .lt b{font-weight:400;font-size:21px}
+.lhead .lt span{font:600 13px/1.4 var(--ui);color:var(--ink3)}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;width:min(1040px,100%);padding-bottom:12px}
-.lsec{grid-column:1/-1;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:14px 2px 0;padding-top:14px;border-top:1px solid var(--edge)}
-.lsec b{font:700 20px/1.2 var(--head);color:#fff}
-.lsec span{font:600 13px/1.4 var(--ui);color:rgba(255,255,255,.7)}
-.lv .nw{position:absolute;z-index:1;right:8px;top:8px;padding:3px 8px;border-radius:999px;background:linear-gradient(160deg,#ffcf3a,#ff8a3d);color:#3a1a00;font:800 11px/1.2 var(--ui);box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .lv{position:relative;border-radius:18px;overflow:hidden;background:#1b1342;border:1px solid var(--edge);box-shadow:0 10px 22px rgba(5,2,20,.35);text-align:left;transition:transform .15s var(--out),box-shadow .15s,border-color .2s;aspect-ratio:16/11;display:block}
 .lv:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.35)}
 .lv:active{transform:scale(.97)}
@@ -523,6 +583,14 @@ html[lang=en] .sheet h3{font-weight:700}
   .opts{gap:8px}
   .olab{width:100%;justify-content:space-between}
   .lgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .exgrid{grid-template-columns:1fr;gap:8px}
+  .ext{padding:9px 11px 10px 9px;border-radius:18px;grid-template-columns:52px minmax(0,1fr) 46px}
+  .ext .ic{width:52px;height:52px;border-radius:15px}
+  .exhead{justify-content:center}.exhead p{text-align:center;font-size:12.5px}
+  .exhead .seg button{min-width:0;padding:9px 14px}
+  .exb{min-height:56px;border-radius:18px}
+  .lhead .olab{width:auto}
+  .ltab{padding:8px 11px;min-width:84px}
   .hp{max-width:40vw;padding:3px 10px 3px 3px;gap:6px}.hp.r{padding:3px 3px 3px 10px}
   .hp .av{width:34px;height:34px}.hp .av canvas{width:44px;height:44px}
   .hp .nm{font-size:12px}
@@ -588,6 +656,18 @@ html[lang=en] .sheet h3{font-weight:700}
   .seg button{padding:7px 11px;min-width:44px;font-size:13px}
   #startB{min-height:48px;font-size:18px;margin-bottom:0}
   .lgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+  .exgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ext{padding:8px 10px;border-radius:16px;grid-template-columns:46px minmax(0,1fr) 46px}
+  .ext .ic{width:46px;height:46px;border-radius:13px}
+  .ext small{font-size:11.5px;line-height:1.35}
+  .exhead p{font-size:12px}
+  .exb{min-height:46px;padding:5px 12px 5px 10px;border-radius:16px;width:min(420px,100%)}
+  .exb b{font-size:15px}.exb small{font-size:11.5px}
+  #extras,#levels{padding-bottom:calc(var(--sab) + 74px)}
+  .goon{padding-top:18px;padding-bottom:calc(var(--sab) + 8px)}
+  .ltab{padding:6px 11px;min-width:80px;gap:4px;border-radius:13px}
+  .ltabs{gap:6px;padding:1px 2px 3px}
+  .lhead .lt b{font-size:17px}
   .hp .av{width:34px;height:34px}.hp .av canvas{width:44px;height:44px}
   .hp .cups canvas{width:13px;height:14.3px}
   .mrow{flex-direction:row}
@@ -662,8 +742,8 @@ html[lang=en] .sheet h3{font-weight:700}
       <div class="me"><span class="lab" data-t="yourBlob"></span><div class="chips" id="meChips"></div></div>
     </div>
     <div class="modes">
-      <button class="mode duo" data-mode="duo"><canvas data-m="duo"></canvas><div class="mt"><b data-t="duo"></b><small data-t="duoS"></small></div></button>
-      <button class="mode bot" data-mode="bot"><canvas data-m="bot" data-o="0.7"></canvas><div class="mt"><b data-t="bot"></b><small data-t="botS"></small></div></button>
+      <button class="mode duo" data-mode="duo"><canvas data-m="duo"></canvas><div class="mt"><b data-t="duo"></b><small data-t="duoS"></small></div><span class="meta new exm" data-t="tagEx" hidden></span></button>
+      <button class="mode bot" data-mode="bot"><canvas data-m="bot" data-o="0.7"></canvas><div class="mt"><b data-t="bot"></b><small data-t="botS"></small></div><span class="meta new exm" data-t="tagEx" hidden></span></button>
       <button class="mode net" data-mode="net"><canvas data-m="net" data-o="1.3"></canvas><div class="mt"><b data-t="online"></b><small data-t="onlineS"></small></div></button>
       <button class="mode solo" data-mode="solo"><canvas data-m="solo" data-o="2.1"></canvas><div class="mt"><b data-t="solo"></b><small data-t="soloS"></small></div><span class="meta" id="soloMeta"></span></button>
       <button class="mode blitz" data-mode="blitz"><canvas data-m="blitz" data-o="0.4"></canvas><div class="mt"><b data-t="blitz"></b><small data-t="blitzS"></small></div><span class="meta" id="blitzMeta"></span></button>
@@ -680,9 +760,18 @@ html[lang=en] .sheet h3{font-weight:700}
 </section>
 
 <section class="scr deep" id="levels" hidden>
-  <header class="topbar"><button class="ib" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 class="h2" data-t="solo"></h2><span></span></header>
-  <div class="opts"><span class="prog" id="prog"></span><div id="ldiff"></div></div>
+  <header class="topbar"><button class="ib" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 class="h2" data-t="solo"></h2><span class="prog" id="prog"></span></header>
+  <div class="ltabs" id="ltabs" role="tablist"></div>
+  <div class="lhead"><div class="lt"><b id="chName"></b><span id="chInfo"></span></div><div id="ldiff"></div></div>
   <div class="lgrid" id="lgrid"></div>
+  <div class="goon"><button class="btn go" id="goOnB"></button></div>
+</section>
+
+<section class="scr deep" id="extras" hidden>
+  <header class="topbar"><button class="ib" id="exBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 class="h2" data-t="exT"></h2><span></span></header>
+  <div class="exhead"><p data-t="exSub"></p><div id="exSets"></div></div>
+  <div class="exgrid" id="exGrid"></div>
+  <div class="goon"><button class="btn go" id="exDone"></button></div>
 </section>
 
 <section class="scr deep" id="netset" hidden>
@@ -5591,7 +5680,7 @@ var KeepAlive = (function () {
   function goldBall(c, g, t) {
     var r = g.r, k, i;
     c.save(); c.translate(g.x, g.y);
-    A.glowAt(c, 0, 0, r * 3.2, '#ffd23f', 0.75);
+    A.glowAt(c, 0, 0, r * (g.vx ? 3.2 : 1.8), '#ffd23f', 0.75); // (vx 0: only a little picture of it)
     if (g.vx) for (i = 0; i < 9; i++) { var u = (t * 1.7 + i / 9) % 1, sx = -Math.sign(g.vx) * (r + u * 84), sy = Math.sin(i * 2.7 + t * 3) * 15 * (0.4 + u); A.twinkle(c, sx, sy, 9 * (1 - u) + 2, 'rgba(255,240,170,' + (1 - u).toFixed(2) + ')'); }
     c.save(); c.globalCompositeOperation = 'lighter'; c.rotate(t * 0.8); for (k = 0; k < 8; k++) { c.rotate(TAU / 8); c.beginPath(); c.moveTo(r * 0.9, -3); c.lineTo(r * (1.7 + 0.2 * Math.sin(t * 6 + k * 2)), 0); c.lineTo(r * 0.9, 3); c.closePath(); c.fillStyle = 'rgba(255,220,110,.75)'; c.fill(); } c.restore();
     circ(c, 0, 0, r); var gg = c.createRadialGradient(-r * 0.4, -r * 0.42, r * 0.08, 0, 0, r * 1.05); gg.addColorStop(0, '#ffffff'); gg.addColorStop(0.28, '#fff0a0'); gg.addColorStop(0.7, '#ffc62e'); gg.addColorStop(1, '#c9820a'); c.fillStyle = gg; c.fill(); out(c, '#5a3300', 3.2);
@@ -6089,6 +6178,7 @@ var KeepAlive = (function () {
       asked: '已经告诉房主', redone: '重开了这一关', skipped: '换了一关', copied: '邀请已复制，发给朋友吧', invite: function (c, u) { return '来玩弹弹投篮！房间码 ' + c + '，点链接直接进：' + u; },
       // the later chapters and the extra switches
       wakeT: '连点！', tapJump: '轻点一下会跳，按住是投篮', tapFlap: '球在飞的时候点一下，球会再往上弹', tapBoth: '轻点会跳。球在飞的时候点一下，球会再往上弹',
+      tagEx: '特殊玩法', star1r: '过关就有一颗星', chN: function (n) { return n + ' 关'; }, chOpen: '全部开着，想玩哪关点哪关', chLock: '过一关，开下一关', goOnL: function (n, k) { return '继续 · 第 ' + n + ' 关 ' + k; }, exNow: '现在开着',
       goOn: '继续', chT: '章节', chDone: function (a, b) { return a + ' / ' + b; }, star3p: function (n) { return n + ' 投以内，三颗星'; }, star2p: function (n) { return n + ' 投以内，两颗星'; }, starGold: '投进金篮筐，三颗星',
       setT: '场地', setN: ['全部', '新场地', '经典'],
       exT: '特殊玩法', exOff: '全部关闭，就是普通玩法', exOn: function (n) { return '已打开 ' + n + ' 种'; }, exSub: '想要哪个就点哪个。全部关掉，就是普通玩法。', exSets: ['普通', '推荐', '全开', '随机'], exDone: '好了', exNone: '普通玩法',
@@ -6149,6 +6239,7 @@ var KeepAlive = (function () {
       connecting: function (c) { return 'Connecting to room ' + c + '…'; }, notFound: function (c) { return 'No room ' + c + ' found. Check the code'; }, hostGone: 'The host is unreachable, retrying…', full: 'That room is full', ended: 'The host closed the room', badCode: 'A room code is 4 letters or digits',
       asked: 'Sent to the host', redone: 'Level restarted', skipped: 'Level changed', copied: 'Invite copied: send it to a friend', invite: function (c, u) { return 'Play Boing Hoops with me! Room ' + c + ': ' + u; },
       wakeT: 'Tap, tap!', tapJump: 'Tap to jump, hold to throw', tapFlap: 'Tap while your ball flies: it bounces up once more', tapBoth: 'Tap to jump. Tap while your ball flies: it bounces up',
+      tagEx: 'Extras', star1r: 'Cleared: one star', chN: function (n) { return n + ' courts'; }, chOpen: 'All open: play any you like', chLock: 'Clear one to open the next', goOnL: function (n, k) { return 'Go on · Level ' + n + ', ' + k; }, exNow: 'Switched on',
       goOn: 'Go on', chT: 'Chapters', chDone: function (a, b) { return a + ' / ' + b; }, star3p: function (n) { return 'In ' + n + (n === 1 ? ' shot' : ' shots') + ': three stars'; }, star2p: function (n) { return 'In ' + n + ' shots: two stars'; }, starGold: 'The golden hoop: three stars',
       setT: 'Courts', setN: ['All', 'New', 'Classic'],
       exT: 'Extras', exOff: 'All off: the plain game', exOn: function (n) { return n + (n === 1 ? ' extra on' : ' extras on'); }, exSub: 'Tap the ones you want. All off is the plain game.', exSets: ['Plain', 'Our pick', 'All on', 'Surprise me'], exDone: 'Done', exNone: 'Plain game',
@@ -7771,7 +7862,7 @@ var KeepAlive = (function () {
       var i = KEY1[e.code] ? humanFor(0) : KEY2[e.code] ? humanFor(1) : -1;
       if (i >= 0) { setDown(i, true); e.preventDefault(); }
     } else if (screen === 'cups' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); cupsNext(); }
-    else if (e.code === 'Escape') { var back = document.querySelector('.scr:not([hidden]) [data-back]'); if (back) back.click(); }
+    else if (e.code === 'Escape') { var back = document.querySelector('.scr:not([hidden]) [data-back], .scr:not([hidden]) #exBack'); if (back) back.click(); }
   });
   addEventListener('keyup', function (e) {
     var i = KEY1[e.code] ? humanFor(0) : KEY2[e.code] ? humanFor(1) : -1;
@@ -7894,6 +7985,7 @@ var KeepAlive = (function () {
     var sm = $('#soloMeta'); if (sm) sm.textContent = '★ ' + got + ' / ' + LV.LEVELS.length * 3;
     var best = Math.max(0, blitzBest[0] || 0, blitzBest[1] || 0, blitzBest[2] || 0), bm = $('#blitzMeta');
     if (bm) { bm.textContent = best ? t('best')(best) : t('tagNew'); bm.classList.toggle('new', !best); }
+    $$('.exm').forEach(function (el) { el.hidden = !!prefs.sawEx; }); // (until the page of extra switches has been opened once)
   }
   var modeT = 0, modeN = 0;
   function lobbyFrame(dt) { // the pictures on the mode cards move a little
@@ -7930,8 +8022,56 @@ var KeepAlive = (function () {
     if (m !== 'blitz') o.appendChild(segment(t('cupsTo'), [3, 5, 7], prefs.target, function (v) { prefs.target = v; }, null, renderPick));
     if (m === 'bot') o.appendChild(segment(t('level'), [0, 1, 2], prefs.lv, function (v) { prefs.lv = v; }, t('lv'), renderPick));
     o.appendChild(segment(t('diff'), [0, 1, 2], prefs.diff, function (v) { prefs.diff = v; }, t('lv'), renderPick));
+    if (m !== 'blitz') {
+      o.appendChild(segment(t('setT'), SETS, prefs.set, function (v) { prefs.set = v; }, t('setN'), renderPick));
+      o.appendChild(exButton(prefs.ex, function () { openExtras('setup'); }));
+    }
     $('#startB').textContent = t('start');
   }
+
+  // ---------- the extra switches: a wide button that opens a page of tiles, each one on or off ----------
+  function exButton(list, open) { // open: none for the guest in a room, who only sees what is on
+    var b = document.createElement(open ? 'button' : 'div'), n = list.length; if (open) b.type = 'button'; b.className = 'exb' + (n ? ' on' : '') + (open ? '' : ' ro');
+    b.innerHTML = '<span class="tx"><b>' + esc(t('exT')) + '</b><small>' + esc(!n ? t('exOff') : n <= 3 ? list.map(function (k) { return t('exN')[k]; }).join(lang === 'zh' ? '、' : ', ') : t('exOn')(n)) + '</small></span><span class="ics"></span><svg class="go2" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var ics = b.querySelector('.ics'), max = innerWidth < 480 ? 4 : 6; (n ? list : EX_BEST).slice(0, n ? max : 4).forEach(function (k) { ics.appendChild(A.iconCanvas(k, 34)); });
+    if (n > max) { var more = document.createElement('i'); more.textContent = '+' + (n - max); ics.appendChild(more); }
+    if (open) b.addEventListener('click', function () { S.unlock(); S.play('click'); open(); });
+    return b;
+  }
+  var exFrom = 'setup';
+  function openExtras(from) {
+    exFrom = from; if (!prefs.sawEx) { prefs.sawEx = 1; savePrefs(); }
+    show('extras'); $('#extras').scrollTop = 0;
+    var g = $('#exGrid'); g.innerHTML = '';
+    EX.forEach(function (k) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ext'; b.dataset.k = k; b.setAttribute('role', 'switch');
+      b.innerHTML = '<span class="ic"></span><b>' + esc(t('exN')[k]) + '</b><span class="tg"></span><small>' + esc(t('exD')[k]) + '</small>';
+      b.querySelector('.ic').appendChild(A.iconCanvas(k, 50));
+      b.addEventListener('click', function () { S.unlock(); var on = prefs.ex.indexOf(k) >= 0; S.play(on ? 'click' : 'item'); setEx(on ? prefs.ex.filter(function (q) { return q !== k; }) : prefs.ex.concat(k)); });
+      g.appendChild(b);
+    });
+    var box = $('#exSets'), sg = document.createElement('span'); box.innerHTML = ''; sg.className = 'seg'; box.appendChild(sg);
+    t('exSets').forEach(function (name, i) { // plain, our pick, all of them, a few at random
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = name;
+      b.addEventListener('click', function () { S.unlock(); S.play('click'); setEx(i === 0 ? [] : i === 1 ? EX_BEST : i === 2 ? EX : shuffle(EX.slice()).slice(0, 3 + Math.floor(Math.random() * 3)), i === 3); });
+      sg.appendChild(b);
+    });
+    markEx();
+  }
+  function setEx(list, rnd) {
+    prefs.ex = EX.filter(function (k) { return list.indexOf(k) >= 0; }); savePrefs();
+    if (NET.on && NET.host && NET.room) { NET.room.opt.ex = prefs.ex.slice(); NET.sync(); }
+    markEx(rnd);
+  }
+  function markEx(rnd) {
+    var e = prefs.ex, same = function (l) { return e.length === l.length && l.every(function (k) { return e.indexOf(k) >= 0; }); }, at = rnd ? 3 : !e.length ? 0 : same(EX_BEST) ? 1 : same(EX) ? 2 : -1;
+    $$('#exGrid .ext').forEach(function (b) { b.setAttribute('aria-checked', e.indexOf(b.dataset.k) >= 0); });
+    $$('#exSets button').forEach(function (b, i) { b.setAttribute('aria-pressed', i === at); });
+    $('#exDone').textContent = t('exDone') + ' · ' + (e.length ? t('exOn')(e.length) : t('exNone'));
+  }
+  function closeExtras() { if (exFrom === 'room' && NET.on && NET.room) { show('room'); renderRoom(); } else if (exFrom === 'room') toTitle(); else openSetup(setupMode); }
+  $('#exBack').addEventListener('click', function () { S.play('click'); closeExtras(); });
+  $('#exDone').addEventListener('click', function () { S.play('click'); closeExtras(); });
   function pickCard(m, i) {
     var key = 'c' + (i + 1), cur = prefs[key], other = prefs[i ? 'c1' : 'c2'], C = A.char(cur);
     var col = document.createElement('div'); col.className = 'pcard'; col.style.setProperty('--pc', C.c); col.style.setProperty('--pc2', C.c2);
@@ -7984,32 +8124,51 @@ var KeepAlive = (function () {
     if (setupMode === 'blitz') { startMatch('blitz', { c1: prefs.c1, diff: prefs.diff }); return; }
     var c2 = prefs.c2;
     if (setupMode === 'bot') { var others = A.CHARS.filter(function (C) { return C.id !== prefs.c1; }); c2 = others[Math.floor(Math.random() * others.length)].id; }
-    startMatch(setupMode, { c1: prefs.c1, c2: c2, target: prefs.target, lv: prefs.lv, diff: prefs.diff });
+    startMatch(setupMode, { c1: prefs.c1, c2: c2, target: prefs.target, lv: prefs.lv, diff: prefs.diff, ex: prefs.ex.slice(), set: prefs.set });
   });
 
-  // ---------- solo levels ----------
-  var thumbs = {}, thumbQ = [];
-  function openLevels() {
+  // ---------- solo levels: a row of chapters, and the courts of the one that is open ----------
+  var thumbs = {}, thumbQ = [], chAt = '';
+  // in the four old chapters a level opens when the one before it is cleared or skipped; the later chapters are open from the start
+  function isOpen(i) {
+    var L = LV.LEVELS[i], p = LV.LEVELS[i - 1]; if (DEBUG || !isOld(L) || !p || p.ch !== L.ch || solo[L.id] > 0) return true;
+    return solo[p.id] > 0 || !!solo['skip:' + p.id];
+  }
+  function goOnAt() { // the level to go on with: the first one not cleared from the last one played (the levels after it first)
+    var n = LV.LEVELS.length, from = prefs.li >= 0 && prefs.li < n ? prefs.li : 0;
+    for (var k = 0; k < n; k++) { var i = (from + k) % n; if (!solo[LV.LEVELS[i].id] && isOpen(i)) return i; }
+    return from;
+  }
+  function openLevels(ch) {
     show('levels');
-    var g = $('#lgrid'); g.innerHTML = ''; thumbQ = [];
-    var got = 0;
+    var next = goOnAt(), got = 0, tabs = $('#ltabs'), g = $('#lgrid'), C, k2 = LV.KINDS[LV.LEVELS[next].kind];
+    if (typeof ch === 'string') chAt = ch; else if (!chAt || ch !== true) chAt = LV.LEVELS[next].ch; // (true: the chapter that was open)
+    C = LV.CHAPTERS.filter(function (c) { return c.id === chAt; })[0] || LV.CHAPTERS[0]; chAt = C.id;
+    tabs.innerHTML = ''; g.innerHTML = ''; thumbQ = [];
+    LV.CHAPTERS.forEach(function (c) {
+      var ls = LV.LEVELS.filter(function (L) { return L.ch === c.id; }), done = ls.filter(function (L) { return solo[L.id] > 0; }).length, on = c === C;
+      ls.forEach(function (L) { got += solo[L.id] || 0; });
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'ltab'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', on);
+      b.innerHTML = '<b>' + esc(c[lang]) + '</b><small>' + esc(t('chDone')(done, ls.length)) + '<i style="--k:' + (done / ls.length * 100).toFixed(0) + '%"></i></small>' + (!done && !on && !isOld(ls[0]) ? '<span class="nw"></span>' : '');
+      b.addEventListener('click', function () { S.unlock(); S.play('click'); openLevels(c.id); });
+      tabs.appendChild(b); if (on) requestAnimationFrame(function () { tabs.scrollLeft = b.offsetLeft - (tabs.clientWidth - b.offsetWidth) / 2; });
+    });
     LV.LEVELS.forEach(function (L, i) {
-      var st = solo[L.id] || 0; got += st;
-      // a level opens when the one before it is cleared or skipped; the first level of a new group is open from the start
-      var prevId = i ? LV.LEVELS[i - 1].id : '', open = i === 0 || !!L.sec || st > 0 || (solo[prevId] || 0) > 0 || solo['skip:' + prevId] || DEBUG;
-      if (L.sec) { var hd = document.createElement('div'); hd.className = 'lsec'; hd.innerHTML = '<b>' + esc(t('secNew')) + '</b><span>' + esc(t('secNewS')) + '</span>'; g.appendChild(hd); }
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'lv' + (open ? '' : ' locked') + (st === 3 ? ' full' : '') + (L.added ? ' fresh' : ''); b.disabled = !open;
+      if (L.ch !== C.id) return;
+      var st = solo[L.id] || 0, open = isOpen(i), b = document.createElement('button'); b.type = 'button'; b.className = 'lv' + (open ? '' : ' locked') + (st === 3 ? ' full' : ''); b.disabled = !open;
       var T = A.THEMES[L.theme] || A.THEMES.court, k = LV.KINDS[L.kind] || { zh: '', en: '' };
       b.style.setProperty('--lc', T.accent);
-      b.innerHTML = '<span class="th"></span><span class="n">' + (i + 1) + '</span>' + (L.added && !st ? '<span class="nw">' + esc(t('tagNew2')) + '</span>' : '') + '<span class="k">' + esc(k[lang]) + '</span>' +
+      b.innerHTML = '<span class="th"></span><span class="n">' + (i + 1) + '</span><span class="k">' + esc(k[lang]) + '</span>' +
         (open ? '<span class="st">' + [1, 2, 3].map(function (n) { return '<i class="' + (n <= st ? 'on' : '') + '"></i>'; }).join('') + '</span>' : '<span class="lock"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="3" fill="currentColor"/><path d="M8 10V7.5a4 4 0 018 0V10" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span>');
       b.title = open ? L.name[lang] : t('locked');
       b.addEventListener('click', function () { S.unlock(); S.play('click'); startMatch('solo', { c1: prefs.c1, c2: prefs.c2, li: i, diff: prefs.diff }); });
       g.appendChild(b);
       thumbQ.push([L, b.querySelector('.th')]);
     });
-    $('#prog').textContent = t('stars')(got, LV.LEVELS.length * 3);
-    var dl = $('#ldiff'); dl.innerHTML = ''; dl.appendChild(segment(t('diff'), [0, 1, 2], prefs.diff, function (v) { prefs.diff = v; }, t('lv'), openLevels));
+    $('#chName').textContent = C[lang]; $('#chInfo').textContent = t('chN')(C.n) + (lang === 'zh' ? '，' : '. ') + t(isOld({ ch: C.id }) ? 'chLock' : 'chOpen');
+    $('#prog').textContent = '★ ' + got + ' / ' + LV.LEVELS.length * 3;
+    $('#goOnB').textContent = t('goOnL')(next + 1, k2 ? k2[lang] : ''); $('#goOnB').onclick = function () { S.unlock(); S.play('go'); startMatch('solo', { c1: prefs.c1, c2: prefs.c2, li: next, diff: prefs.diff }); };
+    var dl = $('#ldiff'); dl.innerHTML = ''; dl.appendChild(segment(t('diff'), [0, 1, 2], prefs.diff, function (v) { prefs.diff = v; }, t('lv'), function () { openLevels(chAt); }));
     requestAnimationFrame(pumpThumbs);
   }
   function pumpThumbs() { // a few pictures each frame, so the screen opens at once
@@ -8025,6 +8184,7 @@ var KeepAlive = (function () {
 
   function startMatch(mode, opts) {
     G = new Match(mode, opts); paused = false; acc = 0;
+    if (mode === 'solo' && prefs.li !== opts.li) { prefs.li = opts.li || 0; savePrefs(); }
     show('play'); G.start(); resize();
   }
   function toTitle() {
@@ -8050,7 +8210,7 @@ var KeepAlive = (function () {
       row.innerHTML = '<div class="av"></div><div class="who"><b>' + esc(label) + '</b><small>' + esc(C[lang]) + '</small></div><div class="cl"></div><div class="num">' + M.wins[i] + '</div>';
       row.querySelector('.av').appendChild(pic(C.id, 48, won ? 'happy' : 'sad', M.mode === 'bot' && i ? 'bot' : ''));
       var cl = row.querySelector('.cl');
-      for (var k = 0; k < M.target; k++) { var cup = cupCanvas(k < M.wins[i], 30); if (won && k === M.wins[i] - 1) cup.className = 'new'; cl.appendChild(cup); }
+      for (var k = 0; k < M.target; k++) { var cup = cupCanvas(k < M.wins[i], 30); if (won && k < M.wins[i] && k >= M.wins[i] - (M.cupFly && M.cupFly.n || 1)) cup.className = 'new'; cl.appendChild(cup); }
       box.appendChild(row);
     });
     if (M.streak.n >= 2 && M.streak.who >= 0) { var sk = document.createElement('div'); sk.className = 'streak'; sk.textContent = M.streak.n >= 3 ? t('onFire') : t('streak')(M.streak.n); box.appendChild(sk); }
@@ -8093,15 +8253,15 @@ var KeepAlive = (function () {
     bindSheet(s, { again: function () { if (M.mode === 'net') NET.again(); else startMatch(M.mode, M.opts); }, change: function () { openSetup(M.mode); }, home: function () { if (M.mode === 'net') NET.leave(); else toTitle(); } });
   }
   function soloClear(M) {
-    var L = M.L, n = M.soloShots, stars = n <= 1 ? 3 : n <= 3 ? 2 : 1;
+    var L = M.L, n = M.soloShots, stars = starsFor(L, n, M.goldHoop), why = M.goldHoop ? t('starGold') : stars === 1 ? t(L.rule ? 'star1r' : 'star1') : L.par ? t(stars === 3 ? 'star3p' : 'star2p')(L.par[3 - stars]) : t('star' + stars);
     var prev = solo[L.id] || 0; if (stars > prev) { solo[L.id] = stars; store.set('mh_bh_solo', solo); }
     var has = M.li + 1 < LV.LEVELS.length, k = LV.KINDS[L.kind] || { zh: '', en: '' };
     var s = sheet('<div class="lvtag">' + esc(t('lvl')(M.li + 1, k[lang])) + '</div><div class="champ sm"></div><h3>' + t('clear') + '</h3>' + starsHtml(stars) +
-      '<p>' + esc(t('shots')(n)) + ' · ' + esc(stars === 3 ? t('star3') : stars === 2 ? t('star2') : t('star1')) + '</p>' +
+      '<p>' + esc(t('shots')(n)) + ' · ' + esc(why) + '</p>' +
       '<div class="btns">' + (has ? '<button class="btn go" data-a="next">' + t('nextLv') + '</button>' : '') + '<div class="row2"><button class="btn" data-a="retry">' + t('retry') + '</button><button class="btn" data-a="levels">' + t('levels') + '</button></div></div>', 'clear');
     s.querySelector('.champ').appendChild(pic(M.chars[0], 64, 'happy'));
     [1, 2, 3].forEach(function (q) { if (q <= stars) setTimeout(function () { S.play('star', { pitch: q }); }, 260 + q * 170); });
-    bindSheet(s, { next: function () { startMatch('solo', { c1: M.chars[0], li: M.li + 1, diff: M.diff }); }, retry: function () { startMatch('solo', { c1: M.chars[0], li: M.li, diff: M.diff }); }, levels: function () { G = null; openLevels(); } });
+    bindSheet(s, { next: function () { startMatch('solo', { c1: M.chars[0], li: M.li + 1, diff: M.diff }); }, retry: function () { startMatch('solo', { c1: M.chars[0], li: M.li, diff: M.diff }); }, levels: function () { G = null; openLevels(L.ch); } });
   }
   function blitzOver(M) {
     var best = blitzBest[M.diff] || 0, isNew = M.score > best;
@@ -8133,7 +8293,8 @@ var KeepAlive = (function () {
     acts.push(['home']);
     var label = { resume: t('resume'), redo: t('redo'), skip: M.mode === 'blitz' ? t('skipT') + ' (' + t('minusT')(3) + ')' : t('skip'), restart: t(M.mode === 'solo' ? 'retry' : 'restart'), home: net ? t('leave') : t('home') };
     var s = sheet('<h3>' + t('pause') + '</h3><div class="btns">' + acts.map(function (a) { return '<button class="btn' + (a[1] ? ' go' : '') + '" data-a="' + a[0] + '">' + esc(label[a[0]]) + '</button>'; }).join('') + '</div>' +
-      '<div class="toggles"><button class="btn sm' + (S.on ? '' : ' off') + '" data-a="snd">' + t('sound') + ' · ' + (S.on ? t('on') : t('off')) + '</button><button class="btn sm' + (S.musicOn ? '' : ' off') + '" data-a="mus">' + t('music') + ' · ' + (S.musicOn ? t('on') : t('off')) + '</button><button class="btn sm" data-a="lang">' + t('lang') + '</button></div>', 'pause');
+      '<div class="exrow"></div><div class="toggles"><button class="btn sm' + (S.on ? '' : ' off') + '" data-a="snd">' + t('sound') + ' · ' + (S.on ? t('on') : t('off')) + '</button><button class="btn sm' + (S.musicOn ? '' : ' off') + '" data-a="mus">' + t('music') + ' · ' + (S.musicOn ? t('on') : t('off')) + '</button><button class="btn sm" data-a="lang">' + t('lang') + '</button></div>', 'pause');
+    if (M.any) EX.forEach(function (k) { if (!M.ex[k]) return; var q = document.createElement('span'); q.appendChild(A.iconCanvas(k, 22)); q.appendChild(document.createTextNode(t('exN')[k])); s.querySelector('.exrow').appendChild(q); });
     bindSheet(s, {
       resume: togglePause,
       skip: skipLevel,
@@ -8153,7 +8314,7 @@ var KeepAlive = (function () {
     S.play('click'); paused = false;
     if (G.mode === 'solo') {
       solo['skip:' + G.L.id] = 1; store.set('mh_bh_solo', solo);
-      if (G.li + 1 < LV.LEVELS.length) startMatch('solo', { c1: G.chars[0], li: G.li + 1, diff: G.diff }); else { G = null; openLevels(); }
+      if (G.li + 1 < LV.LEVELS.length) startMatch('solo', { c1: G.chars[0], li: G.li + 1, diff: G.diff }); else { G = null; openLevels(true); }
       return;
     }
     if (G.mode === 'blitz') {
@@ -8230,6 +8391,7 @@ var KeepAlive = (function () {
   // the room screen (before a match and between matches)
   function renderRoom() {
     var r = NET.room; if (!r) return;
+    if (screen === 'extras') return; // the host is choosing the extra switches: the room is drawn again when that page closes
     if (screen !== 'room') show('room');
     var rc = $('#roomCode'); if (rc.dataset.c !== r.code) { rc.dataset.c = r.code; rc.innerHTML = r.code.split('').map(function (ch) { return '<i>' + esc(ch) + '</i>'; }).join(''); }
     var seats = $('#seats'); seats.innerHTML = '';
@@ -8248,7 +8410,12 @@ var KeepAlive = (function () {
     if (NET.host) {
       o.appendChild(segment(t('cupsTo'), [3, 5, 7], r.opt.target, function (v) { r.opt.target = v; prefs.target = v; }, null, function () { NET.sync(); renderRoom(); }));
       o.appendChild(segment(t('diff'), [0, 1, 2], r.opt.diff, function (v) { r.opt.diff = v; prefs.diff = v; }, t('lv'), function () { NET.sync(); renderRoom(); }));
-    } else o.innerHTML = '<span class="olab info">' + esc(t('cupsTo')) + ' ' + r.opt.target + ' · ' + esc(t('diff')) + ' ' + esc(t('lv')[r.opt.diff]) + '</span>';
+      o.appendChild(segment(t('setT'), SETS, r.opt.set, function (v) { r.opt.set = v; prefs.set = v; }, t('setN'), function () { NET.sync(); renderRoom(); }));
+      o.appendChild(exButton(r.opt.ex || [], function () { openExtras('room'); }));
+    } else {
+      o.innerHTML = '<span class="olab info">' + esc(t('cupsTo')) + ' ' + r.opt.target + ' · ' + esc(t('diff')) + ' ' + esc(t('lv')[r.opt.diff]) + ' · ' + esc(t('setT')) + ' ' + esc(t('setN')[Math.max(0, SETS.indexOf(r.opt.set))]) + '</span>';
+      o.appendChild(exButton((r.opt.ex || []).filter(function (k) { return EX.indexOf(k) >= 0; })));
+    }
     var a = $('#roomGo');
     if (NET.host) { a.hidden = false; a.disabled = !(r.p[1] && r.p[1].on !== false); a.textContent = t('start'); }
     else { a.hidden = true; }
@@ -8272,7 +8439,7 @@ var KeepAlive = (function () {
   NET.open = function () {
     NET.on = true; NET.host = true; NET.dead = false;
     var code = rid(4);
-    NET.room = { code: code, p: [{ name: myName || t('player'), ch: prefs.c1, on: true }, null], opt: { target: prefs.target, diff: prefs.diff } };
+    NET.room = { code: code, p: [{ name: myName || t('player'), ch: prefs.c1, on: true }, null], opt: { target: prefs.target, diff: prefs.diff, set: prefs.set, ex: prefs.ex.slice() } };
     show('room'); renderRoom(); $('#roomNote').innerHTML = '<div class="spin"></div>' + t('opening');
     if (window.KeepAlive) { try { KeepAlive.hold(t('title') + ' · ' + code); } catch (e) {} }
     var tries = 0;
@@ -8324,13 +8491,13 @@ var KeepAlive = (function () {
   }
   NET.begin = function () {
     var r = NET.room; if (!NET.host || !r.p[1]) return;
-    var o = { c1: r.p[0].ch, c2: r.p[1].ch, target: r.opt.target, diff: r.opt.diff };
+    var o = { c1: r.p[0].ch, c2: r.p[1].ch, target: r.opt.target, diff: r.opt.diff, set: r.opt.set, ex: r.opt.ex };
     G = new Match('net', o); G.names = netNames(); paused = false;
     show('play'); G.start(); resize();
   };
   NET.sendStart = function (M) {
     NET.epoch++;
-    NET.send({ t: 'start', e: NET.epoch, li: M.levelIndex ? LV.LEVELS.indexOf(M.L) : 0, round: M.round, wins: M.wins, target: M.target, chars: M.chars, names: M.names, diff: M.diff, stats: M.stats });
+    NET.send({ t: 'start', e: NET.epoch, li: M.levelIndex ? LV.LEVELS.indexOf(M.L) : 0, round: M.round, wins: M.wins, target: M.target, chars: M.chars, names: M.names, diff: M.diff, stats: M.stats, ex: Object.keys(M.ex) });
   };
   // snapshots, about 30 a second
   var DYN = { bomb: 1, balloon: 1, button: 1 };
@@ -8366,7 +8533,7 @@ var KeepAlive = (function () {
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
     if (code.length !== 4) { toast(t('badCode')); return; }
     NET.on = true; NET.host = false; NET.dead = false;
-    NET.room = { code: code, p: [null, { name: myName || t('player'), ch: prefs.c1, on: true }], opt: { target: 5, diff: 1 } };
+    NET.room = { code: code, p: [null, { name: myName || t('player'), ch: prefs.c1, on: true }], opt: { target: 5, diff: 1, set: 'all', ex: [] } };
     show('room'); renderRoom(); $('#roomNote').innerHTML = '<div class="spin"></div>' + t('connecting')(esc(code));
     var ever = false, lastMsg = Date.now(), fails = 0;
     function connect() {
@@ -8419,8 +8586,9 @@ var KeepAlive = (function () {
     else if (m.t === 'ended') { NET.dead = true; toast(t('ended'), 4000); setTimeout(toTitle, 1200); }
   }
   function guestStart(m) {
-    var o = { c1: m.chars[0], c2: m.chars[1], target: m.target, diff: m.diff };
+    var o = { c1: m.chars[0], c2: m.chars[1], target: m.target, diff: m.diff, ex: m.ex || [] };
     if (!G || G.mode !== 'net' || !G.guest) { G = new Match('net', o); G.guest = true; }
+    G.ex = {}; o.ex.forEach(function (k) { G.ex[k] = 1; });
     G.opts = o; G.chars = m.chars; G.target = m.target; G.names = m.names; G.wins = m.wins; G.stats = m.stats || G.stats;
     G.order = [m.li]; G.round = 0; paused = false; clearTimeout(cupsTimer);
     NET.epoch = m.e; NET.lastN = -1; NET.gone = {};
@@ -8533,18 +8701,21 @@ var KeepAlive = (function () {
   addEventListener('resize', resize);
   words(); resize();
   var q = new URLSearchParams(location.search);
-  if (q.get('mode')) { // test hook: ?mode=duo|bot|solo|blitz&bot=0..2&li=&c1=&c2=&target=&diff=0..2
+  if (q.get('mode')) { // test hook: ?mode=duo|bot|solo|blitz&bot=0..2&li=&c1=&c2=&target=&diff=0..2&ex=stun,jump (or all, best)&set=all|new|old
     var md = q.get('mode');
-    startMatch(md, { c1: q.get('c1') || 'mochi', c2: q.get('c2') || 'berry', target: +(q.get('target') || 5), lv: +(q.get('bot') || 1), li: +(q.get('li') || 0), diff: q.get('diff') ? +q.get('diff') : 1 });
+    startMatch(md, { c1: q.get('c1') || 'mochi', c2: q.get('c2') || 'berry', target: +(q.get('target') || 5), lv: +(q.get('bot') || 1), li: +(q.get('li') || 0), diff: q.get('diff') ? +q.get('diff') : 1,
+      ex: q.get('ex') === 'all' ? EX : q.get('ex') === 'best' ? EX_BEST : (q.get('ex') || '').split(',').filter(function (k) { return EX.indexOf(k) >= 0; }), set: q.get('set') || 'all' });
     if (q.get('li') && md !== 'solo') { G.order = [+q.get('li')].concat(G.order); G.round = 0; G.start(); }
   } else if (/^#[A-Za-z0-9]{4}$/.test(location.hash)) { startDemo(); show('title'); setTimeout(function () { NET.join(location.hash.slice(1)); }, 50); }
-  else if (q.get('scr') === 'levels') { startDemo(); openLevels(); }
+  else if (q.get('scr') === 'levels') { startDemo(); openLevels(q.get('ch') || undefined); }
+  else if (q.get('scr') === 'extras') { startDemo(); openExtras('setup'); }
   else if (q.get('scr') === 'setup') { startDemo(); openSetup(q.get('m') || 'duo'); }
   else if (q.get('scr') === 'net') { startDemo(); openNet(); }
   else { show('title'); startDemo(); }
   requestAnimationFrame(frame);
   if (DEBUG) window.__bh = { get G() { return G; }, get demo() { return demo; }, P: P, LV: LV, A: A, S: S, startMatch: startMatch, screen: function () { return screen; },
-    emote: function (i, k) { emote(G, i, k); }, openSetup: openSetup, openLevels: openLevels, toTitle: toTitle, togglePause: togglePause, showCups: showCups, matchOver: matchOver, blitzOver: blitzOver, soloClear: soloClear };
+    emote: function (i, k) { emote(G, i, k); }, openSetup: openSetup, openLevels: openLevels, toTitle: toTitle, togglePause: togglePause, showCups: showCups, matchOver: matchOver, blitzOver: blitzOver, soloClear: soloClear,
+    openExtras: openExtras, setEx: setEx, giveItem: giveItem, spawnItem: spawnItem, startEvent: startEvent, daze: daze, throwOfBall: throwOfBall, EX: EX, ITEMS: ITEMS, EVENTS: EVENTS, prefs: prefs };
   if (DEBUG) window.__bhNet = NET;
 
 })();</script>

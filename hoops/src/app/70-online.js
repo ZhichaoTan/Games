@@ -54,6 +54,7 @@
   // the room screen (before a match and between matches)
   function renderRoom() {
     var r = NET.room; if (!r) return;
+    if (screen === 'extras') return; // the host is choosing the extra switches: the room is drawn again when that page closes
     if (screen !== 'room') show('room');
     var rc = $('#roomCode'); if (rc.dataset.c !== r.code) { rc.dataset.c = r.code; rc.innerHTML = r.code.split('').map(function (ch) { return '<i>' + esc(ch) + '</i>'; }).join(''); }
     var seats = $('#seats'); seats.innerHTML = '';
@@ -72,7 +73,12 @@
     if (NET.host) {
       o.appendChild(segment(t('cupsTo'), [3, 5, 7], r.opt.target, function (v) { r.opt.target = v; prefs.target = v; }, null, function () { NET.sync(); renderRoom(); }));
       o.appendChild(segment(t('diff'), [0, 1, 2], r.opt.diff, function (v) { r.opt.diff = v; prefs.diff = v; }, t('lv'), function () { NET.sync(); renderRoom(); }));
-    } else o.innerHTML = '<span class="olab info">' + esc(t('cupsTo')) + ' ' + r.opt.target + ' · ' + esc(t('diff')) + ' ' + esc(t('lv')[r.opt.diff]) + '</span>';
+      o.appendChild(segment(t('setT'), SETS, r.opt.set, function (v) { r.opt.set = v; prefs.set = v; }, t('setN'), function () { NET.sync(); renderRoom(); }));
+      o.appendChild(exButton(r.opt.ex || [], function () { openExtras('room'); }));
+    } else {
+      o.innerHTML = '<span class="olab info">' + esc(t('cupsTo')) + ' ' + r.opt.target + ' · ' + esc(t('diff')) + ' ' + esc(t('lv')[r.opt.diff]) + ' · ' + esc(t('setT')) + ' ' + esc(t('setN')[Math.max(0, SETS.indexOf(r.opt.set))]) + '</span>';
+      o.appendChild(exButton((r.opt.ex || []).filter(function (k) { return EX.indexOf(k) >= 0; })));
+    }
     var a = $('#roomGo');
     if (NET.host) { a.hidden = false; a.disabled = !(r.p[1] && r.p[1].on !== false); a.textContent = t('start'); }
     else { a.hidden = true; }
@@ -96,7 +102,7 @@
   NET.open = function () {
     NET.on = true; NET.host = true; NET.dead = false;
     var code = rid(4);
-    NET.room = { code: code, p: [{ name: myName || t('player'), ch: prefs.c1, on: true }, null], opt: { target: prefs.target, diff: prefs.diff } };
+    NET.room = { code: code, p: [{ name: myName || t('player'), ch: prefs.c1, on: true }, null], opt: { target: prefs.target, diff: prefs.diff, set: prefs.set, ex: prefs.ex.slice() } };
     show('room'); renderRoom(); $('#roomNote').innerHTML = '<div class="spin"></div>' + t('opening');
     if (window.KeepAlive) { try { KeepAlive.hold(t('title') + ' · ' + code); } catch (e) {} }
     var tries = 0;
@@ -148,13 +154,13 @@
   }
   NET.begin = function () {
     var r = NET.room; if (!NET.host || !r.p[1]) return;
-    var o = { c1: r.p[0].ch, c2: r.p[1].ch, target: r.opt.target, diff: r.opt.diff };
+    var o = { c1: r.p[0].ch, c2: r.p[1].ch, target: r.opt.target, diff: r.opt.diff, set: r.opt.set, ex: r.opt.ex };
     G = new Match('net', o); G.names = netNames(); paused = false;
     show('play'); G.start(); resize();
   };
   NET.sendStart = function (M) {
     NET.epoch++;
-    NET.send({ t: 'start', e: NET.epoch, li: M.levelIndex ? LV.LEVELS.indexOf(M.L) : 0, round: M.round, wins: M.wins, target: M.target, chars: M.chars, names: M.names, diff: M.diff, stats: M.stats });
+    NET.send({ t: 'start', e: NET.epoch, li: M.levelIndex ? LV.LEVELS.indexOf(M.L) : 0, round: M.round, wins: M.wins, target: M.target, chars: M.chars, names: M.names, diff: M.diff, stats: M.stats, ex: Object.keys(M.ex) });
   };
   // snapshots, about 30 a second
   var DYN = { bomb: 1, balloon: 1, button: 1 };
@@ -190,7 +196,7 @@
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
     if (code.length !== 4) { toast(t('badCode')); return; }
     NET.on = true; NET.host = false; NET.dead = false;
-    NET.room = { code: code, p: [null, { name: myName || t('player'), ch: prefs.c1, on: true }], opt: { target: 5, diff: 1 } };
+    NET.room = { code: code, p: [null, { name: myName || t('player'), ch: prefs.c1, on: true }], opt: { target: 5, diff: 1, set: 'all', ex: [] } };
     show('room'); renderRoom(); $('#roomNote').innerHTML = '<div class="spin"></div>' + t('connecting')(esc(code));
     var ever = false, lastMsg = Date.now(), fails = 0;
     function connect() {
@@ -243,8 +249,9 @@
     else if (m.t === 'ended') { NET.dead = true; toast(t('ended'), 4000); setTimeout(toTitle, 1200); }
   }
   function guestStart(m) {
-    var o = { c1: m.chars[0], c2: m.chars[1], target: m.target, diff: m.diff };
+    var o = { c1: m.chars[0], c2: m.chars[1], target: m.target, diff: m.diff, ex: m.ex || [] };
     if (!G || G.mode !== 'net' || !G.guest) { G = new Match('net', o); G.guest = true; }
+    G.ex = {}; o.ex.forEach(function (k) { G.ex[k] = 1; });
     G.opts = o; G.chars = m.chars; G.target = m.target; G.names = m.names; G.wins = m.wins; G.stats = m.stats || G.stats;
     G.order = [m.li]; G.round = 0; paused = false; clearTimeout(cupsTimer);
     NET.epoch = m.e; NET.lastN = -1; NET.gone = {};

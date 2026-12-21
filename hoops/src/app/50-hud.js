@@ -182,7 +182,7 @@
       var i = KEY1[e.code] ? humanFor(0) : KEY2[e.code] ? humanFor(1) : -1;
       if (i >= 0) { setDown(i, true); e.preventDefault(); }
     } else if (screen === 'cups' && (e.code === 'Space' || e.code === 'Enter')) { e.preventDefault(); cupsNext(); }
-    else if (e.code === 'Escape') { var back = document.querySelector('.scr:not([hidden]) [data-back]'); if (back) back.click(); }
+    else if (e.code === 'Escape') { var back = document.querySelector('.scr:not([hidden]) [data-back], .scr:not([hidden]) #exBack'); if (back) back.click(); }
   });
   addEventListener('keyup', function (e) {
     var i = KEY1[e.code] ? humanFor(0) : KEY2[e.code] ? humanFor(1) : -1;

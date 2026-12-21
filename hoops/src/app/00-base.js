@@ -57,6 +57,7 @@
       asked: '已经告诉房主', redone: '重开了这一关', skipped: '换了一关', copied: '邀请已复制，发给朋友吧', invite: function (c, u) { return '来玩弹弹投篮！房间码 ' + c + '，点链接直接进：' + u; },
       // the later chapters and the extra switches
       wakeT: '连点！', tapJump: '轻点一下会跳，按住是投篮', tapFlap: '球在飞的时候点一下，球会再往上弹', tapBoth: '轻点会跳。球在飞的时候点一下，球会再往上弹',
+      tagEx: '特殊玩法', star1r: '过关就有一颗星', chN: function (n) { return n + ' 关'; }, chOpen: '全部开着，想玩哪关点哪关', chLock: '过一关，开下一关', goOnL: function (n, k) { return '继续 · 第 ' + n + ' 关 ' + k; }, exNow: '现在开着',
       goOn: '继续', chT: '章节', chDone: function (a, b) { return a + ' / ' + b; }, star3p: function (n) { return n + ' 投以内，三颗星'; }, star2p: function (n) { return n + ' 投以内，两颗星'; }, starGold: '投进金篮筐，三颗星',
       setT: '场地', setN: ['全部', '新场地', '经典'],
       exT: '特殊玩法', exOff: '全部关闭，就是普通玩法', exOn: function (n) { return '已打开 ' + n + ' 种'; }, exSub: '想要哪个就点哪个。全部关掉，就是普通玩法。', exSets: ['普通', '推荐', '全开', '随机'], exDone: '好了', exNone: '普通玩法',
@@ -117,6 +118,7 @@
       connecting: function (c) { return 'Connecting to room ' + c + '…'; }, notFound: function (c) { return 'No room ' + c + ' found. Check the code'; }, hostGone: 'The host is unreachable, retrying…', full: 'That room is full', ended: 'The host closed the room', badCode: 'A room code is 4 letters or digits',
       asked: 'Sent to the host', redone: 'Level restarted', skipped: 'Level changed', copied: 'Invite copied: send it to a friend', invite: function (c, u) { return 'Play Boing Hoops with me! Room ' + c + ': ' + u; },
       wakeT: 'Tap, tap!', tapJump: 'Tap to jump, hold to throw', tapFlap: 'Tap while your ball flies: it bounces up once more', tapBoth: 'Tap to jump. Tap while your ball flies: it bounces up',
+      tagEx: 'Extras', star1r: 'Cleared: one star', chN: function (n) { return n + ' courts'; }, chOpen: 'All open: play any you like', chLock: 'Clear one to open the next', goOnL: function (n, k) { return 'Go on · Level ' + n + ', ' + k; }, exNow: 'Switched on',
       goOn: 'Go on', chT: 'Chapters', chDone: function (a, b) { return a + ' / ' + b; }, star3p: function (n) { return 'In ' + n + (n === 1 ? ' shot' : ' shots') + ': three stars'; }, star2p: function (n) { return 'In ' + n + ' shots: two stars'; }, starGold: 'The golden hoop: three stars',
       setT: 'Courts', setN: ['All', 'New', 'Classic'],
       exT: 'Extras', exOff: 'All off: the plain game', exOn: function (n) { return n + (n === 1 ? ' extra on' : ' extras on'); }, exSub: 'Tap the ones you want. All off is the plain game.', exSets: ['Plain', 'Our pick', 'All on', 'Surprise me'], exDone: 'Done', exNone: 'Plain game',

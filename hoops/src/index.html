@@ -144,13 +144,73 @@ html[lang=en] .pcard .who{font-weight:700}
 .seg button[aria-pressed=true]{background:linear-gradient(180deg,var(--g1),var(--g2));color:#3a2203;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 #startB{margin-bottom:auto;min-width:220px}
 
+/* the button to the extra switches, on the set-up page and in a room */
+.exb{position:relative;display:flex;align-items:center;gap:12px;width:min(560px,100%);min-height:62px;padding:8px 14px 8px 12px;border-radius:20px;text-align:left;background:var(--panel);border:1px solid var(--edge);box-shadow:0 10px 24px rgba(5,2,20,.35),inset 0 1px 0 rgba(255,255,255,.1);transition:transform .15s var(--out),border-color .2s,box-shadow .2s}
+.exb:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.32)}
+.exb:active{transform:scale(.985)}
+.exb.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 10px 26px rgba(255,170,40,.22),inset 0 1px 0 rgba(255,255,255,.14)}
+.exb .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.exb b{font:800 17px/1.1 var(--head);color:#fff}
+html[lang^=zh] .exb b{font-weight:400;font-size:18px}
+.exb small{font:700 12.5px/1.25 var(--ui);color:var(--ink3)}
+.exb.on small{color:var(--g1)}
+.exb .ics{display:flex;align-items:center;flex:none;order:2}
+.exb .ics canvas{margin-left:-6px}
+.exb:not(.on) .ics{opacity:.55}
+.exb .ics i{font:800 13px/1 var(--num);font-style:normal;color:var(--g1);margin-left:2px}
+.exb .go2{flex:none;order:3;width:20px;height:20px;color:var(--ink3)}
+.exb.ro{pointer-events:none}.exb.ro .go2{display:none}
+/* the page of extra switches */
+#extras,#levels{padding-bottom:calc(var(--sab) + 92px)}
+.exhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;width:min(1040px,100%)}
+.exhead p{margin:0;font:600 13.5px/1.45 var(--ui);color:var(--ink2)}
+.exgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(1040px,100%)}
+.ext{position:relative;display:grid;grid-template-columns:58px minmax(0,1fr) 46px;grid-template-rows:auto 1fr;gap:3px 10px;align-items:center;padding:11px 12px 12px 10px;border-radius:20px;text-align:left;background:var(--panel);border:1px solid var(--edge);box-shadow:0 10px 22px rgba(5,2,20,.32),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .15s var(--out),border-color .2s,box-shadow .2s,background .2s}
+.ext:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.3)}
+.ext:active{transform:scale(.985)}
+.ext .ic{grid-row:1 / span 2;width:58px;height:58px;border-radius:17px;display:grid;place-items:center;background:rgba(10,6,30,.5);transition:background .2s,transform .25s var(--spring)}
+.ext b{font:800 17px/1.15 var(--head);color:#fff}
+html[lang^=zh] .ext b{font-weight:400;font-size:18.5px}
+.ext small{grid-column:2 / span 2;align-self:start;font:600 12.5px/1.45 var(--ui);color:var(--ink3)}
+.ext .tg{justify-self:end;width:44px;height:26px;border-radius:26px;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);position:relative;transition:background .2s}
+.ext .tg::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.35);transition:transform .22s var(--spring)}
+.ext[aria-checked=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 12px 26px rgba(255,170,40,.2),inset 0 1px 0 rgba(255,255,255,.12)}
+.ext[aria-checked=true] .ic{background:linear-gradient(180deg,rgba(255,233,145,.34),rgba(255,191,46,.18));transform:scale(1.05)}
+.ext[aria-checked=true] .tg{background:linear-gradient(180deg,var(--g1),var(--g2))}
+.ext[aria-checked=true] .tg::after{transform:translateX(18px)}
+.ext[aria-checked=true] small{color:var(--ink2)}
+/* the main button of a long page floats at its foot */
+.goon{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;padding:26px calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px);background:linear-gradient(180deg,rgba(14,9,36,0),rgba(14,9,36,.9) 46%);pointer-events:none}
+.goon .btn{pointer-events:auto;min-width:min(300px,100%)}
+/* the switches that are on, in the pause sheet */
+.exrow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.exrow span{display:flex;align-items:center;gap:4px;padding:3px 10px 3px 4px;border-radius:99px;background:rgba(255,255,255,.08);font:700 12.5px/1 var(--ui);color:var(--ink2)}
+
 /* ===== levels ===== */
 .prog{font:800 13.5px var(--ui);color:var(--g1);white-space:nowrap}
+.topbar .h2+.prog{width:auto;min-width:42px;text-align:right}
+.ltabs{display:flex;gap:8px;width:min(1040px,100%);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none;padding:3px 2px 5px;flex:none;scroll-padding:0 40px}
+.ltabs::-webkit-scrollbar{display:none}
+.ltab{position:relative;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:92px;padding:9px 13px 9px;border-radius:15px;background:var(--glass);border:1px solid var(--edge);transition:background .2s,border-color .2s,transform .12s}
+.ltab:hover{background:rgba(255,255,255,.12)}
+.ltab:active{transform:scale(.97)}
+.ltab b{font:800 14.5px/1.1 var(--head);color:var(--ink);white-space:nowrap}
+html[lang^=zh] .ltab b{font-weight:400;font-size:15.5px}
+.ltab small{display:flex;align-items:center;gap:6px;width:100%;font:800 11px/1 var(--num);color:var(--ink3)}
+.ltab small i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
+.ltab small i::after{content:"";display:block;height:100%;width:var(--k,0%);border-radius:4px;background:var(--gold)}
+.ltab[aria-selected=true]{background:linear-gradient(180deg,var(--g1),var(--g2));border-color:transparent;box-shadow:0 5px 16px rgba(255,170,40,.28)}
+.ltab[aria-selected=true] b{color:#3a2203}
+.ltab[aria-selected=true] small{color:#7a4c06}
+.ltab[aria-selected=true] small i{background:rgba(90,50,0,.25)}
+.ltab[aria-selected=true] small i::after{background:#fff}
+.ltab .nw{position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:#ff5d6c;box-shadow:0 0 0 2px rgba(20,12,50,.6)}
+.lhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;width:min(1040px,100%)}
+.lhead .lt{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
+.lhead .lt b{font:800 20px/1.2 var(--head);color:#fff}
+html[lang^=zh] .lhead .lt b{font-weight:400;font-size:21px}
+.lhead .lt span{font:600 13px/1.4 var(--ui);color:var(--ink3)}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;width:min(1040px,100%);padding-bottom:12px}
-.lsec{grid-column:1/-1;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:14px 2px 0;padding-top:14px;border-top:1px solid var(--edge)}
-.lsec b{font:700 20px/1.2 var(--head);color:#fff}
-.lsec span{font:600 13px/1.4 var(--ui);color:rgba(255,255,255,.7)}
-.lv .nw{position:absolute;z-index:1;right:8px;top:8px;padding:3px 8px;border-radius:999px;background:linear-gradient(160deg,#ffcf3a,#ff8a3d);color:#3a1a00;font:800 11px/1.2 var(--ui);box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .lv{position:relative;border-radius:18px;overflow:hidden;background:#1b1342;border:1px solid var(--edge);box-shadow:0 10px 22px rgba(5,2,20,.35);text-align:left;transition:transform .15s var(--out),box-shadow .15s,border-color .2s;aspect-ratio:16/11;display:block}
 .lv:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.35)}
 .lv:active{transform:scale(.97)}
@@ -438,6 +498,14 @@ html[lang=en] .sheet h3{font-weight:700}
   .opts{gap:8px}
   .olab{width:100%;justify-content:space-between}
   .lgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .exgrid{grid-template-columns:1fr;gap:8px}
+  .ext{padding:9px 11px 10px 9px;border-radius:18px;grid-template-columns:52px minmax(0,1fr) 46px}
+  .ext .ic{width:52px;height:52px;border-radius:15px}
+  .exhead{justify-content:center}.exhead p{text-align:center;font-size:12.5px}
+  .exhead .seg button{min-width:0;padding:9px 14px}
+  .exb{min-height:56px;border-radius:18px}
+  .lhead .olab{width:auto}
+  .ltab{padding:8px 11px;min-width:84px}
   .hp{max-width:40vw;padding:3px 10px 3px 3px;gap:6px}.hp.r{padding:3px 3px 3px 10px}
   .hp .av{width:34px;height:34px}.hp .av canvas{width:44px;height:44px}
   .hp .nm{font-size:12px}
@@ -503,6 +571,18 @@ html[lang=en] .sheet h3{font-weight:700}
   .seg button{padding:7px 11px;min-width:44px;font-size:13px}
   #startB{min-height:48px;font-size:18px;margin-bottom:0}
   .lgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+  .exgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ext{padding:8px 10px;border-radius:16px;grid-template-columns:46px minmax(0,1fr) 46px}
+  .ext .ic{width:46px;height:46px;border-radius:13px}
+  .ext small{font-size:11.5px;line-height:1.35}
+  .exhead p{font-size:12px}
+  .exb{min-height:46px;padding:5px 12px 5px 10px;border-radius:16px;width:min(420px,100%)}
+  .exb b{font-size:15px}.exb small{font-size:11.5px}
+  #extras,#levels{padding-bottom:calc(var(--sab) + 74px)}
+  .goon{padding-top:18px;padding-bottom:calc(var(--sab) + 8px)}
+  .ltab{padding:6px 11px;min-width:80px;gap:4px;border-radius:13px}
+  .ltabs{gap:6px;padding:1px 2px 3px}
+  .lhead .lt b{font-size:17px}
   .hp .av{width:34px;height:34px}.hp .av canvas{width:44px;height:44px}
   .hp .cups canvas{width:13px;height:14.3px}
   .mrow{flex-direction:row}
@@ -577,8 +657,8 @@ html[lang=en] .sheet h3{font-weight:700}
       <div class="me"><span class="lab" data-t="yourBlob"></span><div class="chips" id="meChips"></div></div>
     </div>
     <div class="modes">
-      <button class="mode duo" data-mode="duo"><canvas data-m="duo"></canvas><div class="mt"><b data-t="duo"></b><small data-t="duoS"></small></div></button>
-      <button class="mode bot" data-mode="bot"><canvas data-m="bot" data-o="0.7"></canvas><div class="mt"><b data-t="bot"></b><small data-t="botS"></small></div></button>
+      <button class="mode duo" data-mode="duo"><canvas data-m="duo"></canvas><div class="mt"><b data-t="duo"></b><small data-t="duoS"></small></div><span class="meta new exm" data-t="tagEx" hidden></span></button>
+      <button class="mode bot" data-mode="bot"><canvas data-m="bot" data-o="0.7"></canvas><div class="mt"><b data-t="bot"></b><small data-t="botS"></small></div><span class="meta new exm" data-t="tagEx" hidden></span></button>
       <button class="mode net" data-mode="net"><canvas data-m="net" data-o="1.3"></canvas><div class="mt"><b data-t="online"></b><small data-t="onlineS"></small></div></button>
       <button class="mode solo" data-mode="solo"><canvas data-m="solo" data-o="2.1"></canvas><div class="mt"><b data-t="solo"></b><small data-t="soloS"></small></div><span class="meta" id="soloMeta"></span></button>
       <button class="mode blitz" data-mode="blitz"><canvas data-m="blitz" data-o="0.4"></canvas><div class="mt"><b data-t="blitz"></b><small data-t="blitzS"></small></div><span class="meta" id="blitzMeta"></span></button>
@@ -595,9 +675,18 @@ html[lang=en] .sheet h3{font-weight:700}
 </section>
 
 <section class="scr deep" id="levels" hidden>
-  <header class="topbar"><button class="ib" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 class="h2" data-t="solo"></h2><span></span></header>
-  <div class="opts"><span class="prog" id="prog"></span><div id="ldiff"></div></div>
+  <header class="topbar"><button class="ib" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 class="h2" data-t="solo"></h2><span class="prog" id="prog"></span></header>
+  <div class="ltabs" id="ltabs" role="tablist"></div>
+  <div class="lhead"><div class="lt"><b id="chName"></b><span id="chInfo"></span></div><div id="ldiff"></div></div>
   <div class="lgrid" id="lgrid"></div>
+  <div class="goon"><button class="btn go" id="goOnB"></button></div>
+</section>
+
+<section class="scr deep" id="extras" hidden>
+  <header class="topbar"><button class="ib" id="exBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 class="h2" data-t="exT"></h2><span></span></header>
+  <div class="exhead"><p data-t="exSub"></p><div id="exSets"></div></div>
+  <div class="exgrid" id="exGrid"></div>
+  <div class="goon"><button class="btn go" id="exDone"></button></div>
 </section>
 
 <section class="scr deep" id="netset" hidden>

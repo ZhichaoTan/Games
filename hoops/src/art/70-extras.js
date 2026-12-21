@@ -97,7 +97,7 @@
   function goldBall(c, g, t) {
     var r = g.r, k, i;
     c.save(); c.translate(g.x, g.y);
-    A.glowAt(c, 0, 0, r * 3.2, '#ffd23f', 0.75);
+    A.glowAt(c, 0, 0, r * (g.vx ? 3.2 : 1.8), '#ffd23f', 0.75); // (vx 0: only a little picture of it)
     if (g.vx) for (i = 0; i < 9; i++) { var u = (t * 1.7 + i / 9) % 1, sx = -Math.sign(g.vx) * (r + u * 84), sy = Math.sin(i * 2.7 + t * 3) * 15 * (0.4 + u); A.twinkle(c, sx, sy, 9 * (1 - u) + 2, 'rgba(255,240,170,' + (1 - u).toFixed(2) + ')'); }
     c.save(); c.globalCompositeOperation = 'lighter'; c.rotate(t * 0.8); for (k = 0; k < 8; k++) { c.rotate(TAU / 8); c.beginPath(); c.moveTo(r * 0.9, -3); c.lineTo(r * (1.7 + 0.2 * Math.sin(t * 6 + k * 2)), 0); c.lineTo(r * 0.9, 3); c.closePath(); c.fillStyle = 'rgba(255,220,110,.75)'; c.fill(); } c.restore();
     circ(c, 0, 0, r); var gg = c.createRadialGradient(-r * 0.4, -r * 0.42, r * 0.08, 0, 0, r * 1.05); gg.addColorStop(0, '#ffffff'); gg.addColorStop(0.28, '#fff0a0'); gg.addColorStop(0.7, '#ffc62e'); gg.addColorStop(1, '#c9820a'); c.fillStyle = gg; c.fill(); out(c, '#5a3300', 3.2);

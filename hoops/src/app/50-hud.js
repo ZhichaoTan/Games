@@ -130,10 +130,14 @@
     el.innerHTML = ''; el.className = q[1] && !q[2] ? 'rule' : q[1] ? '' : 'plain'; if (q[1]) el.appendChild(A.iconCanvas(q[1] === 'big' ? 'bigball' : q[1], 28)); // (the switch 'big' and the rule 'big' have different pictures)
     var s = document.createElement('span'); s.textContent = q[0]; el.appendChild(s); el.hidden = false; void el.offsetWidth; el.classList.add('on'); placeTip();
   }
-  function placeTip() { // upright: between the court and the buttons; else low on the court
+  function placeTip() { // upright: between the court and the buttons; else low on the court, or under the score bar when there is something to hit down there
     var el = $('#tip'); if (el.hidden) return;
     if (view.portrait) { var h = el.offsetHeight, a = view.oy + H * view.s, b = view.h - view.padH - 12; el.style.top = Math.max(view.oy + 60, Math.min(a + 10, b - h)) + 'px'; el.style.bottom = 'auto'; }
-    else { el.style.top = 'auto'; el.style.bottom = (safe('bottom') + (view.h < 520 ? 8 : 18)) + 'px'; }
+    else {
+      var bot = safe('bottom') + (view.h < 520 ? 8 : 18), y0 = (view.h - bot - el.offsetHeight - 6 - view.oy) / view.s, x1 = el.offsetWidth / 2 / view.s + 20;
+      var busy = !!(G && G.world && G.rs) && G.world.parts.some(function (p) { return (p.mat === 'paint' || p.t === 'lamp' || p.t === 'star') && p.y > y0 && Math.abs(p.x - W / 2) < x1; });
+      el.style.top = busy ? ($('#hud .mid').getBoundingClientRect().bottom + 8) + 'px' : 'auto'; el.style.bottom = busy ? 'auto' : bot + 'px';
+    }
   }
 
   // the big buttons when the phone is upright

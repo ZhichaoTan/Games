@@ -10,7 +10,7 @@ from fontTools.ttLib import TTFont
 from fontTools import subset
 here = os.path.dirname(os.path.abspath(__file__)); src = os.path.join(here, '..', 'src')
 BRUSH = '弹弹投篮' + '赢了过关挑战时间到新纪录完美'
-files = sorted(glob.glob(os.path.join(src, '*.js')) + glob.glob(os.path.join(src, '*.html')) + glob.glob(os.path.join(src, 'app', '*.js')) + glob.glob(os.path.join(src, 'art', '*.js')))
+files = sorted(glob.glob(os.path.join(src, '*.js')) + glob.glob(os.path.join(src, '*.html')) + glob.glob(os.path.join(src, 'app', '*.js')) + glob.glob(os.path.join(src, 'art', '*.js')) + glob.glob(os.path.join(src, 'courts', '*.js')))
 text = ''.join(open(f, encoding='utf-8').read() for f in files)
 PUNCT = set('·—…“”‘’！？，。：、（）～＋－《》「」×')
 def cut(ttf, keep, out):

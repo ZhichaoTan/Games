@@ -891,7 +891,7 @@
   // Answers the balls that split off on the way
   World.prototype.catchUp = function (list, t0, t1, all) {
     var n = Math.min(144, Math.round((t1 - t0) / DT)), came = [];
-    if (n < 1 || (!list.length && !all)) return came;
+    if (n < 1 || (!list.length && !all)) { if (all) { this.pose(this.t); this.pose(this.t); } return came; }
     var w = this.clone(), self = this;
     w.t = t1 - n * DT; w.pose(w.t); w.pose(w.t);
     var cp = list.map(function (b) {

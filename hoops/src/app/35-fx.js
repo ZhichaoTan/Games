@@ -72,9 +72,11 @@
     else if (k === 'pop') { dy = -age * 60; sc = age < 0.12 ? 0.5 + age / 0.12 * 0.6 : 1.1 - Math.min(0.1, (age - 0.12)); }
     else if (k === 'close') { rot = Math.sin(age * 18) * 0.08 * a; sc = age < 0.15 ? 0.6 + age / 0.15 * 0.4 : 1; dy = -age * 20; }
     else if (k === 'tag') { sc = age < 0.2 ? 0.7 + age / 0.2 * 0.3 : 1; }
-    c.save(); c.translate(tx.x, tx.y + dy); c.scale(sc, sc); c.rotate(rot);
+    c.save(); c.font = '700 ' + tx.size + 'px ' + fontOf('head');
+    if (tx.w == null) tx.w = c.measureText(tx.s).width / 2 + tx.size * 0.2; // (half of it: a word near the edge moves in, so that all of it is seen)
+    var l = -view.ox / view.s + tx.w * sc + 6, r = (view.w - view.ox) / view.s - tx.w * sc - 6;
+    c.translate(l < r ? clamp(tx.x, l, r) : tx.x, tx.y + dy); c.scale(sc, sc); c.rotate(rot);
     c.globalAlpha = Math.min(1, a * 3.2);
-    c.font = '700 ' + tx.size + 'px ' + fontOf('head');
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
     var lw = Math.max(4, tx.size * 0.17);
     c.fillStyle = 'rgba(20,12,46,.45)'; c.fillText(tx.s, 0, tx.size * 0.1); // a soft drop shadow

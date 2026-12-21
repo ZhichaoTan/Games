@@ -15,11 +15,14 @@
     view.ox = (w - W * view.s) / 2;
     view.oy = view.portrait ? top + (availH - H * view.s) / 2 : (h - H * view.s) / 2;
     bgCache.key = '';
-    layoutPads();
+    layoutPads(); placeTip();
   }
   function safe(side) { var v = getComputedStyle(document.documentElement).getPropertyValue('--sa' + side[0]); return parseFloat(v) || 0; }
+  // a rocking court (tilt) is drawn leaning by this angle, so that down stays down on the screen; 0 on all the others
+  function tiltOf(M) { return M && M.L && M.L.tilt && !M.L.tilt.still ? M.world.ta : 0; }
+  function tiltPt(M, x, y) { var a = tiltOf(M); if (!a) return [x, y]; var co = Math.cos(a), si = Math.sin(a), dx = x - W / 2, dy = y - H / 2; return [W / 2 + dx * co - dy * si, H / 2 + dx * si + dy * co]; }
   // a world point on the screen (CSS px), with the match's camera
   function toScreen(M, x, y) {
-    var c = M && M.cam, z = c ? c.z : 1, cx = c ? c.x : W / 2, cy = c ? c.y : H / 2;
+    var c = M && M.cam, z = c ? c.z : 1, cx = c ? c.x : W / 2, cy = c ? c.y : H / 2, q = tiltPt(M, x, y); x = q[0]; y = q[1];
     return [view.ox + view.s * (W / 2 + (x - cx) * z), view.oy + view.s * (H / 2 + (y - cy) * z)];
   }

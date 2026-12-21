@@ -115,28 +115,39 @@
     c.save(); c.scale(s, s);
     var g = c.createLinearGradient(0, 0, 0, 720); g.addColorStop(0, T.sky[0]); g.addColorStop(0.6, T.sky[1]); g.addColorStop(1, T.sky[2]); c.fillStyle = g; c.fillRect(0, 0, 1280, 720);
     if (T.dark) { var r = A.seeded(L.id.length * 31); c.fillStyle = 'rgba(255,255,255,.7)'; for (var i = 0; i < 40; i++) { circ(c, r() * 1280, r() * 500, 2 + r() * 2); c.fill(); } }
-    world.hoops.forEach(function (hp) { if (A.hoopRig) A.hoopRig(c, hp, 0, L.theme); });
+    if (L.drag) A.deep(c, 0, 0, 1280, 720, 2);
+    A.bigWheel(c, world, 0, L.theme);
+    if (L.rule && L.rule.k === 'big') A.endZones(c, L.rule.x, ['#ffaa3b', '#ff6f91'], 0, -1);
+    if (L.wrap) A.joined(c, L.wrap, 0.4);
+    if (L.tilt && L.tilt.still) A.compass(c, 0.5, 0);
+    if (L.me && L.me.lift) [L.p1, L.p2].forEach(function (q) { if (q) A.pillar(c, q.x, q.y, 0, L.theme); });
+    A.hoopRigs(c, world.hoops, 0, L.theme, 0, 0);
     world.parts.forEach(function (p) { if (p.t === 'zone' || p.t === 'portal') A.part(c, p, 0, L.theme); });
     world.hoops.forEach(function (hp) { A.hoopBack(c, hp, null, 0, L.theme); });
     world.parts.forEach(function (p) { if (p.t !== 'zone' && p.t !== 'portal' && p.t !== 'pool') A.part(c, p, 0, L.theme); });
     var sp = L.p1; c.save(); c.translate(sp.x, sp.y); c.scale(1.5, 1.5); A.blob(c, 'mochi', 0, 0, { mood: 'idle', t: 1, look: [0.6, -0.5] }); c.restore();
+    if (world.big) A.ball(c, world.big, -1, 1, null, { still: 1, t: 0 });
+    world.parts.forEach(function (p) { A.partFront(c, p, 0, L.theme); });
     world.parts.forEach(function (p) { if (p.t === 'pool') A.part(c, p, 0, L.theme); });
     world.hoops.forEach(function (hp) { A.hoopFront(c, hp, A.staticNet(hp, 0), 0, L.theme, { noMark: true }); });
+    if (L.tilt && !L.tilt.still) A.sea(c, 0, 1280, 720, 1);
+    if (L.dark) { var dg = c.createRadialGradient(640, 330, 60, 640, 360, 760); dg.addColorStop(0, 'rgba(7,3,24,.2)'); dg.addColorStop(0.4, 'rgba(7,3,24,.62)'); dg.addColorStop(1, 'rgba(7,3,24,.9)'); c.fillStyle = dg; c.fillRect(0, 0, 1280, 720); }
     c.restore();
   }
 
   // a speech bubble pointing down at (x, y)
-  function bubble(c, x, y, text, col, k, font) {
+  function bubble(c, x, y, text, col, k, font, lim) { // lim: [left, right] of what can be seen; the box moves over to stay inside, its tip stays at x
     if (k <= 0) return;
     c.save(); c.translate(x, y); var sc = k < 1 ? 0.4 + 0.6 * (1 - Math.pow(1 - k, 3)) + Math.sin(k * Math.PI) * 0.12 : 1; c.scale(sc, sc);
     c.font = font || '700 26px Fredoka, "BHRound", sans-serif';
-    var tw = Math.max(40, c.measureText(text).width), bw = tw + 30, bh = 46;
-    c.beginPath(); rrPath(c, -bw / 2, -bh - 14, bw, bh, 18); c.moveTo(-9, -15); c.lineTo(0, -2); c.lineTo(9, -15);
+    var tw = Math.max(40, c.measureText(text).width), bw = tw + 30, bh = 46, bx = -bw / 2;
+    if (lim) bx = Math.min(-26, Math.max(26 - bw, Math.max(lim[0] + 8 - x, Math.min(lim[1] - 8 - x - bw, bx))));
+    c.beginPath(); rrPath(c, bx, -bh - 14, bw, bh, 18); c.moveTo(-9, -15); c.lineTo(0, -2); c.lineTo(9, -15);
     c.fillStyle = 'rgba(20,14,48,.25)'; c.save(); c.translate(0, 4); c.fill(); c.restore();
-    c.beginPath(); rrPath(c, -bw / 2, -bh - 14, bw, bh, 18); c.fillStyle = '#ffffff'; c.fill();
+    c.beginPath(); rrPath(c, bx, -bh - 14, bw, bh, 18); c.fillStyle = '#ffffff'; c.fill();
     c.beginPath(); c.moveTo(-10, -15.5); c.lineTo(0, -2); c.lineTo(10, -15.5); c.closePath(); c.fill();
-    c.beginPath(); rrPath(c, -bw / 2, -bh - 14, bw, bh, 18); c.lineWidth = 3; c.strokeStyle = col || OL; c.stroke();
-    c.fillStyle = OL; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 0, -bh / 2 - 13);
+    c.beginPath(); rrPath(c, bx, -bh - 14, bw, bh, 18); c.lineWidth = 3; c.strokeStyle = col || OL; c.stroke();
+    c.fillStyle = OL; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, bx + bw / 2, -bh / 2 - 13);
     c.restore();
   }
   function rrPath(c, x, y, w, h, r) { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }

@@ -1,5 +1,5 @@
 // node hoops/dev/tour.js <outdir> [only,names] : screenshots of every screen and a few match moments, in both languages
-// and at several sizes; prints page errors. DPR=2 in the environment for sharper pictures. Needs the repo served at http://localhost:8080 (python3 -m http.server 8080).
+// and at several sizes, three pages at a time; prints page errors. DPR=2 in the environment for sharper pictures. Needs the repo served at http://localhost:8080 (python3 -m http.server 8080).
 const { chromium } = require('playwright');
 const out = process.argv[2] || '/tmp/claude-0/hb/tour';
 const only = (process.argv[3] || '').split(',').filter(Boolean);
@@ -30,15 +30,24 @@ const shots = [
   ['blitzres', 'phone', '?debug&mode=blitz', 'zh', async p => { await wait(p, 800); await p.evaluate(() => { const G = __bh.G; G.score = 1900; G.baskets = 9; G.swishes = 3; G.maxMult = 4; __bh.blitzOver(G); }); await wait(p, 2200); }],
   ['clear', 'desk', '?debug&mode=solo&li=4', 'zh', async p => { await wait(p, 800); await p.evaluate(() => { const G = __bh.G; G.soloShots = 2; __bh.soloClear(G); }); await wait(p, 1200); }],
   ['pause', 'phone', '?debug&mode=duo', 'zh', async p => { await wait(p, 900); await p.evaluate(() => __bh.togglePause()); await wait(p, 600); }],
+  // the extra switches: their page, the set-up with some on, matches with them, the courts with their own way to win
+  ['extras', 'desk', '?debug&scr=extras', 'zh', async p => { await p.evaluate(() => __bh.setEx(['stun', 'jump', 'items', 'event', 'gold', 'rules'])); await wait(p, 300); }], ['extras', 'phone', '?debug&scr=extras', 'zh', async p => { await p.evaluate(() => __bh.setEx(['stun', 'jump'])); await wait(p, 300); }],
+  ['extras', 'side', '?debug&scr=extras', 'en', async p => { await p.evaluate(() => __bh.setEx(__bh.EX)); await wait(p, 300); }], ['extras', 'small', '?debug&scr=extras', 'en', async p => wait(p, 300)],
+  ['setup-ex', 'phone', '?debug&scr=setup&m=bot', 'zh', async p => { await p.evaluate(() => { __bh.setEx(['stun', 'jump', 'items', 'rules']); __bh.openSetup('bot'); }); await wait(p, 300); }],
+  ['levels-win', 'desk', '?scr=levels&ch=win', 'zh', async p => wait(p, 900)], ['levels-win', 'side', '?scr=levels&ch=win', 'en', async p => wait(p, 900)],
+  ['ex-stun', 'side', '?debug&mode=duo&li=1&ex=stun,jump', 'zh', async p => { await wait(p, 2000); await p.evaluate(() => { const G = __bh.G; __bh.daze(G, G.pl[1], 3); G.pl[0].wantDown = true; setTimeout(() => { G.pl[0].wantDown = false; }, 60); }); await wait(p, 300); }],
+  ['ex-items', 'desk', '?debug&mode=duo&li=0&ex=items', 'zh', async p => { await wait(p, 2000); await p.evaluate(() => { const G = __bh.G; __bh.spawnItem(G, 'bomb'); __bh.giveItem(G, 0, 'triple', 400, 300); __bh.giveItem(G, 0, 'freeze', 400, 300); }); await wait(p, 500); }],
+  ['ex-event', 'phone', '?debug&mode=bot&li=2&ex=event', 'en', async p => { await wait(p, 2000); await p.evaluate(() => __bh.startEvent(__bh.G, 'dark')); await wait(p, 3200); }],
+  ['rule-boss', 'phone', '?debug&mode=bot&li=106&ex=best', 'zh', async p => wait(p, 2200)], ['rule-paint', 'side', '?debug&mode=bot&li=105&ex=best', 'zh', async p => wait(p, 2200)], ['rule-stars', 'desk', '?debug&mode=duo&li=112&ex=best', 'en', async p => wait(p, 2200)],
   ['lobby', 'tall', '', 'zh'], ['lobby', 'mid', '', 'en'], ['setup-bot', 'mid', '?debug&scr=setup&m=bot', 'zh'], ['net', 'mid', '?scr=net', 'zh'],
   ['play-duo', 'tall', '?debug&mode=duo&li=8', 'zh', async p => wait(p, 2200)], ['play-blitz', 'mid', '?debug&mode=blitz', 'en', async p => wait(p, 1800)],
 ];
 (async () => {
   require('fs').mkdirSync(out, { recursive: true });
   const b = await chromium.launch();
-  for (const [name, size, suf, lang, act] of shots) {
-    const tag = name + '-' + size;
-    if (only.length && !only.some(o => tag.includes(o))) continue;
+  const queue = shots.filter(s => !only.length || only.some(o => (s[0] + '-' + s[1]).includes(o)));
+  await Promise.all([0, 1, 2].map(async () => { for (let s; (s = queue.shift());) {
+    const [name, size, suf, lang, act] = s, tag = name + '-' + size;
     const [w, h] = SIZES[size], mobile = w < 900 || h < 520;
     const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: +(process.env.DPR || 1), isMobile: mobile, hasTouch: mobile });
     await ctx.addInitScript(l => { try { localStorage.setItem('mh_lang', JSON.stringify(l)); } catch (e) {} }, lang);
@@ -49,6 +58,6 @@ const shots = [
     await p.screenshot({ path: `${out}/${tag}.png` });
     console.log(tag, errs.length ? 'ERRORS ' + errs.slice(0, 3).join(' | ') : 'ok');
     await ctx.close();
-  }
+  } }));
   await b.close();
 })();

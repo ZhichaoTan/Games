@@ -142,15 +142,77 @@ html[lang=en] .pcard .who{font-weight:700}
 .seg{display:inline-flex;padding:3px;border-radius:14px;background:rgba(10,6,30,.55);border:1px solid var(--edge)}
 .seg button{min-width:52px;padding:9px 13px;border-radius:11px;font:800 14px/1 var(--head);color:var(--ink2);transition:background .2s,color .2s}
 .seg button[aria-pressed=true]{background:linear-gradient(180deg,var(--g1),var(--g2));color:#3a2203;box-shadow:0 2px 6px rgba(0,0,0,.25)}
-#startB{margin-bottom:auto;min-width:220px}
+#startB{min-width:220px}
+#setup .goon{position:static;padding:0;margin-bottom:auto;background:none}
+
+/* the button to the extra switches, on the set-up page and in a room */
+.exb{position:relative;display:flex;align-items:center;gap:12px;width:min(560px,100%);min-height:62px;padding:8px 14px 8px 12px;border-radius:20px;text-align:left;background:var(--panel);border:1px solid var(--edge);box-shadow:0 10px 24px rgba(5,2,20,.35),inset 0 1px 0 rgba(255,255,255,.1);transition:transform .15s var(--out),border-color .2s,box-shadow .2s}
+.exb:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.32)}
+.exb:active{transform:scale(.985)}
+.exb.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 10px 26px rgba(255,170,40,.22),inset 0 1px 0 rgba(255,255,255,.14)}
+.exb .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.exb b{font:800 17px/1.1 var(--head);color:#fff}
+html[lang^=zh] .exb b{font-weight:400;font-size:18px}
+.exb small{font:700 12.5px/1.25 var(--ui);color:var(--ink3)}
+.exb.on small{color:var(--g1)}
+.exb .ics{display:flex;align-items:center;flex:none;order:2}
+.exb .ics canvas{margin-left:-6px}
+.exb:not(.on) .ics{opacity:.55}
+.exb .ics i{font:800 13px/1 var(--num);font-style:normal;color:var(--g1);margin-left:2px}
+.exb .go2{flex:none;order:3;width:20px;height:20px;color:var(--ink3)}
+.exb.ro{pointer-events:none}.exb.ro .go2{display:none}
+/* the page of extra switches */
+#extras,#levels{padding-bottom:calc(var(--sab) + 92px)}
+.exhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;width:min(1040px,100%)}
+.exhead p{margin:0;font:600 13.5px/1.45 var(--ui);color:var(--ink2)}
+.exgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:min(1040px,100%)}
+.ext{position:relative;display:grid;grid-template-columns:58px minmax(0,1fr) 46px;grid-template-rows:auto 1fr;gap:3px 10px;align-items:center;padding:11px 12px 12px 10px;border-radius:20px;text-align:left;background:var(--panel);border:1px solid var(--edge);box-shadow:0 10px 22px rgba(5,2,20,.32),inset 0 1px 0 rgba(255,255,255,.08);transition:transform .15s var(--out),border-color .2s,box-shadow .2s,background .2s}
+.ext:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.3)}
+.ext:active{transform:scale(.985)}
+.ext .ic{grid-row:1 / span 2;width:58px;height:58px;border-radius:17px;display:grid;place-items:center;background:rgba(10,6,30,.5);transition:background .2s,transform .25s var(--spring)}
+.ext b{font:800 17px/1.15 var(--head);color:#fff}
+html[lang^=zh] .ext b{font-weight:400;font-size:18.5px}
+.ext small{grid-column:2 / span 2;align-self:start;font:600 12.5px/1.45 var(--ui);color:var(--ink3)}
+.ext .tg{justify-self:end;width:44px;height:26px;border-radius:26px;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);position:relative;transition:background .2s}
+.ext .tg::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.35);transition:transform .22s var(--spring)}
+.ext[aria-checked=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 12px 26px rgba(255,170,40,.2),inset 0 1px 0 rgba(255,255,255,.12)}
+.ext[aria-checked=true] .ic{background:linear-gradient(180deg,rgba(255,233,145,.34),rgba(255,191,46,.18));transform:scale(1.05)}
+.ext[aria-checked=true] .tg{background:linear-gradient(180deg,var(--g1),var(--g2))}
+.ext[aria-checked=true] .tg::after{transform:translateX(18px)}
+.ext[aria-checked=true] small{color:var(--ink2)}
+/* the main button of a long page floats at its foot */
+.goon{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;padding:26px calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px);background:linear-gradient(180deg,rgba(14,9,36,0),rgba(14,9,36,.9) 46%);pointer-events:none}
+.goon .btn{pointer-events:auto;min-width:min(300px,100%)}
+/* the switches that are on, in the pause sheet */
+.exrow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.exrow span{display:flex;align-items:center;gap:4px;padding:3px 10px 3px 4px;border-radius:99px;background:rgba(255,255,255,.08);font:700 12.5px/1 var(--ui);color:var(--ink2)}
 
 /* ===== levels ===== */
 .prog{font:800 13.5px var(--ui);color:var(--g1);white-space:nowrap}
+.topbar .h2+.prog{width:auto;min-width:42px;text-align:right}
+.ltabs{display:flex;gap:8px;width:min(1040px,100%);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-x;scrollbar-width:none;padding:3px 2px 5px;flex:none;scroll-padding:0 40px}
+.ltabs::-webkit-scrollbar{display:none}
+.ltab{position:relative;flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:92px;padding:9px 13px 9px;border-radius:15px;background:var(--glass);border:1px solid var(--edge);transition:background .2s,border-color .2s,transform .12s}
+.ltab:hover{background:rgba(255,255,255,.12)}
+.ltab:active{transform:scale(.97)}
+.ltab b{font:800 14.5px/1.1 var(--head);color:var(--ink);white-space:nowrap}
+html[lang^=zh] .ltab b{font-weight:400;font-size:15.5px}
+.ltab small{display:flex;align-items:center;gap:6px;width:100%;font:800 11px/1 var(--num);color:var(--ink3)}
+.ltab small i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
+.ltab small i::after{content:"";display:block;height:100%;width:var(--k,0%);border-radius:4px;background:var(--gold)}
+.ltab[aria-selected=true]{background:linear-gradient(180deg,var(--g1),var(--g2));border-color:transparent;box-shadow:0 5px 16px rgba(255,170,40,.28)}
+.ltab[aria-selected=true] b{color:#3a2203}
+.ltab[aria-selected=true] small{color:#7a4c06}
+.ltab[aria-selected=true] small i{background:rgba(90,50,0,.25)}
+.ltab[aria-selected=true] small i::after{background:#fff}
+.ltab.fresh{padding-right:23px}
+.ltab .nw{position:absolute;right:8px;top:8px;width:9px;height:9px;border-radius:50%;background:#ff5d6c;box-shadow:0 0 0 2px rgba(20,12,50,.6)}
+.lhead{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;width:min(1040px,100%)}
+.lhead .lt{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px}
+.lhead .lt b{font:800 20px/1.2 var(--head);color:#fff}
+html[lang^=zh] .lhead .lt b{font-weight:400;font-size:21px}
+.lhead .lt span{font:600 13px/1.4 var(--ui);color:var(--ink3)}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;width:min(1040px,100%);padding-bottom:12px}
-.lsec{grid-column:1/-1;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:14px 2px 0;padding-top:14px;border-top:1px solid var(--edge)}
-.lsec b{font:700 20px/1.2 var(--head);color:#fff}
-.lsec span{font:600 13px/1.4 var(--ui);color:rgba(255,255,255,.7)}
-.lv .nw{position:absolute;z-index:1;right:8px;top:8px;padding:3px 8px;border-radius:999px;background:linear-gradient(160deg,#ffcf3a,#ff8a3d);color:#3a1a00;font:800 11px/1.2 var(--ui);box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .lv{position:relative;border-radius:18px;overflow:hidden;background:#1b1342;border:1px solid var(--edge);box-shadow:0 10px 22px rgba(5,2,20,.35);text-align:left;transition:transform .15s var(--out),box-shadow .15s,border-color .2s;aspect-ratio:16/11;display:block}
 .lv:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.35)}
 .lv:active{transform:scale(.97)}
@@ -159,7 +221,7 @@ html[lang=en] .pcard .who{font-weight:700}
 @keyframes fadeIn{from{opacity:0}}
 .lv::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,9,38,0) 38%,rgba(14,9,38,.86));pointer-events:none}
 .lv .n{position:absolute;z-index:1;left:8px;top:8px;min-width:30px;height:30px;padding:0 7px;border-radius:10px;display:grid;place-items:center;background:rgba(14,9,38,.75);border:1px solid var(--edge);font:700 16px/1 var(--num);color:#fff}
-.lv .k{position:absolute;z-index:1;left:10px;bottom:9px;right:62px;font:800 12px/1.2 var(--ui);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv .k{position:absolute;z-index:1;left:10px;bottom:9px;right:62px;font:800 12px/1.2 var(--ui);color:#fff;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:balance}
 .lv .st{position:absolute;z-index:1;right:9px;bottom:9px;display:flex;gap:2px}
 .lv .st i,.stars3 i{display:block;width:15px;height:15px;background:rgba(255,255,255,.25);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
 .lv .st i.on{background:linear-gradient(180deg,#fff3a6,#ffc21f)}
@@ -203,6 +265,43 @@ html[lang^=zh] .hp .nm{font-weight:400;font-size:14px}
 .chip2{background:rgba(16,10,42,.66);border:1px solid var(--edge);color:#fff;font:800 12px/1 var(--ui);padding:6px 11px;border-radius:999px;white-space:nowrap}
 .chip2.sm{font-size:11px;padding:4px 9px;color:var(--ink2)}
 .chip2.ping.ok{color:#9ff0a8}.chip2.ping.mid{color:#ffe07a}.chip2.ping.bad{color:#ff8a80}
+/* the count of a court's own rule, under each player's name; what both share, and what the court does now, in the middle */
+.mrow{display:flex;flex-direction:column;align-items:center;gap:5px}
+.rl{position:absolute;top:calc(100% + 5px);left:8px;display:flex;align-items:center;gap:4px;padding:3px 9px 3px 4px;border-radius:999px;background:rgba(16,10,42,.74);border:1px solid var(--edge);box-shadow:0 4px 12px rgba(5,2,20,.25);white-space:nowrap}
+.hp.r .rl{left:auto;right:8px}
+.rl canvas,.rc canvas,.evc canvas{display:block;flex:none}
+.rl .d{width:12px;height:12px;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
+.rl .d.on{background:radial-gradient(circle at 35% 30%,#fff,var(--pc) 60%);box-shadow:inset 0 0 0 1.5px #fff}
+.rl .d.s{border-radius:0;width:14px;height:14px;box-shadow:none;background:rgba(255,255,255,.28);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.rl .d.s.on{background:linear-gradient(180deg,#fff3a6,#ffc21f);box-shadow:none}
+.rl b{font:700 16px/1 var(--num);color:#fff;min-width:12px;text-align:center}
+.rl .bar{position:relative;width:74px;height:9px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}
+.rl .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:linear-gradient(180deg,rgba(255,255,255,.55),transparent 60%),var(--pc)}
+.rl.own{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 0 16px rgba(255,200,60,.5)}
+.rl.bump{animation:tick .45s var(--out)}
+.chip2.rc,.chip2.evc{display:flex;align-items:center;gap:5px;padding:3px 11px 3px 5px;font-size:12.5px}
+.rc b{font:700 15px/1 var(--num)}
+.rc.low{background:rgba(190,30,50,.85);animation:tick .5s var(--out) infinite}
+.evc{position:relative;overflow:hidden;background:linear-gradient(180deg,rgba(255,196,60,.96),rgba(255,138,61,.96));border-color:rgba(255,255,255,.5);color:#3a1a00}
+.evc b{font:800 12.5px/1 var(--head)}
+.evc .tb{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(80,30,0,.25)}
+.evc .tb i{position:absolute;left:0;top:0;bottom:0;background:#fff;width:100%}
+.evc.warn{animation:warn .42s ease-in-out infinite alternate}
+@keyframes warn{to{filter:brightness(1.25);transform:scale(1.05)}}
+#shots{display:flex;align-items:center;gap:2px}
+#shots span{margin-right:4px}
+#shots i{width:11px;height:11px;background:rgba(255,255,255,.22);clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+#shots i.on{background:linear-gradient(180deg,#fff3a6,#ffc21f)}
+#hud [hidden]{display:none!important}
+/* one line of help: what is new on this court, how to win here, what a tap does */
+#tip{position:fixed;left:50%;z-index:11;transform:translateX(-50%);display:flex;align-items:center;gap:8px;width:max-content;max-width:min(94vw,640px);padding:8px 16px 8px 10px;border-radius:16px;background:rgba(16,10,42,.86);border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 26px rgba(5,2,20,.4);color:#fff;font:700 14.5px/1.35 var(--ui);pointer-events:none}
+#tip[hidden]{display:none}
+#tip.on{animation:tipIn .3s var(--spring)}
+#tip.off{opacity:0;transition:opacity .25s}
+#tip.rule{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 10px 26px rgba(5,2,20,.4)}
+#tip.plain{padding-left:16px}
+#tip canvas{flex:none}
+@keyframes tipIn{from{opacity:0;transform:translate(-50%,12px)}}
 /* the 60-second rush */
 .bzc{position:relative;width:62px;height:62px;display:grid;place-items:center;order:-1}
 .bzc svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
@@ -227,6 +326,7 @@ html[lang^=zh] .hp .nm{font-weight:400;font-size:14px}
 .pad{position:relative;flex:1;min-width:0;border-radius:26px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:12px;padding:8px 10px;color:#fff;touch-action:none;
   background:linear-gradient(180deg,var(--pc),var(--pc2));box-shadow:0 6px 0 rgba(0,0,0,.35),0 14px 26px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.45);transition:transform .07s,box-shadow .07s,opacity .2s,filter .2s;opacity:.7;filter:saturate(.7)}
 .pad.ready{opacity:1;filter:none}
+.pad.wake{animation:warn .28s ease-in-out infinite alternate}
 .pad.down{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.35),0 6px 14px rgba(0,0,0,.3),inset 0 2px 0 rgba(255,255,255,.45)}
 .pad .ring{position:relative;flex:none;width:76px;height:76px;border-radius:50%;background:conic-gradient(#fff calc(var(--pw,0) * 360deg),rgba(0,0,0,.22) 0);box-shadow:0 3px 8px rgba(0,0,0,.2)}
 .pad .ring::after{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.55),var(--pc) 72%)}
@@ -394,12 +494,31 @@ html[lang=en] .sheet h3{font-weight:700}
   .pcard .who{font-size:18px}
   .pcard.info .art canvas{width:150px;height:94px}
   .pcard.info p{font-size:12px}
+  #setup{padding-bottom:calc(var(--sab) + 92px);gap:10px}
+  #setup .pick{margin-top:0}
+  #setup .goon{position:fixed;padding:26px calc(var(--sar) + 14px) calc(var(--sab) + 14px) calc(var(--sal) + 14px);margin:0;background:linear-gradient(180deg,rgba(14,9,36,0),rgba(14,9,36,.9) 46%)}
+  .pick.duo .pcard{gap:5px;padding:8px 8px 9px}
+  .pick.duo .pcard .stage{height:74px}.pick.duo .pcard .stage canvas{width:100px;height:100px;margin-left:-50px}
+  .pick.bot .pcard.cpu{display:none}
+  .pick.bot .pcard{max-width:none;display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-areas:"stage who" "stage chars" "stage hint";gap:5px 10px;justify-items:start;align-items:center;padding:8px 12px 9px 6px}
+  .pick.bot .pcard::before{right:auto;width:190px;height:100%;background:radial-gradient(80% 100% at 25% 40%,var(--pc),transparent 75%)}
+  .pick.bot .pcard .who{grid-area:who}.pick.bot .pcard .chars{grid-area:chars}.pick.bot .pcard .hint{grid-area:hint;text-align:left}
+  .pick.bot .pcard .stage{grid-area:stage;width:112px;height:104px}.pick.bot .pcard .stage canvas{width:118px;height:118px;margin-left:-59px}
+  .pick.bot .pcard .chars{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
   .pick.blitz{flex-direction:column;align-items:center}
   .pick.blitz .pcard{width:100%;max-width:400px}
   .pick.blitz .pcard .chars{grid-template-columns:repeat(6,minmax(0,1fr))}
   .opts{gap:8px}
   .olab{width:100%;justify-content:space-between}
   .lgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .exgrid{grid-template-columns:1fr;gap:8px}
+  .ext{padding:9px 11px 10px 9px;border-radius:18px;grid-template-columns:52px minmax(0,1fr) 46px}
+  .ext .ic{width:52px;height:52px;border-radius:15px}
+  .exhead{justify-content:center}.exhead p{text-align:center;font-size:12.5px}
+  .exhead .seg button{min-width:0;padding:9px 14px}
+  .exb{min-height:56px;border-radius:18px}
+  .lhead .olab{width:auto}
+  .ltab{padding:8px 11px;min-width:84px}
   .hp{max-width:40vw;padding:3px 10px 3px 3px;gap:6px}.hp.r{padding:3px 3px 3px 10px}
   .hp .av{width:34px;height:34px}.hp .av canvas{width:44px;height:44px}
   .hp .nm{font-size:12px}
@@ -409,6 +528,10 @@ html[lang=en] .sheet h3{font-weight:700}
   .bzc{width:52px;height:52px}.bzc b{font-size:20px}
   .bzs b{font-size:21px}
   .chip2{font-size:11px;padding:5px 9px}
+  .mrow{margin:0 -70px}
+  .rl{left:2px;padding:2px 7px 2px 3px;gap:3px}.hp.r .rl{right:2px}
+  .rl .d{width:10px;height:10px}.rl .d.s{width:12px;height:12px}.rl .bar{width:56px}
+  #tip{font-size:13.5px;padding:7px 13px 7px 9px}
   .crow{gap:8px;padding:7px 10px 7px 7px}
   .crow .av{width:46px;height:46px}.crow .av canvas{width:60px;height:60px}
   .crow .who{min-width:0}.crow .who b{font-size:17px}
@@ -462,8 +585,23 @@ html[lang=en] .sheet h3{font-weight:700}
   .seg button{padding:7px 11px;min-width:44px;font-size:13px}
   #startB{min-height:48px;font-size:18px;margin-bottom:0}
   .lgrid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+  .exgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ext{padding:8px 10px;border-radius:16px;grid-template-columns:46px minmax(0,1fr) 46px}
+  .ext .ic{width:46px;height:46px;border-radius:13px}
+  .ext small{font-size:11.5px;line-height:1.35}
+  .exhead p{font-size:12px}
+  .exb{min-height:46px;padding:5px 12px 5px 10px;border-radius:16px;width:min(420px,100%)}
+  .exb b{font-size:15px}.exb small{font-size:11.5px}
+  #extras,#levels{padding-bottom:calc(var(--sab) + 74px)}
+  .goon{padding-top:18px;padding-bottom:calc(var(--sab) + 8px)}
+  .ltab{padding:6px 11px;min-width:80px;gap:4px;border-radius:13px}
+  .ltabs{gap:6px;padding:1px 2px 3px}
+  .lhead .lt b{font-size:17px}
   .hp .av{width:34px;height:34px}.hp .av canvas{width:44px;height:44px}
   .hp .cups canvas{width:13px;height:14.3px}
+  .mrow{flex-direction:row}
+  #ping{position:fixed;right:calc(var(--sar) + 10px);bottom:calc(var(--sab) + 10px)}
+  #tip{font-size:13px;padding:5px 13px 5px 8px;background:rgba(16,10,42,.74)}
   .cupbox{padding:10px;gap:6px}
   .crow .av{width:42px;height:42px}.crow .av canvas{width:56px;height:56px}
   .crow .cl canvas{width:24px;height:26px}
@@ -474,7 +612,7 @@ html[lang=en] .sheet h3{font-weight:700}
   .champ.sm canvas{width:84px;height:84px}
   .stars3 i{width:34px;height:34px}.stars3 i:nth-child(2){width:42px;height:42px}
   .vsrow .big{font-size:32px}
-  .stats2{padding:4px 10px;gap:0}.srow b{font-size:16px}
+  .stats2{padding:4px 10px;gap:0}.srow b{font-size:16px}.srow.opt{display:none}
   .stat{padding:6px 4px}.stat b{font-size:19px}
   .bzres .big{font-size:44px}
   .sheet .btns{max-width:none;flex-direction:row;flex-wrap:wrap}
@@ -502,7 +640,7 @@ html[lang=en] .sheet h3{font-weight:700}
 <canvas id="cv"></canvas>
 
 <div id="hud" hidden>
-  <div class="hp l" id="hp1"><div class="av"></div><div class="tx"><b class="nm"></b><span class="sub" hidden></span><span class="cups"></span></div><i class="flame" aria-hidden="true"></i></div>
+  <div class="hp l" id="hp1"><div class="av"></div><div class="tx"><b class="nm"></b><span class="sub" hidden></span><span class="cups"></span></div><i class="flame" aria-hidden="true"></i><span class="rl" hidden></span></div>
   <div class="mid">
     <div class="mbtns">
       <button class="ib sm" id="redoB" data-tt="redo"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -510,13 +648,14 @@ html[lang=en] .sheet h3{font-weight:700}
       <div class="bzc" id="bzc" hidden><svg viewBox="0 0 44 44"><circle class="trk" cx="22" cy="22" r="19"/><circle class="arc" id="bzArc" cx="22" cy="22" r="19"/></svg><b id="bzT">60</b></div>
       <button class="ib sm" id="skipB" data-tt="skipT"><svg viewBox="0 0 24 24"><path d="M5.5 5.5l8.5 6.5-8.5 6.5zM17.5 5.5v13" fill="currentColor" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
     </div>
-    <span class="chip2" id="lvl"></span>
-    <span class="chip2 sm" id="shots" hidden></span>
+    <div class="mrow"><span class="chip2" id="lvl"></span><span class="chip2 rc" id="ruleC" hidden></span><span class="chip2 evc" id="evC" hidden><span class="ic"></span><b></b><i class="tb"><i></i></i></span></div>
+    <span class="chip2 sm" id="shots" hidden><span></span><i></i><i></i><i></i></span>
     <span class="chip2 sm ping" id="ping" hidden></span>
   </div>
-  <div class="hp r" id="hp2"><div class="av"></div><div class="tx"><b class="nm"></b><span class="sub" hidden></span><span class="cups"></span></div><i class="flame" aria-hidden="true"></i></div>
+  <div class="hp r" id="hp2"><div class="av"></div><div class="tx"><b class="nm"></b><span class="sub" hidden></span><span class="cups"></span></div><i class="flame" aria-hidden="true"></i><span class="rl" hidden></span></div>
   <div class="hp r bzs" id="bzs" hidden><span class="combo" id="bzCombo" hidden></span><div class="tx"><small data-t="scoreT"></small><b id="bzScore">0</b></div></div>
 </div>
+<div id="tip" hidden></div>
 <div id="pads" hidden></div>
 <button class="ib" id="emoB" data-tt="emoT" aria-expanded="false" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.4" fill="currentColor"/><circle cx="15" cy="10" r="1.4" fill="currentColor"/><path d="M8 14.2c1.9 2.4 6.1 2.4 8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 <div id="emoTray" hidden></div>
@@ -533,8 +672,8 @@ html[lang=en] .sheet h3{font-weight:700}
       <div class="me"><span class="lab" data-t="yourBlob"></span><div class="chips" id="meChips"></div></div>
     </div>
     <div class="modes">
-      <button class="mode duo" data-mode="duo"><canvas data-m="duo"></canvas><div class="mt"><b data-t="duo"></b><small data-t="duoS"></small></div></button>
-      <button class="mode bot" data-mode="bot"><canvas data-m="bot" data-o="0.7"></canvas><div class="mt"><b data-t="bot"></b><small data-t="botS"></small></div></button>
+      <button class="mode duo" data-mode="duo"><canvas data-m="duo"></canvas><div class="mt"><b data-t="duo"></b><small data-t="duoS"></small></div><span class="meta new exm" data-t="tagEx" hidden></span></button>
+      <button class="mode bot" data-mode="bot"><canvas data-m="bot" data-o="0.7"></canvas><div class="mt"><b data-t="bot"></b><small data-t="botS"></small></div><span class="meta new exm" data-t="tagEx" hidden></span></button>
       <button class="mode net" data-mode="net"><canvas data-m="net" data-o="1.3"></canvas><div class="mt"><b data-t="online"></b><small data-t="onlineS"></small></div></button>
       <button class="mode solo" data-mode="solo"><canvas data-m="solo" data-o="2.1"></canvas><div class="mt"><b data-t="solo"></b><small data-t="soloS"></small></div><span class="meta" id="soloMeta"></span></button>
       <button class="mode blitz" data-mode="blitz"><canvas data-m="blitz" data-o="0.4"></canvas><div class="mt"><b data-t="blitz"></b><small data-t="blitzS"></small></div><span class="meta" id="blitzMeta"></span></button>
@@ -547,13 +686,22 @@ html[lang=en] .sheet h3{font-weight:700}
   <header class="topbar"><button class="ib" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 class="h2" id="setupT"></h2><span></span></header>
   <div class="pick" id="pick"></div>
   <div class="opts" id="opts"></div>
-  <button class="btn go" id="startB"></button>
+  <div class="goon"><button class="btn go" id="startB"></button></div>
 </section>
 
 <section class="scr deep" id="levels" hidden>
-  <header class="topbar"><button class="ib" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 class="h2" data-t="solo"></h2><span></span></header>
-  <div class="opts"><span class="prog" id="prog"></span><div id="ldiff"></div></div>
+  <header class="topbar"><button class="ib" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 class="h2" data-t="solo"></h2><span class="prog" id="prog"></span></header>
+  <div class="ltabs" id="ltabs" role="tablist"></div>
+  <div class="lhead"><div class="lt"><b id="chName"></b><span id="chInfo"></span></div><div id="ldiff"></div></div>
   <div class="lgrid" id="lgrid"></div>
+  <div class="goon"><button class="btn go" id="goOnB"></button></div>
+</section>
+
+<section class="scr deep" id="extras" hidden>
+  <header class="topbar"><button class="ib" id="exBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2 class="h2" data-t="exT"></h2><span></span></header>
+  <div class="exhead"><p data-t="exSub"></p><div id="exSets"></div></div>
+  <div class="exgrid" id="exGrid"></div>
+  <div class="goon"><button class="btn go" id="exDone"></button></div>
 </section>
 
 <section class="scr deep" id="netset" hidden>

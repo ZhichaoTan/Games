@@ -4,7 +4,7 @@
    BHS.hum(id, pow, pan): a hum that follows the power while a player holds the button (pow < 0 stops it).
    names: hit, rim, board, swish, net, pad, jelly, bumper, boom, pop, shatter, crack, warp, press, gate, throw, charge, recall, reload,
           bonk, clash, score, cheer, cup, win, lose, click, go, ready, star, drop, land, ooh, streak, bonus, buzzer, emote, tick, whoosh,
-          splash, sink, load, fire, spike, flip, hop */
+          splash, sink, load, fire, spike, flip, hop; and the later mechanics (see the end of FX) */
 (function (root) {
   'use strict';
   var ac = null, master = null, comp = null, musicBus = null, noiseBuf = null;
@@ -12,7 +12,8 @@
   try { on = localStorage.getItem('mh_bh_snd') !== '0'; musicOn = localStorage.getItem('mh_bh_music') === '1'; } catch (e) {}
   var lastAt = {}, voices = 0, MAXV = 24;
   var GAP = { hit: 0.03, rim: 0.04, board: 0.04, net: 0.08, jelly: 0.04, pad: 0.05, bumper: 0.05, crack: 0.05, clash: 0.05, charge: 0.05, click: 0.02, land: 0.06, ooh: 0.8, emote: 0.15, tick: 0.3,
-    splash: 0.06, sink: 0.2, flip: 0.05, hop: 0.2 };
+    splash: 0.06, sink: 0.2, flip: 0.05, hop: 0.2,
+    cookie: 0.05, crumble: 0.05, brick: 0.05, gear: 0.05, critter: 0.08, glove: 0.05, lamphit: 0.05, lid: 0.06, trapdoor: 0.06, bigball: 0.05, paint: 0.05, punch: 0.08, wrap: 0.08, flap: 0.05, tapwake: 0.03, suck: 0.1, inbub: 0.08, close: 0.3, hurt: 0.06 };
 
   function ctx() {
     if (ac) return ac;
@@ -73,6 +74,10 @@
     list.forEach(function (f, i) { if (f) { tone(dst, t + i * step, type || 'triangle', f, f, len || step * 1.6, peak || 0.18, 0.006); tone(dst, t + i * step, 'sine', f * 2, f * 2, (len || step * 1.6) * 0.6, (peak || 0.18) * 0.25, 0.006); } });
   }
   var N = function (semi) { return 440 * Math.pow(2, (semi - 9) / 12); }; // semitones from C4 (0 = C4)
+  function wob(o, t, rate, depth, dur) { // a wobble on a tone's pitch
+    var l = ac.createOscillator(), g = ac.createGain(); l.frequency.value = rate; g.gain.value = depth; l.connect(g); g.connect(o.frequency); l.start(t); l.stop(t + dur + 0.05); return o;
+  }
+  function bell(d, t, f, dur, peak) { tone(d, t, 'sine', f, f, dur, peak, 0.002); tone(d, t, 'triangle', f * 2.01, f * 2, dur * 0.5, peak * 0.3, 0.002); }
 
   // ---- the sounds ----
   var FX = {
@@ -209,7 +214,58 @@
       tone(d, t + 0.01, 'triangle', 2600, 2400, 0.18, 0.05, 0.001);
     },
     flip: function (d, t, v) { tone(d, t, 'square', 330, 170, 0.05, 0.08 + v * 0.06, 0.001); noise(d, t, 0.05, 0.16 + v * 0.1, 'bandpass', 2200, 1200, 1.4, 0.001); },
-    hop: function (d, t) { tone(d, t, 'sine', 520, 1560, 0.12, 0.14, 0.003); tone(d, t + 0.05, 'triangle', 1560, 2600, 0.1, 0.05, 0.003); noise(d, t, 0.1, 0.05, 'highpass', 6000, 6000, 0.7, 0.002); }
+    hop: function (d, t) { tone(d, t, 'sine', 520, 1560, 0.12, 0.14, 0.003); tone(d, t + 0.05, 'triangle', 1560, 2600, 0.1, 0.05, 0.003); noise(d, t, 0.1, 0.05, 'highpass', 6000, 6000, 0.7, 0.002); },
+
+    // ---- the later mechanics: the players themselves ----
+    jump: function (d, t) { tone(d, t, 'sine', 240, 640, 0.15, 0.2, 0.003); tone(d, t + 0.02, 'triangle', 480, 1100, 0.1, 0.05, 0.003); noise(d, t, 0.08, 0.07, 'bandpass', 1200, 2400, 1.2, 0.003); },
+    flap: function (d, t) { [0, 0.075].forEach(function (q, i) { noise(d, t + q, 0.07, 0.24 - i * 0.07, 'bandpass', 1100, 420, 1.6, 0.006); }); tone(d, t, 'sine', 330, 560, 0.12, 0.13, 0.004); },
+    stun: function (d, t) { // knocked out: a deep dong, then birds going round
+      tone(d, t, 'square', 560, 150, 0.12, 0.1, 0.001); tone(d, t, 'sine', 260, 80, 0.34, 0.42, 0.001); noise(d, t, 0.07, 0.24, 'lowpass', 1600, 500, 0.8, 0.001);
+      bell(d, t + 0.02, 392, 0.7, 0.1);
+      for (var i = 0; i < 5; i++) { var f = i % 2 ? 2100 : 1750; tone(d, t + 0.26 + i * 0.13, 'sine', f, f * 1.28, 0.07, 0.06, 0.006); }
+    },
+    tapwake: function (d, t) { tone(d, t, 'square', 620, 460, 0.035, 0.06, 0.001); tone(d, t, 'sine', 980, 1240, 0.06, 0.12, 0.002); },
+    wake: function (d, t) { bell(d, t, N(19), 0.16, 0.14); bell(d, t + 0.09, N(26), 0.3, 0.15); noise(d, t, 0.12, 0.06, 'bandpass', 1500, 3400, 1.2, 0.01); },
+    head: function (d, t) { tone(d, t, 'sine', 340, 130, 0.15, 0.4, 0.001); noise(d, t, 0.05, 0.22, 'lowpass', 2400, 700, 0.8, 0.001); tone(d, t + 0.05, 'triangle', 520, 1180, 0.16, 0.09, 0.004); },
+    slip: function (d, t) { wob(tone(d, t, 'sine', 1250, 260, 0.55, 0.13, 0.01), t, 9, 40, 0.55); noise(d, t, 0.2, 0.07, 'bandpass', 2600, 900, 1.6, 0.01); },
+    swap: function (d, t) { tone(d, t, 'sine', 420, 980, 0.18, 0.12, 0.004); tone(d, t, 'sine', 980, 420, 0.18, 0.1, 0.004); noise(d, t, 0.2, 0.1, 'bandpass', 900, 3000, 1.4, 0.03); bell(d, t + 0.17, N(26), 0.2, 0.07); },
+    steal: function (d, t) { noise(d, t, 0.13, 0.22, 'bandpass', 3600, 900, 1.4, 0.004); tone(d, t, 'square', N(14), N(14), 0.05, 0.05, 0.002); tone(d, t + 0.07, 'square', N(21), N(21), 0.12, 0.06, 0.002); tone(d, t + 0.07, 'sine', N(21), N(21), 0.16, 0.12, 0.002); },
+    // ---- items and tricks ----
+    item: function (d, t) { noise(d, t, 0.04, 0.28, 'highpass', 1400, 1400, 0.7, 0.001); tone(d, t, 'sine', 700, 1500, 0.07, 0.16, 0.002); [N(24), N(28), N(31)].forEach(function (f, i) { bell(d, t + 0.06 + i * 0.06, f, 0.22, 0.1); }); },
+    hex: function (d, t) { wob(tone(d, t, 'sine', 760, 210, 0.42, 0.17, 0.006), t, 17, 60, 0.42); tone(d, t, 'triangle', 806, 222, 0.42, 0.06, 0.006); },
+    freeze: function (d, t) { [3300, 2750, 2300, 1900].forEach(function (f, i) { tone(d, t + i * 0.055, 'sine', f, f * 0.98, 0.28, 0.07, 0.002); }); noise(d, t, 0.5, 0.13, 'highpass', 5200, 3000, 1, 0.02); tone(d, t, 'triangle', 420, 200, 0.2, 0.1, 0.002); },
+    block: function (d, t) { tone(d, t, 'sine', 190, 120, 0.14, 0.26, 0.001); [660, 994, 1490].forEach(function (f, i) { wob(tone(d, t, 'sine', f, f, 0.42 - i * 0.08, 0.11 / (1 + i * 0.6), 0.002), t, 12, f * 0.012, 0.42); }); },
+    evwarn: function (d, t) { [0, 0.2, 0.4].forEach(function (q) { tone(d, t + q, 'square', N(17), N(22), 0.11, 0.05, 0.004, 'lin'); tone(d, t + q, 'triangle', N(17), N(22), 0.12, 0.12, 0.004, 'lin'); }); },
+    evgo: function (d, t) { noise(d, t, 0.36, 0.26, 'bandpass', 420, 3200, 1.1, 0.05); tone(d, t + 0.02, 'sine', 130, 48, 0.4, 0.34, 0.004); tone(d, t + 0.06, 'triangle', N(12), N(24), 0.22, 0.1, 0.006); },
+    goldin: function (d, t) { [N(24), N(28), N(31), N(36), N(40)].forEach(function (f, i) { bell(d, t + i * 0.07, f, 0.4, 0.09); }); noise(d, t + 0.1, 0.5, 0.05, 'highpass', 8000, 9500, 0.7, 0.05); },
+    // ---- gadgets ----
+    punch: function (d, t) { wob(tone(d, t, 'sine', 170, 430, 0.26, 0.2, 0.003), t, 26, 34, 0.26); noise(d, t, 0.12, 0.2, 'bandpass', 700, 2200, 1.3, 0.004); },
+    glove: function (d, t, v) { tone(d, t, 'sine', 190, 62, 0.17, 0.32 + v * 0.16, 0.001); noise(d, t, 0.06, 0.24, 'lowpass', 1900, 600, 0.8, 0.001); },
+    inbub: function (d, t) { tone(d, t, 'sine', 230, 560, 0.13, 0.2, 0.006); tone(d, t + 0.08, 'sine', 420, 900, 0.1, 0.08, 0.005); },
+    suck: function (d, t) { noise(d, t, 0.34, 0.24, 'bandpass', 380, 2900, 2.2, 0.04); tone(d, t, 'sine', 170, 700, 0.3, 0.12, 0.02); },
+    spit: function (d, t) { noise(d, t, 0.13, 0.32, 'bandpass', 2500, 520, 1.2, 0.002); tone(d, t, 'sine', 620, 180, 0.13, 0.24, 0.002); },
+    ring: function (d, t) { tone(d, t, 'triangle', 640, 1500, 0.2, 0.13, 0.003); tone(d, t + 0.03, 'sine', 1280, 3000, 0.22, 0.07, 0.003); noise(d, t, 0.26, 0.11, 'highpass', 3000, 7000, 0.8, 0.01); },
+    size: function (d, t, v, o) { var up = !o || o.up, a = up ? 260 : 900, b = up ? 900 : 260; wob(tone(d, t, 'sine', a, b, 0.32, 0.2, 0.006), t, 20, 36, 0.32); tone(d, t + 0.02, 'triangle', a * 1.5, b * 1.5, 0.26, 0.05, 0.006); },
+    split: function (d, t) { [620, 830, 1100].forEach(function (f, i) { tone(d, t + i * 0.045, 'sine', f, f * 1.35, 0.08, 0.17, 0.002); noise(d, t + i * 0.045, 0.02, 0.14, 'highpass', 2200, 2200, 0.7, 0.001); }); },
+    swallow: function (d, t) { wob(tone(d, t, 'sine', 460, 52, 0.55, 0.3, 0.01), t, 11, 26, 0.55); noise(d, t, 0.45, 0.16, 'lowpass', 2600, 160, 1.4, 0.02); },
+    eagle: function (d, t) { wob(tone(d, t, 'sawtooth', 1750, 1180, 0.36, 0.045, 0.02), t, 30, 90, 0.36); tone(d, t, 'sine', 1750, 1180, 0.36, 0.09, 0.02); [0, 0.13].forEach(function (q) { noise(d, t + q, 0.1, 0.14, 'bandpass', 800, 380, 1.4, 0.01); }); },
+    lamp: function (d, t) { tone(d, t, 'square', 1500, 1100, 0.025, 0.06, 0.001); bell(d, t + 0.02, N(24), 0.5, 0.17); bell(d, t + 0.02, N(31), 0.42, 0.08); },
+    lamphit: function (d, t, v) { bell(d, t, 1760, 0.2, 0.06 + v * 0.08); noise(d, t, 0.02, 0.12, 'highpass', 4200, 4200, 0.7, 0.001); },
+    unlock: function (d, t) { for (var i = 0; i < 4; i++) tone(d, t + i * 0.04, 'square', 240 + i * 50, 200 + i * 40, 0.02, 0.07, 0.001); notes(d, t + 0.17, [N(12), N(16), N(19), N(24)], 'triangle', 0.05, 0.16, 0.24); noise(d, t + 0.2, 0.5, 0.06, 'highpass', 7500, 9000, 0.7, 0.05); },
+    paint: function (d, t, v) { noise(d, t, 0.15, 0.3, 'lowpass', 1700, 320, 1.2, 0.002); tone(d, t, 'sine', 330, 140, 0.13, 0.24, 0.002); tone(d, t + 0.08, 'sine', 520, 900, 0.07, 0.1, 0.004); },
+    hurt: function (d, t) { wob(tone(d, t, 'sawtooth', 340, 150, 0.3, 0.12, 0.004), t, 34, 46, 0.3); tone(d, t, 'sine', 210, 80, 0.2, 0.32, 0.001); noise(d, t, 0.06, 0.2, 'lowpass', 2200, 600, 0.8, 0.001); },
+    bossdown: function (d, t) { wob(tone(d, t, 'sawtooth', 420, 60, 0.9, 0.13, 0.006), t, 22, 50, 0.9); tone(d, t, 'sine', 140, 34, 0.6, 0.5, 0.003); noise(d, t, 0.6, 0.34, 'lowpass', 2300, 140, 0.8, 0.004); },
+    starget: function (d, t) { bell(d, t, N(28), 0.2, 0.16); bell(d, t + 0.08, N(35), 0.4, 0.16); noise(d, t, 0.2, 0.05, 'highpass', 8000, 9000, 0.7, 0.004); },
+    wrap: function (d, t) { noise(d, t, 0.2, 0.2, 'bandpass', 900, 4200, 1.8, 0.02); tone(d, t, 'sine', 420, 1250, 0.17, 0.1, 0.006); },
+    cookie: function (d, t, v) { noise(d, t, 0.07, 0.3 + v * 0.2, 'bandpass', 1700, 800, 1.1, 0.001); tone(d, t, 'triangle', 250, 150, 0.07, 0.26, 0.001); },
+    crumble: function (d, t) { for (var i = 0; i < 6; i++) { noise(d, t + i * 0.035 + Math.random() * 0.02, 0.05, 0.24 - i * 0.025, 'bandpass', 900 + Math.random() * 1500, 500, 1.2, 0.001); } tone(d, t, 'sine', 200, 80, 0.16, 0.2, 0.001); },
+    brick: function (d, t) { tone(d, t, 'square', 170, 74, 0.1, 0.1, 0.001); tone(d, t, 'sine', 150, 60, 0.18, 0.28, 0.001); noise(d, t, 0.2, 0.32, 'bandpass', 1100, 380, 0.9, 0.001); },
+    gear: function (d, t, v) { [310, 742, 1180].forEach(function (f, i) { tone(d, t, i ? 'sine' : 'triangle', f, f * 0.97, 0.2 - i * 0.05, (0.1 + v * 0.16) / (1 + i * 0.7), 0.001); }); noise(d, t, 0.03, 0.12, 'highpass', 2600, 2600, 0.7, 0.001); },
+    critter: function (d, t) { tone(d, t, 'sine', 640, 1180, 0.07, 0.18, 0.004); tone(d, t + 0.07, 'sine', 1180, 780, 0.09, 0.14, 0.004); },
+    lid: function (d, t, v) { tone(d, t, 'square', 270, 190, 0.05, 0.12 + v * 0.06, 0.001); noise(d, t, 0.05, 0.28, 'bandpass', 1900, 1100, 1.4, 0.001); },
+    trapdoor: function (d, t, v) { tone(d, t, 'square', 180, 105, 0.07, 0.09, 0.001); tone(d, t, 'sine', 170, 85, 0.13, 0.2 + v * 0.12, 0.001); noise(d, t, 0.05, 0.16, 'bandpass', 850, 500, 1.4, 0.001); },
+    bigball: function (d, t, v) { wob(tone(d, t, 'sine', 150 + v * 40, 62, 0.34, 0.4 + v * 0.16, 0.002), t, 15, 16, 0.34); noise(d, t, 0.05, 0.16 + v * 0.1, 'lowpass', 1500, 500, 0.8, 0.001); },
+    close: function (d, t) { tone(d, t, 'square', N(7), N(7), 0.1, 0.05, 0.003); tone(d, t + 0.13, 'square', N(1), N(1), 0.2, 0.05, 0.003); tone(d, t, 'triangle', N(7), N(7), 0.1, 0.1, 0.003); tone(d, t + 0.13, 'triangle', N(1), N(1), 0.22, 0.1, 0.003); }
   };
 
   // ---- the charging hum: one voice per player, its pitch follows the power ----

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Inline the fonts, the physics, the levels, the art, the sound and the game into hoops/index.html (one file for GitHub Pages).
+The levels are src/levels.js (helpers and the first courts) and src/courts/*.js (one file for each later chapter).
 The art is src/art/*.js in file-name order (each file adds its part to window.BHA). The game is src/app/*.js joined in
 file-name order inside one function scope. Shared with the other games: poker/src/nozoom.js, poker/src/loading.js,
 poker/src/peerjs.min.js, poker/src/keepalive.js and poker/src/fonts/ (Fraunces, Manrope); match/src/fonts/ (Fredoka).
@@ -27,7 +28,7 @@ art = '\n'.join(rd(f) for f in sorted(glob.glob(os.path.join(here, 'art', '*.js'
 app = "(function () {\n'use strict';\n" + '\n'.join(rd(f) for f in sorted(glob.glob(os.path.join(here, 'app', '*.js')))) + '\n})();'
 src = rd(here, 'index.html')
 subs = [('/*@@FONT@@*/', fonts), ('/*@@NOZOOM@@*/', rd(root, 'nozoom.js') + '\n' + rd(root, 'loading.js')),
-        ('/*@@PEERJS@@*/', rd(root, 'peerjs.min.js') + '\n' + rd(root, 'keepalive.js')), ('/*@@PHYSICS@@*/', rd(here, 'physics.js')), ('/*@@LEVELS@@*/', rd(here, 'levels.js')),
+        ('/*@@PEERJS@@*/', rd(root, 'peerjs.min.js') + '\n' + rd(root, 'keepalive.js')), ('/*@@PHYSICS@@*/', rd(here, 'physics.js')), ('/*@@LEVELS@@*/', '\n'.join([rd(here, 'levels.js')] + [rd(f) for f in sorted(glob.glob(os.path.join(here, 'courts', '*.js')))])),
         ('/*@@ART@@*/', art), ('/*@@SOUND@@*/', rd(here, 'sound.js')), ('/*@@GAME@@*/', app)]
 for tag, body in subs:
     assert src.count(tag) == 1, tag

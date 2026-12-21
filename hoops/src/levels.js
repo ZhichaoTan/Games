@@ -67,9 +67,14 @@
     if (q.move && q.move.dx) q.move.dx = -q.move.dx;
     if (q.rot) { q.rot.w = -q.rot.w; if (q.rot.px != null) q.rot.px = X(q.rot.px); if (q.rot.a0) q.rot.a0 = -q.rot.a0; }
     if (q.swing) { q.swing.amp = -q.swing.amp; if (q.swing.px != null) q.swing.px = X(q.swing.px); }
-    if (q.t === 'cannon') q.a0 = 180 - (q.a0 == null ? 90 : q.a0);
+    if (q.t === 'cannon' || q.t === 'ring') q.a0 = 180 - (q.a0 == null ? (q.t === 'ring' ? 0 : 90) : q.a0);
     if (q.fx) q.fx = -q.fx;
-    if (q.speed && q.t !== 'cannon') q.speed = -q.speed; // a belt runs the other way; a cannon fires as hard
+    if (q.speed && q.mat === 'belt') q.speed = -q.speed; // a belt runs the other way; a cannon fires as hard
+    if (q.pts) q.pts = q.pts.map(function (v) { return [X(v[0]), v[1]]; });
+    if (q.free) { q.free.px = X(q.free.px); if (q.free.link && own[q.free.link]) q.free.link += 'b'; }
+    if (q.one) q.one[0] = -q.one[0];
+    if (q.t === 'bubble' && q.dx) q.dx = -q.dx;
+    if (q.of != null) q.of = 1 - q.of;
     if (q.exit != null) q.exit = 180 - q.exit;
     if (q.open && q.open.dx) q.open.dx = -q.open.dx;
     ['id', 'to', 'tie', 'opens'].forEach(function (k) { if (q[k] && own[q[k]]) q[k] += 'b'; });
@@ -356,6 +361,21 @@
     [{ t: 'zone', x: 640, y: 160, w: 420, h: 150, fy: -900, gust: { T: 3.2, on: 0.4 } }, { t: 'box', x: 640, y: 450, w: 20, h: 200, r: 6, mat: 'spike' }, { t: 'pool', x: 640, y: 702, w: 300, h: 36 }])
   ];
 
-  var api = { LEVELS: LEVELS, KINDS: KINDS };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BHL = api;
+  // the chapters of the level screen; the courts above fill the first four, courts/*.js the others (each file adds its own with add)
+  var CHAPTERS = [
+    { id: 'easy', n: 10, zh: '入门', en: 'First steps' }, { id: 'mid', n: 10, zh: '进阶', en: 'Further on' },
+    { id: 'hard', n: 10, zh: '高手', en: 'Experts' }, { id: 'new', n: 14, zh: '机关', en: 'Gadgets' }
+  ];
+  (function () { var i = 0; CHAPTERS.forEach(function (c) { for (var k = 0; k < c.n; k++) LEVELS[i++].ch = c.id; }); })();
+  function add(ch, kinds, list) {
+    CHAPTERS.push(ch); ch.n = list.length;
+    for (var k in kinds) KINDS[k] = kinds[k];
+    list.forEach(function (L) { L.ch = ch.id; LEVELS.push(L); });
+  }
+
+  var api = { LEVELS: LEVELS, KINDS: KINDS, CHAPTERS: CHAPTERS, add: add, sym: sym, plat: plat, mir: mir, X: X };
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+    require('fs').readdirSync(__dirname + '/courts').sort().forEach(function (f) { if (/\.js$/.test(f)) require('./courts/' + f); });
+  } else root.BHL = api;
 })(typeof window !== 'undefined' ? window : this);

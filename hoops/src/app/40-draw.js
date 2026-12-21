@@ -30,12 +30,16 @@
     // the court, through the camera
     c.save();
     c.translate(view.ox + s * (W / 2 + sh[0]), view.oy + s * (H / 2 + sh[1])); c.scale(s * z, s * z); c.translate(-cam.x, -cam.y);
+    w.hoops.forEach(function (h) { A.hoopRig(c, h, tt, th); });
     w.parts.forEach(function (p) { if (p.t === 'zone' || p.t === 'portal') A.part(c, p, tt, th); });
     w.hoops.forEach(function (h, i) { A.hoopBack(c, h, M.nets[i], tt, th); });
-    w.parts.forEach(function (p) { if (p.t !== 'zone' && p.t !== 'portal') A.part(c, p, tt, th); });
+    // a cannon shows how long the ball inside it still waits, in the colour of whose ball it is
+    w.parts.forEach(function (p) { if (p.t === 'cannon') p.load = 0; });
+    w.balls.forEach(function (b) { if (b.cap >= 0 && !b.dead) { var cp = w.parts[b.cap]; if (cp) { cp.load = Math.max(0.02, Math.min(1, (w.t - b.capT) / (cp.d.hold || 0.3))); cp.loadCol = A.char(M.chars[b.owner] || 'mochi').c; } } });
+    w.parts.forEach(function (p) { if (p.t !== 'zone' && p.t !== 'portal' && p.t !== 'pool') A.part(c, p, tt, th); });
     // trails: longer when the ball is fast
     w.balls.forEach(function (b) {
-      var tr = M.trails[b.id]; if (b.dead || !tr || tr.length < 6) return;
+      var tr = M.trails[b.id]; if (b.dead || b.cap >= 0 || !tr || tr.length < 6) return;
       var sp = Math.hypot(b.vx, b.vy); if (sp < 160) return;
       var n = Math.max(3, Math.min(tr.length / 2, Math.round(sp / 70))), pts = tr.slice(tr.length - n * 2);
       pts.push(b.x + (b.ex || 0), b.y + (b.ey || 0));
@@ -57,20 +61,21 @@
     // the balls in flight (online, a ball that was put right slides to its place instead of jumping)
     var eK = Math.exp(-(realDt || 0) * 12);
     w.balls.forEach(function (b) {
-      if (b.dead) return;
+      if (b.dead || b.cap >= 0) return; // a ball inside a cannon is hidden
       var pl = M.pl[b.owner], o = { fire: pl && pl.fire >= 1 ? 1 : 0, glow: pl ? (pl.fire || 0) * 0.6 : 0, t: tt };
       if (b.ex || b.ey) { b.ex *= eK; b.ey *= eK; if (Math.abs(b.ex) + Math.abs(b.ey) < 0.3) b.ex = b.ey = 0; }
       var sx = b.x, sy = b.y; b.x += b.ex || 0; b.y += b.ey || 0;
       A.ball(c, b, b.owner, 1, M.chars[b.owner], o);
       b.x = sx; b.y = sy;
     });
+    w.parts.forEach(function (p) { if (p.t === 'pool') A.part(c, p, tt, th); }); // water over the balls: a sinking ball shows through it
     w.hoops.forEach(function (h, i) { A.hoopFront(c, h, M.nets[i], tt, th); });
     // the aim: the needle's range while waiting; the power ring and the path while holding
     if (showBall && M.mode !== 'demo') M.pl.forEach(function (pl) {
       if (!pl.hasBall) return;
       var pow = pl.hold ? powerOf(pl.holdT) : 0, ang = aimAngle(pl), by = -70 + (pl.hold ? -pow * 22 : Math.sin(tt * 4 + pl.i) * 2) + pl.sq * 14;
       var ax = pl.x + pl.side * 6, ay = pl.y + (by - pl.hop) * BLOB_S, dots = null;
-      if (pl.hold) { var v = P.launch(M.L, ang, pow), hp = P.holdPos({ x: pl.x, y: pl.y }, pl.side); dots = w.preview(hp.x, hp.y, v.vx, v.vy, DIFF[M.diff != null ? M.diff : 1].dots); }
+      if (pl.hold) { var v = P.launch(M.L, ang, pow), hp = P.holdPos({ x: pl.x, y: pl.y }, pl.side); dots = cutDots(w, hp, w.preview(hp.x, hp.y, v.vx, v.vy, DIFF[M.diff != null ? M.diff : 1].dots), DIFF[M.diff != null ? M.diff : 1].cut); }
       A.aim(c, ax, ay, ang, pow, pl.hold, A.char(pl.ch).c, dots, pl.kind === 'bot', { range: pl.spot.aim || (pl.i ? [100, 160] : [20, 80]) });
     });
     drawFx(c, M, false);
@@ -99,6 +104,18 @@
     if (M.phase === 'intro' && M !== demo) drawIntro(c, M);
     c.restore();
     if (M.cupFly && !M.cupFly.done) drawCupFly(c, M);
+  }
+
+  // the aiming dots stop short of a hoop: they show the way the ball leaves, not whether it goes in.
+  // They stop at the first dot closer to a hoop than half the way from the ball to that hoop (and never closer than cut)
+  function cutDots(w, hp, pts, cut) {
+    for (var i = 0; i < pts.length; i += 2) {
+      for (var j = 0; j < w.hoops.length; j++) {
+        var h = w.hoops[j], R = Math.max(cut, 0.5 * Math.hypot(h.x - hp.x, h.y - hp.y));
+        if (Math.hypot(pts[i] - h.x, pts[i + 1] - h.y) < R) return pts.slice(0, Math.max(2, i));
+      }
+    }
+    return pts;
   }
 
   // the round's ribbon: which round or level, the court's name

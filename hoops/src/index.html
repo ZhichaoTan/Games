@@ -147,6 +147,10 @@ html[lang=en] .pcard .who{font-weight:700}
 /* ===== levels ===== */
 .prog{font:800 13.5px var(--ui);color:var(--g1);white-space:nowrap}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;width:min(1040px,100%);padding-bottom:12px}
+.lsec{grid-column:1/-1;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:14px 2px 0;padding-top:14px;border-top:1px solid var(--edge)}
+.lsec b{font:700 20px/1.2 var(--head);color:#fff}
+.lsec span{font:600 13px/1.4 var(--ui);color:rgba(255,255,255,.7)}
+.lv .nw{position:absolute;z-index:1;right:8px;top:8px;padding:3px 8px;border-radius:999px;background:linear-gradient(160deg,#ffcf3a,#ff8a3d);color:#3a1a00;font:800 11px/1.2 var(--ui);box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .lv{position:relative;border-radius:18px;overflow:hidden;background:#1b1342;border:1px solid var(--edge);box-shadow:0 10px 22px rgba(5,2,20,.35);text-align:left;transition:transform .15s var(--out),box-shadow .15s,border-color .2s;aspect-ratio:16/11;display:block}
 .lv:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.35)}
 .lv:active{transform:scale(.97)}

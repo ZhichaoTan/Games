@@ -19,13 +19,22 @@
     var d = p.d || {}, T = T_(theme);
     if (p.t === 'zone') return zone(c, p, t, T);
     if (p.t === 'portal') return portal(c, p, t);
+    if (p.t === 'pool') return poolDraw(c, p, t, theme, T);
     c.save();
+    // a blinking part: solid, or a faint ghost the ball flies through; it flickers just before it changes
+    var bk = d.blink, bl = null;
+    if (bk && p.blinkU != null) {
+      var on = bk.on == null ? 0.5 : bk.on, span = p.solid ? on : 1 - on, left = (p.solid ? on - p.blinkU : 1 - p.blinkU) * bk.T;
+      bl = { ghost: !p.solid, k: Math.max(0, Math.min(1, left / (span * bk.T))) };
+      var fl = left < 0.45 && Math.floor(t * 12) % 2 === 0;
+      c.globalAlpha = bl.ghost ? (fl ? 0.55 : 0.2) : (fl ? 0.6 : 1);
+    }
     if (p.t === 'box' || p.t === 'button') {
       if (d.id) tieAt[d.id] = { x: p.x, y: p.y, hh: p.hh, hw: p.hw, fall: !!p.fall };
       var piv = (p.rot || p.swing) && p.mo ? [p.mo.px + p.mo.ox, p.mo.py + p.mo.oy] : null;
       if (piv) rod(c, piv[0], piv[1], p.x, p.y, T);
       c.save(); c.translate(p.x, p.y); c.rotate(p.a);
-      if (p.t === 'button') buttonDraw(c, p, t, T); else boxDraw(c, p, t, d, T);
+      if (p.t === 'button') buttonDraw(c, p, t, T); else if (bk && !d.mat) blinkBoxDraw(c, p, t, T); else boxDraw(c, p, t, d, T);
       c.restore();
       if (piv) hubDot(c, piv[0], piv[1], T);
     } else if (p.t === 'bar') barDraw(c, p, t, T);
@@ -33,8 +42,53 @@
     else if (p.t === 'bomb') bombDraw(c, p, t, T);
     else if (p.t === 'balloon') balloonDraw(c, p, t, d, T);
     else if (p.t === 'magnet') magnetDraw(c, p, t, d, T);
+    else if (p.t === 'cannon') cannonDraw(c, p, t, T);
+    else if (p.mat === 'spike') urchinDraw(c, p, t, T);
     else pegDraw(c, p, t, T);
+    if (bl) { c.globalAlpha = 1; blinkMark(c, p, bl, t); }
     c.restore();
+  }
+  // a little boat under a deck (only a picture: the deck is the part); the bow points to the middle of the court
+  function boatHull(c, p, hw, hh, T) {
+    var dir = p.x < 640 ? 1 : -1, top = hh - 4, deep = 46;
+    c.save(); c.scale(dir, 1);
+    function hull() {
+      c.beginPath(); c.moveTo(-hw - 6, top - 10); c.lineTo(hw + 30, top - 18);
+      c.quadraticCurveTo(hw + 8, top + deep, hw - 34, top + deep); c.lineTo(-hw + 20, top + deep);
+      c.quadraticCurveTo(-hw - 2, top + deep - 4, -hw - 6, top - 10); c.closePath();
+    }
+    hull(); var g = c.createLinearGradient(0, top - 18, 0, top + deep); g.addColorStop(0, '#ff8a7a'); g.addColorStop(0.5, '#f0566a'); g.addColorStop(1, '#b8324f'); c.fillStyle = g; c.fill();
+    c.save(); hull(); c.clip(); c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(-hw - 40, top + 8, hw * 2 + 90, 7);
+    c.fillStyle = 'rgba(60,10,40,.22)'; c.fillRect(-hw - 40, top + deep - 12, hw * 2 + 90, 14); c.restore();
+    hull(); out(c, OL, 3.2);
+    for (var k = -1; k <= 1; k++) { circ(c, k * hw * 0.5 + 6, top + 28, 5.5); c.fillStyle = '#c8f0ff'; c.fill(); out(c, OL, 2.2); }
+    c.restore();
+  }
+  // a blinking block looks like a bar of light, so it is never taken for a plain wall
+  function blinkBoxDraw(c, p, t, T) {
+    var hw = p.hw, hh = p.hh, r = Math.min(p.rc || 8, hw, hh);
+    c.save(); c.shadowColor = T.dark ? 'rgba(110,240,255,.85)' : 'rgba(60,170,255,.5)'; c.shadowBlur = T.dark ? 18 : 10;
+    rr(c, -hw, -hh, hw * 2, hh * 2, r); c.fillStyle = '#7fe8ff'; c.fill(); c.restore();
+    rr(c, -hw, -hh, hw * 2, hh * 2, r); var g = c.createLinearGradient(-hw, -hh, hw, hh); g.addColorStop(0, '#d9fdff'); g.addColorStop(0.5, '#6fdcff'); g.addColorStop(1, '#4a8dff'); c.fillStyle = g; c.fill();
+    c.save(); rr(c, -hw, -hh, hw * 2, hh * 2, r); c.clip(); c.rotate(0.8); c.fillStyle = 'rgba(255,255,255,.42)';
+    var L2 = Math.max(hw, hh) * 2 + 24, off = (t * 26) % 22; for (var k = -L2; k < L2; k += 22) c.fillRect(k + off, -L2, 8, L2 * 2); c.restore();
+    rr(c, -hw, -hh, hw * 2, hh * 2, r); out(c, OL, 3);
+  }
+  // the dashed outline of a blinking part that is off, and a little clock: how long until it changes
+  function blinkMark(c, p, bl, t) {
+    c.save(); c.setLineDash([9, 7]); c.lineDashOffset = -t * 24; c.lineCap = 'round';
+    if (bl.ghost) {
+      c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 2.4;
+      if (p.t === 'box') { c.save(); c.translate(p.x, p.y); c.rotate(p.a); rr(c, -p.hw, -p.hh, p.hw * 2, p.hh * 2, Math.min(p.rc, p.hw, p.hh)); c.stroke(); c.restore(); }
+      else if (p.t === 'bar') { c.beginPath(); c.moveTo(p.ax, p.ay); c.lineTo(p.bx, p.by); c.lineWidth = p.rc * 2; c.strokeStyle = 'rgba(255,255,255,.22)'; c.stroke(); }
+      else { circ(c, p.x, p.y, p.rc); c.stroke(); }
+    }
+    c.restore();
+    var cx = p.t === 'bar' ? (p.ax + p.bx) / 2 : p.x, cy = p.t === 'bar' ? (p.ay + p.by) / 2 : p.y;
+    var R = p.t === 'box' ? Math.max(5, Math.min(9, p.hw - 3, p.hh - 3)) : Math.max(5, Math.min(9, p.rc - 2));
+    circ(c, cx, cy, R + 1.5); c.fillStyle = 'rgba(20,12,46,.7)'; c.fill();
+    c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + TAU * bl.k); c.closePath();
+    c.fillStyle = bl.ghost ? '#8ff6ff' : '#ffffff'; c.fill();
   }
   function shadowCol(T) { return T.dark ? 'rgba(0,0,0,.32)' : rgba(T.ol, 0.18); }
   function rod(c, x, y, tx, ty, T) {
@@ -126,9 +180,11 @@
     var hw = p.hw, hh = p.hh, rc = Math.min(p.rc, hw, hh), m = p.mat, i;
     var fl = Math.max(0, p.flash || 0) / 0.25;
     if ((m === 'jelly' || m === 'pad') && fl > 0) { var wb = Math.sin(t * 60) * fl * 0.1; c.scale(1 + wb * 0.5, 1 - wb); }
+    if (d.look === 'boat') boatHull(c, p, hw, hh, T);
     // soft drop shadow
     c.fillStyle = shadowCol(T); rr(c, -hw + 3, -hh + 6, hw * 2, hh * 2, rc); c.fill();
     if (m === 'wall' || !m) { wallBox(c, hw, hh, rc, T, t, Math.round(p.x * 7 + p.y * 3)); return; }
+    if (m === 'spike') { spikeBox(c, hw, hh, rc, T); return; }
     var M = MAT[m] || MAT.glass;
     if (m === 'jelly') {
       var jr = Math.max(rc, Math.min(hh, hw, 14));
@@ -222,6 +278,8 @@
     c.fillStyle = 'rgba(255,255,255,.3)'; rr(c, -hw + 4, -hh + 3, hw * 2 - 8, 2.5, 1); c.fill();
   }
   function barDraw(c, p, t, T) {
+    if (p.mat === 'spike') return spikeBar(c, p, T);
+    if (p.mat === 'flip') return flipperDraw(c, p, t, T);
     var m = p.mat || 'wall', rc = p.rc, col = m === 'wall' ? [T.wall[0], mixHex(T.wall[1], T.ol, T.dark ? 0.05 : 0.12), T.wall[1]] : (MAT[m] || MAT.glass);
     var piv = (p.rot || p.swing) && p.mo ? [p.mo.px + p.mo.ox, p.mo.py + p.mo.oy] : null;
     if (piv) {
@@ -322,42 +380,240 @@
     c.fillStyle = 'rgba(255,255,255,.5)'; circ(c, -R * 0.15, -R * 0.75, R * 0.07); c.fill();
     c.restore();
   }
+  // ---- spikes: what looks sharp pops the ball (the tips reach the part's edge) ----
+  var STEEL = ['#ffffff', '#d9dbf2', '#9a9cc6'], HOT = ['#ff8ea0', '#f0425f', '#a81f45'];
+  function steel(c, x0, y0, x1, y1) { var g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, STEEL[0]); g.addColorStop(0.5, STEEL[1]); g.addColorStop(1, STEEL[2]); return g; }
+  function hot(c, x0, y0, x1, y1) { var g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, HOT[0]); g.addColorStop(0.45, HOT[1]); g.addColorStop(1, HOT[2]); return g; }
+  // a soft red halo behind anything that pops the ball, so it stands out on a busy or dark court
+  function danger(c, T, draw) {
+    c.save(); c.shadowColor = T.dark ? 'rgba(255,70,110,.75)' : 'rgba(220,40,80,.4)'; c.shadowBlur = T.dark ? 16 : 10; draw(); c.restore();
+  }
+  // triangles standing on the line from (x0,y0) to (x1,y1), pointing along (nx,ny), h long
+  function spikeRun(c, x0, y0, x1, y1, nx, ny, h, step) {
+    var L = Math.hypot(x1 - x0, y1 - y0), n = Math.max(1, Math.round(L / step)), ux = (x1 - x0) / n, uy = (y1 - y0) / n;
+    for (var i = 0; i < n; i++) {
+      var ax = x0 + ux * i, ay = y0 + uy * i;
+      c.moveTo(ax, ay); c.lineTo(ax + ux / 2 + nx * h, ay + uy / 2 + ny * h); c.lineTo(ax + ux, ay + uy);
+    }
+  }
+  function spikeBox(c, hw, hh, rc, T) {
+    var sh = Math.max(5, Math.min(13, hw * 0.6, hh * 0.6)), ix = Math.max(3, hw - sh), iy = Math.max(3, hh - sh), st = 14;
+    function teeth() {
+      c.beginPath();
+      spikeRun(c, -ix, -iy, ix, -iy, 0, -1, hh - iy, st); spikeRun(c, ix, iy, -ix, iy, 0, 1, hh - iy, st);
+      spikeRun(c, ix, -iy, ix, iy, 1, 0, hw - ix, st); spikeRun(c, -ix, iy, -ix, -iy, -1, 0, hw - ix, st);
+    }
+    danger(c, T, function () { teeth(); c.fillStyle = steel(c, -hw, -hh, hw, hh); c.fill(); });
+    teeth(); c.fillStyle = steel(c, -hw, -hh, hw, hh); c.fill(); out(c, OL, 2.2);
+    rr(c, -ix - 1, -iy - 1, ix * 2 + 2, iy * 2 + 2, Math.min(5, ix, iy));
+    c.fillStyle = hot(c, -ix, -iy, ix, iy); c.fill(); out(c, OL, 2.6);
+    if (ix > 4 && iy > 4) { // dark warning stripes and a shine
+      c.save(); rr(c, -ix, -iy, ix * 2, iy * 2, Math.min(5, ix, iy)); c.clip(); c.rotate(0.7); c.fillStyle = 'rgba(70,10,40,.32)';
+      var L2 = Math.max(ix, iy) * 2; for (var k = -L2; k < L2; k += 16) c.fillRect(k, -L2, 6, L2 * 2); c.restore();
+      c.fillStyle = 'rgba(255,255,255,.45)'; if (iy > ix) rr(c, -ix + 2, -iy + 4, Math.max(1.6, ix * 0.35), iy * 2 - 8, 1.5); else rr(c, -ix + 4, -iy + 2, ix * 2 - 8, Math.max(1.6, iy * 0.35), 1.5); c.fill();
+    }
+  }
+  function spikeBar(c, p, T) {
+    var rc = p.rc, dx = p.bx - p.ax, dy = p.by - p.ay, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, nx = -uy, ny = ux, core = Math.max(4, rc * 0.48), h = rc - core;
+    function teeth() {
+      c.beginPath();
+      spikeRun(c, p.ax + nx * core, p.ay + ny * core, p.bx + nx * core, p.by + ny * core, nx, ny, h, 13);
+      spikeRun(c, p.bx - nx * core, p.by - ny * core, p.ax - nx * core, p.ay - ny * core, -nx, -ny, h, 13);
+      [[p.ax, p.ay, -1], [p.bx, p.by, 1]].forEach(function (e) { for (var k = -2; k <= 2; k++) { var a = Math.atan2(uy, ux) + k * 0.6, ca = Math.cos(a) * e[2], sa = Math.sin(a) * e[2]; c.moveTo(e[0] - sa * 4 + ca * core, e[1] + ca * 4 + sa * core); c.lineTo(e[0] + ca * rc, e[1] + sa * rc); c.lineTo(e[0] + sa * 4 + ca * core, e[1] - ca * 4 + sa * core); } });
+    }
+    danger(c, T, function () { teeth(); c.fillStyle = steel(c, p.ax, p.ay - rc, p.bx, p.by + rc); c.fill(); });
+    teeth(); c.fillStyle = steel(c, p.ax, p.ay - rc, p.bx, p.by + rc); c.fill(); out(c, OL, 2.2);
+    c.lineCap = 'round'; c.strokeStyle = OL; c.lineWidth = core * 2 + 5; c.beginPath(); c.moveTo(p.ax, p.ay); c.lineTo(p.bx, p.by); c.stroke();
+    c.strokeStyle = HOT[1]; c.lineWidth = core * 2; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = Math.max(1.5, core * 0.5); c.beginPath(); c.moveTo(p.ax - nx * core * 0.35, p.ay - ny * core * 0.35); c.lineTo(p.bx - nx * core * 0.35, p.by - ny * core * 0.35); c.stroke();
+  }
+  // a grumpy spiky ball: pink-red body, silver spikes that breathe in and out, two cross little eyes
+  function urchinDraw(c, p, t, T) {
+    var R = p.rc, core = R * 0.6, n = Math.max(9, Math.round(TAU * R / 15)), rot = t * 0.3 + p.i, br = 1 + Math.sin(t * 3 + p.i) * 0.05;
+    c.save(); c.translate(p.x, p.y);
+    circ(c, 3, 6, core); c.fillStyle = shadowCol(T); c.fill();
+    function teeth() {
+      c.beginPath();
+      for (var i = 0; i < n; i++) {
+        var a = rot + i * TAU / n, w = TAU / n * 0.42, r1 = R * br;
+        c.moveTo(Math.cos(a - w) * core * 0.92, Math.sin(a - w) * core * 0.92); c.lineTo(Math.cos(a) * r1, Math.sin(a) * r1); c.lineTo(Math.cos(a + w) * core * 0.92, Math.sin(a + w) * core * 0.92);
+      }
+    }
+    danger(c, T, function () { teeth(); c.fillStyle = '#ffffff'; c.fill(); });
+    teeth(); c.fillStyle = steel(c, -R, -R, R, R); c.fill(); out(c, OL, 2.2);
+    circ(c, 0, 0, core); var g = c.createRadialGradient(-core * 0.35, -core * 0.4, 1, 0, 0, core); g.addColorStop(0, HOT[0]); g.addColorStop(0.55, HOT[1]); g.addColorStop(1, HOT[2]); c.fillStyle = g; c.fill(); out(c, OL, 3);
+    // the face: it frowns at the ball
+    var ex = core * 0.34, ey = core * 0.02, er = Math.max(2.4, core * 0.17);
+    [-1, 1].forEach(function (s) {
+      circ(c, s * ex, ey, er); c.fillStyle = '#ffffff'; c.fill();
+      circ(c, s * ex + 0.6, ey + 0.8, er * 0.55); c.fillStyle = OL; c.fill();
+      c.beginPath(); c.moveTo(s * (ex + er * 1.25), ey - er * 1.7); c.lineTo(s * (ex - er * 0.9), ey - er * 1.05); c.lineCap = 'round'; c.strokeStyle = OL; c.lineWidth = Math.max(2, er * 0.55); c.stroke();
+    });
+    c.beginPath(); c.arc(0, ey + core * 0.5, core * 0.16, Math.PI * 1.15, Math.PI * 1.85); c.strokeStyle = OL; c.lineWidth = 2; c.stroke();
+    c.fillStyle = 'rgba(255,255,255,.7)'; ell(c, -core * 0.42, -core * 0.5, core * 0.2, core * 0.11, -0.6); c.fill();
+    c.restore();
+  }
+
+  // ---- a cannon: a ball that comes close is swallowed, waits a moment (the light fills) and flies out along the barrel ----
+  function cannonDraw(c, p, t, T) {
+    var R = p.rc, a = p.ca != null ? p.ca : -Math.PI / 2, fl = Math.max(0, p.flash || 0), load = p.load || 0;
+    var rec = fl > 0.2 ? Math.min(1, (fl - 0.2) / 0.1) * 9 : 0;
+    c.translate(p.x, p.y);
+    // where it will fire
+    c.save(); c.rotate(a); c.setLineDash([2, 12]); c.lineDashOffset = -t * 40; c.lineCap = 'round';
+    c.strokeStyle = load > 0 ? 'rgba(255,230,140,.9)' : 'rgba(255,255,255,.5)'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(R + 34, 0); c.lineTo(R + 120, 0); c.stroke(); c.restore();
+    circ(c, 3, 7, R); c.fillStyle = shadowCol(T); c.fill();
+    // the barrel
+    c.save(); c.rotate(a); c.translate(-rec, 0);
+    var L = R + 26, bw = R * 0.6;
+    rr(c, 0, -bw, L, bw * 2, 6); var gb = c.createLinearGradient(0, -bw, 0, bw); gb.addColorStop(0, '#9b94d8'); gb.addColorStop(0.45, '#544c94'); gb.addColorStop(1, '#2d2763'); c.fillStyle = gb; c.fill(); out(c, OL, 3.2);
+    c.fillStyle = 'rgba(255,255,255,.35)'; rr(c, R * 0.5, -bw + 3, L - R * 0.5 - 14, 3.5, 1.8); c.fill();
+    rr(c, L - 12, -bw - 3.5, 10, bw * 2 + 7, 3); c.fillStyle = '#ffcf3a'; c.fill(); out(c, OL, 2.4);
+    ell(c, L - 1, 0, 3.5, bw - 2); c.fillStyle = '#130d30'; c.fill();
+    c.restore();
+    // the body: a round turret with bolts, and a light that fills while a ball waits inside
+    circ(c, 0, 0, R); var g = c.createRadialGradient(-R * 0.35, -R * 0.4, 2, 0, 0, R); g.addColorStop(0, '#b2acec'); g.addColorStop(0.6, '#5f57a4'); g.addColorStop(1, '#362f72'); c.fillStyle = g; c.fill(); out(c, OL, 3.4);
+    for (var k = 0; k < 8; k++) { var ra = k * TAU / 8 + 0.4; circ(c, Math.cos(ra) * R * 0.78, Math.sin(ra) * R * 0.78, 2.1); c.fillStyle = 'rgba(24,16,60,.55)'; c.fill(); }
+    var lr = R * 0.44;
+    circ(c, 0, 0, lr); c.fillStyle = '#211846'; c.fill(); out(c, OL, 2.4);
+    if (load > 0) { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, lr - 2, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, load)); c.closePath(); c.fillStyle = p.loadCol || '#ffcf3a'; c.fill(); }
+    circ(c, 0, 0, lr * 0.42); c.fillStyle = load > 0 ? '#fff6c8' : '#6d65ad'; c.fill();
+    c.fillStyle = 'rgba(255,255,255,.6)'; ell(c, -R * 0.42, -R * 0.5, R * 0.22, R * 0.12, -0.6); c.fill();
+    if (fl > 0) { c.save(); c.globalCompositeOperation = 'lighter'; var mg = c.createRadialGradient(0, 0, 2, 0, 0, R * 1.6); mg.addColorStop(0, 'rgba(255,220,140,' + (fl * 1.6).toFixed(2) + ')'); mg.addColorStop(1, 'rgba(255,160,60,0)'); c.fillStyle = mg; circ(c, 0, 0, R * 1.6); c.fill(); c.restore(); }
+  }
+
+  // ---- a pinball flipper: it rests, then flicks up; the ring at its hinge fills before each flick ----
+  function flipperDraw(c, p, t, T) {
+    var d = p.d, sw = d.swing || { T: 2, amp: 0 }, rc = p.rc;
+    var hx = p.mo ? p.mo.px + p.mo.ox : p.ax, hy = p.mo ? p.mo.py + p.mo.oy : p.ay;
+    var ax = p.ax, ay = p.ay, bx = p.bx, by = p.by;
+    if (Math.hypot(bx - hx, by - hy) < Math.hypot(ax - hx, ay - hy)) { var q = ax; ax = bx; bx = q; q = ay; ay = by; by = q; }
+    var dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, r0 = rc * 1.3, r1 = rc;
+    var u = ((t / sw.T + (sw.ph || 0)) % 1 + 1) % 1, s = u * sw.T, hot = s < 0.25 ? 1 - s / 0.25 : 0;
+    function shape(o) {
+      var a0 = Math.atan2(dy, dx);
+      c.beginPath(); c.arc(ax, ay + o, r0, a0 + Math.PI / 2, a0 - Math.PI / 2); c.arc(bx, by + o, r1, a0 - Math.PI / 2, a0 + Math.PI / 2); c.closePath();
+    }
+    shape(6); c.fillStyle = shadowCol(T); c.fill();
+    shape(0); var g = c.createLinearGradient(ax + nx * r0, ay + ny * r0, ax - nx * r0, ay - ny * r0); g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#e8e3ff'); g.addColorStop(1, '#b7aee8'); c.fillStyle = g; c.fill();
+    c.lineWidth = 4; c.strokeStyle = hot > 0 ? '#ffe14d' : '#ff4f9a'; c.stroke(); out(c, OL, 2.4);
+    if (hot > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = hot * 0.6; shape(0); c.lineWidth = 12; c.strokeStyle = '#ffe9a0'; c.stroke(); c.restore(); }
+    // the hinge, with a ring that fills until the next flick
+    circ(c, hx, hy, 11); c.fillStyle = '#2b2452'; c.fill(); out(c, OL, 2.6);
+    c.beginPath(); c.arc(hx, hy, 8, -Math.PI / 2, -Math.PI / 2 + TAU * u); c.strokeStyle = '#ffcf3a'; c.lineWidth = 3.4; c.lineCap = 'round'; c.stroke();
+    circ(c, hx, hy, 3.2); c.fillStyle = '#fff6b0'; c.fill();
+  }
+
+  // ---- water: the ball sinks and is gone. Drawn over the balls, so a sinking ball is seen through it ----
+  var WATER = { // surface, deep, foam
+    court: ['#8fdcff', '#2f86d4', '#f0fcff'], lime: ['#94e8d8', '#27968e', '#effffb'], peach: ['#a9dcf7', '#4f86cc', '#fff4f8'],
+    night: ['#64efff', '#28349c', '#dcfdff'], ice: ['#c4f0ff', '#4b98d4', '#ffffff'], space: ['#a8f5cf', '#2f8a6e', '#effff6'], beach: ['#79e6f2', '#1592bd', '#ffffff']
+  };
+  function poolDraw(c, p, t, theme, T) {
+    var d = p.d, x0 = d.x - d.w / 2, x1 = d.x + d.w / 2, top = d.y - d.h / 2, bot = Math.max(d.y + d.h / 2, 720) + 40;
+    var C = WATER[theme] || WATER.court, i, x;
+    var wy = function (x) { return top + Math.sin(x * 0.034 + t * 2.3) * 2.6 + Math.sin(x * 0.081 - t * 3.3) * 1.4; };
+    c.save();
+    c.beginPath(); c.moveTo(x0, wy(x0)); for (x = x0 + 8; x < x1; x += 8) c.lineTo(x, wy(x)); c.lineTo(x1, wy(x1)); c.lineTo(x1, bot); c.lineTo(x0, bot); c.closePath();
+    var g = c.createLinearGradient(0, top, 0, top + 120); g.addColorStop(0, rgba(C[0], 0.7)); g.addColorStop(0.4, rgba(C[1], 0.8)); g.addColorStop(1, rgba(mixHex(C[1], '#0b0830', 0.4), 0.92));
+    c.fillStyle = g; c.fill();
+    c.save(); c.clip();
+    c.globalCompositeOperation = 'lighter'; c.lineWidth = 3;
+    for (i = 0; i < 4; i++) { // light moving under the surface
+      var yy = top + 16 + i * 15; c.strokeStyle = rgba(C[2], 0.14 - i * 0.025);
+      c.beginPath(); for (x = x0; x <= x1; x += 12) c.lineTo(x, yy + Math.sin(x * 0.05 + t * (1.4 + i * 0.3) + i * 2) * 3.4); c.stroke();
+    }
+    var r = seeded(p.i * 13 + 5), h = Math.max(30, bot - 40 - top); c.fillStyle = rgba(C[2], 0.35);
+    for (i = 0; i < Math.max(4, d.w / 70); i++) { var bx = x0 + 10 + r() * (d.w - 20), sp = 16 + r() * 22, ph = r(); circ(c, bx + Math.sin(t * 2 + i) * 3, top + h - ((t * sp / h + ph) % 1) * h + 6, 1.6 + r() * 2.6); c.fill(); }
+    c.restore();
+    // the surface
+    c.beginPath(); c.moveTo(x0, wy(x0)); for (x = x0 + 8; x < x1; x += 8) c.lineTo(x, wy(x)); c.lineTo(x1, wy(x1));
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = rgba(C[0], 0.45); c.lineWidth = 8; c.stroke();
+    c.strokeStyle = rgba(C[2], 0.95); c.lineWidth = 3; c.stroke();
+    for (i = 0; i < d.w / 80; i++) { var gx = x0 + 10 + ((i * 97 + t * 26) % Math.max(20, d.w - 30)); c.fillStyle = 'rgba(255,255,255,.75)'; rr(c, gx, wy(gx) + 6 + (i % 3) * 5, 12 + (i % 2) * 8, 2.6, 1.3); c.fill(); }
+    // its sides, where the court shows them
+    [[x0, 1], [x1, -1]].forEach(function (e) {
+      if (e[0] <= 2 || e[0] >= 1278) return;
+      rr(c, e[0] - 6, top - 10, 12, bot - top + 10, 6); var gs = c.createLinearGradient(e[0] - 6, 0, e[0] + 6, 0); gs.addColorStop(0, T.wall[0]); gs.addColorStop(1, T.wall[1]); c.fillStyle = gs; c.fill(); out(c, T.ol, 2.8);
+    });
+    c.restore();
+  }
+
   function zone(c, p, t, T) {
     var d = p.d, x0 = d.x - d.w / 2, y0 = d.y - d.h / 2;
     c.save();
     rr(c, x0, y0, d.w, d.h, 18); c.clip();
+    var gf = d.gust ? (p.gf == null ? 1 : p.gf) : 1, gk = Math.abs(gf); // a gust: how hard it blows now (and which way)
+    // a gust: the air moves as far as the wind has blown, so the streaks slow down, stop and turn round with it
+    if (d.gust) { var ft = p._ft == null ? t : p._ft, fdt = Math.max(0, Math.min(0.1, t - ft)); p._ft = t; p._fa = (p._fa || 0) + fdt * 22 * gf; p._fs = (p._fs || 0) + fdt * gf; }
     if (d.fx || d.fy) {
-      var L = Math.hypot(d.fx || 0, d.fy || 0) || 1, ux = (d.fx || 0) / L, uy = (d.fy || 0) / L;
+      var L = Math.hypot(d.fx || 0, d.fy || 0) || 1, sg0 = gf < 0 ? -1 : 1, bx = (d.fx || 0) / L, by = (d.fy || 0) / L, ux = bx * sg0, uy = by * sg0;
       var g = c.createLinearGradient(d.x - ux * d.w / 2, d.y - uy * d.h / 2, d.x + ux * d.w / 2, d.y + uy * d.h / 2);
-      g.addColorStop(0, 'rgba(255,255,255,.26)'); g.addColorStop(1, 'rgba(255,255,255,.04)'); c.fillStyle = g; c.fillRect(x0, y0, d.w, d.h);
-      var r = seeded(p.i * 31 + 7), sp = 160 + L * 0.1, along = Math.abs(ux) * d.w + Math.abs(uy) * d.h + 120, across = Math.abs(uy) * d.w + Math.abs(ux) * d.h;
-      c.strokeStyle = '#fff'; c.lineCap = 'round';
+      g.addColorStop(0, 'rgba(255,255,255,' + (0.06 + 0.2 * gk).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,255,255,.03)'); c.fillStyle = g; c.fillRect(x0, y0, d.w, d.h);
+      var r = seeded(p.i * 31 + 7), sp = 160 + L * 0.1, along = Math.abs(bx) * d.w + Math.abs(by) * d.h + 120, across = Math.abs(by) * d.w + Math.abs(bx) * d.h, flow = d.gust ? (p._fs || 0) : t;
+      var under = T.dark ? null : 'rgba(60,96,170,.28)'; // on a pale sky a white streak needs a soft blue edge to be seen
+      c.lineCap = 'round';
       for (var i = 0; i < 20; i++) {
         var lane = r(), ph = r(), len = 26 + r() * 46, lw = 2 + r() * 2.4, al = 0.35 + r() * 0.5;
-        var uu = (((t * sp / along) + ph) % 1) * along - along / 2, vv = (lane - 0.5) * across;
-        var cx = d.x + ux * uu - uy * vv, cy = d.y + uy * uu + ux * vv;
-        c.lineWidth = lw; c.globalAlpha = al;
-        c.beginPath(); c.moveTo(cx - ux * len, cy - uy * len);
-        c.quadraticCurveTo(cx - ux * len * 0.5 - uy * 6, cy - uy * len * 0.5 + ux * 6, cx, cy); c.stroke();
+        var uu = ((((flow * sp / along) + ph) % 1) + 1) % 1 * along - along / 2, vv = (lane - 0.5) * across;
+        var cx = d.x + bx * uu - by * vv, cy = d.y + by * uu + bx * vv, ln = len * (d.gust ? 0.35 + 0.65 * gk : 1);
+        c.globalAlpha = al * (d.gust ? Math.max(0.1, gk) : 1);
+        c.beginPath(); c.moveTo(cx - ux * ln, cy - uy * ln);
+        c.quadraticCurveTo(cx - ux * ln * 0.5 - uy * 6, cy - uy * ln * 0.5 + ux * 6, cx, cy);
+        if (under) { c.save(); c.translate(0, 2); c.lineWidth = lw + 2; c.strokeStyle = under; c.stroke(); c.restore(); }
+        c.lineWidth = lw; c.strokeStyle = '#fff'; c.stroke();
       }
       c.globalAlpha = 1;
+      if (d.gust) { // big arrows that show where the gust blows now, and how hard
+        var hor = Math.abs(bx) >= Math.abs(by), ax0 = d.x, ay0 = hor ? y0 + 40 : d.y, n3 = 3, gap = 30;
+        c.save(); c.translate(ax0, ay0); c.rotate(Math.atan2(uy, ux)); c.lineCap = 'round'; c.lineJoin = 'round';
+        for (var k5 = 0; k5 < n3; k5++) {
+          var xx = (k5 - (n3 - 1) / 2) * gap, wave = 0.55 + 0.45 * Math.sin(((p._fs || 0) * 9 - k5 * 1.3));
+          var al5 = gk < 0.08 ? 0.16 : (0.3 + 0.6 * gk) * (0.55 + 0.45 * wave), hh5 = 14 + 6 * gk;
+          c.globalAlpha = al5; c.beginPath(); c.moveTo(xx - 9, -hh5); c.lineTo(xx + 7, 0); c.lineTo(xx - 9, hh5);
+          c.strokeStyle = T.dark ? 'rgba(10,6,30,.55)' : 'rgba(40,70,140,.35)'; c.lineWidth = 11; c.stroke();
+          c.strokeStyle = '#ffffff'; c.lineWidth = 6.5; c.stroke();
+        }
+        c.restore(); c.globalAlpha = 1;
+      }
     }
     if (d.grav != null) {
-      var gg = c.createLinearGradient(0, y0, 0, y0 + d.h); gg.addColorStop(0, 'rgba(190,150,255,.24)'); gg.addColorStop(1, 'rgba(120,200,255,.16)'); c.fillStyle = gg; c.fillRect(x0, y0, d.w, d.h);
-      var r2 = seeded(p.i * 17 + 3), dir = d.grav < 1 ? 1 : -1;
+      var up = d.grav < 0, gg = c.createLinearGradient(0, y0, 0, y0 + d.h);
+      if (up) { gg.addColorStop(0, 'rgba(255,120,220,.34)'); gg.addColorStop(1, 'rgba(150,110,255,.2)'); } else { gg.addColorStop(0, 'rgba(190,150,255,.24)'); gg.addColorStop(1, 'rgba(120,200,255,.16)'); }
+      c.fillStyle = gg; c.fillRect(x0, y0, d.w, d.h);
+      var r2 = seeded(p.i * 17 + 3), dir = d.grav < 1 ? 1 : -1, spd = up ? 0.22 : 0.06;
       c.fillStyle = 'rgba(255,255,255,.85)';
-      for (var j = 0; j < 26; j++) { var sx = x0 + r2() * d.w, ph2 = r2(), sy = y0 + ((((ph2 - dir * t * 0.06) % 1) + 1) % 1) * d.h; A.star5(c, sx, sy, 2.5 + r2() * 2.5, 0.4); c.fill(); }
+      for (var j = 0; j < 26; j++) { var sx = x0 + r2() * d.w, ph2 = r2(), sy = y0 + ((((ph2 - dir * t * spd) % 1) + 1) % 1) * d.h; A.star5(c, sx, sy, 2.5 + r2() * 2.5, 0.4); c.fill(); }
+      if (up) { // arrows rising: here a ball falls up
+        c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = 5;
+        for (var cx3 = x0 + d.w / 6; cx3 < x0 + d.w; cx3 += d.w / 3) for (var k3 = 0; k3 < 3; k3++) {
+          var u3 = ((t * 0.5 + k3 / 3 + cx3 * 0.001) % 1), cy3 = y0 + d.h - u3 * d.h;
+          c.globalAlpha = Math.sin(u3 * Math.PI) * 0.7; c.strokeStyle = '#ffffff';
+          c.beginPath(); c.moveTo(cx3 - 16, cy3 + 9); c.lineTo(cx3, cy3 - 6); c.lineTo(cx3 + 16, cy3 + 9); c.stroke();
+        }
+        c.globalAlpha = 1;
+      }
     }
     c.restore();
     c.save(); rr(c, x0, y0, d.w, d.h, 18); c.setLineDash([10, 10]); c.lineDashOffset = -t * 30; c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 2.5; c.stroke(); c.restore();
     if ((d.fx || d.fy) && !d.noFan) {
       var L3 = Math.hypot(d.fx || 0, d.fy || 0), ux2 = (d.fx || 0) / L3, uy2 = (d.fy || 0) / L3;
       var ext = Math.abs(ux2) > Math.abs(uy2) ? d.w / 2 : d.h / 2;
-      c.save(); c.translate(d.x - ux2 * (ext - 6), d.y - uy2 * (ext - 6)); c.rotate(Math.atan2(uy2, ux2));
-      rr(c, -12, -28, 12, 56, 5); var fg = c.createLinearGradient(-12, 0, 0, 0); fg.addColorStop(0, '#4b4478'); fg.addColorStop(1, '#6d679a'); c.fillStyle = fg; c.fill(); out(c, OL, 3);
-      c.save(); c.translate(4, 0); c.scale(0.35, 1); c.rotate(t * 20);
-      for (var b = 0; b < 3; b++) { c.rotate(TAU / 3); ell(c, 0, -12, 6, 12); c.fillStyle = '#e2dff2'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = OL; c.stroke(); }
-      c.restore(); hubDot(c, 4, 0, T); c.restore();
+      // a fan at the side the wind comes from (a wind that turns round has one at each side; the one blowing spins)
+      var fans = d.gust && d.gust.alt ? [1, -1] : [1];
+      fans.forEach(function (sg) {
+        var live = d.gust ? (d.gust.alt ? (gf * sg > 0 ? gk : 0) : gk) : 1;
+        c.save(); c.translate(d.x - sg * ux2 * (ext - 6), d.y - sg * uy2 * (ext - 6)); c.rotate(Math.atan2(uy2 * sg, ux2 * sg));
+        var big = d.gust ? 1.3 : 1;
+        c.scale(big, big);
+        rr(c, -12, -28, 12, 56, 5); var fg = c.createLinearGradient(-12, 0, 0, 0); fg.addColorStop(0, '#4b4478'); fg.addColorStop(1, '#6d679a'); c.fillStyle = fg; c.fill(); out(c, OL, 3);
+        c.save(); c.translate(4, 0); c.scale(0.35, 1); c.rotate(d.gust ? (p._fa || 0) * sg : t * 20);
+        for (var b = 0; b < 3; b++) { c.rotate(TAU / 3); ell(c, 0, -12, 6, 12); c.fillStyle = live > 0.05 ? '#ffffff' : '#c9c5de'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = OL; c.stroke(); }
+        c.restore(); hubDot(c, 4, 0, T);
+        if (d.gust) for (var k4 = 0; k4 < 3; k4++) { rr(c, -22, 20 - k4 * 10, 8, 8, 2.2); c.fillStyle = live > (k4 + 0.5) / 3 ? '#7fffc4' : 'rgba(255,255,255,.3)'; c.fill(); out(c, OL, 1.8); }
+        c.restore();
+      });
     }
   }
   function portal(c, p, t) {

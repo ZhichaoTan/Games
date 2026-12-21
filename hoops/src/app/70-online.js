@@ -2,7 +2,7 @@
   function rid(n) { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', o = ''; for (var i = 0; i < n; i++) o += a[Math.floor(Math.random() * a.length)]; return o; }
   var myName = String(store.get('mh_name', '') || '').slice(0, 10);
   var token = store.get('mh_token', null); if (!token) { token = rid(16); store.set('mh_token', token); }
-  var PREFIX = 'yejubh-v3-'; // v3: emotes
+  var PREFIX = 'yejubh-v4-'; // v3: emotes; v4: 44 levels and the new gadgets (2026-12-21)
   var ICE = [
     { urls: 'stun:stun.miwifi.com:3478' }, { urls: 'stun:stun.qq.com:3478' },
     { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun.cloudflare.com:3478' },
@@ -166,7 +166,9 @@
     w.parts.forEach(function (p, i) { if (DYN[p.t] || p.mat === 'glass' || p.mat === 'crate' || p.mat === 'gate' || p.fall) pa.push([i, p.alive ? 1 : 0, p.fall ? [r1(p.fall.y), r1(p.fall.v), r3(p.fall.a), p.fall.w] : 0, r3(p.open), p.opening ? 1 : 0, p.pressed ? 1 : 0, p.hp]); });
     NET.send({ t: 'f', n: ++NET.n, e: NET.epoch, wt: r3(w.t), ph: M.phase, pt: r3(M.pt),
       pl: M.pl.map(function (p) { return [p.hold ? 1 : 0, r3(p.holdT), r3(p.aimT), p.hasBall ? 1 : 0, p.ball && !p.ball.dead ? p.ball.id : 0, p.shots, r3(p.reload)]; }),
-      b: w.balls.filter(function (b) { return !b.dead; }).map(function (b) { return [b.id, b.owner, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), r3(b.rot), b.scored ? 1 : 0, r3(b.age), b.rimmed ? 1 : 0, b.touched ? 1 : 0, b.gs || 0]; }),
+      // a ball in a cannon: which cannon and how long it has waited; a ball in water: how long since it fell in
+      b: w.balls.filter(function (b) { return !b.dead; }).map(function (b) { return [b.id, b.owner, r1(b.x), r1(b.y), r1(b.vx), r1(b.vy), r3(b.rot), b.scored ? 1 : 0, r3(b.age), b.rimmed ? 1 : 0, b.touched ? 1 : 0, b.gs || 0,
+        b.cap, b.cap >= 0 ? r3(w.t - b.capT) : 0, r3(b.capCool), b.wet ? r3(w.t - b.wet) : -1]; }),
       pa: pa }, fc);
   };
   // a request to change or replay the level, or to play again (from either side)
@@ -304,6 +306,7 @@
       if (b.id !== a[0]) { if (M.trails[b.id]) { M.trails[a[0]] = M.trails[b.id]; delete M.trails[b.id]; } b.id = a[0]; }
       b.gs = gs; b.pred = false; seen[b.id] = 1;
       b.x = a[2]; b.y = a[3]; b.vx = a[4]; b.vy = a[5]; b.rot = a[6]; b.scored = !!a[7]; b.age = a[8]; b.rimmed = !!a[9]; b.touched = !!a[10]; b.dead = false;
+      if (a.length > 12) { b.cap = a[12]; b.capT = m.wt - a[13]; b.capCool = a[14]; b.wet = a[15] >= 0 ? Math.max(1e-6, m.wt - a[15]) : 0; } // times on the host's clock: the ball is flown on from m.wt
       list.push(b);
       var pl = M.pl[a[1]]; if (pl && pl.kind !== 'human' && pl.netBall === a[0]) pl.ball = b;
     });

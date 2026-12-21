@@ -156,11 +156,13 @@
     var got = 0;
     LV.LEVELS.forEach(function (L, i) {
       var st = solo[L.id] || 0; got += st;
-      var prevId = i ? LV.LEVELS[i - 1].id : '', open = i === 0 || (solo[prevId] || 0) > 0 || solo['skip:' + prevId] || DEBUG;
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'lv' + (open ? '' : ' locked') + (st === 3 ? ' full' : ''); b.disabled = !open;
+      // a level opens when the one before it is cleared or skipped; the first level of a new group is open from the start
+      var prevId = i ? LV.LEVELS[i - 1].id : '', open = i === 0 || !!L.sec || st > 0 || (solo[prevId] || 0) > 0 || solo['skip:' + prevId] || DEBUG;
+      if (L.sec) { var hd = document.createElement('div'); hd.className = 'lsec'; hd.innerHTML = '<b>' + esc(t('secNew')) + '</b><span>' + esc(t('secNewS')) + '</span>'; g.appendChild(hd); }
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'lv' + (open ? '' : ' locked') + (st === 3 ? ' full' : '') + (L.added ? ' fresh' : ''); b.disabled = !open;
       var T = A.THEMES[L.theme] || A.THEMES.court, k = LV.KINDS[L.kind] || { zh: '', en: '' };
       b.style.setProperty('--lc', T.accent);
-      b.innerHTML = '<span class="th"></span><span class="n">' + (i + 1) + '</span><span class="k">' + esc(k[lang]) + '</span>' +
+      b.innerHTML = '<span class="th"></span><span class="n">' + (i + 1) + '</span>' + (L.added && !st ? '<span class="nw">' + esc(t('tagNew2')) + '</span>' : '') + '<span class="k">' + esc(k[lang]) + '</span>' +
         (open ? '<span class="st">' + [1, 2, 3].map(function (n) { return '<i class="' + (n <= st ? 'on' : '') + '"></i>'; }).join('') + '</span>' : '<span class="lock"><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="3" fill="currentColor"/><path d="M8 10V7.5a4 4 0 018 0V10" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span>');
       b.title = open ? L.name[lang] : t('locked');
       b.addEventListener('click', function () { S.unlock(); S.play('click'); startMatch('solo', { c1: prefs.c1, c2: prefs.c2, li: i, diff: prefs.diff }); });

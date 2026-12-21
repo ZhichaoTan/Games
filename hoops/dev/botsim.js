@@ -1,4 +1,4 @@
-// node hoops/dev/botsim.js [trials per court] [seconds cap] [courts] : how long the computer needs for its first basket on each
+// node hoops/dev/botsim.js [trials per court] [seconds cap] [courts: the first n, or ids like cannon,gusty] : how long the computer needs for its first basket on each
 // court, for every computer level, with the bot code of src/app/25-bot.js (no browser). The other player stands still.
 // Also runs the settings from before the 2026-12-20 change ("old"), to compare. Takes about 2 minutes with 4 trials.
 const fs = require('fs'), path = require('path');
@@ -60,7 +60,7 @@ function firstBasket(B, L, lv, diff) { // seconds from "go" until the computer s
   return CAP;
 }
 
-const courts = LV.LEVELS.filter(L => L.p2).slice(0, +process.argv[4] || 99);
+const pick = process.argv[4] || '', courts = /[a-z]/.test(pick) ? LV.LEVELS.filter(L => L.p2 && pick.split(',').includes(L.id)) : LV.LEVELS.filter(L => L.p2).slice(0, +pick || 99); // a count, or court ids
 const sets = { old: makeBot(OLD), new: makeBot(null) };
 const names = ['easy', 'normal', 'hard'];
 const t0 = Date.now(), res = {};

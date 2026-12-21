@@ -23,22 +23,47 @@
     bumper: { e: 1, mu: 0, kick: 820 }, // pinball bumper
     blob: { e: 0.7, mu: 0.1 },
     bomb: { e: 0.5, mu: 0.1 },
-    balloon: { e: 0.3, mu: 0.1 }
+    balloon: { e: 0.3, mu: 0.1 },
+    spike: { e: 0.3, mu: 0.3 },      // pops the ball on touch
+    flip: { e: 0.55, mu: 0.15 }      // a pinball flipper
   };
 
   // ---- the moving parts: each part's offset and turn at time t ----
+  function frac(x) { return x - Math.floor(x); }
+  // a flipper's turn over one cycle of T seconds: rest, a quick flick up (0.08 s), a short hold, a slower way back
+  function flickCurve(u, T) {
+    var s = u * T, a = 0.08, b = 0.1, c = 0.38, k;
+    if (s < a) { k = s / a; return 1 - (1 - k) * (1 - k); }
+    if (s < a + b) return 1;
+    if (s < a + b + c) { k = (s - a - b) / c; return 1 - k * k * (3 - 2 * k); }
+    return 0;
+  }
   function motion(p, t) {
     var ox = 0, oy = 0, ang = 0, px = p.cx, py = p.cy;
-    if (p.move) { // back and forth: offset = (dx,dy) * sin, or along a loop when loop is set
+    if (p.move) { // back and forth: offset = (dx,dy) * sin, or along a loop when loop is set; 'dwell' waits at both ends
       var m = p.move, ph = 2 * Math.PI * (t / m.T + (m.ph || 0));
-      var s = m.ease === 'lin' ? (2 / Math.PI) * Math.asin(Math.sin(ph)) : Math.sin(ph);
+      var s = m.ease === 'lin' ? (2 / Math.PI) * Math.asin(Math.sin(ph)) : m.ease === 'dwell' ? Math.max(-1, Math.min(1, Math.sin(ph) * (m.k || 2))) : Math.sin(ph);
       ox += (m.dx || 0) * s; oy += (m.dy || 0) * s;
       if (m.loop) { ox = (m.dx || 0) * Math.cos(ph); oy = (m.dy || 0) * Math.sin(ph); }
     }
     if (p.rot) { ang += p.rot.w * D2R * t + (p.rot.a0 || 0) * D2R; if (p.rot.px != null) { px = p.rot.px; py = p.rot.py; } }
-    if (p.swing) { ang += p.swing.amp * D2R * Math.sin(2 * Math.PI * (t / p.swing.T + (p.swing.ph || 0))); px = p.swing.px; py = p.swing.py; }
+    if (p.swing) {
+      var sw = p.swing, f = sw.ease === 'flick' ? flickCurve(frac(t / sw.T + (sw.ph || 0)), sw.T) : Math.sin(2 * Math.PI * (t / sw.T + (sw.ph || 0)));
+      ang += sw.amp * D2R * f; if (sw.px != null) { px = sw.px; py = sw.py; }
+    }
     return { ox: ox, oy: oy, ang: ang, px: px, py: py };
   }
+  // a gust's strength at time t: 0..1 (pulse: blows for a share 'on' of each cycle, with soft ends), or -1..1 (alt: one way, then the other)
+  function gustF(g, t) {
+    var u = frac(t / g.T + (g.ph || 0));
+    if (g.alt) return Math.max(-1, Math.min(1, Math.sin(u * 2 * Math.PI) * 2.2));
+    var on = g.on || 0.5, r = Math.min(0.12, on / 3);
+    if (u < r) return u / r; if (u < on - r) return 1; if (u < on) return (on - u) / r; return 0;
+  }
+  // a blinking part is solid for a share 'on' of each cycle of T seconds
+  function blinkU(bk, t) { return frac(t / bk.T + (bk.ph || 0)); }
+  // where a cannon's barrel points (screen radians: 0 = right, y down); a0 counts like the aim, in degrees with up positive
+  function cannonAng(p) { return -(p.d.a0 == null ? 90 : p.d.a0) * D2R + (p.mo ? p.mo.ang : 0); }
   // a point given in the level's coordinates, moved by a motion
   function apply(mo, x, y) {
     var c = Math.cos(mo.ang), s = Math.sin(mo.ang), dx = x - mo.px, dy = y - mo.py;
@@ -59,7 +84,8 @@
     var self = this;
     (level.parts || []).forEach(function (d, i) { self.addPart(d, i); });
     (level.hoops || []).forEach(function (h, i) {
-      self.hoops.push({ i: i, d: h, x: h.x, y: h.y, side: h.board == null ? 0 : h.board, vx: 0, vy: 0, rim: RIM * (opts.rim || 1) * (h.size || 1) });
+      var r0 = RIM * (opts.rim || 1) * (h.size || 1);
+      self.hoops.push({ i: i, d: h, x: h.x, y: h.y, side: h.board == null ? 0 : h.board, vx: 0, vy: 0, rim: r0, rim0: r0, flip: !!h.flip, jumpT: -9 });
     });
     this.blobs = [];
     ['p1', 'p2'].forEach(function (k, i) {
@@ -76,6 +102,8 @@
     else if (d.t === 'bar') { p.cx = (d.x1 + d.x2) / 2; p.cy = (d.y1 + d.y2) / 2; p.rc = d.r || 9; }
     else if (d.t === 'bumper' || d.t === 'bomb' || d.t === 'balloon' || d.t === 'circle' || d.t === 'magnet') { p.cx = d.x; p.cy = d.y; p.rc = d.r || (d.t === 'bomb' ? 24 : d.t === 'balloon' ? 30 : d.t === 'bumper' ? 28 : 20); }
     else if (d.t === 'portal') { p.cx = d.x; p.cy = d.y; p.rc = d.r || 34; }
+    else if (d.t === 'cannon') { p.cx = d.x; p.cy = d.y; p.rc = d.r || 34; }
+    else if (d.t === 'pool') { p.cx = d.x; p.cy = d.y; p.hw = d.w / 2; p.hh = d.h / 2; }
     else { p.cx = d.x || 0; p.cy = d.y || 0; }
     if (d.id) this.ids[d.id] = p;
     this.parts.push(p);
@@ -87,6 +115,9 @@
       if (p.fall) { mo.oy += p.fall.y; mo.ang += p.fall.a; mo.px = p.cx; mo.py = p.cy; }
       if (p.open) { var od = d.open || { dx: 0, dy: -200 }; mo.ox += od.dx * p.open; mo.oy += od.dy * p.open; }
       p.prev = p.mo || mo; p.mo = mo;
+      if (d.blink) { p.blinkU = blinkU(d.blink, t); p.solid = p.blinkU < (d.blink.on == null ? 0.5 : d.blink.on); }
+      if (d.gust) p.gf = gustF(d.gust, t); // for the drawing: how hard it blows now
+      if (p.t === 'cannon') p.ca = cannonAng(p);
       if (p.t === 'box' || p.t === 'button') { var c = apply(mo, p.cx, p.cy); p.x = c.x; p.y = c.y; p.a = p.a0 + mo.ang; }
       else if (p.t === 'bar') { var a = apply(mo, d.x1, d.y1), b = apply(mo, d.x2, d.y2); p.ax = a.x; p.ay = a.y; p.bx = b.x; p.by = b.y; }
       else { var q = apply(mo, p.cx, p.cy); p.x = q.x; p.y = q.y; }
@@ -96,10 +127,27 @@
       if (on && on.mo) { var q2 = apply(on.mo, bl.bx, bl.by); bl.x = q2.x; bl.y = q2.y; }
     }
     for (var j = 0; j < this.hoops.length; j++) {
-      var h = this.hoops[j], hd = h.d, m2 = motion(hd, t);
-      var nx = hd.x + m2.ox, ny = hd.y + m2.oy;
-      h.vx = (nx - h.x) / DT; h.vy = (ny - h.y) / DT; h.x = nx; h.y = ny;
+      var h = this.hoops[j], hd = h.d, m2 = motion(hd, t), nx, ny;
+      if (hd.hops) { // it jumps from spot to spot every hopT seconds (no speed: a ball is not hit by the jump)
+        var n = hd.hops.length, k = Math.floor(t / hd.hopT + (hd.ph || 0)), sp = hd.hops[((k % n) + n) % n];
+        nx = sp[0]; ny = sp[1];
+        if (h.posed && (nx !== h.x || ny !== h.y)) { h.jumpT = t; h.fx = h.x; h.fy = h.y; this.ev('hop', { hoop: h, x: nx, y: ny, x0: h.x, y0: h.y }); }
+        h.vx = h.vy = 0;
+      } else {
+        nx = hd.x + m2.ox; ny = hd.y + m2.oy;
+        h.vx = (nx - h.x) / DT; h.vy = (ny - h.y) / DT;
+      }
+      if (!h.posed) h.vx = h.vy = 0;
+      h.x = nx; h.y = ny; h.posed = true;
+      if (hd.pulse) h.rim = h.rim0 * (1 + hd.pulse.amp * Math.sin(2 * Math.PI * (t / hd.pulse.T + (hd.pulse.ph || 0))));
     }
+  };
+  // where player i stands at time t (a player on a moving part rides it)
+  World.prototype.spotAt = function (i, t) {
+    var bl = this.blobs[i]; if (!bl) return null;
+    var on = bl.on && this.ids[bl.on];
+    if (!on) return { x: bl.bx, y: bl.by };
+    return apply(motion(on, t), bl.bx, bl.by);
   };
   // speed of a part's surface at world point (x,y)
   function surfVel(p, x, y) {
@@ -145,7 +193,8 @@
   // ---- balls ----
   World.prototype.addBall = function (owner, x, y, vx, vy) {
     var b = { id: (this._bid = (this._bid || 0) + 1), owner: owner, x: x, y: y, vx: vx, vy: vy, r: BALL_R, age: 0, still: 0, spin: 0, rot: 0,
-      touched: false, rimmed: false, boards: 0, pads: 0, warp: 0, inNet: false, scored: false, dead: false, sq: 0, sqa: 0, lastHit: '' };
+      touched: false, rimmed: false, boards: 0, pads: 0, warp: 0, inNet: false, scored: false, dead: false, sq: 0, sqa: 0, lastHit: '',
+      cap: -1, capT: 0, capCool: 0, wet: 0 }; // cap: the cannon (part index) holding it since capT; wet: when it fell into water
     this.balls.push(b);
     return b;
   };
@@ -181,11 +230,27 @@
   World.prototype.stepBall = function (b) {
     if (b.dead) return;
     b.age += DT;
+    if (b.capCool > 0) b.capCool -= DT;
+    if (b.cap >= 0) { // inside a cannon: it waits there, then flies out along the barrel
+      var cp = this.parts[b.cap];
+      if (cp && cp.alive) {
+        b.x = cp.x; b.y = cp.y; b.vx = b.vy = 0; b.still = 0;
+        if (this.t - b.capT < (cp.d.hold || 0.3)) return;
+        var ca = cannonAng(cp), cs = cp.d.speed || 1100, cx = Math.cos(ca), cy = Math.sin(ca);
+        b.x = cp.x + cx * (cp.rc + 4); b.y = cp.y + cy * (cp.rc + 4); b.vx = cx * cs; b.vy = cy * cs;
+        b.cap = -1; b.capCool = 0.35; b.touched = true; b.spin = 14; b.warp = 0.1;
+        cp.flash = 0.3;
+        this.ev('fire', { part: cp, x: b.x, y: b.y, a: ca, ball: b });
+        return;
+      }
+      b.cap = -1;
+    }
     var g = this.g, ax = 0, ay = g, i, p;
-    // wind and gravity zones
+    // wind and gravity zones, magnets
     for (i = 0; i < this.parts.length; i++) {
       p = this.parts[i];
-      if (p.t === 'magnet' && p.alive) { // pulls balls in (or pushes them away when strength < 0)
+      if (p.t === 'magnet' && p.alive) { // pulls balls in (or pushes them away when strength < 0); a blinking one only while on
+        if (p.solid === false) continue;
         var mx = p.x - b.x, my = p.y - b.y, md = Math.sqrt(mx * mx + my * my), mR = p.d.range || 260;
         if (md < mR && md > 1) { var mk = (p.d.strength || 4200) * (1 - md / mR) / md; ax += mx * mk; ay += my * mk; b.magT = this.t; }
         continue;
@@ -193,7 +258,7 @@
       if (p.t !== 'zone' || !p.alive) continue;
       var d = p.d;
       if (b.x > d.x - d.w / 2 && b.x < d.x + d.w / 2 && b.y > d.y - d.h / 2 && b.y < d.y + d.h / 2) {
-        if (d.fx || d.fy) { ax += d.fx || 0; ay += d.fy || 0; }
+        if (d.fx || d.fy) { var gf = d.gust ? gustF(d.gust, this.t) : 1; ax += (d.fx || 0) * gf; ay += (d.fy || 0) * gf; }
         if (d.grav != null) ay += g * (d.grav - 1);
       }
     }
@@ -206,8 +271,24 @@
 
     // shapes
     for (i = 0; i < this.parts.length; i++) {
-      p = this.parts[i]; if (!p.alive) continue;
+      p = this.parts[i]; if (!p.alive || p.solid === false) continue;
       var t = p.t, h = null;
+      if (t === 'pool') { // water: it slows the ball, which sinks and is gone
+        var pd = p.d, top = pd.y - pd.h / 2;
+        if (b.y > top && b.y < pd.y + pd.h / 2 && b.x > pd.x - pd.w / 2 && b.x < pd.x + pd.w / 2) {
+          if (!b.wet) { b.wet = this.t; b.touched = true; this.ev('splash', { x: b.x, y: top, v: Math.hypot(b.vx, b.vy), ball: b, part: p }); }
+          var wk = Math.exp(-6 * DT); b.vx *= wk; b.vy = b.vy * wk - this.g * 0.7 * DT;
+        }
+        continue;
+      }
+      if (t === 'cannon') { // a cannon swallows a ball that comes close
+        if (b.capCool <= 0 && (b.x - p.x) * (b.x - p.x) + (b.y - p.y) * (b.y - p.y) < p.rc * p.rc) {
+          b.cap = i; b.capT = this.t; b.x = p.x; b.y = p.y; b.vx = b.vy = 0; b.touched = true; p.flash = 0.2;
+          this.ev('load', { part: p, x: p.x, y: p.y, ball: b });
+          return;
+        }
+        continue;
+      }
       if (t === 'box' || t === 'button') h = hitBox(b.x, b.y, b.r, p);
       else if (t === 'bar') h = hitBar(b.x, b.y, b.r, p.ax, p.ay, p.bx, p.by, p.rc);
       else if (t === 'bumper' || t === 'bomb' || t === 'balloon' || t === 'circle' || t === 'magnet') h = hitCircle(b.x, b.y, b.r, p.x, p.y, p.rc);
@@ -239,16 +320,18 @@
         var hb = hitBar(b.x, b.y, b.r, bx, hp.y - 110, bx, hp.y + 8, 7);
         if (hb) { this.contact(b, { mat: 'board', hoop: hp, sv: [hp.vx, hp.vy] }, hb); }
       }
-      // scoring: the centre goes down through the ring, between the rim ends
-      var rel = b.x - hp.x;
-      if (!b.scored && oy < hp.y && b.y >= hp.y && b.vy > 0 && Math.abs(rel) < hp.rim - RIM_R - 2) {
+      // scoring: the centre goes down through the ring, between the rim ends (an upside-down hoop: up through it)
+      var rel = b.x - hp.x, hy0 = hp.y - hp.vy * DT;
+      var through = hp.flip ? oy > hy0 && b.y <= hp.y && b.vy < 0 : oy < hy0 && b.y >= hp.y && b.vy > 0;
+      if (!b.scored && through && Math.abs(rel) < hp.rim - RIM_R - 2) {
         b.scored = true; b.inNet = hp;
         this.ev('score', { ball: b, hoop: hp, swish: !b.rimmed && !b.touched, rim: b.rimmed, board: b.boards, pads: b.pads, x: hp.x, y: hp.y });
       }
       // the net slows the ball and keeps it in the middle
-      if (Math.abs(rel) < hp.rim && b.y > hp.y && b.y < hp.y + 70) {
+      var below = hp.flip ? hp.y - b.y : b.y - hp.y;
+      if (Math.abs(rel) < hp.rim && below > 0 && below < 70) {
         b.vx = b.vx * 0.985 - rel * 0.6 * DT * 60; b.vy *= 0.992;
-        if (b.vy > 0) this.ev('net', { hoop: hp, x: b.x, v: b.vy, ball: b, quiet: true });
+        if (hp.flip ? b.vy < 0 : b.vy > 0) this.ev('net', { hoop: hp, x: b.x, v: Math.abs(b.vy), ball: b, quiet: true });
       }
     }
     // blobs: a ball bounces off a player's head (not its own for the first moment)
@@ -265,11 +348,13 @@
     var sp = Math.abs(b.vx) + Math.abs(b.vy);
     b.still = sp < 40 ? b.still + DT : 0;
     if (b.x < -160 || b.x > W + 160 || b.y > H + 120 || b.y < -1400) { b.dead = true; this.ev('gone', { ball: b, out: true }); }
+    else if (b.wet && this.t - b.wet > 0.55) { b.dead = true; this.ev('gone', { ball: b, out: false, sunk: true }); }
     else if (b.still > 0.9 || b.age > (this.L.life || 7)) { b.dead = true; this.ev('gone', { ball: b, out: false }); }
   };
 
   World.prototype.contact = function (b, p, h) {
     var nx = h[0], ny = h[1], m = MAT[p.mat] || MAT.wall;
+    if (p.mat === 'spike') { b.dead = true; this.ev('spike', { x: b.x - nx * b.r * 0.5, y: b.y - ny * b.r * 0.5, bx: b.x, by: b.y, ball: b, part: p.d ? p : null, nx: nx, ny: ny }); return; }
     b.x += nx * h[2]; b.y += ny * h[2];
     var sv = p.sv || (p.d ? surfVel(p, b.x - nx * b.r, b.y - ny * b.r) : [0, 0]);
     var svx = sv[0], svy = sv[1];
@@ -376,7 +461,7 @@
     for (var i = 0; i < n; i++) { w.events.length = 0; w.step(); }
     list.forEach(function (b, j) {
       var q = cp[j];
-      ['x', 'y', 'vx', 'vy', 'rot', 'spin', 'age', 'still', 'warp', 'touched', 'rimmed', 'boards', 'pads', 'sq', 'sqa', 'scored', 'magT'].forEach(function (k) { if (q[k] !== undefined) b[k] = q[k]; });
+      ['x', 'y', 'vx', 'vy', 'rot', 'spin', 'age', 'still', 'warp', 'touched', 'rimmed', 'boards', 'pads', 'sq', 'sqa', 'scored', 'magT', 'cap', 'capT', 'capCool', 'wet'].forEach(function (k) { if (q[k] !== undefined) b[k] = q[k]; });
       b.inNet = q.inNet ? self.hoops[w.hoops.indexOf(q.inNet)] || null : null;
     });
   };
@@ -389,7 +474,7 @@
     while (w.t < end && !b.dead) {
       w.events.length = 0; w.step();
       for (var i = 0; i < w.events.length; i++) if (w.events[i].type === 'score' && w.events[i].ball === b) return { hit: true, t: w.t - t0, ev: w.events[i], near: 0 };
-      for (var j = 0; j < w.hoops.length; j++) { var h = w.hoops[j], dx = b.x - h.x, dy = b.y - h.y; if (dy < 10) { var d = dx * dx + dy * dy * 1.6; if (d < near) near = d; } }
+      for (var j = 0; j < w.hoops.length; j++) { var h = w.hoops[j], dx = b.x - h.x, dy = b.y - h.y; if (h.flip ? dy > -10 : dy < 10) { var d = dx * dx + dy * dy * 1.6; if (d < near) near = d; } }
     }
     return { hit: false, near: Math.sqrt(near) };
   };
@@ -401,6 +486,7 @@
     return { vx: Math.cos(ang * D2R) * v, vy: -Math.sin(ang * D2R) * v };
   }
 
-  var api = { W: W, H: H, DT: DT, G: G, BALL_R: BALL_R, RIM: RIM, BLOB_R: BLOB_R, HOLD_Y: HOLD_Y, RIM_R: RIM_R, MAT: MAT, World: World, motion: motion, apply: apply, holdPos: holdPos, launch: launch };
+  var api = { W: W, H: H, DT: DT, G: G, BALL_R: BALL_R, RIM: RIM, BLOB_R: BLOB_R, HOLD_Y: HOLD_Y, RIM_R: RIM_R, MAT: MAT, World: World, motion: motion, apply: apply, holdPos: holdPos, launch: launch,
+    gustF: gustF, blinkU: blinkU, cannonAng: cannonAng, flickCurve: flickCurve };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BHP = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -40,7 +40,20 @@
     moon: { zh: '月球低重力', en: 'Low gravity' },
     twin: { zh: '双篮筐', en: 'Twin hoops' },
     magnet: { zh: '磁铁', en: 'Magnets' },
-    mix: { zh: '大杂烩', en: 'Mash-up' }
+    mix: { zh: '大杂烩', en: 'Mash-up' },
+    // added 2026-12-21
+    pool: { zh: '水池', en: 'Water' },
+    spike: { zh: '尖刺', en: 'Spikes' },
+    blink: { zh: '闪烁砖', en: 'Blink blocks' },
+    shutter: { zh: '开合门', en: 'Shutters' },
+    cannon: { zh: '炮台', en: 'Cannons' },
+    flipper: { zh: '弹板', en: 'Flippers' },
+    gust: { zh: '阵风', en: 'Gusts' },
+    flip: { zh: '倒挂篮筐', en: 'Upside-down hoop' },
+    ferris: { zh: '摩天轮', en: 'Ferris wheel' },
+    hop: { zh: '闪现篮筐', en: 'Teleport hoop' },
+    pulse: { zh: '呼吸篮筐', en: 'Breathing hoop' },
+    ride: { zh: '脚下会动', en: 'On the move' }
   };
 
   // ---- helpers ----
@@ -53,9 +66,10 @@
     if (q.a) q.a = -q.a;
     if (q.move && q.move.dx) q.move.dx = -q.move.dx;
     if (q.rot) { q.rot.w = -q.rot.w; if (q.rot.px != null) q.rot.px = X(q.rot.px); if (q.rot.a0) q.rot.a0 = -q.rot.a0; }
-    if (q.swing) { q.swing.amp = -q.swing.amp; q.swing.px = X(q.swing.px); }
+    if (q.swing) { q.swing.amp = -q.swing.amp; if (q.swing.px != null) q.swing.px = X(q.swing.px); }
+    if (q.t === 'cannon') q.a0 = 180 - (q.a0 == null ? 90 : q.a0);
     if (q.fx) q.fx = -q.fx;
-    if (q.speed) q.speed = -q.speed;
+    if (q.speed && q.t !== 'cannon') q.speed = -q.speed; // a belt runs the other way; a cannon fires as hard
     if (q.exit != null) q.exit = 180 - q.exit;
     if (q.open && q.open.dx) q.open.dx = -q.open.dx;
     ['id', 'to', 'tie', 'opens'].forEach(function (k) { if (q[k] && own[q[k]]) q[k] += 'b'; });
@@ -81,11 +95,11 @@
     [plat(200, 560, 124)],
     [{ t: 'box', x: 640, y: 570, w: 20, h: 300, r: 6 }]),
 
-    // towers and an L-shaped cup around a low hoop
+    // towers: throw down at a hoop on a pole; a miss splashes into the pool (2026-12-21: was a cup that caught misses)
     sym({ id: 'towers', theme: 'lime', kind: 'tower', easy: true, name: { zh: '双子塔', en: 'Twin towers' },
-      p1: { x: 160, y: 300, aim: [5, 70] }, hoops: [{ x: 640, y: 560, board: 0 }] },
-    [plat(160, 300, 120), { t: 'box', x: 160, y: 514, w: 40, h: 404, r: 6 }, { t: 'box', x: 500, y: 580, w: 20, h: 190, r: 6 }],
-    [{ t: 'box', x: 640, y: 684, w: 300, h: 20, r: 6 }]),
+      p1: { x: 160, y: 300, aim: [5, 70] }, hoops: [{ x: 640, y: 470, board: 0, size: 0.9 }] },
+    [plat(160, 300, 120), { t: 'box', x: 160, y: 514, w: 40, h: 404, r: 6 }],
+    [{ t: 'box', x: 640, y: 640, w: 22, h: 160, r: 6 }, { t: 'pool', x: 640, y: 680, w: 760, h: 80 }]),
 
     // jelly floor: bounce a low one in under the roof
     sym({ id: 'wobble', theme: 'peach', kind: 'jelly', easy: true, name: { zh: '果冻弹弹', en: 'Wobble' },
@@ -105,11 +119,12 @@
     [plat(190, 540, 124), { t: 'box', x: 450, y: 420, w: 22, h: 130, r: 10, mat: 'jelly', move: { dy: 170, T: 3.2 } }],
     [{ t: 'box', x: 640, y: 590, w: 20, h: 260, r: 6 }]),
 
-    // a windmill over a low hoop
+    // a four-armed windmill over a low hoop; a miss splashes into the pool (2026-12-21: was a cup)
     sym({ id: 'windmill', theme: 'court', kind: 'spin', name: { zh: '大风车', en: 'Windmill' },
-      p1: { x: 190, y: 500, aim: [20, 82] }, hoops: [{ x: 640, y: 570, board: 0 }] },
-    [plat(190, 500, 124), { t: 'bar', x1: 520, y1: 540, x2: 540, y2: 650, r: 7 }],
-    [{ t: 'bar', x1: 530, y1: 320, x2: 750, y2: 320, r: 9, rot: { w: 75 } }, { t: 'box', x: 640, y: 694, w: 220, h: 18, r: 6 }]),
+      p1: { x: 190, y: 480, aim: [15, 82] }, hoops: [{ x: 640, y: 570, board: 0 }] },
+    [plat(190, 480, 124)],
+    [{ t: 'bar', x1: 530, y1: 340, x2: 750, y2: 340, r: 9, rot: { w: 70 } }, { t: 'bar', x1: 640, y1: 230, x2: 640, y2: 450, r: 9, rot: { w: 70 } },
+      { t: 'box', x: 640, y: 680, w: 22, h: 80, r: 6 }, { t: 'pool', x: 640, y: 685, w: 700, h: 70 }]),
 
     // bombs on a split crate lid over the hoop: squeeze through the slot, or blow it open
     sym({ id: 'kaboom', theme: 'lime', kind: 'bomb', name: { zh: '轰隆隆', en: 'Ka-boom' },
@@ -147,11 +162,11 @@
     [plat(190, 560, 124), { t: 'box', x: 490, y: 500, w: 20, h: 340, r: 8 }],
     [{ t: 'zone', x: 640, y: 520, w: 280, h: 400, fy: -2700 }, { t: 'box', x: 640, y: 704, w: 280, h: 18 }]),
 
-    // conveyors carry the ball to the drop
+    // conveyors carry the ball to the drop; the hoop drifts below, over the pool (2026-12-21: the hoop stood still)
     sym({ id: 'belts', theme: 'lime', kind: 'belt', name: { zh: '传送带', en: 'Conveyors' },
-      p1: { x: 160, y: 250, aim: [0, 75] }, hoops: [{ x: 640, y: 620, board: 0 }] },
+      p1: { x: 160, y: 250, aim: [0, 75] }, hoops: [{ x: 640, y: 600, board: 0, move: { dx: 220, T: 2.6 } }] },
     [plat(160, 250, 120), { t: 'box', x: 410, y: 430, w: 240, h: 22, mat: 'belt', speed: 320, r: 11 }, { t: 'box', x: 296, y: 410, w: 16, h: 60, r: 6 }],
-    [{ t: 'box', x: 640, y: 300, w: 110, h: 20, r: 8 }]),
+    [{ t: 'box', x: 640, y: 300, w: 110, h: 20, r: 8 }, { t: 'pool', x: 640, y: 685, w: 760, h: 70 }]),
 
     // the hoop drifts from side to side
     sym({ id: 'drift', theme: 'court', kind: 'hoop', name: { zh: '会跑的篮筐', en: 'Drifter' },
@@ -171,11 +186,11 @@
     [plat(190, 560, 124), { t: 'magnet', x: 450, y: 200, r: 20, range: 230, strength: 4200 }, plat(430, 682, 140, 20, 'jelly')],
     [{ t: 'box', x: 640, y: 570, w: 20, h: 300, r: 6 }]),
 
-    // slippery ice ramps down to the hoop
+    // an ice rink: a slab of ice slides over the hoop; a miss skids away across the frozen lake (2026-12-21: ice ramps led into the hoop)
     sym({ id: 'slide', theme: 'ice', kind: 'ice', name: { zh: '溜冰场', en: 'Ice slide' },
-      p1: { x: 180, y: 260, aim: [-5, 85] }, hoops: [{ x: 640, y: 640, board: 0 }] },
-    [plat(180, 260, 120, 24, 'ice'), { t: 'bar', x1: 300, y1: 410, x2: 440, y2: 480, r: 8, mat: 'ice' }],
-    [{ t: 'box', x: 640, y: 380, w: 130, h: 20, r: 10, mat: 'ice' }]),
+      p1: { x: 180, y: 260, aim: [-5, 85] }, hoops: [{ x: 640, y: 470, board: 0 }] },
+    [plat(180, 260, 120, 24, 'ice'), { t: 'box', x: 180, y: 480, w: 40, h: 420, r: 6 }],
+    [{ t: 'box', x: 640, y: 290, w: 200, h: 22, r: 10, mat: 'ice', move: { dx: 210, T: 3.2 } }, { t: 'box', x: 640, y: 610, w: 22, h: 140, r: 6 }, { t: 'box', x: 640, y: 692, w: 800, h: 24, r: 10, mat: 'ice' }]),
 
     // honey: misses stick, so make the first one count
     sym({ id: 'honey', theme: 'beach', kind: 'honey', name: { zh: '黏黏蜂蜜', en: 'Sticky honey' },
@@ -201,11 +216,11 @@
     [plat(170, 600, 120), plat(320, 692, 170, 20, 'pad')],
     [{ t: 'box', x: 640, y: 440, w: 22, h: 440, r: 8 }]),
 
-    // jelly ramps and a jelly roof: a bouncy house
+    // jelly ramps and a bobbing jelly roof over a hoop in a pool: a bouncy house (2026-12-21: the hoop sat in a pit that caught misses)
     sym({ id: 'bouncy', theme: 'peach', kind: 'jelly', name: { zh: '蹦蹦屋', en: 'Bounce house' },
-      p1: { x: 190, y: 250, aim: [0, 70] }, hoops: [{ x: 640, y: 620, board: 0 }] },
-    [plat(190, 250, 120), { t: 'bar', x1: 300, y1: 440, x2: 490, y2: 555, r: 10, mat: 'jelly' }, { t: 'box', x: 34, y: 480, w: 22, h: 400, mat: 'jelly', r: 10 }],
-    [{ t: 'bar', x1: 570, y1: 360, x2: 710, y2: 360, r: 10, mat: 'jelly', move: { dy: 60, T: 2.2 } }]),
+      p1: { x: 165, y: 250, aim: [0, 70] }, hoops: [{ x: 640, y: 540, board: 0 }] },
+    [plat(165, 250, 120), plat(420, 470, 120, 20, 'jelly'), { t: 'box', x: 34, y: 480, w: 22, h: 400, mat: 'jelly', r: 10 }],
+    [{ t: 'bar', x1: 570, y1: 360, x2: 710, y2: 360, r: 10, mat: 'jelly', move: { dy: 60, T: 2.2 } }, { t: 'box', x: 640, y: 675, w: 22, h: 90, r: 6 }, { t: 'pool', x: 640, y: 685, w: 760, h: 70 }]),
 
     // a pushing magnet guards the hoop: come in low off the jelly
     sym({ id: 'repel', theme: 'night', kind: 'magnet', name: { zh: '力场', en: 'Force field' },
@@ -253,7 +268,92 @@
     sym({ id: 'finale', theme: 'night', kind: 'mix', name: { zh: '终极挑战', en: 'Grand finale' },
       p1: { x: 170, y: 560, aim: [18, 84] }, hoops: [{ x: 640, y: 620, board: 0 }] },
     [plat(170, 560, 120), { t: 'bomb', x: 470, y: 250 }, { t: 'box', x: 530, y: 590, w: 20, h: 200, r: 6 }, { t: 'bar', x1: 330, y1: 430, x2: 450, y2: 470, r: 9, mat: 'jelly' }],
-    [{ t: 'box', x: 640, y: 470, w: 220, h: 22, mat: 'crate', r: 4 }, { t: 'bar', x1: 570, y1: 330, x2: 710, y2: 330, r: 9, rot: { w: -80 } }])
+    [{ t: 'box', x: 640, y: 470, w: 220, h: 22, mat: 'crate', r: 4 }, { t: 'bar', x1: 570, y1: 330, x2: 710, y2: 330, r: 9, rot: { w: -80 } }]),
+
+    // ---- added 2026-12-21: twelve new gadgets, then two mash-ups ----
+    // water: the hoop stands in a pool; a jelly float gives a second chance, the water swallows the rest
+    sym({ id: 'splash', added: '2026-12-21', theme: 'beach', kind: 'pool', sec: 'new', name: { zh: '泳池派对', en: 'Pool party' },
+      p1: { x: 190, y: 560, aim: [22, 84] }, hoops: [{ x: 640, y: 320, board: 0 }] },
+    [plat(190, 560, 124), plat(430, 606, 110, 20, 'jelly')],
+    [{ t: 'box', x: 640, y: 560, w: 22, h: 320, r: 8 }, { t: 'pool', x: 640, y: 670, w: 760, h: 100 }]),
+
+    // spikes: a spiky pit around a low hoop pops any ball that is not clean
+    sym({ id: 'spikes', added: '2026-12-21', theme: 'night', kind: 'spike', name: { zh: '尖刺陷阱', en: 'Spike trap' },
+      p1: { x: 170, y: 270, aim: [0, 72] }, hoops: [{ x: 640, y: 560, board: 0 }] },
+    [plat(170, 270, 120), { t: 'box', x: 170, y: 490, w: 40, h: 420, r: 6 }, { t: 'box', x: 530, y: 595, w: 28, h: 250, r: 6, mat: 'spike' }, { t: 'circle', x: 410, y: 330, r: 30, mat: 'spike', move: { dy: 110, T: 2.4 } }],
+    [{ t: 'box', x: 640, y: 702, w: 220, h: 26, r: 6 }]),
+
+    // blink blocks: a wall between you and the hoop is there half the time
+    sym({ id: 'blinky', added: '2026-12-21', theme: 'night', kind: 'blink', name: { zh: '忽隐忽现', en: 'Now you see it' },
+      p1: { x: 190, y: 560, aim: [22, 84] }, hoops: [{ x: 640, y: 330, board: 0 }] },
+    [plat(190, 560, 124), { t: 'box', x: 470, y: 330, w: 24, h: 270, r: 8, blink: { T: 3, on: 0.5 } }],
+    [{ t: 'box', x: 640, y: 570, w: 20, h: 300, r: 6 }, { t: 'box', x: 640, y: 160, w: 200, h: 22, r: 8, blink: { T: 3, on: 0.5, ph: 0.5 } }]),
+
+    // shutters: two doors over the hoop slide open and shut; time the throw for the gap
+    sym({ id: 'shutter', added: '2026-12-21', theme: 'ice', kind: 'shutter', name: { zh: '一开一合', en: 'Open, shut' },
+      p1: { x: 170, y: 260, aim: [0, 72] }, hoops: [{ x: 640, y: 590, board: 0 }] },
+    [plat(170, 260, 120), { t: 'box', x: 170, y: 480, w: 40, h: 440, r: 6 }, { t: 'box', x: 580, y: 430, w: 120, h: 22, r: 8, mat: 'gate', move: { dx: -105, T: 2.6, ease: 'dwell' } }],
+    [{ t: 'box', x: 640, y: 680, w: 22, h: 80, r: 6 }, { t: 'pool', x: 640, y: 685, w: 760, h: 70 }]),
+
+    // cannons: shoot into your cannon; it turns, waits a moment and fires
+    sym({ id: 'cannon', added: '2026-12-21', theme: 'court', kind: 'cannon', name: { zh: '大炮发射', en: 'Cannonball' },
+      p1: { x: 180, y: 590, aim: [22, 84] }, hoops: [{ x: 640, y: 200, board: 0 }] },
+    [plat(180, 590, 120), { t: 'cannon', x: 430, y: 540, r: 34, a0: 62, swing: { amp: 26, T: 3 }, hold: 0.35, speed: 1050 }, { t: 'box', x: 430, y: 620, w: 70, h: 160, r: 8 }],
+    [{ t: 'box', x: 640, y: 520, w: 26, h: 400, r: 10 }]),
+
+    // flippers: a ball that lands on your flipper is flicked up at the hoop
+    sym({ id: 'flipper', added: '2026-12-21', theme: 'night', kind: 'flipper', name: { zh: '弹板机', en: 'Flip it' },
+      p1: { x: 180, y: 560, aim: [22, 84] }, hoops: [{ x: 640, y: 250, board: 0 }] },
+    [plat(180, 560, 120), { t: 'bar', x1: 380, y1: 620, x2: 540, y2: 650, r: 10, mat: 'flip', swing: { amp: -38, T: 2.4, px: 380, py: 620, ease: 'flick' } }, { t: 'bumper', x: 470, y: 330, r: 22 }],
+    [{ t: 'box', x: 640, y: 420, w: 20, h: 220, r: 6 }, { t: 'pool', x: 640, y: 700, w: 360, h: 40 }]),
+
+    // gusts: the wind over the hoop blows one way, then the other
+    sym({ id: 'gusty', added: '2026-12-21', theme: 'beach', kind: 'gust', name: { zh: '一阵阵风', en: 'Gusty day' },
+      p1: { x: 190, y: 560, aim: [22, 85] }, hoops: [{ x: 640, y: 300, board: 0 }] },
+    [plat(190, 560, 124)],
+    [{ t: 'zone', x: 640, y: 290, w: 380, h: 360, fx: 1500, gust: { T: 4, alt: true } }, { t: 'box', x: 640, y: 560, w: 22, h: 320, r: 8 }]),
+
+    // upside down: in the purple light the ball falls up; the hoop hangs from the ceiling and counts from below
+    sym({ id: 'upside', added: '2026-12-21', theme: 'space', kind: 'flip', name: { zh: '倒着投', en: 'Upside down' },
+      p1: { x: 190, y: 600, aim: [22, 85] }, hoops: [{ x: 640, y: 216, board: 0, flip: true }] },
+    [plat(190, 600, 124)],
+    [{ t: 'zone', x: 640, y: 271, w: 300, h: 370, grav: -0.8 }, { t: 'box', x: 640, y: 96, w: 320, h: 20, r: 8 }, { t: 'box', x: 640, y: 620, w: 26, h: 200, r: 10 }]),
+
+    // a ferris wheel carries the hoop round and round
+    sym({ id: 'ferris', added: '2026-12-21', theme: 'peach', kind: 'ferris', name: { zh: '摩天轮', en: 'Ferris wheel' },
+      p1: { x: 190, y: 580, aim: [22, 85] }, hoops: [{ x: 640, y: 340, board: 0, move: { dx: 120, dy: 120, T: 6, loop: true } }] },
+    [plat(190, 580, 124)],
+    []),
+
+    // the hoop jumps from spot to spot; a ghost shows where it goes next
+    sym({ id: 'hideseek', added: '2026-12-21', theme: 'lime', kind: 'hop', name: { zh: '捉迷藏', en: 'Hide and seek' },
+      p1: { x: 170, y: 270, aim: [0, 72] }, hoops: [{ x: 640, y: 560, board: 0, hops: [[490, 520], [790, 520], [640, 600]], hopT: 1.5 }] },
+    [plat(170, 270, 120), { t: 'box', x: 170, y: 490, w: 40, h: 420, r: 6 }],
+    [{ t: 'pool', x: 640, y: 685, w: 760, h: 70 }]),
+
+    // the hoop breathes: big, then small
+    sym({ id: 'breathe', added: '2026-12-21', theme: 'court', kind: 'pulse', name: { zh: '一大一小', en: 'Breathe in, breathe out' },
+      p1: { x: 190, y: 560, aim: [22, 84] }, hoops: [{ x: 640, y: 320, board: 0, pulse: { amp: 0.4, T: 2.6 } }] },
+    [plat(190, 560, 124), plat(430, 670, 140, 20, 'jelly')],
+    [{ t: 'box', x: 640, y: 560, w: 22, h: 320, r: 8 }]),
+
+    // you stand on a lift that goes up and down; throw through the window when it lines up
+    sym({ id: 'updown', added: '2026-12-21', theme: 'ice', kind: 'ride', name: { zh: '上上下下', en: 'Up and down' },
+      p1: { x: 190, y: 470, aim: [15, 80], on: 'lift' }, hoops: [{ x: 640, y: 360, board: 0 }] },
+    [{ t: 'box', id: 'lift', x: 190, y: 482, w: 124, h: 24, r: 8, move: { dy: 130, T: 4.2 } }, { t: 'box', x: 470, y: 150, w: 24, h: 180, r: 8 }, { t: 'box', x: 470, y: 600, w: 24, h: 240, r: 8 }],
+    [{ t: 'box', x: 640, y: 580, w: 22, h: 280, r: 8 }]),
+
+    // mash-up: a sea battle. Your boat bobs on the water, and the cannon on its deck can fire for you
+    sym({ id: 'broadside', added: '2026-12-21', theme: 'beach', kind: 'mix', name: { zh: '海上炮战', en: 'Broadside' },
+      p1: { x: 160, y: 560, aim: [22, 85], on: 'boat' }, hoops: [{ x: 640, y: 250, board: 0 }] },
+    [{ t: 'box', id: 'boat', look: 'boat', x: 200, y: 574, w: 190, h: 28, r: 12, move: { dy: 12, T: 2.6 } }, { t: 'cannon', x: 300, y: 528, r: 30, a0: 58, swing: { amp: 22, T: 2.2 }, move: { dy: 12, T: 2.6 }, hold: 0.3, speed: 1080 }],
+    [{ t: 'box', x: 640, y: 540, w: 30, h: 360, r: 10 }, { t: 'pool', x: 640, y: 660, w: 1280, h: 120 }]),
+
+    // the final gadget gauntlet: flippers, spikes, a gust and a hopping hoop
+    sym({ id: 'gadgets', added: '2026-12-21', theme: 'night', kind: 'mix', name: { zh: '机关大师', en: 'Gadget master' },
+      p1: { x: 180, y: 560, aim: [22, 84] }, hoops: [{ x: 640, y: 260, board: 0, hops: [[560, 260], [720, 260]], hopT: 2.6 }] },
+    [plat(180, 560, 120), { t: 'bar', x1: 380, y1: 630, x2: 530, y2: 660, r: 10, mat: 'flip', swing: { amp: -38, T: 2.6, px: 380, py: 630, ease: 'flick' } }, { t: 'circle', x: 470, y: 260, r: 24, mat: 'spike' }],
+    [{ t: 'zone', x: 640, y: 160, w: 420, h: 150, fy: -900, gust: { T: 3.2, on: 0.4 } }, { t: 'box', x: 640, y: 450, w: 20, h: 200, r: 6, mat: 'spike' }, { t: 'pool', x: 640, y: 702, w: 300, h: 36 }])
   ];
 
   var api = { LEVELS: LEVELS, KINDS: KINDS };

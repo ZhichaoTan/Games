@@ -4,7 +4,7 @@
 <script src="../src/art/00-core.js"></script><script src="../src/art/10-blob.js"></script><script src="../src/art/20-court.js"></script>
 <script src="../src/art/30-parts.js"></script><script src="../src/art/40-hoop.js"></script><script src="../src/art/50-ball.js"></script><script src="../src/art/60-ui.js"></script>
 <script>
-// dev gallery. ?blobs (every blob in every mood) · ?parts&th=night (every part) · ?lv=<level id>&t=<seconds> (a level as in play) · ?ui
+// dev gallery. ?blobs (every blob in every mood) · ?parts&th=night (the first gadgets) · ?lv=<level id>&t=<seconds> (a level as in play, the newer gadgets too: ?lv=cannon, ?lv=ferris) · ?ui
 var c=document.getElementById('c'),x=c.getContext('2d');x.scale(2,2);
 var A=BHA,P=BHP,LV=BHL,q=new URLSearchParams(location.search),tt=+(q.get('t')||1.3);
 function lvById(id){return LV.LEVELS.filter(function(L){return L.id===id;})[0]||LV.LEVELS[0];}
@@ -38,15 +38,17 @@ if(q.has('blobs')){
   var L=lvById(q.get('lv')||'warm'),w=new P.World(L,{}),th=L.theme;
   for(var s=0;s<Math.round(tt*240);s++)w.step();
   A.bg(x,th,1280,720,{});A.ambient(x,th,tt,{excite:+(q.get('ex')||0)});
+  w.hoops.forEach(function(h){A.hoopRig(x,h,w.t,th);});
   w.parts.forEach(function(p){if(p.t==='zone'||p.t==='portal')A.part(x,p,w.t,th);});
   w.hoops.forEach(function(h){h.net=A.makeNet(h);A.hoopBack(x,h,h.net,w.t,th);});
-  w.parts.forEach(function(p){if(p.t!=='zone'&&p.t!=='portal')A.part(x,p,w.t,th);});
+  w.parts.forEach(function(p){if(p.t!=='zone'&&p.t!=='portal'&&p.t!=='pool')A.part(x,p,w.t,th);});
   var c1=q.get('c1')||'mochi',c2=q.get('c2')||'berry';
   [[L.p1,c1,1,0],[L.p2,c2,-1,1]].forEach(function(e,i){var sp=e[0];if(!sp)return;x.save();x.translate(w.blobs[i]?w.blobs[i].x:sp.x,w.blobs[i]?w.blobs[i].y:sp.y);x.scale(0.86,0.86);
     var st=i?{mood:'idle',t:tt,look:[-0.6,-0.5],facing:-1,p:1,holding:true}:{mood:'idle',t:tt,hold:true,pow:0.62,holding:true,sq:0.45,look:[0.6,-0.5],facing:1,p:0,bx:7,by:-90};
     A.blob(x,e[1],0,0,st);A.ball(x,{x:st.bx!=null?st.bx:-6,y:st.by!=null?st.by:-80,r:26,rot:0.3},i,1,e[1],{still:1});x.restore();});
   var hp=P.holdPos(L.p1,1);
   A.trail(x,[400,500,430,450,465,405,500,370,540,340,580,320,620,310],'#ffc566',26,false);A.ball(x,{x:620,y:310,r:26,rot:2,vx:900,vy:-300},0,1,c1);
+  w.parts.forEach(function(p){if(p.t==='pool')A.part(x,p,w.t,th);});
   w.hoops.forEach(function(h){A.hoopFront(x,h,h.net,w.t,th);});
   A.aim(x,P.holdPos(L.p2,-1).x,P.holdPos(L.p2,-1).y,130,0,false,A.char(c2).c,null,false,{range:L.p2.aim});
 }

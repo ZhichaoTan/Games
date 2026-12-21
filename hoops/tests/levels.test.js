@@ -12,7 +12,16 @@ const only = onlyArg ? onlyArg.split(',') : null;
 const NA = full ? 40 : 20, NP = full ? 30 : 16, EA = full ? 24 : 10, EP = full ? 20 : 9;
 let fails = 0, warns = 0;
 const t0 = Date.now();
-const moving = L => (L.parts || []).some(p => p.move || p.rot || p.swing) || (L.hoops || []).some(h => h.move);
+// the longest cycle on the court (moving parts, blinking, gusts, a hoop that moves, jumps or breathes): shots are tried from moments spread over it
+function period(L) {
+  let T = 0;
+  (L.parts || []).forEach(p => {
+    if (p.move) T = Math.max(T, p.move.T); if (p.swing) T = Math.max(T, p.swing.T); if (p.rot && p.rot.w) T = Math.max(T, 360 / Math.abs(p.rot.w));
+    if (p.blink) T = Math.max(T, p.blink.T); if (p.gust) T = Math.max(T, p.gust.T);
+  });
+  (L.hoops || []).forEach(h => { if (h.move) T = Math.max(T, h.move.T); if (h.hops) T = Math.max(T, h.hopT * h.hops.length); if (h.pulse) T = Math.max(T, h.pulse.T); });
+  return T;
+}
 
 function overlapAtHold(w, spot, side) {
   // a still probe ball at the hold position: anything it touches overlaps the held ball
@@ -27,8 +36,8 @@ const rows = [], all = [];
 LEVELS.forEach((L, li) => {
   if (only && !only.includes(L.id)) return;
   const w = new P.World(L), we = new P.World(L, { rim: 1.2 });
-  const mv = moving(L);
-  const starts = mv ? (full ? [0, 0.6, 1.2, 1.8] : [0, 0.8, 1.6]) : [0];
+  const per = period(L), ns = full ? 4 : 3;
+  const starts = per ? Array.from({ length: ns }, (_, k) => +(k * per / ns).toFixed(3)) : [0];
   const res = [], eres = [];
   ['p1', 'p2'].forEach((k, i) => {
     const spot = L[k]; if (!spot) return;

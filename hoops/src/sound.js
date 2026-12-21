@@ -3,14 +3,16 @@
    BHS.music(true|false) plays a light looped tune (off by default, remembered); BHS.musicOn.
    BHS.hum(id, pow, pan): a hum that follows the power while a player holds the button (pow < 0 stops it).
    names: hit, rim, board, swish, net, pad, jelly, bumper, boom, pop, shatter, crack, warp, press, gate, throw, charge, recall, reload,
-          bonk, clash, score, cheer, cup, win, lose, click, go, ready, star, drop, land, ooh, streak, bonus, buzzer, emote, tick, whoosh */
+          bonk, clash, score, cheer, cup, win, lose, click, go, ready, star, drop, land, ooh, streak, bonus, buzzer, emote, tick, whoosh,
+          splash, sink, load, fire, spike, flip, hop */
 (function (root) {
   'use strict';
   var ac = null, master = null, comp = null, musicBus = null, noiseBuf = null;
   var on = true, musicOn = false;
   try { on = localStorage.getItem('mh_bh_snd') !== '0'; musicOn = localStorage.getItem('mh_bh_music') === '1'; } catch (e) {}
   var lastAt = {}, voices = 0, MAXV = 24;
-  var GAP = { hit: 0.03, rim: 0.04, board: 0.04, net: 0.08, jelly: 0.04, pad: 0.05, bumper: 0.05, crack: 0.05, clash: 0.05, charge: 0.05, click: 0.02, land: 0.06, ooh: 0.8, emote: 0.15, tick: 0.3 };
+  var GAP = { hit: 0.03, rim: 0.04, board: 0.04, net: 0.08, jelly: 0.04, pad: 0.05, bumper: 0.05, crack: 0.05, clash: 0.05, charge: 0.05, click: 0.02, land: 0.06, ooh: 0.8, emote: 0.15, tick: 0.3,
+    splash: 0.06, sink: 0.2, flip: 0.05, hop: 0.2 };
 
   function ctx() {
     if (ac) return ac;
@@ -187,7 +189,27 @@
     },
     emote: function (d, t) { tone(d, t, 'sine', 520, 880, 0.08, 0.16, 0.003); tone(d, t + 0.07, 'sine', 1320, 1320, 0.08, 0.07, 0.003); },
     tick: function (d, t, v, o) { var f = o && o.pitch ? 1760 : 1180; tone(d, t, 'square', f, f, 0.03, 0.05, 0.001); tone(d, t, 'sine', f / 2, f / 2, 0.05, 0.1, 0.001); },
-    whoosh: function (d, t) { noise(d, t, 0.42, 0.12, 'bandpass', 700, 3800, 1.4, 0.08); tone(d, t + 0.1, 'sine', 600, 1500, 0.3, 0.05, 0.02); }
+    whoosh: function (d, t) { noise(d, t, 0.42, 0.12, 'bandpass', 700, 3800, 1.4, 0.08); tone(d, t + 0.1, 'sine', 600, 1500, 0.3, 0.05, 0.02); },
+    // 2026-12-21: the new gadgets
+    splash: function (d, t, v) { // into the water: a slap, a spray and a low bloop
+      noise(d, t, 0.32 + v * 0.2, 0.22 + v * 0.25, 'lowpass', 3800, 380, 0.9, 0.002);
+      noise(d, t + 0.02, 0.22, 0.1 + v * 0.08, 'bandpass', 5200, 2400, 1.2, 0.01);
+      tone(d, t + 0.03, 'sine', 360, 120, 0.2, 0.16, 0.004);
+    },
+    sink: function (d, t) { for (var i = 0; i < 4; i++) { var f = 380 + Math.random() * 260; tone(d, t + i * 0.07 + Math.random() * 0.03, 'sine', f, f * 2.1, 0.06, 0.06, 0.003); } },
+    load: function (d, t) { tone(d, t, 'square', 210, 95, 0.07, 0.09, 0.001); noise(d, t, 0.07, 0.16, 'bandpass', 900, 500, 1.5, 0.001); tone(d, t + 0.06, 'sine', 620, 620, 0.05, 0.05, 0.002); },
+    fire: function (d, t) { // a cannon: a punch, a crack and a short rumble
+      tone(d, t, 'sine', 170, 42, 0.3, 0.55, 0.002);
+      noise(d, t, 0.32, 0.36, 'lowpass', 2200, 180, 0.8, 0.002);
+      noise(d, t, 0.05, 0.3, 'highpass', 3000, 2000, 0.7, 0.001);
+    },
+    spike: function (d, t) { // popped on a spike: a pop and a little metal ting
+      noise(d, t, 0.07, 0.5, 'highpass', 1100, 900, 0.7, 0.001);
+      tone(d, t, 'sine', 1000, 180, 0.09, 0.26, 0.001);
+      tone(d, t + 0.01, 'triangle', 2600, 2400, 0.18, 0.05, 0.001);
+    },
+    flip: function (d, t, v) { tone(d, t, 'square', 330, 170, 0.05, 0.08 + v * 0.06, 0.001); noise(d, t, 0.05, 0.16 + v * 0.1, 'bandpass', 2200, 1200, 1.4, 0.001); },
+    hop: function (d, t) { tone(d, t, 'sine', 520, 1560, 0.12, 0.14, 0.003); tone(d, t + 0.05, 'triangle', 1560, 2600, 0.1, 0.05, 0.003); noise(d, t, 0.1, 0.05, 'highpass', 6000, 6000, 0.7, 0.002); }
   };
 
   // ---- the charging hum: one voice per player, its pitch follows the power ----

@@ -45,4 +45,4 @@ SAME = True
 if __name__ == '__main__':
     w = sys.argv[1:] or ['road', 'land']
     if 'road' in w: bake_ground('town-road', S0, road(), hi=.10, q=78)
-    if 'land' in w: bake_ground('town-land', S0, land(), hi=.26, q=36)
+    if 'land' in w: bake_ground('town-land', S0, land(), hi=.26, q=31)

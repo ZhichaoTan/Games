@@ -3,7 +3,7 @@
   'use strict';
   const { clamp, lerp, sstep, damp } = TT, PI = Math.PI;
   /* shape sizes the rules expect: a shape is stretched sideways to the real width */
-  const BASE = { wall: 1.9, log: 1.62, ramp: 1.5, boost: 1.15, mud: 1.7, ice: 2.2, water: 2.2 };
+  const BASE = { wall: 1.9, log: 1.62, ramp: 1.5 };
   /* speed strips: arrows of light that run forward. They look alike in every world, so that a player knows them at once */
   const PV = `attribute vec2 pq; attribute vec4 m0, m1, m2; varying vec2 vQ; varying vec3 vW; void main(){ vQ = pq; vec4 p = vec4(pq.x, 0.0, pq.y, 1.0); vec3 w = vec3(dot(m0, p), dot(m1, p), dot(m2, p)); vW = w; vec4 v = tView(w); v.z += .03; gl_Position = projectionMatrix * v; }`;
   const PF = `uniform vec3 uPA, uPB; uniform sampler3D uHair; varying vec2 vQ; varying vec3 vW; void main(){ vec2 q = vQ; float ax = abs(q.x), ed = max(smoothstep(.80, 1.0, ax), smoothstep(.90, 1.0, abs(q.y))), f = fract(q.y * 1.5 + ax * .62 - uTime * 1.9), ch = smoothstep(.0, .10, f) * smoothstep(.56, .44, f) * smoothstep(.86, .78, ax), rim = smoothstep(.80, .87, ax) * smoothstep(1.0, .93, ax); float n = texture(uHair, vec3(vW.xz * .4, uTime * .2)).r, fd = smoothstep(1.0, .80, abs(q.y)); vec3 c = mix(uPA * .55, uPB, max(ch, rim * .85)) * (1.0 + .25 * sin(uTime * 7.0)) * (.85 + .3 * n); float a = (max(max(ch * .96, rim * .9), .50) * smoothstep(1.0, .95, ax)) * fd; vec4 o = tOut(c, vW, 1.0); gl_FragColor = vec4(o.rgb * a, a * mix(.80, .35, max(ch, rim))); }`;
@@ -13,11 +13,33 @@
     end() { this.g.instanceCount = this.k; this.mesh.visible = this.k > 0; this.k = 0; this.b.needsUpdate = true; }
     dispose() { this.g.dispose(); this.mesh.material.dispose(); }
   }
+  /* what lies flat on the road and is wet: mud, puddles, ice. Drawn by a shader, so that edges are soft and the surface shines. A world can change the look with W.patch = { mud: { a, b: dark and light colour, rim: colour at the edge, k: [shine, how much is still water, bumps, ice cracks] } } */
+  const AREA = { mud: { a: [.070, .036, .015], b: [.215, .122, .056], rim: [.16, .095, .045], k: [.70, .35, 1, 0] }, water: { a: [.050, .085, .080], b: [.10, .15, .13], rim: [.20, .14, .08], k: [1, 1, .22, 0] }, ice: { a: [.30, .50, .62], b: [.66, .82, .90], rim: [.86, .93, .97], k: [.95, .85, .10, 1] } }, AK = ['mud', 'water', 'ice'];
+  const WV = `attribute vec2 pq; attribute vec4 m0, m1, m2, kd; uniform vec3 uA[3], uB[3], uR[3]; uniform vec4 uK[3]; varying vec2 vQ; varying vec3 vW; flat varying vec3 vA, vB, vR; flat varying vec4 vK, vS; void main(){ vQ = pq * 1.16; vec4 p = vec4(vQ.x, 0.0, vQ.y, 1.0); vec3 w = vec3(dot(m0, p), dot(m1, p), dot(m2, p)); vW = w; int k = int(kd.x + .5); vA = uA[k]; vB = uB[k]; vR = uR[k]; vK = uK[k]; vS = kd; vec4 v = tView(w); v.z += .025; gl_Position = projectionMatrix * v; }`;
+  const WF = `uniform vec3 uST, uSL; uniform sampler3D uHair; varying vec2 vQ; varying vec3 vW; flat varying vec3 vA, vB, vR; flat varying vec4 vK, vS;
+float hgt(vec2 p){ return texture(uHair, vec3(p * .085, vS.y + .3)).g * .72 + texture(uHair, vec3(p * .24, vS.y + .1)).r * .28; }
+void main(){
+  vec2 p = vW.xz, a = abs(vQ); float n = texture(uHair, vec3(p * .10, vS.y)).r, n2 = texture(uHair, vec3(p * .36, vS.y + .4)).g, d = pow(pow(a.x, 3.4) + pow(a.y, 3.4), .294) + (n - .5) * .40 + (n2 - .5) * .15, on = smoothstep(1.0, .955, d), rim = smoothstep(1.20, .94, d);
+  if (rim < .01) discard; float h = hgt(p), e = .07, hx = hgt(p + vec2(e, 0.0)) - h, hz = hgt(p + vec2(0.0, e)) - h, still = smoothstep(.10, .0, texture(uHair, vec3(p * .11, vS.y + .6)).r - .30 - vK.y * .30) * smoothstep(1.0, .80, d); if (vK.y > .8) still = 1.0;
+  vec2 w = vec2(texture(uHair, vec3(p * .22 + uTime * .02, uTime * .10)).r - texture(uHair, vec3(p * .22 + .31, uTime * .10 + .4)).r, texture(uHair, vec3(p * .22 - uTime * .02 + .6, uTime * .10)).g - .5) * .10 * (1.0 - vK.w);
+  vec3 N = normalize(vec3(mix(vec2(-hx, -hz) * 2.4 * vK.z, w, still), 1.0).xzy), V = normalize(cameraPosition - vW), R = reflect(-V, N); R.y = abs(R.y); float nv = max(dot(N, V), 0.0), sh = tShadow(vW + vec3(0.0, .05, 0.0)), edge = smoothstep(.70, 1.0, d);
+  vec3 c = mix(vA, vB, smoothstep(.25, .75, h)); c = mix(c, vA * .8, still * .6 * (1.0 - vK.w)); c = mix(c, vR, edge * .75);
+  if (vK.w > .5) { float q = abs(texture(uHair, vec3(p * .15, vS.y + .5)).r - .5), q2 = abs(texture(uHair, vec3(p * .31, vS.y + .7)).g - .5), cr = smoothstep(.016, .0, q) * .9 + smoothstep(.012, .0, q2) * .5; c = mix(c, vec3(.93, .97, 1.0), clamp(cr + smoothstep(.62, .80, n2) * .35, 0.0, 1.0)); }
+  vec3 o = tLight(c, N, 1.0, .1, sh); float fr = (.07 + .93 * pow(1.0 - nv, 3.6)) * vK.x * mix(.22, 1.0, still), cl = smoothstep(.46, .66, texture(uHair, vec3(R.xz / (R.y + .35) * .16, .35)).r); vec3 sk = mix(uSL, uST, pow(clamp(R.y, 0.0, 1.0), .6)); sk = mix(sk, vec3(1.0, .98, .94), cl * .55);
+  o = mix(o, sk * mix(.62, 1.0, sh), fr); o += uSunC * pow(max(dot(R, uSun), 0.0), mix(34.0, 420.0, still)) * vK.x * mix(.42, 3.2, still) * sh; vec4 t = tOut(o, vW, 1.0); gl_FragColor = vec4(t.rgb * on, on + (1.0 - on) * rim * .40 * (1.0 - vK.w * .7));
+}`;
+  class Patches {
+    constructor(W) { const N = 14, g = this.g = new THREE.InstancedBufferGeometry(), P = [], I = []; for (let i = 0; i <= 4; i++) P.push(-1, i / 2 - 1, 1, i / 2 - 1); for (let i = 0; i < 4; i++) { const a = i * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } g.setAttribute('pq', new THREE.BufferAttribute(new Float32Array(P), 2)); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(30), 3)); g.setIndex(I); this.a = new Float32Array(N * 16); this.b = new THREE.InstancedInterleavedBuffer(this.a, 16); this.b.setUsage(THREE.DynamicDrawUsage); ['m0', 'm1', 'm2', 'kd'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(this.b, 4, i * 4))); this.N = N; this.k = 0; this.M = new Float32Array(9); const L = AK.map(k => Object.assign({}, AREA[k], (W.patch || {})[k])), v3 = a => new THREE.Vector3(...a), S = W.sky;
+      this.mesh = new THREE.Mesh(g, TT.mat({ uniforms: { uA: { value: L.map(q => v3(q.a)) }, uB: { value: L.map(q => v3(q.b)) }, uR: { value: L.map(q => v3(q.rim)) }, uK: { value: L.map(q => new THREE.Vector4(...q.k)) }, uST: { value: v3(S.mid) }, uSL: { value: v3(S.low) }, uHair: { value: TT.noise3() } }, vertexShader: WV, fragmentShader: WF, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; }
+    put(T, q, st) { if (this.k >= this.N) return; const F = T.frame(q.s, this.F || (this.F = {})), o = T.pos(q.s, q.x, .022, this.o || (this.o = {})), i = this.k++, k = .4 + .6 * st; TT.turnM(F.yaw + (q.yaw || 0) * .4, -Math.atan(F.slope), F.bank, this.M); TT.putInst(this.a, i, o.x, o.y, o.z, this.M, q.hw * 1.08 * k, 1, q.hl * 1.05 * k, AK.indexOf(q.kind), (q.s * .137 + q.x * .31) % 1, q.hw, q.hl); }
+    end() { this.g.instanceCount = this.k; this.mesh.visible = this.k > 0; this.k = 0; this.b.needsUpdate = true; }
+    dispose() { this.g.dispose(); this.mesh.material.dispose(); }
+  }
   class Things {
     /* kits: [the world's, the common one]; o: { snack: shape of the snacks } */
     constructor(T, W, kits, o) {
-      o = o || {}; this.T = T; this.W = W; this.kits = kits; this.group = new THREE.Group(); this.shade = new THREE.Group(); this.pads = new Pads(W.pad); this.group.add(this.pads.mesh); this.B = {}; this.o = {}; this.M = new Float32Array(9); this.M2 = new Float32Array(9); this.snack = o.snack || 'snack_pig'; this.st = new Map(); this.t = 0; this.fars = {}; this.farK = 0;
-      const roles = Object.assign({ snack: [this.snack], big: ['big'], box: ['box'] }, W.roles); this.roles = roles; const L = this.L = T.things; this.S = L.map(q => q.s); for (const q of L) { q.shape = null; const r = roles[q.kind]; if (!r || q.kind === 'gap') continue; q.shape = q.along && roles.rail ? roles.rail[(q.v || 0) % roles.rail.length] : q.kind === 'walker' ? r[Math.min(q.v || 0, r.length - 1)] : r[(q.v || 0) % r.length]; if (q.kind === 'swing') q.frame = (roles.frame || [])[0]; }
+      o = o || {}; this.T = T; this.W = W; this.kits = kits; this.group = new THREE.Group(); this.shade = new THREE.Group(); this.pads = new Pads(W.pad); this.group.add(this.pads.mesh); this.wet = new Patches(W); this.group.add(this.wet.mesh); this.B = {}; this.o = {}; this.M = new Float32Array(9); this.M2 = new Float32Array(9); this.snack = o.snack || 'snack_pig'; this.st = new Map(); this.t = 0; this.fars = {}; this.farK = 0;
+      const roles = Object.assign({ snack: [this.snack], big: ['big'], box: ['box'] }, W.roles); this.roles = roles; const L = this.L = T.things; this.S = L.map(q => q.s); for (const q of L) { q.shape = null; const r = roles[q.kind]; if (q.kind === 'boost' || AK.includes(q.kind)) { q.shape = '-'; continue; } if (!r || q.kind === 'gap') continue; q.shape = q.along && roles.rail ? roles.rail[(q.v || 0) % roles.rail.length] : q.kind === 'walker' ? r[Math.min(q.v || 0, r.length - 1)] : r[(q.v || 0) % r.length]; if (q.kind === 'swing') q.frame = (roles.frame || [])[0]; }
     }
     mesh(n) { for (const k of this.kits) if (k && k.m[n]) return k.m[n]; return null; }
     batch(n, cap) { let b = this.B[n]; if (b === undefined) { const m = this.mesh(n); if (!m) { console.log('no shape ' + n); this.B[n] = null; return null; } let c = cap || 0; if (!c) { c = 26; if (n === this.snack || n === this.snack + '.far') c = 60; } b = this.B[n] = new TT.Batch(m, c, { sway: 1 }); this.group.add(b.mesh); if (b.shade) this.shade.add(b.shade); } return b; }
@@ -35,8 +57,8 @@
         if (k === 'roller') { if (q.on === 0) continue; const m = q.mv || { k: '' }, r = .85 * q.sc, f = time / (m.T || 1) + (m.ph || 0), u = f - Math.floor(f), pop = m.k === 's' || m.k === 'roll' ? sstep(0, .035, u) * (1 - sstep(.975, 1, u)) : 1; T.pos(q.cs, x, r, o); if (m.k === 'roll') TT.turnM(F.yaw - Math.sign(m.a) * PI / 2, Math.abs(q.cx - q.x + m.a) / r, 0, M); else TT.turnM(F.yaw, (q.cs - q.s) / r, 0, M); this.put(q.shape, o.x, o.y, o.z, M, sc * pop); continue; }
         if (k === 'walker') { let d = q.vd === undefined ? q.dir : q.vd; d = q.vd = damp(d, q.dir, 7, dt); const g = q.rest ? 0 : 1, h = Math.abs(Math.sin(tm * 9.5 + q.id)) * .10 * g; T.pos(q.cs, x, h * q.sc, o); TT.turnM(F.yaw - d * PI / 2 + (q.rest ? Math.sin(tm * 2 + q.id) * .25 : 0), q.rest ? .12 + .12 * Math.sin(tm * 6 + q.id) : Math.sin(tm * 9.5 + q.id) * .06, Math.sin(tm * 9.5 + q.id) * .10 * g, M); this.put(q.shape, o.x, o.y, o.z, M, sc); continue; }
         if (k === 'swing') { T.pos(q.cs, q.x, 3.75, o); TT.turnM(F.yaw, 0, q.ang, M); this.put(q.shape, o.x, o.y, o.z, M, sc); if (q.frame) { T.pos(q.cs, q.x, 0, o); TT.turnM(F.yaw, 0, 0, M); this.put(q.frame, o.x, o.y, o.z, M, (F.hw + .9) / 5.2, 1, 1); } continue; }
-        if (k === 'boost') { this.pads.put(T, q); continue; }
-        const c = TT.KINDS[k].cls, b = BASE[k], sx = b ? q.hw / b : sc; if (c === 'area') { T.pos(q.cs, x, .006, o); TT.turnM(F.yaw + q.yaw, pit, roll, M); this.put(q.shape, o.x, o.y, o.z, M, sx * st, st, (q.hl / TT.KINDS[k].hl) * st); continue; }
+        if (k === 'boost') { this.pads.put(T, q); continue; } if (q.shape === '-') { this.wet.put(T, q, st); continue; }
+        const c = TT.KINDS[k].cls, b = BASE[k], sx = b ? q.hw / b : sc;
         T.pos(q.cs, x, y, o); if (q.along) TT.turnM(F.yaw + PI / 2, 0, pit, M); else TT.turnM(F.yaw + q.yaw, k === 'ramp' ? pit : pit * .6, roll, M); const wob = q.hitT && q.hitT > time ? Math.sin((q.hitT - time) * 26) * .06 * (q.hitT - time) : 0; if (wob) M[1] += wob; this.put(q.shape, o.x, o.y - (c === 'hard' ? .01 : 0), o.z, M, q.along ? q.hl / 1.84 : b ? sx * st : sc, b ? st : sc, b ? st : sc);
       }
       this.farK = 0; if (race) this.shots(race, tm, dt);
@@ -44,8 +66,8 @@
     shots(race, tm) {
       const T = this.T, o = this.o, M = this.M; for (const q of race.shots) { const F = T.frame(q.s, this.F); if (q.k === 'soap') { T.pos(q.s, q.x, .02 + Math.max(0, .5 - q.t) * 1.2, o); TT.turnM(F.yaw + q.id, 0, 0, M); this.put('soap', o.x, o.y, o.z, M, Math.min(1, q.t * 5 + .2)); } else if (q.k === 'pumpkin') { const h = Math.abs(Math.sin(q.t * 7)) * .22; T.pos(q.s, q.x, .8 + h, o); TT.turnM(F.yaw, q.t * q.v / .8, 0, M); this.put('pumpkin', o.x, o.y, o.z, M, Math.min(1, q.t * 5 + .3)); } else if (q.k === 'mudball') { T.pos(q.s, q.x, q.y, o); TT.turnM(tm * 9, tm * 7, 0, M); this.put('mudball', o.x, o.y, o.z, M, .8); } }
     }
-    end() { this.pads.end(); for (const n in this.B) { const b = this.B[n]; if (b) b.count(b.k || 0); } }
-    dispose() { this.pads.dispose(); for (const n in this.B) if (this.B[n]) this.B[n].dispose(); }
+    end() { this.pads.end(); this.wet.end(); for (const n in this.B) { const b = this.B[n]; if (b) b.count(b.k || 0); } }
+    dispose() { this.pads.dispose(); this.wet.dispose(); for (const n in this.B) if (this.B[n]) this.B[n].dispose(); }
   }
   TT.Things = Things;
 })();

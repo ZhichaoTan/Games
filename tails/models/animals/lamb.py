@@ -7,7 +7,7 @@ def h(x, y, z): return (x * S, HY + (y - .760) * S, HZ + (z - .295) * S)
 def r(*a): return tuple(S * i for i in a)
 def unh(p): return np.stack([np.abs(p[..., 0]) / S, .760 + (p[..., 1] - HY) / S, .295 + (p[..., 2] - HZ) / S], -1)
 EYE = h(.0800, .8210, .3930); NOSE = h(0, .7430, .5240); PHIL = [h(0, .7350, .5295), h(0, .7245, .5280), h(0, .7145, .5215)]
-SLIT = [h(.0060, .7365, .5295), h(.0115, .7425, .5285), h(.0185, .7475, .5205), h(.0245, .7490, .5100), h(.0280, .7460, .5030)]; LIPS = [h(0, .7135, .5215), h(.0130, .7108, .5140), h(.0270, .7135, .4950), h(.0395, .7210, .4690), h(.0495, .7315, .4430), h(.0545, .7420, .4230)]
+SLIT = [h(.0060, .7365, .5295), h(.0115, .7425, .5285), h(.0185, .7475, .5205), h(.0245, .7490, .5100), h(.0280, .7460, .5030)]; LIPS = [h(0, .7135, .5215), h(.0150, .7105, .5150), h(.0310, .7130, .5020), h(.0425, .7180, .4820), h(.0490, .7255, .4590), h(.0530, .7340, .4380), h(.0555, .7425, .4210)]
 EARB, EART, EARX, EARW = h(.074, .846, .286), h(.247, .800, .262), (-.24, -1, -.20), .0440
 def ear_w(u): return np.where(u < .42, .50 + .50 * smooth(-.04, .42, u), np.clip(1 - (np.clip(u - .42, 0, 1) / .595) ** 2, 0, 1) ** .66)
 def ear(u0, u1, t=.0110, bend=-.10):
@@ -20,6 +20,10 @@ def ear(u0, u1, t=.0110, bend=-.10):
         return (np.sqrt(ex * ex + ey * ey + ez * ez) + np.minimum(np.maximum(np.maximum(dx, dy), dz), 0)) * .8 - .0012
     f.box = (np.minimum(a, b) - .08, np.maximum(a, b) + .08); f.R = R; f.L = L; return f
 EAR = ear(0, 1)
+def trim(v):
+    """thinning the mesh leaves a nibbled rim on a thin ear: moves the points beside the rim exactly onto its outline"""
+    sg = np.where(v[:, :1] < 0, -1, 1) * V(1, 0, 0) + V(0, 1, 1); q = (v * sg - V(*EARB)) @ EAR.R; u = q[:, 1] / EAR.L; w = lambda t: EARW * ear_w(np.clip(t, 0, 1)); sl = (w(u + .004) - w(u - .004)) / (.008 * EAR.L); x = q[:, 0] - .10 * EAR.L * np.clip(u, 0, 1) ** 2; k = 1 / np.sqrt(1 + sl * sl)
+    e = (np.abs(x) - w(u)) * k; ok = (u > .16) & (u < .985) & (e > -.0060) & (e < .01) & (np.abs(q[:, 2]) < .06); m = np.where(ok, .0015 - e, 0); q[:, 0] += np.sign(x) * k * m; q[:, 1] -= sl * k * m; return ((q @ EAR.R.T + V(*EARB)) * sg).astype(F)
 def on_ear(q): e = (q - V(*EARB)) @ EAR.R; u = e[..., 1] / EAR.L; x = np.abs(e[..., 0] - .10 * EAR.L * np.clip(u, 0, 1) ** 2); return u, x / (EARW * np.maximum(ear_w(np.clip(u, 0, 1)), .05)), smooth(.04, .16, u) * smooth(.075, .055, x) * smooth(.070, .050, np.abs(e[..., 2]))
 def woolly(p):
     """1 where wool grows: body, neck, top of the head, upper legs, tail. 0 on the face, ears and lower legs"""
@@ -43,6 +47,9 @@ class Curls:
     def comb(s, p, n): i, u, t, a, b = s.polar(p); h = s.H[i]; e = s.E[i]; return (s.X[i] * ((-b * h + a * .3) * e)[:, None] + s.Y[i] * ((a * h + b * .3) / e)[:, None]) / .30
     def roll(s, p, turn=.70, fine=.15):
         i, u, t, a, b = s.polar(p); l = np.sqrt(a * a + b * b); th = np.arctan2(b, a) * s.H[i] + s.P[i]; return i, u, t, l, .5 + .5 * np.cos(th - 6.283 * l / turn), .5 + .5 * np.cos(2 * th - 6.283 * l / fine + 2 * np.sin(th))
+def around_eye(p, n, T):
+    """next to an eye the hair points away from it"""
+    d = p - V(*EYE) * np.stack([np.sign(p[:, 0]), np.ones(len(p)), np.ones(len(p))], 1); l = ln(d); d = d - n * np.einsum('ij,ij->i', d, n)[:, None]; k = (smooth(.074, .044, l) * .9)[:, None]; return T * (1 - k) + d / np.maximum(ln(d), 1e-3)[:, None] * k
 def model():
     m = Model('lamb')
     m.bone('root', None, (0, 0, 0)); m.bone('hips', 'root', (0, .520, -.178)); m.bone('spine', 'hips', (0, .545, -.015)); m.bone('chest', 'spine', (0, .530, .125))
@@ -75,15 +82,16 @@ def model():
     m.eyes = [dict(c=EYE, r=.0330, look=(.79, .10, .60))]; m.head = h(0, .80, .42)
     m.fur = {b: .010 for b in 'hips spine chest neck head jaw ear ear2 tail tail2 tail3 farm fleg fpaw thigh shank hock hpaw'.split()}
     def furmap(q, n):
-        w = woolly(q); u, wd, on = on_ear(q); inn = smooth(-.1, .4, n[:, 2]); return mix(1.25 * mix(1, .6, smooth(.70, .60, q[:, 1]) * smooth(.12, .06, q[:, 1])), 2.0, w) * (1 - on * np.maximum(.3 * inn, .70 * smooth(.62, .98, wd))) * mix(.35, 1, smooth(.036, .066, ln(q - V(*EYE)))) * mix(.65, 1, smooth(.05, .10, ln(q - V(*h(0, .736, .506)))))
+        w = woolly(q); u, wd, on = on_ear(q); inn = smooth(-.1, .4, n[:, 2]); return mix(1.25 * mix(1, .6, smooth(.70, .60, q[:, 1]) * smooth(.12, .06, q[:, 1])), 2.0, w) * (1 - on * np.maximum(.3 * inn, .70 * smooth(.62, .98, wd))) * mix(.28, 1, smooth(.038, .074, ln(q - V(*EYE)))) * mix(.65, 1, smooth(.05, .10, ln(q - V(*h(0, .736, .506)))))
     m.furmap = furmap
     m.flow = dict(hips=(0, -.4, -1), spine=(0, -.4, -1), chest=(0, -.6, -.8), neck=(0, -.8, -.5), head=(0, .35, -1), jaw=(0, -.3, -1), ear=(1, -.2, -.1), ear2=(1, -.25, -.1), tail=(0, -1, -.6), tail2=(0, -1, -.5), tail3=(0, -1, -.3), farm=(0, -1, -.2), fleg=(0, -1, -.1), fpaw=(0, -1, 0), thigh=(0, -1, -.3), shank=(0, -1, -.3), hock=(0, -1, 0), hpaw=(0, -1, .1))
     def flow(p, n, C):
-        w = woolly(p)[:, None]; K = m.curl.comb(p, n); K = K / np.maximum(ln(K), 1)[:, None]; T = C - n * np.einsum('ij,ij->i', C, n)[:, None]; T = T / np.maximum(ln(T), .2)[:, None]; return .25 * (T * (1 - w) + K * w)
+        w = woolly(p)[:, None]; K = m.curl.comb(p, n); K = K / np.maximum(ln(K), 1)[:, None]; T = C - n * np.einsum('ij,ij->i', C, n)[:, None]; T = around_eye(p, n, T / np.maximum(ln(T), .2)[:, None]); return .25 * (T * (1 - w) + K * w)
     m.flowmap = flow
-    m.bare = [(SLIT, .0085, .008), (EYE, .0355, .014), (LIPS, .001, .007, .35), (PHIL, .004, .008, .1), ((.080, .018, .182), .026, .012), ((.083, .018, -.213), .026, .012)]
+    m.bare = [(SLIT, .0085, .008), (EYE, .0355, .014), (LIPS, .003, .013, .30), (PHIL, .005, .010, .1), ((.080, .018, .182), .026, .012), ((.083, .018, -.213), .026, .012)]
     m.gloss = [((.080, .016, .184), .030, .010, .45), ((.083, .016, -.211), .030, .010, .45)]; m.focus = [(h(0, .738, .500), .105, 2.2), (h(0, .744, .522), .042, 1.8)]; m.thin = dict(ear=.8, ear2=1.0)
-    m.meta = dict(gait=dict(cad=3.3, reach=.20, back=.22, bounce=.080, pitch=10, flex=7, bound=.05, lead=.07, fore=.48, duty=.28, liftF=.15, liftH=.12, flop=1.8, wag=1.3, tail=1.4, tailUp=-12, lidOpen=62), look=dict(dense=16, lean=.38, pupil=.72, plush=.90))
+    m.meta = dict(gait=dict(cad=3.3, reach=.20, back=.22, bounce=.090, pitch=10, flex=7, bound=.05, lead=.07, fore=.48, duty=.28, liftF=.15, liftH=.12, flop=1.8, wag=1.3, tail=1.4, tailUp=-12, lidOpen=62), look=dict(dense=16, lean=.38, pupil=.72, plush=.90))
+    snap = m.snap; m.snap = lambda v, it=3: trim(snap(v, it)) if len(v) > 2000 else snap(v, it)
     return m
 def base(p, n): sg = np.where(p[:, 0] < 0, -1, 1).astype(F)[:, None] * V(1, 0, 0) + V(0, 1, 1); q = p * sg; nq = n * sg; u, wd, on = on_ear(q); return q, u, wd, on, on * smooth(-.05, .40, nq @ EAR.R[:, 2])
 def wool(p, m, hi, lo, deep):
@@ -103,7 +111,7 @@ def valais(p, n, m):
     c = mix(c, blk, np.maximum(np.maximum(f * (1 - k * .8), knee), on)); c = mix(c, V(.30, .22, .215), inn * smooth(1.0, .5, wd) * .7); return face(c, q, m, (.200, .168, .165), (.07, .055, .055), (.085, .07, .07), (.13, .11, .105))
 def cocoa(p, n, m):
     q, u, wd, on, inn = base(p, n); k = woolly(p); w = fbm(p * 9, 3, 2) - .5; c = mix(np.broadcast_to(V(.375, .268, .200), p.shape), V(.285, .200, .150), smooth(.4, .8, fbm(p * 7, 3))); c = mix(c, V(.25, .175, .130), smooth(.24, .10, q[:, 1] + w * .06) * .7)
-    c = mix(c, wool(p, m, (.590, .450, .340), (.455, .325, .235), (.250, .170, .120)), k); c = mix(c, V(.58, .42, .36), inn * smooth(1.0, .5, wd) * .7); c = mix(c, V(.30, .20, .165), smooth(.060, .025, ln(q - V(*h(0, .736, .521)))) * .7)
+    c = mix(c, wool(p, m, (.595, .455, .345), (.475, .345, .250), (.330, .230, .165)), k); c = mix(c, V(.58, .42, .36), inn * smooth(1.0, .5, wd) * .7); c = mix(c, V(.30, .20, .165), smooth(.060, .025, ln(q - V(*h(0, .736, .521)))) * .7)
     return face(c, q, m, (.34, .23, .205), (.12, .08, .07), (.13, .085, .065), (.15, .12, .105))
 LOOKS = {
     'a': dict(zh='奶白', en='Cream', color=cream, iris=(.060, .032, .017), lid=(.70, .59, .50)),

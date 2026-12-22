@@ -25,7 +25,7 @@
   class Race {
     /* o: { track, runners: [{kind, coat, name, bot?}], seed, items (true), level 0..2, mode: 'race'|'time'|'endless' } */
     constructor(o) {
-      this.T = o.track; this.r = TT.rng((o.seed || 1) * 7 + 3); this.t = -(o.lead === undefined ? 3.4 : o.lead); this.ev = []; this.items = o.items !== false; this.level = o.level === undefined ? 1 : o.level; this.mode = o.mode || 'race'; this.shots = []; this.sid = 0; this.done = 0; this.gone = new Map(); this.tick = 0; this.warp = 1;
+      this.T = o.track; this.r = TT.rng((o.seed || 1) * 7 + 3); this.t = -(o.lead === undefined ? 3.4 : o.lead); this.ev = []; this.items = o.items !== false; this.level = o.level === undefined ? 1 : o.level; this.mode = o.mode || 'race'; this.shots = []; this.sid = 0; this.done = 0; this.gone = new Map(); this.tick = 0; this.warp = 1; for (const q of this.T.things) { q.hit = -1; q.hitT = 0; q.vd = undefined; }
       const n = o.runners.length, w = this.T.val(this.T.hw, 0) - .8; this.R = o.runners.map((q, i) => { const row = Math.floor(i / 3), col = i % 3, k = new Runner(Object.assign({ id: i, s: -1.2 - row * 1.9 - col * .35, x: n === 1 ? 0 : lerp(-w * .62, w * .62, col / 2) + (row % 2 ? .7 : -.35) }, q)); k.ps = k.s; k.px = k.x; return k; }); this.order = this.R.slice(); this.places();
     }
     e(t, r, o) { this.ev.push(Object.assign({ t, r: r ? r.id : -1 }, o || {})); }

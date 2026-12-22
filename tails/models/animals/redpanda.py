@@ -1,7 +1,7 @@
 """Red panda cub. Rust back, near-black belly and legs, a white face with tear tracks, wide pointed ears edged in white, and the star of the show: a long, thick, ringed tail."""
 from sdfkit import *
 EYE = (.0680, .6260, .4480); LOOK = (.30, .04, .95); ER = .0280; NOSE = (0, .5860, .5260)
-PHIL = [(0, .5740, .5360), (0, .5430, .5310)]; LIPS = [(0, .5440, .5310), (.0110, .5380, .5280), (.0220, .5380, .5180), (.0340, .5430, .5000), (.0440, .5512, .4800), (.0510, .5590, .4610), (.0555, .5645, .4480)]
+PHIL = [(0, .5740, .5360), (0, .5430, .5310)]; LIPS = [(0, .5455, .5235), (.0080, .5412, .5225), (.0170, .5372, .5175), (.0270, .5352, .5120), (.0355, .5380, .5110), (.0430, .5435, .5120), (.0500, .5495, .5070), (.0540, .5540, .4960), (.0560, .5575, .4830), (.0600, .5600, .4700), (.0650, .5618, .4630)]
 TAIL = [(0, .420, -.290), (0, .368, -.400), (0, .318, -.520), (0, .283, -.650), (0, .266, -.780), (0, .270, -.900)]; TR = [.054, .068, .078, .082, .078, .056]
 TOES = [[(.108 + dx, .062, z + .016), (.108 + dx * 1.05, .045, z + .055), (.108 + dx * 1.05, .012, z + .064)] for z in (.170, -.172) for dx in (-.0235, 0, .0235)]
 def along(q, pts):
@@ -48,8 +48,9 @@ def model():
         d = q - V(*EYE); r = ln(d); d = d / (r[:, None] + 1e-6); d[:, 0] *= s; C = mix(C, d, smooth(.066, .038, r))
         C = C - n * np.einsum('ij,ij->i', C, n)[:, None]; return C * (.21 - .05 * smooth(-.36, -.46, q[:, 2]))[:, None]
     m.furmap = furmap; m.flowmap = flowmap
-    m.bare = [(NOSE, .0260, .010), (EYE, .0312, .012), (m.lips, .0050, .011, .06), (m.phil, .003, .008, .12)]; m.gloss = [(NOSE, .0255, .006, 1.0)]; m.thin = dict(ear=.35, ear2=.5)
-    m.meta = dict(focus=[(EYE, .11, 2.4), ((-EYE[0], EYE[1], EYE[2]), .11, 2.4), ((0, .560, .500), .10, 2.1), (NOSE, .060, 2.4)], gait=dict(cad=3.2, reach=.29, back=.29, bounce=.070, pitch=10, flex=18, roll=10, flop=.8, tail=1.1, tailRest=-20, bound=.05, lead=.09, lidOpen=52, crouch=.01), look=dict(dense=12, lean=.66, pupil=.70))
+    m.bare = [(NOSE, .0260, .010), (EYE, .0312, .012), (m.lips, .0050, .011, .06), (m.phil, .003, .008, .12)]; m.gloss = [(NOSE, .0200, .004, 1.0), ((.0105, NOSE[1], NOSE[2]), .0190, .004, 1.0)]; m.thin = dict(ear=.35, ear2=.5)
+    near = [(NOSE, .055, 1.4)] + [(c, R, k) for R, k in ((.058, 1.5), (.12, 1.35)) for c in (EYE, (-EYE[0], EYE[1], EYE[2]))] + [((0, .560, .500), .12, 1.5), ((0, .596, .428), .32, 1.6)]      # more of the picture for the face, in gentle steps (one strong step squeezes a ring around it)
+    m.meta = dict(focus=near, gait=dict(cad=3.2, reach=.29, back=.29, bounce=.070, pitch=10, flex=18, roll=10, flop=.8, tail=1.1, tailRest=-20, bound=.05, lead=.09, lidOpen=52, crouch=.01), look=dict(dense=12, lean=.66, pupil=.70))
     return m
 def paint(back, shade, dark, light, ring, track, white=(.985, .955, .910), tan=None, brow=1.0):
     back, shade, dark, light, ring, track, white = [V(*a) for a in (back, shade, dark, light, ring, track, white)]; tan = V(*tan) if tan else mix(back, light, .25); L = float(sum(np.linalg.norm(V(*b) - V(*a)) for a, b in zip(TAIL[:-1], TAIL[1:]))); P = (L + .02) / 6.35

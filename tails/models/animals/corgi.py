@@ -1,7 +1,7 @@
 """Pembroke Welsh Corgi puppy. Long low barrel, short legs with white socks, ears a size too big, and the fluffy heart of a rump with its stub of a tail."""
 from sdfkit import *
 EYE = (.0725, .6560, .4600); LOOK = (.36, .03, .93); ER = .0290; NOSE = (0, .6200, .5700)
-PHIL = [(0, .6060, .5810), (0, .5745, .5750)]; LIPS = [(0, .5760, .5750), (.0110, .5697, .5720), (.0220, .5695, .5600), (.0340, .5742, .5450), (.0440, .5815, .5250), (.0510, .5880, .5030), (.0550, .5925, .4860)]
+PHIL = [(0, .6060, .5810), (0, .5745, .5750)]; LIPS = [(0, .5770, .5670), (.0080, .5732, .5655), (.0170, .5692, .5615), (.0270, .5688, .5565), (.0350, .5715, .5535), (.0420, .5762, .5565), (.0475, .5818, .5480), (.0512, .5868, .5220), (.0512, .5900, .5080), (.0525, .5922, .4990)]
 TOES = [[(.1005 + dx, .062, z + .016), (.1005 + dx * 1.05, .045, z + .053), (.1005 + dx * 1.05, .012, z + .062)] for z in (.180, -.230) for dx in (-.0215, 0, .0215)]
 A, B = V(0, .41, .19), V(0, .560, .300); AX = norm(B - A)                                    # the neck, for the collar
 def model():
@@ -46,8 +46,9 @@ def model():
         t = q - V(0, .50, -.24); t[:, 0] *= s; t = t / (ln(t)[:, None] + 1e-6); r = rump(q) * smooth(.485, .455, q[:, 1]); C = mix(C, t, r)
         C = C - n * np.einsum('ij,ij->i', C, n)[:, None]; return C * (.21 - .08 * r)[:, None]
     m.furmap = furmap; m.flowmap = flowmap
-    m.bare = [(NOSE, .0265, .010), (EYE, .0322, .012), (m.lips, .0050, .011, .06), (m.phil, .003, .008, .12)]; m.gloss = [(NOSE, .026, .006, 1.0)]; m.thin = dict(ear=.6, ear2=.8)
-    m.meta = dict(focus=[(EYE, .11, 2.4), ((-EYE[0], EYE[1], EYE[2]), .11, 2.4), ((0, .590, .545), .10, 2.1), (NOSE, .060, 2.4)], gait=dict(cad=3.9, reach=.29, back=.30, bounce=.046, pitch=7, flex=9, roll=12, flop=.9, tail=1.6, lead=.13, lidOpen=52, crouch=.01), look=dict(dense=13, lean=.68, pupil=.68))
+    m.bare = [(NOSE, .0265, .010), (EYE, .0322, .012), (m.lips, .0050, .011, .06), (m.phil, .003, .008, .12)]; m.gloss = [(NOSE, .0205, .004, 1.0), ((.0105, NOSE[1], NOSE[2]), .0195, .004, 1.0)]; m.thin = dict(ear=.6, ear2=.8)
+    near = [(NOSE, .055, 1.4)] + [(c, R, k) for R, k in ((.058, 1.5), (.12, 1.35)) for c in (EYE, (-EYE[0], EYE[1], EYE[2]))] + [((0, .590, .545), .12, 1.5), ((0, .626, .440), .32, 1.6)]      # more of the picture for the face, in gentle steps (one strong step squeezes a ring around it)
+    m.meta = dict(focus=near, gait=dict(cad=3.9, reach=.29, back=.30, bounce=.046, pitch=7, flex=9, roll=12, flop=.9, tail=1.6, lead=.13, lidOpen=52, crouch=.01), look=dict(dense=13, lean=.68, pupil=.68))
     return m
 def heart(x, y, cy, s):
     """about how far a point is from the edge of a heart (as seen from behind), < 0 inside"""
@@ -67,7 +68,7 @@ def paint(coat, white=(.985, .957, .912), cream=(.975, .885, .770), dark=(.080, 
         c = mix(c, white, smooth(.006, -.006, x - b + g * .022) * hd * (y < .82)); c = mix(c, white, smooth(.010, -.010, ln((q - V(0, .584, .522)) * V(1, 1.02, .72)) - .076 + e * .4) * hd); c = mix(c, white, smooth(.012, -.012, y - (.584 - .10 * smooth(.43, .29, z)) + e * .5) * smooth(.23, .29, z) * (y > .48))
         inner = smooth(.10, .55, n[:, 2] - .15 * n[:, 0] * np.sign(p[:, 0])) * smooth(.758, .788, y); ed = ln((q - V(.128, .834, .34)) * V(1, .42, 0)); c = mix(c, face['ear'], inner * smooth(.050, .030, ed) * .85); c = mix(c, face['ear'] * V(.86, .72, .68), inner * smooth(.026, .008, ed) * smooth(.93, .80, y) * .55); c = mix(c, cream, smooth(.036, .020, ln((q - V(.090, .765, .352)) * V(1, .50, .6))) * smooth(-.1, .3, n[:, 2]) * .9)
         c = mix(c, V(.115, .092, .092), smooth(.0295, .0265, ln((q - V(*NOSE)) * V(1, 1.36, 1.47)))); c = mix(c, dark * .4, smooth(.0085, .0050, ln((q - V(.0140, NOSE[1] - .0035, NOSE[2] + .0150)) * V(1, .85, .6))))
-        c = mix(c, dark, smooth(.0352, .0320, ln(q - V(*EYE))) * .95); l = near_line(q, m.lips); c = mix(c, white * V(.80, .69, .64), smooth(.013, .004, l) * smooth(.060, .044, x) * .7); c = mix(c, V(.15, .10, .09), smooth(.0058, .0024, l) * .92 * smooth(.066, .054, x)); return mix(c, V(.15, .10, .09), smooth(.0042, .0016, near_line(q, m.phil)) * .8)
+        c = mix(c, dark, smooth(.0352, .0320, ln(q - V(*EYE))) * .95); l = near_line(q, m.lips) / (1 - .5 * smooth(.545, .500, z)); c = mix(c, white * V(.80, .69, .64), smooth(.013, .004, l) * smooth(.060, .044, x) * .7); c = mix(c, V(.15, .10, .09), smooth(.0058, .0024, l) * .92 * smooth(.493, .503, z)); return mix(c, V(.15, .10, .09), smooth(.0042, .0016, near_line(q, m.phil)) * .8)
     return f
 def red(p, q, n, w, g):
     c = mix(np.broadcast_to(V(.865, .570, .315), p.shape), V(.755, .435, .215), smooth(.35, .80, fbm(p * 6, 3) + .30 * np.clip(n[:, 1], 0, 1) * (q[:, 1] < .62))); return c, dict(ear=V(.95, .76, .66))

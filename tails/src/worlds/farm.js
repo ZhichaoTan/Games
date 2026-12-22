@@ -6,7 +6,7 @@
   land: { hill: 11, rough: 2.0, ditch: .10, lip: .06 },
   ground: { a: [.62, .80, .42], b: [.98, 1.02, .52], road: [1, .97, .92], edge: [.80, .76, .66], ragged: 1.25, roadSize: 5, landSize: 5, bump: 1.5 },
   grass: { tipA: [.26, .40, .06], tipB: [.52, .56, .13], root: [.055, .10, .022], size: .42, dense: 1, wide: 12 },
-  roles: { rock: ['rock0', 'rock1', 'rock2', 'rock3'], block: ['block0', 'block1', 'block2', 'block3'], wall: ['wall0', 'wall1', 'wall2', 'wall3'], rail: ['rail'], log: ['log0', 'log1'], bush: ['bush0', 'bush1'], pot: ['pot0', 'pot1', 'pot2', 'pot3'], roller: ['roller'], walker: ['hen', 'chick'], swing: ['swing'], frame: ['frame'], mud: ['mud'], ice: ['water'], water: ['water'], boost: ['boost'], ramp: ['ramp'] },
+  roles: { rock: ['rock0', 'rock1', 'rock2', 'rock3'], block: ['block0', 'block1', 'block2', 'block3'], wall: ['wall0', 'wall1', 'wall2', 'wall3'], rail: ['rail'], log: ['log0', 'log1'], bush: ['bush0', 'bush1'], pot: ['pot0', 'pot1', 'pot2', 'pot3'], roller: ['roller'], walker: ['hen', 'chick'], swing: ['swing'], frame: ['frame'], ramp: ['ramp'] },
   burst: { bush: [.86, .68, .32], pot: [.76, .42, .29], rock: [.6, .56, .5], block: [.86, .68, .32], wall: [.8, .7, .55], log: [.5, .38, .26], roller: [.86, .68, .32] },
   /* scenery. n = shapes, per = how many for every 10 steps of road (both sides), e = distance from the road's edge, sc = size, big = keeps others away */
   deco: [

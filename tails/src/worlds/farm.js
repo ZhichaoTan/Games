@@ -2,9 +2,9 @@
 (TT.WORLDS = TT.WORLDS || {}).farm = {
   zh: '春天农场', en: 'Spring Farm',
   light: { sun: [-.52, .56, .46], sunC: [1.46, 1.22, .90], sky: [.40, .52, .70], ground: [.27, .26, .15], expo: .84, fogC: [.60, .74, .86], fogS: [1.0, .88, .66], fogP: [.0062, 22, 4, .92], wind: [.6, .3], bend: .00055 },
-  sky: { top: [.13, .33, .68], mid: [.33, .57, .84], low: [.80, .87, .88], cl: [.95, .85, .50, .0022], cloudA: [1.12, 1.08, 1.0], cloudB: [.60, .70, .84], hills: [{ h: .17, y: .015, c1: [.40, .56, .60], c2: [.42, .60, .66], freq: 1.5, pow: 1.4 }, { h: .11, y: .008, c1: [.30, .46, .34], c2: [.30, .48, .36], freq: 2.6, pow: 1.2, teeth: .006 }, { h: .06, y: .004, c1: [.24, .40, .16], c2: [.26, .42, .17], freq: 3.6, pow: 1, teeth: .010 }] },
+  sky: { top: [.13, .33, .68], mid: [.33, .57, .84], low: [.80, .87, .88], cl: [.95, .95, .50, .010], cloudA: [1.12, 1.08, 1.0], cloudB: [.60, .70, .84], hills: [{ h: .17, y: .015, c1: [.40, .56, .60], c2: [.42, .60, .66], freq: 1.5, pow: 1.4 }, { h: .11, y: .008, c1: [.30, .46, .34], c2: [.30, .48, .36], freq: 2.6, pow: 1.2, teeth: .006 }, { h: .06, y: .004, c1: [.24, .40, .16], c2: [.26, .42, .17], freq: 3.6, pow: 1, teeth: .010 }] },
   land: { hill: 11, rough: 2.0, ditch: .10, lip: .06 },
-  ground: { a: [.62, .80, .42], b: [.98, 1.02, .52], road: [1, .97, .92], edge: [.80, .76, .66], ragged: 1.25, roadSize: 5, landSize: 5, bump: .10 },
+  ground: { a: [.62, .80, .42], b: [.98, 1.02, .52], road: [1, .97, .92], edge: [.80, .76, .66], ragged: 1.25, roadSize: 5, landSize: 5, bump: 1.5 },
   grass: { tipA: [.26, .40, .06], tipB: [.52, .56, .13], root: [.055, .10, .022], size: .42, dense: 1, wide: 12 },
   roles: { rock: ['rock0', 'rock1', 'rock2', 'rock3'], block: ['block0', 'block1', 'block2', 'block3'], wall: ['wall0', 'wall1', 'wall2', 'wall3'], rail: ['rail'], log: ['log0', 'log1'], bush: ['bush0', 'bush1'], pot: ['pot0', 'pot1', 'pot2', 'pot3'], roller: ['roller'], walker: ['hen', 'chick'], swing: ['swing'], frame: ['frame'], mud: ['mud'], ice: ['water'], water: ['water'], boost: ['boost'], ramp: ['ramp'] },
   burst: { bush: [.86, .68, .32], pot: [.76, .42, .29], rock: [.6, .56, .5], block: [.86, .68, .32], wall: [.8, .7, .55], log: [.5, .38, .26], roller: [.86, .68, .32] },

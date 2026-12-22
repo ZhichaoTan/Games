@@ -2,11 +2,12 @@
 (function () {
   'use strict';
   TT.parseAnimal = function (buf) {
-    const dv = new DataView(buf), jl = dv.getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, jl))), o = 8 + jl, T = { int16: Int16Array, int8: Int8Array, uint8: Uint8Array, uint16: Uint16Array }, A = {};
-    for (const k in H.lay) { const L = H.lay[k]; A[k] = new T[L[1]](buf, o + L[0], k === 'idx' ? H.ni : L[2] * H.nv); }
-    const g = new THREE.BufferGeometry(), at = (k, n, norm, name) => g.setAttribute(name, new THREE.BufferAttribute(A[k], n, norm));
-    at('pos', 4, true, 'pos4'); at('nrm', 4, true, 'nrm4'); at('comb', 4, true, 'comb4'); at('uv', 2, true, 'uv'); at('bi', 4, false, 'bi'); at('bw', 4, true, 'bw'); g.setAttribute('position', g.attributes.pos4); g.setIndex(new THREE.BufferAttribute(A.idx, 1));
-    return { H, geo: g };
+    const dv = new DataView(buf), jl = dv.getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, jl))), o = 8 + jl, T = { int16: Int16Array, int8: Int8Array, uint8: Uint8Array, uint16: Uint16Array }, A = {}, two = dv.getUint8(3) === 50, D = two ? TT.inflate(new Uint8Array(buf, o), H.size) : null, sum = two ? H.lods.reduce((a, b) => a + b, 0) : H.ni;
+    /* packed files (models/pack.py) hold every column as differences, low bytes before high bytes */
+    for (const k in H.lay) { const L = H.lay[k], n = k === 'idx' ? sum : H.nv, dim = L[2], C = T[L[1]]; if (!two) { A[k] = new C(buf, o + L[0], n * dim); continue; } const a = A[k] = new C(n * dim), w = C.BYTES_PER_ELEMENT, df = k !== 'bi' && k !== 'bw', at = L[0], N = n * dim; for (let d = 0, q = 0; d < dim; d++) { let v = 0; for (let i = 0; i < n; i++, q++) { const x = w === 2 ? D[at + q] | D[at + N + q] << 8 : D[at + q]; v = df ? v + x : x; a[i * dim + d] = v; } } }
+    const at = (k, n, norm) => new THREE.BufferAttribute(A[k], n, norm), at6 = { pos4: at('pos', 4, true), nrm4: at('nrm', 4, true), comb4: at('comb', 4, true), uv: at('uv', 2, true), bi: at('bi', 4, false), bw: at('bw', 4, true) }, geos = []; let q = 0;
+    for (const n of two ? H.lods : [H.ni]) { const g = new THREE.BufferGeometry(); for (const k in at6) g.setAttribute(k, at6[k]); g.setAttribute('position', at6.pos4); g.setIndex(new THREE.BufferAttribute(A.idx.subarray(q, q + n), 1)); q += n; geos.push(g); }
+    return { H, geo: geos[0], geos };
   };
   const SKIN = `
 attribute vec4 pos4, nrm4, comb4, bi, bw; uniform vec4 uB[NB3]; uniform vec3 uMid; uniform float uHalf, uFur, uShells, uLean;
@@ -16,7 +17,7 @@ uniform vec3 uDrag; varying vec3 vN, vW, vB, vT; varying vec2 vUv2; varying floa
 void main(){
   vec3 p = pos4.xyz * uHalf + uMid, n = normalize(nrm4.xyz), c = comb4.xyz; float L = max(pos4.w, 0.0) * uFur; vB = p; vUv2 = uv; vAO = max(nrm4.w, 0.0); vL = L; vG = comb4.w;
 #ifdef SHELL
-  float h = (float(gl_InstanceID) + 1.0) / uShells;
+  float h = (uShells - float(gl_InstanceID)) / uShells;
 #else
   float h = 0.0;
 #endif
@@ -93,16 +94,18 @@ void main(){
         uStain: v(new THREE.Vector4(.16, .10, .055, 0)), uGlow: v(new THREE.Vector4(1, .9, .6, 0)), uHd: v(this.rig.headRows), uEyeC: v(new THREE.Vector3(...e.c)), uEyeF: v(new THREE.Vector3(...e.look)), uEyeR: v(e.r), uLids: v(this.rig.lids), uGaze: v(this.rig.gaze), uIris: v(new THREE.Color(...(o.iris || [.16, .075, .03]))), uLid: v(new THREE.Color(...(o.lid || [.5, .25, .12]))), uPupil: v(o.pupil || .5), uEyeLit: v(1) };
       const D = { NB3: nb * 3 }, add = (g, m, ord) => { const x = new THREE.Mesh(g, m); x.frustumCulled = false; x.renderOrder = ord || 0; this.add(x); return x; };
       this.skin = add(data.geo, TT.mat({ uniforms: U, vertexShader: VS, fragmentShader: FS, defines: D }), 2);
-      const ig = new THREE.InstancedBufferGeometry(); for (const k in data.geo.attributes) ig.setAttribute(k, data.geo.attributes[k]); ig.setIndex(data.geo.index); this.coatGeo = ig;
+      this.data = data; this.lod = 0; this.cg = data.geos.map(g => { const ig = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) ig.setAttribute(k, g.attributes[k]); ig.setIndex(g.index); return ig; }); const ig = this.coatGeo = this.cg[0];
       this.coat = add(ig, TT.mat({ uniforms: U, vertexShader: VS, fragmentShader: FS, defines: Object.assign({ SHELL: 1 }, D), alphaToCoverage: true }), 3);
       this.eyes = add(eyeGeo(!o.low), TT.mat({ uniforms: U, vertexShader: EVS, fragmentShader: EFS, side: THREE.DoubleSide }), 2);
-      this.shade = new THREE.Mesh(data.geo, TT.depthMat({ uniforms: U, vertexShader: DVS, defines: D })); this.shade.frustumCulled = false; this.shade.matrixAutoUpdate = false; this.setShells(o.shells === undefined ? 24 : o.shells);
+      this.shade = new THREE.Mesh(data.geos[data.geos.length > 1 ? 1 : 0], TT.depthMat({ uniforms: U, vertexShader: DVS, defines: D })); this.shade.frustumCulled = false; this.shade.matrixAutoUpdate = false; this.setShells(o.shells === undefined ? 24 : o.shells);
     }
     setShells(n) { n = Math.max(0, Math.round(n * (this.look.shellK || 1))); this.coat.visible = n > 0; this.coatGeo.instanceCount = n; this.u.uShells.value = Math.max(1, n); }
+    /* 0 = all triangles, 1 and 2 = lighter shapes for animals further away */
+    setLod(l) { l = Math.min(l, this.cg.length - 1); if (l === this.lod) return; this.lod = l; this.skin.geometry = this.data.geos[l]; this.coatGeo = this.coat.geometry = this.cg[l]; this.coatGeo.instanceCount = this.u.uShells.value; }
     setLook(tex, o) { this.u.uTex.value = tex; if (o.iris) this.u.uIris.value.setRGB(...o.iris); if (o.lid) this.u.uLid.value.setRGB(...o.lid); }
     /* dt in seconds, s = what the animal is doing (see 25-rig.js) */
     pose(dt, s) { this.rig.pose(dt, s); }
-    dispose() { for (const m of [this.skin, this.coat, this.eyes, this.shade]) m.material.dispose(); this.coatGeo.dispose(); }
+    dispose() { for (const m of [this.skin, this.coat, this.eyes, this.shade]) m.material.dispose(); for (const g of this.cg) g.dispose(); }
   }
   TT.Animal = Animal;
 })();

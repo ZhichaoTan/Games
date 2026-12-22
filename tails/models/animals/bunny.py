@@ -71,14 +71,14 @@ def face(c, q, m, nose, line, rim):
     c = mix(c, V(*rim), smooth(.0440, .0360, ln(q - V(*EYE))) * .90); c = mix(c, V(*nose), smooth(.0225, .0140, ln((q - V(*NOSE)) * V(1, 1.35, 1)))); c = mix(c, V(*line), smooth(.0040, .0014, near_line(q, m.line(LIPS))) * .72)
     c = mix(c, V(*line), smooth(.0042, .0014, near_line(q, m.line(PHIL))) * .85); return mix(c, V(*nose) * .32, smooth(.0036, .0015, near_line(q, m.line(SLIT))) * .95)
 def snow(p, n, m):
-    q, nq, u, wd, on, inn = masks(p, n); w = fbm(p * 8, 3, 2) - .5; c = mix(np.broadcast_to(V(.920, .898, .865), p.shape), V(.860, .825, .780), smooth(.45, .85, fbm(p * 5, 3) + .2 * (q[:, 1] < .25)))
+    q, nq, u, wd, on, inn = masks(p, n); w = fbm(p * 8, 3, 2) - .5; c = mix(np.broadcast_to(V(.970, .957, .938), p.shape), V(.925, .900, .868), smooth(.45, .85, fbm(p * 5, 3) + .2 * (q[:, 1] < .25)))
     c = mix(c, V(.80, .77, .76), on * smooth(.35, 1.0, u + w * .3) * .55); c = mix(c, V(.93, .66, .62), inn * smooth(1.0, .55, wd) * smooth(1.02, .80, u) * .85); c = mix(c, V(.86, .80, .78), smooth(.066, .022, ln(q - V(*h(0, .540, .483)))) * .55)
     return face(c, q, m, (.90, .58, .56), (.62, .42, .40), (.62, .50, .47))
 def wild(p, n, m):
-    q, nq, u, wd, on, inn = masks(p, n); w = fbm(p * 9, 3, 2) - .5; x, y, z = q.T; top = V(.560, .450, .335); tick = fbm(p * V(38, 38, 17), 2, 7) * .62 + fbm(p * V(10, 10, 6), 2, 5) * .38; c = mix(np.broadcast_to(V(.625, .505, .380), p.shape), top, smooth(.28, .44, y)); c = mix(c, V(.310, .235, .175), smooth(.36, .74, tick + .13 * smooth(.40, .54, y) - .05))
+    q, nq, u, wd, on, inn = masks(p, n); w = fbm(p * 9, 3, 2) - .5; x, y, z = q.T; top = V(.575, .480, .375); tick = fbm(p * V(38, 38, 17), 2, 7) * .62 + fbm(p * V(10, 10, 6), 2, 5) * .38; c = mix(np.broadcast_to(V(.660, .560, .445), p.shape), top, smooth(.28, .44, y)); c = mix(c, V(.315, .250, .195), smooth(.36, .74, tick + .13 * smooth(.40, .54, y) - .05))
     c = mix(c, V(.68, .47, .295), smooth(.150, .040, ln((q - V(0, .545, .085)) * V(1.1, .9, .75)) + w * .05) * .85); belly = smooth(.215, .160, y + w * .05 + .16 * np.maximum(x - .075, 0) - .02 * smooth(.0, .2, z)); c = mix(c, V(.950, .920, .870), belly * (1 - smooth(.06, .09, x) * smooth(-.02, -.06, z)))
     c = mix(c, V(.800, .690, .560), smooth(.150, .070, ln((q - V(0, .310, .230)) * V(1, .75, .9)) + w * .05) * .85); c = mix(c, V(.945, .915, .865), smooth(h(0, .505, 0)[1], h(0, .478, 0)[1], y + w * .03) * smooth(.21, .26, z) * smooth(.355, .425, y + w * .06)); c = mix(c, V(.870, .770, .640), smooth(.058, .044, ln((q - V(*EYE)) * V(.6, 1, .9))) * .85); c = mix(c, V(.80, .70, .58), smooth(.055, .028, ln(q - V(*h(0, .520, .478)))) * .8)
-    c = mix(c, V(.70, .56, .42), smooth(.115, .06, y + w * .04)); c = mix(c, V(.82, .63, .55), inn * smooth(1.0, .6, wd) * .8); c = mix(c, V(.15, .115, .095), on * smooth(.84, .97, u + w * .1) * (1 - inn * .4)); c = mix(c, V(.62, .49, .36), on * (1 - inn) * smooth(.8, .5, u) * .5)
+    c = mix(c, V(.70, .56, .42), smooth(.115, .06, y + w * .04)); c = mix(c, V(.82, .63, .55), inn * smooth(1.0, .6, wd) * .8); c = mix(c, V(.15, .115, .095), on * smooth(.84, .97, u + w * .1) * (1 - inn * .4)); c = mix(c, V(.62, .515, .40), on * (1 - inn) * smooth(.8, .5, u) * .5)
     d = ln(p - V(*TAIL)); t = smooth(.075, .060, d); c = mix(c, mix(np.broadcast_to(V(.965, .950, .920), p.shape), V(.30, .23, .175), smooth(.45, .75, n[:, 1])), t); return face(c, q, m, (.70, .47, .43), (.34, .24, .20), (.16, .12, .10))
 def dutch(p, n, m):
     q, nq, u, wd, on, inn = masks(p, n); w = fbm(p * 14, 3, 2) - .5; x, y, z = q.T; dark = V(.250, .165, .122); white = V(.945, .925, .895); c = mix(np.broadcast_to(dark, p.shape), V(.170, .110, .084), smooth(.4, .8, fbm(p * 6, 3)))
@@ -87,7 +87,7 @@ def dutch(p, n, m):
     c = mix(c, white, np.clip(k, 0, 1)); c = mix(c, white, smooth(.090, .070, y + w * .03) * smooth(-.30, -.24, z)); c = mix(c, V(.52, .36, .33), inn * smooth(1.0, .55, wd) * .75); d = ln(p - V(*TAIL)); c = mix(c, mix(np.broadcast_to(white, p.shape), dark, smooth(.50, .80, n[:, 1])), smooth(.075, .060, d))
     return face(c, q, m, (.84, .56, .53), (.45, .30, .28), (.09, .07, .065))
 LOOKS = {
-    'a': dict(zh='雪白', en='Snow', color=snow, iris=(.070, .034, .016), lid=(.62, .52, .47)),
+    'a': dict(zh='雪白', en='Snow', color=snow, iris=(.070, .034, .016), lid=(.78, .69, .63)),
     'b': dict(zh='野兔灰', en='Wild', color=wild, iris=(.090, .045, .018), lid=(.30, .20, .12)),
     'c': dict(zh='道奇', en='Dutch', color=dutch, iris=(.070, .034, .016), lid=(.050, .022, .012)),
 }

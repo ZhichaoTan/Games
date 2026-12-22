@@ -4,10 +4,12 @@
   const VS = `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; gl_Position.z = p.w * .99999; }`;
   const FS = `
 uniform vec3 uTop, uMid2, uLow, uCloudA, uCloudB; uniform vec4 uCl; uniform sampler3D uHair; varying vec3 vD;
-float fb(vec3 p){ return texture(uHair, p).r * .52 + texture(uHair, p * 2.13 + .2).r * .27 + texture(uHair, p * 4.4 + .5).g * .14 + texture(uHair, p * 9.1).g * .07; }
+float fb(vec3 p){ return texture(uHair, p).r * .50 + texture(uHair, p * 2.03 + .2).r * .26 + texture(uHair, p * 4.1 + .5).g * .14 + texture(uHair, p * 8.3).g * .07 + texture(uHair, p * 17.0 + .7).r * .03; }
 void main(){
   vec3 d = normalize(vD); float h = d.y, s = max(dot(d, uSun), 0.0); vec3 c = mix(uLow, uMid2, smoothstep(-.02, .22, h)); c = mix(c, uTop, smoothstep(.12, .75, h)); c += uFogS * (pow(s, 6.0) * .16 + pow(s, 40.0) * .30 + pow(s, 900.0) * 5.0);
-  if (uCl.x > 0.0 && h > .012) { vec2 q = d.xz / (h + .16) * uCl.y; vec3 p = vec3(q + uTime * uCl.w, .31 + uTime * .0006); float n = fb(p * .5), n2 = fb((p + vec3(uSun.x, uSun.z, 0.0) * .035) * .5), k = smoothstep(uCl.z, uCl.z + .13, n), lit = clamp((n - n2) * 5.0 + .62, 0.0, 1.0); k *= smoothstep(.012, .16, h) * uCl.x; vec3 cc = mix(uCloudB, uCloudA, lit); cc += uSunC * pow(s, 8.0) * .25; c = mix(c, cc, k); }
+  if (uCl.x > 0.0 && h > .008) {                      // puffy clouds on a flat ceiling: denser low down, lit from the sun's side, with a soft grey belly
+    vec2 q = d.xz / (h + .20) * uCl.y; vec3 p = vec3(q * .052 + uTime * uCl.w * .1 * vec2(1.0, .3), .31 + uTime * uCl.w * .02); p.xy += (texture(uHair, p * .7 + .4).rg - .5) * .020; float n = fb(p), n2 = fb(p + vec3(uSun.xz * .011, 0.0)), n3 = fb(p + vec3(d.xz * .010, 0.0)), k = smoothstep(uCl.z, uCl.z + .085, n), thick = smoothstep(uCl.z, uCl.z + .24, n), lit = clamp(.66 + (n - n2) * 9.0 + (n - n3) * 4.0 - thick * .30, 0.0, 1.0);
+    k *= smoothstep(.008, .11, h) * uCl.x; vec3 cc = mix(uCloudB, uCloudA, lit); cc += uSunC * pow(s, 7.0) * .30 * (1.0 - thick * .6); cc = mix(cc, uLow, smoothstep(.22, .02, h) * .55); c = mix(c, cc, k); }
   gl_FragColor = vec4(tTone(c * uExpo), 1.0);
 }`;
   /* far hills: soft rings, one behind the other */

@@ -46,13 +46,13 @@ def stump():
 def mushroom(h=.4, r=.24, seed=0, cap=(.80, .20, .14), spots=False):
     st = lathe([(r * .36, -.02), (r * .30, h * .3), (r * .26, h * .8), (0, h * .82)], (.95, .90, .80), 9); c = lathe([(0, h * .70), (r * .7, h * .68), (r, h * .74), (r * .97, h * .86), (r * .74, h * 1.05), (r * .38, h * 1.17), (0, h * 1.20)], cap, 13, gloss=.25); o = [st, c]
     if spots:
-        for a, k in ((.3, .62), (1.6, .45), (2.7, .70), (4.0, .5), (5.2, .68), (0, .02)): y = h * (1.19 - .30 * k * k); o.append(blob((r * .15, r * .06, r * .15), (.97, .94, .88), (np.cos(a) * r * k, y, np.sin(a) * r * k), 1))
+        for a, k in ((.3, .62), (1.6, .45), (2.7, .70), (4.0, .5), (5.2, .68), (0, .02)): y = h * (1.19 - .30 * k * k); o.append(blob((r * .15, r * .06, r * .15), (.97, .94, .88), (np.cos(a) * r * k, y, np.sin(a) * r * k), 0))
     return join(*o).turn(R(seed).normal() * 6, 0, R(seed + 1).normal() * 6)
 def crate():
     c = WOOD2; m = [box(.92, .10, .62, c, .02, 'wood', (0, .02, 0))]
     for y in (.12, .30, .48): m += [box(.96, .14, .05, c, .018, 'wood', (0, y, z)) for z in (-.32, .32)] + [box(.05, .14, .62, c, .018, 'wood', (x, y, 0)) for x in (-.46, .46)]
     m += [box(.07, .60, .07, DARKW, .015, 'wood', (x, .03, z)) for x in (-.42, .42) for z in (-.27, .27)]; q = R(2)
-    for i in range(11): a, b = q.uniform(-.34, .34), q.uniform(-.20, .20); m.append(blob(.135, [(.80, .17, .13), (.86, .30, .14), (.74, .66, .20)][i % 3], (a, .56 + q.uniform(0, .06), b), 2, gloss=.45))
+    for i in range(11): a, b = q.uniform(-.34, .34), q.uniform(-.20, .20); m.append(blob(.135, [(.80, .17, .13), (.86, .30, .14), (.74, .66, .20)][i % 3], (a, .56 + q.uniform(0, .06), b), 1, gloss=.45))
     return join(*m).vary(.06, 3)
 def barrel(c=(.58, .40, .26)):
     pr = [(.40, 0), (.44, .12), (.50, .36), (.53, .60), (.50, .84), (.44, 1.08), (.40, 1.20), (.36, 1.20), (.36, 1.13), (0, 1.13)]; m = lathe(pr, c, 18, 'wood', sharp=50); m.uv = m.uv[:, ::1]; hoops = [lathe([(r, y - .045), (r + .022, y - .04), (r + .022, y + .04), (r, y + .045)], (.42, .40, .40), 18, gloss=.35) for r, y in ((.455, .16), (.525, .46), (.525, .76), (.455, 1.05))]; return join(m, *hoops)
@@ -62,7 +62,7 @@ def wheelbarrow():
 def flowerhead(r, c, core=(.98, .78, .22), n=7, tilt=.25):
     v, f = [], []; 
     for i in range(n): a = i / n * 6.283; d = np.array([np.cos(a), 0, np.sin(a)]); p = np.array([-np.sin(a), 0, np.cos(a)]); k = len(v); v += [d * r * .22, d * r * .70 + p * r * .36 + [0, r * tilt * .8, 0], d * r * 1.05 + [0, r * tilt, 0], d * r * .70 - p * r * .36 + [0, r * tilt * .8, 0]]; f += [(k, k + 1, k + 2), (k, k + 2, k + 3)]
-    m = Mesh(np.array(v), f, c, nn=np.tile(V(0, 1, 0), (len(v), 1)), leaf=1); m.c[0::4] *= .80; return join(m, blob((r * .30, r * .20, r * .30), core, (0, r * .10, 0), 1))
+    m = Mesh(np.array(v), f, c, nn=np.tile(V(0, 1, 0), (len(v), 1)), leaf=1); m.c[0::4] *= .80; return join(m, blob((r * .30, r * .20, r * .30), core, (0, r * .10, 0), 1 if r > .24 else 0))
 def flowers(kind, seed, n=5, w=.34):
     def f():
         q = R(seed); o = []
@@ -74,7 +74,8 @@ def flowers(kind, seed, n=5, w=.34):
             else: col = [(.95, .35, .42), (.98, .76, .24), (.97, .60, .72), (.72, .32, .62)][i % 4]; hd = lathe([(0, -.02), (.065, .01), (.088, .08), (.078, .15), (.052, .20), (.030, .19), (0, .10)], col, 9, leaf=.5, sharp=89).grad(-.02, tuple(np.array(col) * .8), .2, col)
             o += [st, hd.move(x + lx, h, z + lz)]
             k = 2; P = np.array([[x + q.normal() * .03, h * .25, z + q.normal() * .03] for _ in range(k)]); L = leaves(P, np.stack([q.normal(size=k), np.full(k, .5), q.normal(size=k)], 1), .26 if kind == 'tulip' else .18, np.array([(.38, .55, .20)] * k), seed + i, aspect=4 if kind == 'tulip' else 2.6, sway=.2); o.append(L)
-        m = join(*o); return dict(mesh=m.swayby(lambda v: np.clip(v[:, 1], 0, 1) * .55), meta=dict(two=1, leafy=1))
+        P = np.array([[np.cos(a) * w * .6, .40 + .10 * (i % 2), np.sin(a) * w * .6] for i, a in enumerate(np.linspace(0, 6.28, 5)[:-1] + .4)]); fc = dict(daisy=[(.97, .95, .92)], poppy=[(.90, .24, .16)], blue=[(.45, .52, .91)]).get(kind, [(.95, .35, .42), (.98, .76, .24), (.97, .60, .72), (.72, .32, .62)]); far = join(cards(P, P * V(1, 0, 1) + V(0, .5, -.5), .36, np.array([fc[i % len(fc)] for i in range(4)]), 'blossom', seed, up=1, sway=.2, leaf=.8), cards(np.array([[-.10, .20, 0], [.12, .18, .05]]), np.array([[.1, .2, -1], [-.2, .2, -1.]]), .46, np.array([(.36, .52, .19)] * 2), 'slender', seed, up=1, sway=.1))
+        m = join(*o); return dict(mesh=m.swayby(lambda v: np.clip(v[:, 1], 0, 1) * .55), far=far, meta=dict(two=1, leafy=1, noshade=1, max=88))
     return f
 def bush(seed, r=.85, h=.8, cin=GREEN1, cout=GREEN2, n=420, fl=None):
     def f():
@@ -97,7 +98,7 @@ def cabbage():
     q = R(3); o = []
     for ring, (n, r, y, tl) in enumerate(((7, .30, .10, 62), (6, .24, .20, 40), (5, .16, .28, 22))):
         for i in range(n):
-            a = i / n * 360 + ring * 25; g = blob((.20, .035, .22), mix(V(.42, .62, .30), V(.76, .86, .50), np.array(ring / 2.0)), (0, 0, 0), 2, .10, 3, i + ring * 9, leaf=.4); g.v[:, 1] += (g.v[:, 0] ** 2 + g.v[:, 2] ** 2) * 2.2; o.append(g.turn(tl - 90 + 48, 0, 0).move(0, y + .06, r * .62).turn(0, a, 0))
+            a = i / n * 360 + ring * 25; g = blob((.20, .035, .22), mix(V(.42, .62, .30), V(.76, .86, .50), np.array(ring / 2.0)), (0, 0, 0), 1, .10, 3, i + ring * 9, leaf=.4); g.v[:, 1] += (g.v[:, 0] ** 2 + g.v[:, 2] ** 2) * 2.2; o.append(g.turn(tl - 90 + 48, 0, 0).move(0, y + .06, r * .62).turn(0, a, 0))
     o.append(blob(.21, (.80, .88, .56), (0, .27, 0), 2, .06, 4, 2)); return dict(mesh=join(*o), meta=dict(two=1))
 def basket():
     b = lathe([(0, .01), (.28, 0), (.36, .30), (.38, .34), (.35, .35), (.31, .30), (0, .28)], (.74, .55, .33), 14, 'cloth', sharp=50); h = tube([[np.cos(t) * .34, .32 + np.sin(t) * .34, 0] for t in np.linspace(0, np.pi, 11)], .022, (.66, .47, .28), 6, 'wood'); q = R(5); ca = []
@@ -122,7 +123,8 @@ def arch(text=False, c1=(.90, .36, .30), c2=(.98, .95, .88)):
     for j, i in enumerate(idx): n = N[i] / np.linalg.norm(N[i]); fh = flowerhead(q.uniform(.13, .20), [(.98, .62, .70), (.99, .93, .90), (.99, .82, .36), (.93, .36, .42)][j % 4]); f = S.frame(n); fh.v = fh.v @ np.stack([f[:, 0], f[:, 2], f[:, 1]], 1).T; fh.nn = np.tile(n.astype(F), (len(fh.v), 1)); o.append(fh.move(*(P[i] + n * .10)))
     fl = []; m = 15
     for i in range(m): t = -1 + 2 * (i + .5) / m; x = t * (W - .3); y = H - .22 - .55 * (1 - t * t) - .0; c = [c1, c2, (.98, .80, .34), (.45, .66, .44)][i % 4]; fl.append(Mesh([(x - .26, y, 0), (x + .26, y, 0), (x, y - .52, .02)], [(0, 1, 2), (0, 2, 1)], c, 'cloth', [(0, 0), (.5, 0), (.25, .5)], nn=[(0, .2, -1)] * 3).swayby(lambda v, y=y: (y - v[:, 1]) * .5))
-    return dict(mesh=join(*o, *fl), meta=dict(two=1, leafy=1, ground=True))
+    i = np.arange(0, len(P), 14); fN = N[i] * V(.6, .6, 0) + V(0, 0, -1); far = join(*o[:3], *fl, cards(P[i] - V(0, 0, .10), fN, .95, np.array([(.44, .60, .24)] * len(i)) * q.uniform(.85, 1.15, (len(i), 1)), 'round', 3, sway=.05), cards(P[i[::2]] - V(0, 0, .24), fN[::2], .62, np.array([[(.98, .62, .70), (.99, .93, .90), (.99, .82, .36)][k % 3] for k in range(len(i[::2]))]), 'blossom', 4, sway=.05))
+    return dict(mesh=join(*o, *fl), far=far, meta=dict(two=1, leafy=1, ground=True))
 def barn():
     W, D, H, RH = 6.4, 8.0, 3.6, 2.5; o = [box(W, .35, D, (.60, .58, .54), .05, 'stone')]
     def boards(w, h, c, at, ry=0, tri=0):

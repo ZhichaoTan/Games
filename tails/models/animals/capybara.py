@@ -1,0 +1,78 @@
+"""Capybara pup. A barrel on short legs, a deep blunt muzzle with the nostrils far apart, small round ears far back, sleepy eyes high on the head, coarse hair lying straight back, no tail."""
+from sdfkit import *
+from animals.cat import Whiskered, ring, spline
+# the head has its own space, so that it can be made bigger or moved as a whole: h = head space -> animal, unh = back, hd = a shape
+HS, HC, HM = 1.13, V(0, .580, .290), V(0, .014, -.012)
+def h(x, y, z): return tuple(float(a) for a in (V(x, y, z) - HC) * HS + HC + HM)
+def hl(P): return [h(*a) for a in P]
+def unh(p): return (p - HC - HM) / HS + HC
+def hd(f):
+    def g(p): return f(unh(p)) * HS
+    g.box = tuple((np.array(b) - HC) * HS + HC + HM for b in f.box); return g
+EYE = (.0800, .6560, .3910); ER = .0340; LOOK = (.64, .14, .75)                                                             # all in head space
+NOSTRIL = [(.0240, .6190, .5360), (.0315, .6220, .5360), (.0395, .6300, .5300)]
+PHIL = [(0, .6020, .5420), (0, .5700, .5430), (0, .5420, .5380)]
+LIPS = [(0, .5420, .5380), (.0105, .5340, .5360), (.0240, .5300, .5290), (.0385, .5325, .5140), (.0510, .5410, .4920), (.0610, .5540, .4660)]
+WHISK = [((.0580, .5930, .4980), (.90, .10, .10), .075), ((.0620, .5810, .4920), (.92, -.06, .04), .090), ((.0560, .5740, .5080), (.88, -.12, .20), .085), ((.0600, .5660, .4980), (.88, -.26, .08), .090), ((.0520, .5580, .5120), (.80, -.42, .20), .070)]
+EARB, EART, EARS, EARW = (.076, .700, .268), (.094, .757, .258), (.86, -.27, .43), .033                                      # ear: foot, tip, direction of its width, half width
+def sup(c, r, n=2.8, R=None):
+    """between an egg and a box: n = 2 egg, higher = squarer"""
+    c, r = V(*c), V(*r)
+    def f(p):
+        q = p - c
+        if R is not None: q = q @ R
+        a = np.abs(q / r) + 1e-6; k = (a ** n).sum(-1) ** (1 / n); g = ln((a / k[..., None]) ** (n - 1) / r); return (k - 1) / np.maximum(g, 1e-3)
+    m = float(r.max()) * 1.35; f.box = (c - m, c + m); return f
+def model():
+    m = Whiskered('capybara', WHISK, lambda c: (c - HC) * HS + HC + HM, (.0011, .0004), (0, -.045, -.030))
+    m.bone('root', None, (0, 0, 0)); m.bone('hips', 'root', (0, .395, -.235)); m.bone('spine', 'hips', (0, .415, -.030)); m.bone('chest', 'spine', (0, .405, .160))
+    m.bone('neck', 'chest', (0, .490, .235)); m.bone('head', 'neck', h(0, .580, .300)); m.bone('jaw', 'head', h(0, .560, .385))
+    m.bone('ear', 'head', h(.078, .706, .268), mirror=True); m.bone('ear2', 'ear', h(.087, .735, .262), mirror=True)
+    m.bone('tail', 'hips', (0, .400, -.385)); m.bone('tail2', 'tail', (0, .390, -.397)); m.bone('tail3', 'tail2', (0, .380, -.405))
+    m.bone('farm', 'chest', (.098, .325, .175), mirror=True); m.bone('fleg', 'farm', (.106, .195, .143), mirror=True); m.bone('fpaw', 'fleg', (.108, .062, .163), mirror=True)
+    m.bone('thigh', 'hips', (.100, .340, -.262), mirror=True); m.bone('shank', 'thigh', (.118, .212, -.205), mirror=True); m.bone('hock', 'shank', (.116, .112, -.318), mirror=True); m.bone('hpaw', 'hock', (.116, .038, -.288), mirror=True)
+    # body: a long barrel, widest at the ribs, the rump round
+    m.add(ell((0, .396, -.228), (.158, .166, .200)), 'hips', 0); m.add(ell((0, .378, -.020), (.178, .180, .250)), 'spine', .12); m.add(ell((0, .386, .150), (.156, .164, .165)), 'chest', .12)
+    m.add(ell((.070, .360, -.290), (.094, .140, .132)), 'hips', .08, mirror=True); m.add(cone((0, .430, .150), h(0, .580, .280), .152, .112), 'neck', .11)
+    m.cut(chain([(0, .480, -.446), (0, .380, -.464), (0, .280, -.436)], [.002, .010, .006]), .050)                                # the hint of a crease between the hams
+    m.add(ball((0, .395, -.385), .020), 'tail', .01); m.add(ball((0, .385, -.395), .016), 'tail2', .01); m.add(ball((0, .378, -.403), .012), 'tail3', .01)                                                              # what is left of a tail, inside the rump
+    # head: flat on top, deep jaws, a blunt squarish muzzle
+    m.add(hd(ell((0, .620, .325), (.111, .099, .108))), 'head', .06); m.add(hd(ell((.050, .580, .358), (.070, .082, .094))), 'head', .05, mirror=True); m.add(hd(ell((0, .668, .372), (.074, .044, .078))), 'head', .05)
+    m.add(hd(sup((0, .593, .446), (.071, .070, .096), 3.2, rot(4, 0, 0))), 'head', .060); m.add(hd(ell((.027, .560, .502), (.041, .035, .040))), 'head', .028, mirror=True)
+    m.add(hd(cone((0, .535, .385), (0, .5255, .478), .054, .028)), 'jaw', .028)
+    m.cut(hd(chain(NOSTRIL, [.0056, .0064, .0036])), .012, mirror=True); m.cut(hd(chain(PHIL, [.0008, .0014, .0020])), .016); m.cut(hd(chain(LIPS, [.0016, .0020, .0022, .0022, .0018, .0008])), .012, mirror=True)
+    m.add(hd(ring(tuple(V(*EYE) + norm(LOOK) * .0125), LOOK, .0360, .0080, .88, 0)), 'head', .030, mirror=True)
+    m.cut(hd(ell(tuple(V(*EYE) + norm(LOOK) * .003), (.0330, .0300, .0356), frame(LOOK))), .008, mirror=True)
+    ep = lambda u: np.sqrt(np.clip(1 - (np.clip(u, 0, 1) * 1.50 - .50) ** 2, 0, 1)) * (.86 + .14 * np.clip(u * 3, 0, 1))
+    m.add(hd(leaf(EARB, EART, EARS, EARW, .0120, cup=.40, bend=.05, prof=ep)), 'ear', .016, mirror=True); m.add(hd(ell((.089, .742, .261), (.014, .010, .010))), 'ear2', .012, mirror=True)
+    # short legs, long toes with a little web: four in front, three behind
+    m.add(cone((.090, .330, .172), (.104, .200, .147), .076, .049), 'farm', .06, mirror=True); m.add(cone((.104, .200, .147), (.108, .078, .165), .044, .032), 'fleg', .035, mirror=True); m.add(ell((.109, .032, .173), (.036, .026, .036)), 'fpaw', .025, mirror=True)
+    m.add(ell((.092, .320, -.262), (.086, .130, .120)), 'thigh', .07, mirror=True); m.add(cone((.110, .225, -.218), (.116, .122, -.306), .062, .036), 'shank', .05, mirror=True); m.add(cone((.116, .122, -.308), (.116, .056, -.288), .033, .030), 'hock', .025, mirror=True); m.add(ell((.117, .030, -.266), (.037, .025, .048)), 'hpaw', .025, mirror=True)
+    for dx, dz, L in ((-.027, -.004, .036), (-.009, .006, .042), (.010, .005, .040), (.028, -.006, .032)): m.add(cone((.109 + dx * .7, .024, .187 + dz), (.109 + dx, .0125, .187 + dz + L), .0125, .0085), 'fpaw', .009, mirror=True)
+    for dx, dz, L in ((-.025, 0, .040), (0, .008, .048), (.025, 0, .038)): m.add(cone((.117 + dx * .7, .024, -.238 + dz), (.117 + dx, .0130, -.238 + dz + L), .0140, .0095), 'hpaw', .009, mirror=True)
+    m.eyes = [dict(c=h(*EYE), r=ER * HS, look=LOOK)]; m.head = h(0, .60, .42)
+    m.fur = dict(hips=.040, spine=.040, chest=.034, neck=.032, head=.017, jaw=.012, ear=.006, ear2=.005, tail=.040, tail2=.040, tail3=.040, farm=.022, fleg=.012, fpaw=.006, thigh=.032, shank=.017, hock=.011, hpaw=.006)
+    m.flow = dict(hips=(0, -.35, -1), spine=(0, -.14, -1), chest=(0, -.22, -1), neck=(0, -.26, -1), head=(0, .10, -1), jaw=(0, -.3, -1), ear=(.2, 1, -.3), ear2=(.2, 1, -.3), tail=(0, -.8, -.6), tail2=(0, -.8, -.6), tail3=(0, -.8, -.6), farm=(0, -1, -.45), fleg=(0, -1, -.15), fpaw=(0, -.4, .9), thigh=(0, -.8, -.7), shank=(0, -1, -.4), hock=(0, -1, 0), hpaw=(0, -.3, .9))
+    def flowmap(v, n, C):                                                                                                     # hair starts at the nose; on the chest it hangs down; over the rump it turns down, away from the middle line
+        g = unh(v); r = g - V(0, .610, .640); r = r / (ln(r)[:, None] + 1e-6); k = smooth(.20, .15, ln((g - V(0, .610, .420)) * V(1, 1, .8))) * smooth(.755, .725, g[:, 1]); C = mix(C, r, k)
+        C = mix(C, V(0, -1, -.1), smooth(.25, .75, n[:, 2]) * (1 - k) * smooth(.05, .12, v[:, 2]))
+        b = smooth(-.32, -.44, v[:, 2]) * smooth(.15, .25, v[:, 1]); return mix(C, np.stack([np.sign(v[:, 0]) * .35 * smooth(0, .03, np.abs(v[:, 0])), np.full(len(v), -1.), np.full(len(v), -.25)], 1).astype(F), b)
+    m.flowmap = flowmap
+    m.furmap = lambda q, n: ~m.mine(q) * (1 - .36 * smooth(.125, .070, ln((unh(q) - V(0, .590, .520)) * V(1, 1, .9)))) * (1 + .60 * smooth(.10, .04, ln((unh(q) - V(.104, .555, .295)) * V(.8, 1, 1)))) * (1 - .35 * smooth(.24, .17, q[:, 1]) * smooth(.10, .05, np.abs(n[:, 1] + 1)))
+    m.bare = [(h(*EYE), .0338 * HS, .016), (hl(NOSTRIL), .0070, .008, .05), (hl(LIPS), .0025, .007, .25), (hl(PHIL), .001, .006, .45), ([(.082, .010, .230), (.136, .010, .220)], .012, .012), ([(.092, .010, -.195), (.142, .010, -.200)], .012, .012)]
+    m.gloss = [([(.082, .010, .230), (.136, .010, .220)], .010, .010, .35), ([(.092, .010, -.195), (.142, .010, -.200)], .010, .010, .35)]; m.focus = [(h(0, .580, .515), .105, 2.0)]; m.thin = dict(ear=.35, ear2=.45)
+    m.meta = dict(gait=dict(cad=2.9, reach=.22, back=.22, bounce=.032, pitch=4.5, flex=7, head=.96, roll=5, lead=.18, bound=.16, duty=.36, flop=.5, tail=0, wag=0, lidOpen=33, crouch=.01), look=dict(dense=9.5, lean=.90, pupil=.60, fuzz=1.0))
+    return m
+def paint(top, shade, tip, under, cheek, muzzle, skin, rim=(.115, .080, .068)):
+    top, shade, tip, under, cheek, muzzle, skin, rim = [V(*a) for a in (top, shade, tip, under, cheek, muzzle, skin, rim)]
+    def f(p, n, m):
+        x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]; q = np.stack([x, y, z], 1); g = unh(q); w = fbm(p * 9, 3, 2) - .5; w2 = fbm(p * V(16, 16, 5), 3, 7) - .5; head = smooth(.20, .27, z + .4 * (y - .55)) * smooth(.40, .47, y)
+        c = mix(np.broadcast_to(top, p.shape), shade, smooth(-.10, .30, w + .5 * w2 + .30 * smooth(.40, .56, y) * (1 - head) - .05)); c = mix(c, tip, smooth(.05, .30, w2 - .4 * w) * .55)
+        leg = smooth(.050, .075, x) * smooth(.27, .22, y); c = mix(c, under, smooth(.300, .215, y + w * .06) * .85 * (1 - .75 * leg)); c = mix(c, cheek, .75 * smooth(.095, .045, ln((g - V(.085, .575, .400)) * V(.7, 1, .8)) + w * .03) * head); c = mix(c, cheek, .55 * smooth(.056, .040, ln((g - V(.082, .660, .398)) * V(1, 1, .8))) * head)
+        c = mix(c, muzzle, .85 * smooth(.440, .545, g[:, 2] + w * .04 + .45 * (g[:, 1] - .59)) * head); no = near_line(g * V(1, 1, .5), spline(NOSTRIL) * V(1, 1, .5)); c = mix(c, skin, smooth(.0170, .0080, no) * .75); c = mix(c, rim * .55, smooth(.0085, .0052, no))
+        ear = smooth(.700, .712, g[:, 1]) * smooth(.050, .040, ln((g - V(.086, .732, .263)))); c = mix(c, skin, .8 * ear); c = mix(c, skin, smooth(.105, .045, y + w * .03) * .9); c = mix(c, rim, smooth(.016, .010, y) * smooth(.200, .217, np.where(z > 0, z, z + .425)))
+        c = mix(c, rim, smooth(.0398, .0343, ln(g - V(*EYE))) * .92); flat = V(1, 1, .08); front = smooth(.44, .46, g[:, 2]); c = mix(c, rim, smooth(.0036, .0015, near_line(g * flat, spline(LIPS) * flat)) * front * .85); c = mix(c, rim, smooth(.0026, .0009, near_line(g * flat, np.array(PHIL) * flat)) * front * .6); return mix(c, V(.27, .20, .16), smooth(.0070, .0050, m.whisker(p)) * (g[:, 0] > .066))
+    return f
+LOOKS = {
+    'a': dict(zh='棕色', en='Brown', color=paint((.660, .500, .345), (.530, .385, .260), (.800, .650, .470), (.775, .640, .470), (.760, .615, .445), (.500, .380, .290), (.300, .235, .205)), iris=(.100, .048, .018), lid=(.26, .140, .066)),
+}

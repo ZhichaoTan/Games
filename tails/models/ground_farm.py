@@ -7,8 +7,8 @@ def petal(c): return lambda r: Mesh([(-.05, .012, 0), (0, .02, -.032), (.055, .0
 def road():
     H = lambda u, v: (tnoise(u, v, 3, 5, 1) - .5) * .16 + (tnoise(u, v, 14, 4, 2) - .5) * .07 + (tnoise(u, v, 60, 2, 3) - .5) * .025
     def C(u, v, h): a = tnoise(u, v, 4, 5, 7); b = tnoise(u, v, 40, 3, 8); c = mix(V(.64, .50, .36), V(.80, .67, .50), smooth(.3, .7, a)); return c * (.88 + .24 * b)[:, None] * (1 + h * 1.6)[:, None]
-    P = [(.70, .66, .60), (.60, .55, .49), (.80, .74, .66), (.66, .56, .46)]
-    return [floor(S0, H, C), scatter(S0, 560, pebble(P, .018, .042), H, 1, .35), scatter(S0, 150, pebble(P, .045, .085), H, 2, .42), scatter(S0, 20, pebble(P, .10, .15), H, 3, .55), scatter(S0, 150, straw_, H, 4, .1, 8), scatter(S0, 26, petal((.98, .80, .85)), H, 5, 0, 12), scatter(S0, 24, petal((.50, .60, .28)), H, 6, 0, 12)]
+    P = [(.66, .57, .46), (.60, .51, .41), (.72, .63, .51), (.62, .50, .38), (.56, .52, .47)]
+    return [floor(S0, H, C), scatter(S0, 620, pebble(P, .014, .034), H, 1, .35), scatter(S0, 105, pebble(P, .036, .066), H, 2, .50), scatter(S0, 9, pebble(P, .075, .115), H, 3, .62), scatter(S0, 90, straw_, H, 4, .1, 8), scatter(S0, 26, petal((.98, .80, .85)), H, 5, 0, 12), scatter(S0, 24, petal((.50, .60, .28)), H, 6, 0, 12)]
 def clover(r):
     c = V(.40, .58, .20) * r.uniform(.8, 1.2); o = []; R = r.uniform(.05, .09); h = r.uniform(.05, .13)
     for k in range(3): m = blob((R * .62, .006, R * .56), tuple(c), (0, 0, R * .60), 1); m.v[:, 1] += np.abs(m.v[:, 0]) * .3; m.c *= (.82 + .30 * smooth(0, R, ln(m.v)))[:, None]; o.append(m.turn(0, k * 120, 0))
@@ -26,4 +26,4 @@ def flower(r, c):
 if __name__ == '__main__':
     w = sys.argv[1:] or ['road', 'land']
     if 'road' in w: bake_ground('farm-road', S0, road(), hi=.12)
-    if 'land' in w: bake_ground('farm-land', S0, land(), hi=.26)
+    if 'land' in w: bake_ground('farm-land', S0, land(), hi=.26, q=62)

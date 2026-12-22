@@ -14,13 +14,13 @@
   patch: { ice: { a: [.07, .27, .42], b: [.30, .58, .74], rim: [.80, .90, .97], k: [1, .9, .10, 1] }, water: { a: [.030, .075, .11], b: [.08, .15, .20], rim: [.60, .66, .74], k: [1, 1, .22, 0] }, mud: { a: [.085, .062, .050], b: [.26, .21, .18], rim: [.42, .38, .37], k: [.75, .40, 1, 0] } },
   water: { deep: [.020, .085, .13], shal: [.12, .30, .38], foam: [.88, .94, 1.0], flow: [.018, .030, 0, 1] },
   deco: [
-    { n: ['lamp'], row: 15, e: [1.25, 1.25], runs: [60, 120, .55], sc: [1, 1] }, { n: ['fenced', 'walled', 'fenced'], row: 3.8, e: [3.5, 3.5], runs: [22, 56, .34], sc: [1, 1], same: 50 },
-    { n: ['firC', 'firA', 'firC'], per: .74, e: [2.5, 7.5], sc: [.85, 1.2], big: 1.4, shade: 1.9, clump: .5 }, { n: ['firA', 'firB', 'birch', 'firA', 'firB'], per: 1.1, e: [7, 14], sc: [.95, 1.4], big: 2.1, shade: 2.4, clump: .45 },
+    { n: ['lamp'], row: 17, e: [1.25, 1.25], runs: [60, 120, .55], sc: [1, 1] }, { n: ['fenced', 'walled', 'fenced'], row: 3.8, e: [3.5, 3.5], runs: [22, 56, .34], sc: [1, 1], same: 50 },
+    { n: ['firC', 'firA', 'firC'], per: .66, e: [2.5, 7.5], sc: [.85, 1.2], big: 1.4, shade: 1.9, clump: .5 }, { n: ['firA', 'firB', 'birch', 'firA', 'firB'], per: 1.0, e: [7, 14], sc: [.95, 1.4], big: 2.1, shade: 2.4, clump: .45 },
     /* further out the light firs do */
     { n: ['firA.far', 'firB.far', 'firA.far', 'birch.far', 'firB.far'], per: 1.55, e: [14, 25], sc: [1, 1.5], big: 2.1, shade: 2.4, clump: .5 }, { n: ['firB.far', 'firA.far'], per: 5.0, e: [24, 52], sc: [1.1, 1.9], big: 2.2, clump: .55 },
     { n: ['snowman', 'deer', 'parcels', 'sled', 'stump'], per: .26, e: [1.9, 6], sc: [.95, 1.15], big: 1.2, shade: 1, face: 1 }, { n: ['sign'], per: .09, e: [.7, 1.4], sc: [1, 1.1], big: .6, face: 1 }, { n: ['stone', 'rock0', 'rock3', 'stone'], per: .40, e: [.9, 9], sc: [.55, 1.15], big: .9, tilt: .15 }, { n: ['block0'], per: .10, e: [3, 8], sc: [.9, 1.1], big: 1.4, face: 1 },
     { n: ['mound'], per: 1.1, e: [1.6, 14], sc: [.6, 1.5], big: .5 }, { n: ['bush1'], per: .35, e: [1.2, 6], sc: [.7, 1.1], big: .8, shade: 1 },
-    { n: ['berry', 'tuft', 'holly', 'berry', 'shroom'], per: 2.7, e: [.25, 2.8], sc: [.8, 1.25], near: 1, clump: .7, same: 9 }, { n: ['tuft', 'berry', 'holly'], per: 1.2, e: [2.6, 9], sc: [1, 1.5], near: 1, clump: .7, same: 14 },
+    { n: ['berry', 'tuft', 'holly', 'berry', 'shroom'], per: 2.7, e: [.25, 2.8], sc: [.8, 1.25], near: 1, clump: .7, same: 9 }, { n: ['tuft', 'berry', 'holly'], per: 1.0, e: [2.6, 9], sc: [1, 1.5], near: 1, clump: .7, same: 14 },
   ],
   marks: [{ n: 'xmas', every: 175, e: [6.5, 9.5], sc: 1, big: 4.4 }, { n: 'cabin', every: 150, e: [9.5, 13], sc: 1, big: 6.6, face: 1 }, { n: 'stall', every: 190, e: [3.8, 5.2], sc: 1, big: 3.2, face: 1 }],
   fly: [{ n: 'sleigh', every: 230, e: [13, 28], y: [9, 14], sc: [.95, 1.25] }, { n: 'balloon', every: 250, e: [18, 36], y: [11, 18], sc: [.9, 1.3] }],

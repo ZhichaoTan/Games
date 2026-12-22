@@ -1,4 +1,4 @@
-export { WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, Object3D, Group, Mesh, InstancedMesh, BufferGeometry, InstancedBufferGeometry, BufferAttribute, InstancedBufferAttribute,
+export { DataArrayTexture, InterleavedBufferAttribute, InstancedInterleavedBuffer, InterleavedBuffer, WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, Object3D, Group, Mesh, InstancedMesh, BufferGeometry, InstancedBufferGeometry, BufferAttribute, InstancedBufferAttribute,
   ShaderMaterial, Texture, DataTexture, Data3DTexture, CanvasTexture, DepthTexture, WebGLRenderTarget, Vector2, Vector3, Vector4, Matrix3, Matrix4, Quaternion, Euler, Color, Sphere, Box3, Frustum, Raycaster,
   SphereGeometry, PlaneGeometry, CylinderGeometry, RingGeometry, TorusGeometry, CircleGeometry,
   RepeatWrapping, ClampToEdgeWrapping, MirroredRepeatWrapping, LinearFilter, NearestFilter, LinearMipmapLinearFilter, LinearMipmapNearestFilter, RGBAFormat, RGFormat, RedFormat, DepthFormat, UnsignedByteType, UnsignedShortType, UnsignedIntType, HalfFloatType, FloatType,

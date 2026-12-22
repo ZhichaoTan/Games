@@ -45,9 +45,16 @@ vec4 tOut(vec3 c, vec3 w, float a){ return vec4(tTone(tFog(c, w) * uExpo), a); }
     return m;
   };
   /* its partner for the shadow picture: the same vertex work, nothing painted. cut = extra fragment code that may discard */
-  TT.depthMat = function (o) { return new THREE.ShaderMaterial(Object.assign({}, o, { uniforms: Object.assign({}, TT.U, o.uniforms || {}), vertexShader: TT.GLSL.vert + '\n' + o.vertexShader, fragmentShader: 'precision highp float; ' + (o.cut || '') + ' void main(){ ' + (o.cutMain || '') + ' gl_FragColor = vec4(1.0); }', defines: Object.assign({ DEPTH: 1 }, o.defines || {}) })); };
+  TT.depthMat = function (o) { const cut = o.cut || '', cm = o.cutMain || ''; o = Object.assign({}, o); delete o.cut; delete o.cutMain; return new THREE.ShaderMaterial(Object.assign(o, { uniforms: Object.assign({}, TT.U, o.uniforms || {}), vertexShader: TT.GLSL.vert + '\n' + o.vertexShader, fragmentShader: 'precision highp float; ' + cut + ' void main(){ ' + cm + ' gl_FragColor = vec4(1.0); }', defines: Object.assign({ DEPTH: 1 }, o.defines || {}) })); };
   /* a picture as a texture. o: { srgb: decode to linear in hardware, repeat, aniso, flip } */
   TT.loadTex = (url, o) => new Promise((ok, no) => { o = o || {}; const im = new Image(); im.onload = () => { const t = new THREE.Texture(im); t.flipY = !!o.flip; t.anisotropy = o.aniso || 4; if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; ok(t); }; im.onerror = () => no(new Error('picture ' + String(url).slice(0, 80))); im.src = url; });
+  /* sets sun, sky and fog for a world */
+  TT.light = function (W, k) { const L = W.light, U = TT.U; U.uSun.value.set(...L.sun).normalize(); U.uSunC.value.setRGB(...L.sunC); U.uSky.value.setRGB(...L.sky); U.uGround.value.setRGB(...L.ground); U.uExpo.value = L.expo; U.uFogC.value.setRGB(...L.fogC); U.uFogS.value.setRGB(...L.fogS); U.uFogP.value.set(...L.fogP); U.uWindV.value.set(L.wind[0], 0, L.wind[1]); U.uBend.value.set(L.bend || .0006, 0); };
+  /* the drawing surface. The canvas has no see-through channel of its own: hair and leaves write a coverage value there, and the page would shine through them */
+  TT.makeRenderer = function (cv, o) {
+    o = o || {}; const at = { alpha: false, antialias: o.aa !== false, depth: true, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!o.keep }, gl = cv.getContext('webgl2', at); if (!gl) return null;
+    const r = new THREE.WebGLRenderer({ canvas: cv, context: gl, antialias: at.antialias, alpha: false, stencil: false, preserveDrawingBuffer: at.preserveDrawingBuffer }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.autoClear = false; r.info.autoReset = false; TT.R = r; return r;
+  };
   TT.clamp = (x, a, b) => x < a ? a : x > b ? b : x; TT.lerp = (a, b, t) => a + (b - a) * t; TT.sstep = (a, b, x) => { x = TT.clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   TT.damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
 })();

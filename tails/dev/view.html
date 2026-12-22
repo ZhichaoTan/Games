@@ -3,7 +3,7 @@
 <script>
 /* ?a=pig,shiba&look=a&v=az,el,dist,height,z&n=frames across&rows=&run=1&mode=run|idle|jump|...&sh=shells  : a contact sheet of one move, or a still */
 const Q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight, num = (k, d) => Q.has(k) ? +Q.get(k) : d;
-const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(num('dpr', 1)); r.setSize(W, H); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.autoClear = false; TT.R = r; document.body.appendChild(r.domElement); TT.U.uFogP.value.w = 0; TT.U.uBend.value.set(0, 0);
+const r = TT.makeRenderer(document.body.appendChild(document.createElement('canvas')), { keep: true }); r.setPixelRatio(num('dpr', 1)); r.setSize(W, H); TT.U.uFogP.value.w = 0; TT.U.uBend.value.set(0, 0);
 const load = async n => { const [nm, lk] = n.split(':'); const b = await (await fetch('../assets/' + nm + '.bin')).arrayBuffer(), t = await TT.loadTex('../assets/' + nm + '-' + (lk || 'a') + '.webp'); const d = TT.parseAnimal(b), L = (d.H.meta.looks || {})[lk || 'a'] || {}; return new TT.Animal(d, t, Object.assign({}, L, { shells: num('sh', 26) })); };
 (async () => {
   const names = (Q.get('a') || 'pig').split(','), an = await Promise.all(names.map(load)), s = new THREE.Scene(), sh = new THREE.Scene(); s.background = null;

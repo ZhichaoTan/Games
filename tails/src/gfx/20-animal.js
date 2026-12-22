@@ -110,7 +110,7 @@ void main(){
     fade(k) {
       const on = k < .99; if (!on && !this.glass) return; this.u.uFade.value = on ? k : 1;
       if (!this.glass) this.glass = this.kit.map(([b, m]) => [{ uniforms: b.material.uniforms, transparent: true, colorWrite: false }, { uniforms: this.u, transparent: true, depthWrite: false, depthFunc: 4 /* equal */, alphaToCoverage: false }].map((q, i) => { const x = new THREE.Mesh(b.geometry, TT.mat(Object.assign({}, m, q))); x.frustumCulled = false; x.renderOrder = 60 + i; this.add(x); return x; }));
-      this.kit.forEach(([b], i) => { b.material.visible = !on; for (const x of this.glass[i]) { x.visible = on && b.visible; x.geometry = b.geometry; } });
+      this.kit.forEach(([b], i) => { b.material.visible = !on; for (const x of this.glass[i]) { x.visible = on && k > .015 && b.visible; x.geometry = b.geometry; } });
     }
     /* dt in seconds, s = what the animal is doing (see 25-rig.js) */
     pose(dt, s) { this.rig.pose(dt, s); }

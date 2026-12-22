@@ -26,7 +26,7 @@
     /* how much hair to draw at this distance; k = quality 0..1 */
     detail(d, k, me) { this.an.setLod((me && k > .1) || (d < 3.2 && k > .7) ? 0 : d < 17 ? 1 : 2); const n = Math.round(me ? 6 + 18 * k : d < 5 ? 5 + 11 * k : d < 12 ? 4 + 6 * k : d < 26 ? 3 + 3 * k : d < 60 ? 2 : 0); if (n !== this.shells) { this.shells = n; this.an.setShells(n); } }
     /* see-through: 1 = not at all. Used for the ghost and for whoever stands between the camera and the player */
-    veil(k, dt) { this.fd = this.fd === undefined ? k : damp(this.fd, k, 11, dt); this.an.fade(this.fd); }
+    veil(k, dt) { this.fd = this.fd === undefined ? k : damp(this.fd, k, 11, dt); this.an.fade(this.fd); if (this.fd < .1) this.shade.visible = false; }
     /* T, r = the runner in the rules, a = how far between the last two steps, t = race time */
     update(T, r, a, dt, t, V) {
       const s = lerp(r.ps, r.s, a), x = lerp(r.px, r.x, a), y = lerp(r.py, r.y, a), th = r.pth === undefined ? r.th : lerp(r.pth, r.th, a), o = this.o, F = T.frame(s, this.F || (this.F = {})), an = this.an, C = TT.RULES; this.s = s; this.x = x; this.y = y; T.pos(s, x, y, o); this.wx = o.x; this.wy = o.y; this.wz = o.z; this.yaw = F.yaw;
@@ -54,7 +54,7 @@
       if (r.tum > 0 && r.tum < r.tumD * .55 || r.spin > 0) { this.pt -= dt; if (this.pt < 0) { this.pt = .09; const a = t * 9; P.add({ x: o.x + cos(a) * .34 * S, y: o.y + 1.02 * S, z: o.z + sin(a) * .34 * S, vy: .1, s: [.20, .10], c: [1.6, 1.25, .35], a: 1, life: .32, i: 2, rot: a, add: .8 }); } }
       if (still && r.place <= 3 && R() < dt * 1.6) P.add({ x: o.x + rr(-.4, .4), y: o.y + .9, z: o.z + rr(-.4, .4), vy: .9, vx: rr(-.2, .2), s: [.10, .26], c: [1.5, .40, .48], a: 1, life: 1.2, i: 4, rot: rr(-.3, .3), add: .5 });
       /* the bubble */
-      const want = r.shield > 0 ? 1 : 0; if (want && !this.bub) { this.bub = TT.bubble(); V.fxg.add(this.bub); } if (this.bub) { this.bubA = damp(this.bubA, want, want ? 9 : 26, dt); this.bub.visible = this.bubA > .02 && this.vis; const k = (.80 + .06 * sin(t * 3)) * S * (.6 + .4 * this.bubA) * (r.shield > 0 && r.shield < 2 ? 1 + .04 * sin(t * 22) : 1); this.bub.position.set(o.x, o.y + .46 * S, o.z); this.bub.scale.setScalar(k); this.bub.material.uniforms.uA.value = this.bubA; }
+      const want = r.shield > 0 && !r.finish ? 1 : 0; if (want && !this.bub) { this.bub = TT.bubble(); V.fxg.add(this.bub); } if (this.bub) { this.bubA = damp(this.bubA, want, want ? 9 : 26, dt); this.bub.visible = this.bubA > .02 && this.vis; const k = (.80 + .06 * sin(t * 3)) * S * (.6 + .4 * this.bubA) * (r.shield > 0 && r.shield < 2 ? 1 + .04 * sin(t * 22) : 1); this.bub.position.set(o.x, o.y + .46 * S, o.z); this.bub.scale.setScalar(k); this.bub.material.uniforms.uA.value = this.bubA; }
       /* three chicks that fetch the snacks */
       if (r.chicks > 0 && V.things) { const M = this.M || (this.M = new Float32Array(9)), k = Math.min(1, r.chicks * 2, (7 - r.chicks) * 3); for (let i = 0; i < 3; i++) { const q = t * 3.4 + i * 2.09, dx = [-.95, .95, 0][i] + sin(q) * .3, ds = [.1, .1, -1.0][i] + cos(q * 1.3) * .35, h = Math.abs(sin(t * 13 + i * 2)) * .22, p = T.pos(this.s + ds, this.x + dx, h, this.o3 || (this.o3 = {})); TT.turnM(this.yaw + sin(q * 2) * .3, sin(t * 13 + i * 2) * .15, 0, M); V.things.put(h > .09 ? 'chick2' : 'chick', p.x, p.y, p.z, M, .95 * k); } }
     }

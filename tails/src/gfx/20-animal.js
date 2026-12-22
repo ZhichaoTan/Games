@@ -28,9 +28,10 @@ void main(){
   vec3 w = (modelMatrix * vec4(s, 1.0)).xyz + uDrag * L * h * h; vW = w; gl_Position = projectionMatrix * tView(w);
 }`;
   const FS = `
-uniform sampler2D uTex, uFurT; uniform sampler3D uHair; uniform float uFuzz, uPlush, uFill; uniform vec4 uStain, uGlow;
+uniform sampler2D uTex, uFurT; uniform sampler3D uHair; uniform float uFuzz, uPlush, uFill, uFade; uniform vec4 uStain, uGlow;
 varying vec3 vN, vW, vB, vT; varying vec2 vUv2; varying float vH, vAO, vL, vG;
 void main(){
+  if (uFade < .995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > uFade) discard;
   float a = 1.0, id = .5, tuft = .5, plush = smoothstep(.007, .022, vL) * uPlush; vec3 col = texture2D(uTex, vUv2).rgb; col = col * (col * (col * .305306 + .682171) + .012523) * .72; vec4 f = texture2D(uFurT, vUv2);
 #ifdef SHELL
   if (vL < .0010) discard;
@@ -68,8 +69,9 @@ void main(){
   vec3 s = vec3(dot(uHd[0], p), dot(uHd[1], p), dot(uHd[2], p)); vN = mat3(modelMatrix) * vec3(dot(uHd[0].xyz, n), dot(uHd[1].xyz, n), dot(uHd[2].xyz, n)); vec3 w = (modelMatrix * vec4(s, 1.0)).xyz; vW = w; gl_Position = projectionMatrix * tView(w);
 }`;
   const EFS = `
-uniform vec3 uIris, uLid; uniform vec2 uGaze; uniform float uPupil, uEyeLit; varying vec3 vN, vW, vO; varying float vK;
+uniform vec3 uIris, uLid; uniform vec2 uGaze; uniform float uPupil, uEyeLit, uFade; varying vec3 vN, vW, vO; varying float vK;
 void main(){
+  if (uFade < .995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > uFade) discard;
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW), o = normalize(vO); float sh = tShadow(vW + N * .06), nl = dot(N, uSun); vec3 c;
   if (vK > .5) { float e = abs(o.y); vec3 lid = mix(vec3(.02, .014, .012), uLid, smoothstep(.06, .24, e)); c = lid * (tAmb(N, .75) + uSunC * clamp(nl * .75 + .25, 0.0, 1.0) * sh); }
   else {
@@ -91,7 +93,7 @@ void main(){
     /* data = TT.parseAnimal(...), tex = the coat's picture, o: { shells, iris:[r,g,b], lid:[r,g,b], dense, lean, curl, fuzz, pupil } */
     constructor(data, tex, o) {
       super(); o = Object.assign({}, data.H.meta.look || {}, o || {}); const H = data.H, nb = H.bones.length, v = x => ({ value: x }); this.H = H; this.look = o; this.rig = new TT.Rig(H); const e = H.eyes[0];
-      const U = this.u = { uB: v(this.rig.P), uTex: v(tex), uHair: v(TT.noise3()), uFurT: v(TT.furMap(data)), uPlush: v(o.plush === undefined ? 1 : o.plush), uMid: v(new THREE.Vector3(...H.mid)), uHalf: v(H.half), uFur: v(H.fur), uShells: v(24), uLean: v(o.lean === undefined ? .7 : o.lean), uFuzz: v(o.fuzz || 1), uFill: TT.FILL, uDrag: v(new THREE.Vector3()),
+      const U = this.u = { uB: v(this.rig.P), uTex: v(tex), uHair: v(TT.noise3()), uFurT: v(TT.furMap(data)), uPlush: v(o.plush === undefined ? 1 : o.plush), uMid: v(new THREE.Vector3(...H.mid)), uHalf: v(H.half), uFur: v(H.fur), uShells: v(24), uLean: v(o.lean === undefined ? .7 : o.lean), uFuzz: v(o.fuzz || 1), uFill: TT.FILL, uFade: v(1), uDrag: v(new THREE.Vector3()),
         uStain: v(new THREE.Vector4(.16, .10, .055, 0)), uGlow: v(new THREE.Vector4(1, .9, .6, 0)), uHd: v(this.rig.headRows), uEyeC: v(new THREE.Vector3(...e.c)), uEyeF: v(new THREE.Vector3(...e.look)), uEyeR: v(e.r), uLids: v(this.rig.lids), uGaze: v(this.rig.gaze), uIris: v(new THREE.Color(...(o.iris || [.16, .075, .03]))), uLid: v(new THREE.Color(...(o.lid || [.5, .25, .12]))), uPupil: v(o.pupil || .5), uEyeLit: v(1) };
       const D = { NB3: nb * 3 }, add = (g, m, ord) => { const x = new THREE.Mesh(g, m); x.frustumCulled = false; x.renderOrder = ord || 0; this.add(x); return x; };
       this.skin = add(data.geo, TT.mat({ uniforms: U, vertexShader: VS, fragmentShader: FS, defines: D }), 2);

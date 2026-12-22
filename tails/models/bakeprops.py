@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Packs the props of one world into one file: assets/<world>.bin
-   python bakeprops.py farm [--only tree1,fence] [--stats]     (needs bpy for the shade; see README_PROPS.md)
+   python bakeprops.py farm [--only tree1,fence] [--stats] [--repack: nothing is built again, only the file is written]     (needs bpy for the shade; see README_PROPS.md)
 props/<world>.py has PROPS = {name: function() -> propkit.Mesh or dict(mesh=Mesh, far=Mesh, meta={...})}. `far` = a lighter version for the distance."""
 import numpy as np, json, struct, os, sys, time, zlib, importlib.util
 from concurrent.futures import ProcessPoolExecutor
@@ -37,12 +37,19 @@ def make(job):
         if lod is not None and len(lod) < m.f.size * .75: b['idx2'] = lod.astype(np.uint16)
         out[nm] = dict(b=b, info=dict(nv=len(m.v), ni=int(m.f.size), mid=[round(float(x), 5) for x in mid], half=round(half, 5), lo=[round(float(x), 3) for x in lo], hi=[round(float(x), 3) for x in hi], **({'meta': meta} if meta else {})), t=time.time() - t0)
     return name, out
+def coarse(b, half, fine=.0014):
+    """points, normals and colours on coarser steps: no difference to the eye, but the file packs a fifth smaller"""
+    g = 2 ** max(0, int(np.floor(np.log2(fine / half * 32767)))); b = dict(b); p = b['pos'].astype(np.int32); p[:, :3] = np.clip(np.round(p[:, :3] / g) * g, -32767, 32767); b['pos'] = p.astype(np.int16); n = b['nrm'].astype(np.int32); n[:, :3] = np.clip(np.round(n[:, :3] / 4) * 4, -127, 127); n[:, 3] = np.clip(np.round(n[:, 3] / 3) * 3, 0, 127); b['nrm'] = n.astype(np.int8); c = b['col'].astype(np.int32); c[:, :3] = np.clip(np.round(c[:, :3] / 4) * 4, 0, 255); b['col'] = c.astype(np.uint8); return b
 def main():
-    a = sys.argv[1:]; w = a[0]; only = a[a.index('--only') + 1].split(',') if '--only' in a else None; names = list(load(w).PROPS); cache = os.path.join(here, '.cache', w + '.props'); import pickle; old = pickle.load(open(cache, 'rb')) if os.path.exists(cache) else {}; t0 = time.time(); todo = [n for n in names if not only or n in only or n not in old]
-    with ProcessPoolExecutor(min(3, max(1, len(todo)))) as ex: res = dict(ex.map(one, [(w, n) for n in todo]))
+    a = sys.argv[1:]; w = a[0]; only = a[a.index('--only') + 1].split(',') if '--only' in a else None; names = list(load(w).PROPS); cache = os.path.join(here, '.cache', w + '.props'); import pickle; old = pickle.load(open(cache, 'rb')) if os.path.exists(cache) else {}; t0 = time.time(); todo = [n for n in names if n not in old] if '--repack' in a else [n for n in names if not only or n in only or n not in old]
+    res = {}
+    if todo:
+        with ProcessPoolExecutor(min(3, len(todo))) as ex: res = dict(ex.map(one, [(w, n) for n in todo]))
     for n in names:
         if not res.get(n): res[n] = old.get(n) or {}
     os.makedirs(os.path.dirname(cache), exist_ok=True); pickle.dump(res, open(cache, 'wb')); M = {}; parts = []; at = 0
+    for r in res.values():
+        for q in r.values(): q['b'] = coarse(q['b'], q['info']['half'])
     for key in ('pos', 'nrm', 'col', 'ext', 'uv', 'idx', 'idx2'):
         for n in names:
             for nm, q in res[n].items():

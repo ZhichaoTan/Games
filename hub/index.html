@@ -390,8 +390,8 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
 /* the four cards whose picture is one drawing (this one, Shiba Stack, Puffy Pals, Corner Café): under a finger or the mouse the whole drawing
    comes a little closer. A part inside a drawing is never given a translate, rotate or scale of its own here: a part that has one can't have its
    animation run off the main thread, and the page would then be redrawn on every frame for as long as the card is on screen */
-.mtfan,.sbfan,.mxfan,.cffan,.bhfan{transition:scale .6s cubic-bezier(.2,.8,.2,1)}
-.game:active :is(.mtfan,.sbfan,.mxfan,.cffan,.bhfan),:is(.g-moontide,.g-shiba,.g-match,.g-cafe,.g-hoops):is(:hover,.focus) :is(.mtfan,.sbfan,.mxfan,.cffan,.bhfan){scale:1.045}
+.mtfan,.sbfan,.mxfan,.cffan,.bhfan,.tlfan{transition:scale .6s cubic-bezier(.2,.8,.2,1)}
+.game:active :is(.mtfan,.sbfan,.mxfan,.cffan,.bhfan,.tlfan),:is(.g-moontide,.g-shiba,.g-match,.g-cafe,.g-hoops,.g-tails):is(:hover,.focus) :is(.mtfan,.sbfan,.mxfan,.cffan,.bhfan,.tlfan){scale:1.045}
 
 /* ----- Shiba Stack: the lobby's picture, a night garden with a tower of sleepy blocks, one falling in, and the shiba ----- */
 .g-shiba{--glow:rgba(242,150,80,.36);background:linear-gradient(172deg,#4b2b60 0%,#2b183d 46%,#130a1d 100%)}
@@ -442,6 +442,18 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
 .bhfan .bh-spin,.bhfan .bh-sq,.bhfan .bh-sq2,.bhfan .bh-blink,.bhfan .bh-blink2,.bhfan .bh-tw{transform-box:fill-box;transform-origin:50% 50%}
 .bhfan .bh-sq,.bhfan .bh-sq2{transform-origin:50% 100%}
 
+/* ----- Tilty Tails: a photo-like meadow in the morning with the pack running towards you, every animal a cut-out of its own that hops along. The
+   edges of the meadow melt into the card, so it also sits well on a card much wider than the drawing ----- */
+.g-tails{--glow:rgba(96,178,232,.36);background:linear-gradient(172deg,#4595c9 0%,#1b5480 44%,#081f30 100%)}
+.g-tails .art::before{display:none}
+.g-tails .lock .tseal{background:linear-gradient(160deg,#f0634a,#c2331f);color:#fff3e4}
+.tlfan{position:absolute;left:50%;top:-23px;width:420px;height:236px;margin-left:-203px;transform-origin:50% 80%}
+.tlfan img{display:block;width:100%;height:auto;-webkit-user-drag:none;user-select:none}
+.tl-bk{position:absolute;inset:0;-webkit-mask-image:linear-gradient(#000 70%,transparent 90%);mask-image:linear-gradient(#000 70%,transparent 90%)}
+.tl-bk img{-webkit-mask-image:linear-gradient(90deg,transparent,#000 13% 87%,transparent);mask-image:linear-gradient(90deg,transparent,#000 13% 87%,transparent)}
+.tl-a{position:absolute}
+.tl-a img{transform-origin:50% 96%}
+
 /* ----- how each picture arrives: the cards are dealt, the tiles stand up, the pieces are set down ----- */
 .rv .pc,.rv .mt,.rv .ct{transition:rotate .75s var(--ease) calc(var(--d) + var(--k,0s) + .2s),translate .75s var(--ease) calc(var(--d) + var(--k,0s) + .2s),opacity .35s ease calc(var(--d) + var(--k,0s) + .2s)}
 .game.rv:not(.in) .pc,.game.rv:not(.in) .mt,.game.rv:not(.in) .ct{rotate:0deg;translate:0 30px;opacity:0}
@@ -464,8 +476,11 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
 .game.rv:not(.in) .chp.h2{translate:82px 70px}
 .rv .chfloor{transition:opacity .9s ease calc(var(--d) + .1s)}
 .game.rv:not(.in) .chfloor{opacity:0}
-.rv .mtfan,.rv .sbfan,.rv .mxfan,.rv .cffan,.rv .bhfan{transition:scale 1s var(--ease) calc(var(--d) + .12s)}
+.rv .mtfan,.rv .sbfan,.rv .mxfan,.rv .cffan,.rv .bhfan,.rv .tlfan{transition:scale 1s var(--ease) calc(var(--d) + .12s)}
 .game.rv:not(.in) :is(.mtfan,.sbfan,.mxfan,.cffan,.bhfan){scale:.92}
+.game.rv:not(.in) .tlfan{scale:1.1}
+.rv .tl-a{transition:translate .7s var(--spring) calc(var(--d) + var(--k,0s) + .2s),opacity .3s ease calc(var(--d) + var(--k,0s) + .2s)}
+.game.rv:not(.in) .tl-a{translate:0 22px;opacity:0}
 
 @media (prefers-reduced-motion:no-preference){
   .pfan,.mfan,.xfan,.cfan,.chfan,.mtfan,.sbfan,.mxfan,.cffan,.bhfan{animation:float 6s ease-in-out infinite}
@@ -479,6 +494,7 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
   .bhfan .bh-tw{animation:twg 3s ease-in-out infinite}
   .bhfan .bh-t2{animation-delay:-1s}
   .bhfan .bh-t3{animation-delay:-2s}
+  .tl-a img{animation:tlhop .92s cubic-bezier(.36,0,.64,1) var(--h,0s) infinite}
   .mfan{animation-delay:-3s}
   .xfan{animation-delay:-1.5s}
   .cfan{animation-delay:-4.5s}
@@ -542,6 +558,7 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
   .bs{animation:tw var(--t) ease-in-out var(--dl) infinite}
   .moon .halo{animation:halo 7s ease-in-out infinite}
 }
+@keyframes tlhop{0%,100%{transform:translateY(1.2%) scale(1.012,.985)}45%{transform:translateY(-4.2%) rotate(var(--r,0deg)) scale(.994,1.008)}}
 @keyframes float{50%{transform:translateY(-5px)}}
 @keyframes bhfly{0%,100%{transform:translate(0,0)}50%{transform:translate(5px,-5px)}}
 @keyframes bhspin{to{transform:rotate(360deg)}}
@@ -759,7 +776,7 @@ html.modal{overflow:hidden}
   </div>
 </div>
 <div class="sr" id="live" aria-live="polite"></div>
-<noscript><p style="padding:24px;font:16px/2 system-ui"><a href="poker/">Midnight Hold'em</a> · <a href="mahjong/">Sichuan Mahjong</a> · <a href="xiangqi/">Xiangqi</a> · <a href="cipher/">Cipher</a> · <a href="moontide/">Moontide</a> · <a href="shiba/">Shiba Stack</a> · <a href="match/">Puffy Pals</a> · <a href="chess/">Chess</a> · <a href="cafe/">Corner Café</a> · <a href="hoops/">Boing Hoops</a></p></noscript>
+<noscript><p style="padding:24px;font:16px/2 system-ui"><a href="poker/">Midnight Hold'em</a> · <a href="mahjong/">Sichuan Mahjong</a> · <a href="xiangqi/">Xiangqi</a> · <a href="cipher/">Cipher</a> · <a href="moontide/">Moontide</a> · <a href="shiba/">Shiba Stack</a> · <a href="match/">Puffy Pals</a> · <a href="chess/">Chess</a> · <a href="cafe/">Corner Café</a> · <a href="hoops/">Boing Hoops</a> · <a href="tails/">Tilty Tails</a></p></noscript>
 <script>/*@@ART@@*/</script>
 <script>
 (function () {
@@ -794,6 +811,7 @@ html.modal{overflow:hidden}
     E('chess', '<g fill="currentColor" transform="translate(-.6 -.2) scale(.248)"><path d="M65.5 76.4c1.7-8.3 5.5-14.6 6.7-24.6 1.5-12.6-3.6-25.4-15.4-31.6l-2.9-9.1-6.6 6.4-3.9-6.2-2.8 9.2C33 23.6 25.6 32.4 21.9 43.6c-.9 2.8-.1 5.2 2.2 6.6 2.5 1.6 5.3 1.1 7.4-.8l6.8-6.1c2.6-1.7 5.5-1.8 8.3-.6-1.3 6.6-6.8 11.9-11 17.3-3.1 4-4.6 9.7-4.7 16.4z"/><path d="M20.5 88.5c0-5.4 3.4-8.3 7.6-8.3h43.8c4.2 0 7.6 2.9 7.6 8.3v1.1c0 1.6-1.3 2.9-2.9 2.9H23.4c-1.6 0-2.9-1.3-2.9-2.9z"/></g>') +
     E('cafe', '<path fill="currentColor" d="M3.6 11.2h13.8l-1.3 7c-.3 1.8-1.8 2.6-5.6 2.6s-5.3-.8-5.6-2.6z"/><path d="M17.5 12.9c3.6 0 3.6 4.9-.8 4.9M7.7 8.1c-1.3-2 1.3-3.3 0-5.4M13.3 8.1c-1.3-2 1.3-3.3 0-5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>') +
     E('hoops', '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.9" stroke-width="2.4"/><path d="M3.2 12h17.6M12 3.2v17.6M6 5.6c3.1 3.6 3.1 9.2 0 12.8M18 5.6c-3.1 3.6-3.1 9.2 0 12.8"/></g>') +
+    E('tails', '<path fill="currentColor" fill-rule="evenodd" transform="rotate(20 12 12)" d="M8.9 2.6h6.2a2.5 2.5 0 0 1 2.5 2.5v13.8a2.5 2.5 0 0 1-2.5 2.5H8.9a2.5 2.5 0 0 1-2.5-2.5V5.1a2.5 2.5 0 0 1 2.5-2.5zM12 11.7c-1.8 0-3.5 2-3.5 3.5 0 1.2.9 1.7 1.8 1.6.6-.1 1.1-.3 1.7-.3s1.1.2 1.7.3c.9.1 1.8-.4 1.8-1.6 0-1.5-1.7-3.5-3.5-3.5zM8.5 9.3a1.05 1.3 0 1 0 0 2.6 1.05 1.3 0 0 0 0-2.6zM10.8 7a1.05 1.4 0 1 0 0 2.8 1.05 1.4 0 0 0 0-2.8zM13.3 7a1.05 1.4 0 1 0 0 2.8 1.05 1.4 0 0 0 0-2.8zM15.5 9.3a1.05 1.3 0 1 0 0 2.6 1.05 1.3 0 0 0 0-2.6z"/><path d="M2.7 9.1c-.8 1.9-.8 3.9 0 5.8M21.3 9.1c.8 1.9.8 3.9 0 5.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>') +
     E('pick', '<path fill="currentColor" d="M10.5 3.2c.5 4.7 2.2 6.4 6.9 6.9-4.7.5-6.4 2.2-6.9 6.9-.5-4.7-2.2-6.4-6.9-6.9 4.7-.5 6.4-2.2 6.9-6.9zM18.3 14.2c.3 2.4 1.1 3.2 3.5 3.5-2.4.3-3.2 1.1-3.5 3.5-.3-2.4-1.1-3.2-3.5-3.5 2.4-.3 3.2-1.1 3.5-3.5z"/>');
   document.body.insertAdjacentHTML('afterbegin', Art.sprite(/*@@SEAL@@*/'') +
     '<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">' +
@@ -808,6 +826,7 @@ html.modal{overflow:hidden}
     I('h-bot', '<rect x="5" y="8" width="14" height="11" rx="3.5"/><path d="M12 8V5"/><path d="M9.5 13h.01M14.5 13h.01" stroke-width="2.6"/>') +
     I('h-more', '<rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><path d="M16.75 13.8v5.9M13.8 16.75h5.9"/>') +
     I('h-go', '<path d="M5 12h13.5M13 6.5l5.5 5.5-5.5 5.5"/>') +
+    I('h-tilt', '<rect x="7.7" y="3.8" width="8.6" height="16.4" rx="2.3" transform="rotate(20 12 12)"/><path d="M3.2 9.2a8 8 0 0 0 0 5.6M20.8 9.2a8 8 0 0 1 0 5.6"/>') +
     I('h-pad', '<rect x="2.8" y="7" width="18.4" height="11" rx="5.5"/><path d="M7.5 10.6v3.8M5.6 12.5h3.8"/><path d="M15.4 11.4h.01M17.8 13.6h.01" stroke-width="2.6"/>') +
     I('h-me', '<circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20c.6-3.9 3.4-6 7.2-6s6.6 2.1 7.2 6"/>') +
     '</svg>');
@@ -856,6 +875,8 @@ html.modal{overflow:hidden}
   // the café picture, drawn by cafe/src/art.js (no words in it)
   const CFSCENE = /*@@CFART@@*/'';
   // the Boing Hoops picture: the orange blob has just thrown, the ball is on its way to the hoop, the purple blob waits with its own ball (no words)
+  // the pack: the meadow and six cut-out animals (tails/src/card/, put in by build.py), the furthest first
+  const TLSCENE = /*@@TLART@@*/'';
   const BHSCENE = '<svg class="bh-scene" viewBox="0 0 354 188" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="bh-o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".55" stop-color="#ffb340"/><stop offset="1" stop-color="#e98a1c"/></linearGradient><linearGradient id="bh-p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5b6ff"/><stop offset=".55" stop-color="#b07cff"/><stop offset="1" stop-color="#8350e0"/></linearGradient><linearGradient id="bh-j" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa8cb"/><stop offset="1" stop-color="#f0609a"/></linearGradient><linearGradient id="bh-w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8ad8ff"/><stop offset="1" stop-color="#4aa8ff"/></linearGradient><radialGradient id="bh-b" cx=".36" cy=".32" r=".75"><stop offset="0" stop-color="#ffb26a"/><stop offset=".6" stop-color="#ff7d2a"/><stop offset="1" stop-color="#d9531a"/></radialGradient><symbol id="bh-blob" viewBox="-36 -52 72 56" overflow="visible"><path d="M-31 0C-34-30-19-48 0-48S34-30 31 0Q0 5-31 0z"/></symbol></defs><path class="bh-path" d="M82 98Q118 6 168 40" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 9" opacity=".55"/><g class="bh-hoop"><rect x="213" y="6" width="9" height="62" rx="4" fill="#fffaf0" stroke="#1f1b3a" stroke-width="3"/><path class="bh-net" d="M154 48l6 30h22l6-30M160 48l7 30M168 48l3 30M176 48l-1 30M183 48l-5 30M157 62h28M159 72h24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".9"/><rect x="148" y="43" width="66" height="9" rx="4.5" fill="#ff5a36" stroke="#1f1b3a" stroke-width="3"/></g><g class="bh-jl"><rect x="24" y="148" width="100" height="22" rx="11" fill="url(#bh-j)" stroke="#1f1b3a" stroke-width="3.2"/><path d="M36 154h40" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/></g><rect x="236" y="148" width="96" height="22" rx="9" fill="url(#bh-w)" stroke="#1f1b3a" stroke-width="3.2"/><path d="M248 154h34" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/><g transform="translate(74 148)"><g class="bh-sq"><use href="#bh-blob" x="-36" y="-52" width="72" height="56" fill="url(#bh-o)" stroke="#1f1b3a" stroke-width="3.4"/><ellipse cx="-12" cy="-36" rx="8" ry="5" fill="#fff" opacity=".55" transform="rotate(-22 -12 -36)"/><ellipse cx="-18" cy="-16" rx="5.5" ry="3.2" fill="#ff7f6b" opacity=".55"/><ellipse cx="18" cy="-16" rx="5.5" ry="3.2" fill="#ff7f6b" opacity=".55"/><g class="bh-blink"><ellipse cx="-9" cy="-25" rx="4.2" ry="5.6" fill="#1f1b3a"/><ellipse cx="11" cy="-25" rx="4.2" ry="5.6" fill="#1f1b3a"/><circle cx="-7.6" cy="-27" r="1.6" fill="#fff"/><circle cx="12.4" cy="-27" r="1.6" fill="#fff"/></g><path d="M-3-15q4 5 8 0" fill="#1f1b3a" stroke="#1f1b3a" stroke-width="2" stroke-linejoin="round"/></g></g><g transform="translate(284 148)"><g class="bh-sq2"><use href="#bh-blob" x="-36" y="-52" width="72" height="56" fill="url(#bh-p)" stroke="#1f1b3a" stroke-width="3.4"/><ellipse cx="-12" cy="-36" rx="8" ry="5" fill="#fff" opacity=".5" transform="rotate(-22 -12 -36)"/><ellipse cx="-17" cy="-16" rx="5.5" ry="3.2" fill="#ff8fc0" opacity=".6"/><ellipse cx="19" cy="-16" rx="5.5" ry="3.2" fill="#ff8fc0" opacity=".6"/><g class="bh-blink2"><ellipse cx="-12" cy="-25" rx="4.2" ry="5.6" fill="#1f1b3a"/><ellipse cx="8" cy="-25" rx="4.2" ry="5.6" fill="#1f1b3a"/><circle cx="-13.6" cy="-27" r="1.6" fill="#fff"/><circle cx="6.4" cy="-27" r="1.6" fill="#fff"/></g><ellipse cx="-1" cy="-14" rx="3.2" ry="3.8" fill="#1f1b3a"/><g transform="translate(-4 -66)"><circle r="14" fill="url(#bh-b)" stroke="#1f1b3a" stroke-width="2.8"/><path d="M-14 0h28M0-14v28M-9.5-10.5q6 10.5 0 21M9.5-10.5q-6 10.5 0 21" fill="none" stroke="#1f1b3a" stroke-width="1.8"/></g></g></g><g class="bh-fly"><g transform="translate(142 22)"><path d="M-38 24q14-16 26-20" fill="none" stroke="#ffe2a8" stroke-width="10" stroke-linecap="round" opacity=".28"/><g class="bh-spin"><circle r="15" fill="url(#bh-b)" stroke="#1f1b3a" stroke-width="3"/><path d="M-15 0h30M0-15v30M-10-11q6.5 11 0 22M10-11q-6.5 11 0 22" fill="none" stroke="#1f1b3a" stroke-width="2"/></g></g></g><path class="bh-tw" d="M108 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffe16a"/><path class="bh-tw bh-t2" d="M246 98l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" fill="#fff"/><path class="bh-tw bh-t3" d="M30 60l1.4 3.4 3.4 1.4-3.4 1.4-1.4 3.4-1.4-3.4-3.4-1.4 3.4-1.4z" fill="#ffe16a"/></svg>';
   const tile = (cls, t) => `<div class="mt ${cls}"><i class="tb"></i><i class="tf">${t == null ? '' : `<svg viewBox="0 0 60 80"><use href="#t${t}"/></svg>`}</i></div>`;
   // the colour each game's own page opens on (its theme-color), so the way in ends on the colour the game starts with
@@ -942,6 +963,14 @@ html.modal{overflow:hidden}
       chips: { en: [['h-online', 'Online'], ['h-pad', 'Same screen'], ['h-bot', 'Bots']], zh: [['h-online', '联机'], ['h-pad', '同屏'], ['h-bot', '电脑陪练']] },
       en: { name: 'Boing Hoops', desc: 'A one-button basketball race, online or on one screen. Tap to aim, hold to power up, let go to shoot. 123 courts with magnets, pipes, black holes and a monster to beat. Switch on the extras to knock each other out, jump and grab items.', players: '1 to 2 players' },
       zh: { name: '弹弹投篮', desc: '一个键就能玩的投篮对决，能联机也能同屏。按一下定方向，按住蓄力，松开投篮。123 个球场，有磁铁、水管、黑洞，还能打怪兽。打开特殊玩法，可以打晕对方、跳起来顶球、抢道具。', players: '1 到 2 人' } },
+    { id: 'tails', href: 'tails/', added: '2026-12-22', c: '#7cc8f7', short: { en: 'Tilty Tails', zh: '撒欢快跑' },
+      lock: zh => zh ? `<span class="w"><span class="w1 br">撒欢快跑</span></span><span class="tseal" aria-hidden="true">竞速</span>`
+        : `<span class="w"><span class="w1">Tilty Tails</span><span class="w2">TILT-TO-STEER RACING</span></span>`,
+      // 游戏里的六只小动物在草地上迎面跑来；画里没有字，两种语言通用
+      art: () => `<div class="tlfan">${TLSCENE}</div>`,
+      chips: { en: [['h-online', 'Online'], ['h-tilt', 'Tilt to steer'], ['h-bot', 'Bots']], zh: [['h-online', '联机'], ['h-tilt', '倾斜转弯'], ['h-bot', '电脑']] }, pic: 'h-people',
+      en: { name: 'Tilty Tails', desc: 'Tilt your phone left and right to steer a piglet, a puppy or a kitten through the race. Dodge what is in the way, grab items, and jump off ramps for tricks. Twelve tracks in four places, for up to six friends online.', players: '1 to 6 players' },
+      zh: { name: '撒欢快跑', desc: '左右倾斜手机，带着小猪、小狗、小猫一路飞奔。躲开路上的障碍，抢道具，跳起来做花样动作。四个地方，十二条赛道，联机最多六个人一起跑。', players: '1 到 6 人' } },
   ];
 
   const S = {

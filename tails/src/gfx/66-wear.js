@@ -1,0 +1,31 @@
+/* Hats, scarves, glasses and packs on the animals. A piece hangs on one bone and follows it; where it sits on each animal is in the table. */
+(function () {
+  'use strict';
+  /* per animal, all in the resting pose: hat = middle and radius of a ball that fills the top of the head [height, z, radius, turned back], neck = the ring round the neck [height, z, radius, leaning forward], eyes [height, z, half the distance], back [height, z, half the width] */
+  const FIT = TT.FIT = {
+    pig: { hat: [.672, .462, .176, .02], neck: [.556, .312, .212, 1.02], eyes: [.692, .616, .108], back: [.722, -.03, .205] },
+    shiba: { hat: [.805, .335, .155, .10], neck: [.655, .262, .158, .59], eyes: [.8085, .470, .0725], back: [.640, -.02, .165] },
+    corgi: { hat: [.668, .335, .152, .08], neck: [.512, .256, .168, .57], eyes: [.658, .474, .0725], back: [.500, -.04, .165] },
+    cat: { hat: [.712, .330, .138, .06], neck: [.552, .246, .130, .65], eyes: [.692, .446, .0640], back: [.566, -.03, .148] },
+    bunny: { hat: [.592, .300, .116, .04], neck: [.464, .168, .148, .52], eyes: [.598, .366, .0800], back: [.566, .00, .156] },
+    lamb: { hat: [.806, .285, .128, .06], neck: [.672, .226, .137, .54], eyes: [.812, .392, .0800], back: [.690, -.02, .162] },
+    redpanda: { hat: [.628, .338, .152, .06], neck: [.486, .250, .168, .61], eyes: [.630, .464, .0700], back: [.548, -.01, .170] },
+    capybara: { hat: [.636, .352, .136, .06], neck: [.540, .262, .172, .48], eyes: [.690, .420, .0840], back: [.588, -.04, .190] },
+  };
+  /* small changes for one piece: bigger, higher, further forward (in parts of the radius) */
+  const FINE = { cape: [1.03, 0, 0] };
+  const M = new THREE.Matrix4(), Mb = new THREE.Matrix4();
+  /* the matrix of a bone in the animal's own space (from the rows the skin uses) */
+  const bone = (P, i, m) => { const d = i * 12; m.set(P[d], P[d + 1], P[d + 2], P[d + 3], P[d + 4], P[d + 5], P[d + 6], P[d + 7], P[d + 8], P[d + 9], P[d + 10], P[d + 11], 0, 0, 0, 1); return m; };
+  TT.wearFit = (kind, k) => {
+    const f = FIT[kind], o = new THREE.Object3D(), p = TT.WEAR_PLACE[k], q = p === 'hat' ? f.hat : p === 'neck' ? f.neck : p === 'face' ? f.eyes : f.back, z = Object.assign([1, 0, 0], FINE[k], (f.fine || {})[k]), r = q[2] * z[0];
+    o.position.set(0, q[0] + z[1] * q[2], q[1] + z[2] * q[2]); o.rotation.x = p === 'hat' ? -q[3] : p === 'neck' ? q[3] : p === 'face' ? -.07 : 0; o.scale.setScalar(r); o.updateMatrix(); o.bone = p === 'hat' || p === 'face' ? 'head' : p === 'neck' ? 'neck' : 'spine'; return o;
+  };
+  TT.WEAR_PLACE = { strawhat: 'hat', bow: 'hat', party: 'hat', wreath: 'hat', santa: 'hat', yuzu: 'hat', crownhat: 'hat', bell: 'neck', scarf: 'neck', bandana: 'neck', shades: 'face', pack: 'back', cape: 'back' };
+  /* wear: { hat, neck, face, back } = names of pieces, or null */
+  TT.dressUp = (a, kind, wear) => { const L = []; for (const p of ['hat', 'neck', 'face', 'back']) { const k = wear && wear[p]; if (k && TT.WEAR_PLACE[k]) { const f = TT.wearFit(kind, k); L.push({ k, m: f.matrix.clone(), b: a.an.rig.B[f.bone] }); } } a.wear = L; };
+  /* called for every picture, after the pose: puts the pieces into the list of things to draw */
+  TT.drawWear = (a, S) => { if (!a.wear || !a.wear.length || !a.vis || a.fd < .55) return; const P = a.an.rig.P, W = a.an.matrixWorld; for (const w of a.wear) { if (!S.has(w.k)) continue; M.multiplyMatrices(W, bone(P, w.b, Mb)).multiply(w.m); S.putM(w.k, M); } };
+  /* the other runners like to dress up too */
+  TT.botWear = seed => { const r = TT.rng(seed * 3 + 11), o = {}, pick = p => { const L = Object.keys(TT.WEAR_PLACE).filter(k => TT.WEAR_PLACE[k] === p && k !== 'crownhat' && k !== 'santa'); return L[Math.floor(r() * L.length)]; }; if (r() < .30) o.hat = pick('hat'); if (r() < .34) o.neck = pick('neck'); if (r() < .08) o.face = 'shades'; if (r() < .10) o.back = 'pack'; return o; };
+})();

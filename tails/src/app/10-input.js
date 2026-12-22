@@ -1,0 +1,39 @@
+/* Steering: tilt of the phone, a finger that drags, or keys. Jump, dash and item come from taps and keys.
+   In.steer is -1 (left) .. 1 (right). */
+(function () {
+  'use strict';
+  const { clamp } = TT, PI = Math.PI, D = PI / 180, sin = Math.sin, cos = Math.cos;
+  const In = TT.In = { steer: 0, roll: 0, mode: '', jump: 0, dash: 0, item: 0, live: 0, on: false, seen: 0, touch: matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window, keys: {} };
+  /* ---- tilt. The pull of the earth in the phone's own space (x right, y up the screen, z out of the screen), turned with the screen */
+  let g = null, g0 = null, X0 = null, want = false, last = 0;
+  const ang = () => { const o = screen.orientation; return ((o && typeof o.angle === 'number' ? o.angle : window.orientation || 0) + 360) % 360; };
+  In.gravity = (b, c, a) => { const B = b * D, C = c * D; let x = cos(B) * sin(C), y = -sin(B), z = -cos(B) * cos(C); if (a === 90) [x, y] = [-y, x]; else if (a === 270) [x, y] = [y, -x]; else if (a === 180) [x, y] = [-x, -y]; return [x, y, z]; };
+  const heard = e => { if (e.beta === null || e.gamma === null || e.beta === undefined) return; const n = In.gravity(e.beta, e.gamma, ang()), t = performance.now(); if (!g || t - last > 400) g = n; else { const k = 1 - Math.exp(-(t - last) / 22); for (let i = 0; i < 3; i++) g[i] += (n[i] - g[i]) * k; } last = t; In.seen++; };
+  /* how the phone is held now counts as straight */
+  In.level = () => { if (!g) return false; const l = Math.hypot(...g) || 1; g0 = g.map(v => v / l); let x = [1 - g0[0] * g0[0], -g0[0] * g0[1], -g0[0] * g0[2]]; const q = Math.hypot(...x); if (q < .25) return false; X0 = x.map(v => v / q); return true; };
+  In.tilt = () => { if (!g || !X0) return 0; const l = Math.hypot(...g) || 1; return Math.asin(clamp((g[0] * X0[0] + g[1] * X0[1] + g[2] * X0[2]) / l, -1, 1)); };
+  In.fresh = () => performance.now() - last < 700;
+  In.listen = () => { if (want) return; want = true; addEventListener('deviceorientation', heard); };
+  In.needsAsk = () => typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
+  /* call inside a tap. Gives 'ok', 'denied' or 'none' (this device sends no tilt) */
+  In.ask = async () => { try { if (In.needsAsk()) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return 'denied'; } } catch (e) { return 'denied'; } if (typeof DeviceOrientationEvent === 'undefined') return 'none'; In.listen(); const n = In.seen; for (let i = 0; i < 24; i++) { await new Promise(z => setTimeout(z, 50)); if (In.seen > n + 1) return 'ok'; } return 'none'; };
+  addEventListener('orientationchange', () => { setTimeout(() => { if (In.on) In.level(); }, 350); }); if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => setTimeout(() => { if (In.on) In.level(); }, 350));
+  /* ---- finger: the first touch steers like a stick around the place where it started, a short tap jumps */
+  let drag = null, dragX = 0;
+  In.bind = el => {
+    const down = e => { if (!In.on || e.target.closest('button,a,input')) return; e.preventDefault(); const t = performance.now(); if (In.mode === 'touch') { if (!drag) { drag = { id: e.pointerId, x: e.clientX, t, m: 0 }; dragX = 0; return; } In.jump = 1; return; } In.jump = 1; };
+    const move = e => { if (!drag || e.pointerId !== drag.id) return; const d = e.clientX - drag.x, R = clamp(innerWidth * .17, 46, 92); drag.m = Math.max(drag.m, Math.abs(d)); if (Math.abs(d) > R) drag.x = e.clientX - Math.sign(d) * R; dragX = clamp(d / R, -1, 1); };
+    const up = e => { if (!drag || e.pointerId !== drag.id) return; if (performance.now() - drag.t < 230 && drag.m < 12) In.jump = 1; drag = null; dragX = 0; };
+    el.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); el.addEventListener('touchstart', e => { if (In.on && !e.target.closest('button,a,input') && e.cancelable) e.preventDefault(); }, { passive: false }); el.addEventListener('contextmenu', e => e.preventDefault());
+  };
+  /* ---- keys */
+  const L = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' }, J = { Space: 1, ArrowUp: 1, KeyW: 1 }, A = { ShiftLeft: 1, ShiftRight: 1, KeyX: 1, KeyK: 1 }, I = { KeyZ: 1, KeyE: 1, KeyL: 1, Enter: 1 };
+  addEventListener('keydown', e => { if (!In.on || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName)) return; const c = e.code; if (L[c]) { In.keys[L[c]] = 1; In.used = 'keys'; e.preventDefault(); } else if (J[c]) { if (!e.repeat) In.jump = 1; In.used = 'keys'; e.preventDefault(); } else if (A[c]) { if (!e.repeat) In.dash = 1; e.preventDefault(); } else if (I[c]) { if (!e.repeat) In.item = 1; e.preventDefault(); } });
+  addEventListener('keyup', e => { if (L[e.code]) In.keys[L[e.code]] = 0; }); addEventListener('blur', () => { In.keys = {}; drag = null; dragX = 0; });
+  let ks = 0; In.usesKeys = () => In.used === 'keys' || (!In.touch && In.mode !== 'tilt');
+  /* once for every picture */
+  In.step = (dt, sense) => {
+    const k = (In.keys.r ? 1 : 0) - (In.keys.l ? 1 : 0); ks = k ? TT.damp(ks, k, 10, dt) : TT.damp(ks, 0, 16, dt); let s = 0, roll = 0; if (In.mode === 'tilt') { roll = In.tilt(); const full = 24 * D / (sense || 1), dead = 1.1 * D, a = Math.max(0, Math.abs(roll) - dead) / (full - dead); s = Math.sign(roll) * Math.min(1, Math.pow(a, 1.12)); } else if (In.mode === 'touch') s = Math.sign(dragX) * Math.pow(Math.abs(dragX), 1.15); if (Math.abs(ks) > .02) s = ks; In.steer = clamp(s, -1, 1); In.roll = roll; In.live = TT.damp(In.live, In.steer, 18, dt); return In.steer;
+  };
+  In.take = k => { const v = In[k]; In[k] = 0; return v; }; In.clear = () => { In.jump = In.dash = In.item = 0; In.keys = {}; drag = null; dragX = 0; ks = 0; };
+})();

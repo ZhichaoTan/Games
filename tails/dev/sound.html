@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tilty Tails: all sounds</title>
+<!-- Listening page for src/app/05-sound.js. Open it through the web server (…/tails/dev/sound.html) on a computer or a phone; the first tap switches the sound on. -->
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0 auto; padding: 12px; max-width: 980px; background: #f7f1e6; color: #3b3026; } h1 { font-size: 20px; margin: 4px 0; } h2 { font-size: 15px; margin: 16px 0 6px; } p { margin: 4px 0; color: #7a6a58; }
+  button { font: inherit; padding: 8px 11px; margin: 0 5px 5px 0; border: 0; border-radius: 10px; background: #fff; color: inherit; box-shadow: 0 1px 3px #0003; touch-action: manipulation; } button:active, button.on { background: #ffcf6b; } label { display: inline-flex; align-items: center; gap: 6px; margin: 0 14px 6px 0; } input { width: 130px; }
+  table { border-collapse: collapse; } td { padding: 0; } td:first-child { padding-right: 8px; } canvas { width: 100%; height: 120px; background: #1d1826; border-radius: 10px; display: block; } .top { position: sticky; top: 0; background: #f7f1e6; padding: 6px 0; z-index: 1; }
+</style>
+<div class="top"><h1>Tilty Tails: all sounds</h1><p id="say">Tap anything: the first tap switches the sound on.</p><canvas id="cv" width="960" height="120"></canvas></div>
+<h2>Levels</h2><div id="lev"></div>
+<h2>Music <span id="now"></span></h2><div id="mus"></div>
+<h2>Animals</h2><table id="voi"></table>
+<h2>Effects</h2><p>"snack" climbs one note with every tap, like a row of snacks in the race; "star" too.</p><div id="play"></div>
+<h2>Steps (tap to run, tap again to stop)</h2><div id="step"></div>
+<h2>Sounds that go on</h2><div id="loop"></div>
+<script src="../src/app/05-sound.js"></script>
+<script>
+  const S = TT.Snd, D = S.dev, N = S.names, $ = id => document.getElementById(id), say = t => { $('say').textContent = t; };
+  const but = (to, text, f) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => { S.unlock(); f(b); }; $(to).append(b); return b; };
+  const slide = (to, text, v, f) => { const l = document.createElement('label'), i = document.createElement('input'); i.type = 'range'; i.min = 0; i.max = 1; i.step = .01; i.value = v; i.oninput = () => { S.unlock(); f(+i.value); }; l.append(text, i); $(to).append(l); return i; };
+  /* a picture of the sound: time to the right, pitch upwards (125 Hz to 12 kHz), bright = loud */
+  const show = k => {
+    const c = $('cv').getContext('2d'), w = 960, h = 120; c.clearRect(0, 0, w, h); if (!D.S[k.split('#')[0]]) return; const o = D.BUF[k] ? D.BUF[k].getChannelData(0) : D.whole(k), im = c.createImageData(w, h), n = 512, step = Math.max(24, o.length / w); say(k + ': ' + (o.length / D.SR).toFixed(2) + ' s');
+    for (let y = 0; y < h; y++) { const f = 125 * Math.pow(96, 1 - y / h), q = 2 * Math.cos(2 * Math.PI * f / D.SR); for (let x = 0; x < w; x += 2) { const a = x * step | 0; if (a >= o.length) break; let p = 0, r = 0; for (let i = 0; i < n; i += 1) { const s = (o[a + i - n / 2] || 0) * (.5 - .5 * Math.cos(2 * Math.PI * i / n)) + q * p - r; r = p; p = s; } const v = Math.max(0, Math.min(1, (10 * Math.log10((p * p + r * r - q * p * r) / n / n + 1e-12) + 78) / 58)); for (const d of [0, 1]) { const j = (y * w + x + d) * 4; im.data[j] = 255 * v; im.data[j + 1] = 210 * v * v; im.data[j + 2] = 90 + 60 * v - 90 * v * v; im.data[j + 3] = 255 * Math.min(1, v * 1.6); } } }
+    c.putImageData(im, 0, 0);
+  };
+  slide('lev', 'effects', S.vol.sfx, v => S.setVol('sfx', v)); slide('lev', 'music', S.vol.music, v => S.setVol('music', v)); slide('lev', 'mood of the race', 0, v => S.mood(v)); but('lev', 'pause', b => { S.pause(b.classList.toggle('on')); }); but('lev', 'duck', () => S.duck(.7, 1));
+  for (const n of N.music) but('mus', n, () => { S.music(n); $('now').textContent = ': ' + n; }); but('mus', 'stop', () => { S.music(null); $('now').textContent = ''; });
+  /* a made-up race: everything at once, to judge the balance */
+  let race = 0; but('mus', 'a race', b => { b.classList.toggle('on'); clearInterval(race); if (!b.classList.contains('on')) { S.loop('wind', 0); S.loop('ambient:farm', 0); return; } let k = 0, n = 0; S.music('farm'); S.loop('ambient:farm', .5); const w = [1, .8, 1.3, .7, 1.5, 1], ev = ['jump', 'land', 'near', 'dash', 'box', 'item', 'throw', 'bump', 'edge', 'pad', 'crash', 'splat', 'trick', 'trickland', 'smash', 'shoo', 'energy', 'chili', 'shield'];
+    race = setInterval(() => { k++; S.mood(Math.min(1, k / 400)); S.loop('wind', .45 + .4 * Math.sin(k / 30)); for (let i = 0; i < 6; i++) if ((k + i) % 2 === 0) S.step(i % 3 ? 'dirt' : 'grass', i ? .2 : .8, (i - 2.5) / 3, w[i]); if (k % 90 < 40 && k % 5 === 0) S.play('snack', { p: n++ }); if (k % 90 === 41) n = 0; if (k % 19 === 0) S.play(ev[Math.random() * ev.length | 0], { v: .4 + .6 * Math.random(), pan: Math.random() * 2 - 1 }); if (k % 37 === 0) S.voice(N.voice[0][Math.random() * 8 | 0], ['happy', 'jump', 'hurt'][Math.random() * 3 | 0], { v: .7 }); }, 60); });
+  for (const k of N.voice[0]) { const r = $('voi').insertRow(); r.insertCell().textContent = k; const c = r.insertCell(); c.id = 'v' + k; for (const m of N.voice[1]) but('v' + k, m, () => { S.voice(k, m, {}); if (m !== 'tap') show('v:' + k + ':' + m + '#0'); }); }
+  const up = {}; for (const n of N.play) but('play', n, () => { const i = up[n] = (up[n] || 0) + 1; S.play(n, n === 'snack' ? { p: (i - 1) % 13 } : n === 'star' ? { p: (i - 1) % 3 } : {}); show(n + '#0'); });
+  const run = {}; let weight = 1; for (const n of N.step) but('step', n, b => { if (b.classList.toggle('on')) { let i = 0; show('s:' + n + '#0'); run[n] = setInterval(() => { if (i++ % 4 < 3) S.step(n, .6 + .4 * Math.random(), 0, weight); }, 62); } else clearInterval(run[n]); }); slide('step', 'light … heavy', .4, v => { weight = .7 + .8 * v; });
+  for (const n of N.loop) { const i = slide('loop', n, 0, v => S.loop(n, v)); i.onchange = () => show('l:' + n + '#0'); }
+  setInterval(() => { const n = D.left(); if (n > 0) say('drawing the sounds: ' + n + ' to go'); else if (/drawing/.test($('say').textContent)) say('ready'); }, 300);
+</script>
+</html>

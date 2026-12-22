@@ -5,7 +5,7 @@ var TT = window.TT || (window.TT = {});
   'use strict';
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z), col = (r, g, b) => new THREE.Color(r, g, b);
   THREE.ColorManagement.enabled = false;               // every colour here is already linear light; the shaders turn it into screen colour
-  const empty = new THREE.DepthTexture(1, 1); empty.compareFunction = THREE.LessEqualCompare;
+  const empty = new THREE.DepthTexture(1, 1); empty.compareFunction = THREE.LessEqualCompare; empty.needsUpdate = true;
   TT.U = {
     uTime: { value: 0 }, uExpo: { value: .84 }, uSun: { value: v3(.45, .75, .5).normalize() }, uSunC: { value: col(1.34, 1.13, .87) }, uSky: { value: col(.42, .52, .68) }, uGround: { value: col(.26, .25, .16) },
     uFogC: { value: col(.62, .76, .9) }, uFogS: { value: col(1, .9, .72) }, uFogP: { value: new THREE.Vector4(.0065, 10, 5, 1) }, uBend: { value: new THREE.Vector2(.0007, 0) },

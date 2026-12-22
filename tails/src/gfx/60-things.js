@@ -45,9 +45,14 @@ void main(){
     batch(n, cap) { let b = this.B[n]; if (b === undefined) { const m = this.mesh(n); if (!m) { console.log('no shape ' + n); this.B[n] = null; return null; } let c = cap || 0; if (!c) { c = 26; if (n === this.snack || n === this.snack + '.far') c = 60; } b = this.B[n] = new TT.Batch(m, c, { sway: 1 }); this.group.add(b.mesh); if (b.shade) this.shade.add(b.shade); } return b; }
     /* puts one copy down: place, turn matrix, size */
     put(n, x, y, z, M, sx, sy, sz, t) { if (this.farK) { const f = this.fars[n]; if (f === undefined) this.fars[n] = this.mesh(n + '.far') ? n + '.far' : n; n = this.fars[n]; } const b = this.batch(n); if (!b) return; const i = b.k || 0; if (i >= b.cap) return; b.k = i + 1; TT.putInst(b.a, i, x, y, z, M, sx, sy === undefined ? sx : sy, sz === undefined ? sx : sz, t ? t[0] : 1, t ? t[1] : 1, t ? t[2] : 1); }
+    has(n) { const h = this.hs || (this.hs = {}); return h[n] === undefined ? h[n] = !!this.mesh(n) : h[n]; }
+    /* the same with a full matrix (hats and scarves) */
+    putM(n, m) { const b = this.batch(n); if (!b) return; const i = b.k || 0; if (i >= b.cap) return; b.k = i + 1; const e = m.elements, a = b.a, o = i * 16; for (let r = 0; r < 3; r++) { a[o + r * 4] = e[r]; a[o + r * 4 + 1] = e[4 + r]; a[o + r * 4 + 2] = e[8 + r]; a[o + r * 4 + 3] = e[12 + r]; } a[o + 12] = a[o + 13] = a[o + 14] = a[o + 15] = 1; }
+    /* at the start of every picture */
+    begin() { for (const n in this.B) if (this.B[n]) this.B[n].k = 0; }
     /* time = race time shown, s = where the camera looks from */
     draw(time, race, s, ahead, dt) {
-      const T = this.T, o = this.o, M = this.M, tm = this.t += dt; for (const n in this.B) if (this.B[n]) this.B[n].k = 0; let i = this.lo || 0; const S = this.S; while (i > 0 && S[i - 1] > s - 36) i--; while (i < S.length && S[i] < s - 36) i++; this.lo = i;
+      const T = this.T, o = this.o, M = this.M, tm = this.t += dt; let i = this.lo || 0; const S = this.S; while (i > 0 && S[i - 1] > s - 36) i--; while (i < S.length && S[i] < s - 36) i++; this.lo = i;
       for (; i < S.length && S[i] < s + ahead + 28; i++) {
         const q = this.L[i]; if (!q.shape) continue; const gone = race && race.gone.size && race.isGone(q); if (q.mv) T.at(q, time); else { q.cs = q.s; q.cx = q.x; q.cy = q.y; } let st = 1; if (gone) { this.st.set(q.id, 0); continue; } if (this.st.size && this.st.has(q.id)) { st = Math.min(1, this.st.get(q.id) + dt * 3.2); if (st >= 1) this.st.delete(q.id); else this.st.set(q.id, st); st = 1 - Math.pow(1 - st, 3) * Math.cos(st * 8); }
         if (q.cs < s - 9 || q.cs > s + ahead) continue; this.farK = q.cs > s + 24 ? 1 : 0; const F = T.frame(q.cs, this.F || (this.F = {})), k = q.kind, pit = -Math.atan(F.slope), roll = F.bank, sc = q.sc * st; let x = q.cx, y = 0;

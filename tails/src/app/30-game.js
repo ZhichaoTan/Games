@@ -11,7 +11,7 @@
   Q.feed = ms => { if (Q.off || ms > 160) return; Q.sum += ms; if (++Q.n < 50) return; const m = Q.sum / Q.n; Q.n = Q.sum = 0; Q.ms = m; if (Q.was >= 0) { const w = Q.was; Q.was = -1; if (m > Q.base * .94) { if (Math.abs(m - 33.3) < 2.2) { Q.set(w); Q.off = 1; return; } } } Q.bad = m > 21.5 ? Q.bad + 1 : 0; if (Q.bad >= 2 && G.V.qi > 0) { Q.was = G.V.qi; Q.base = m; Q.set(G.V.qi - 1); if (Math.abs(m - 33.3) > 2.2) { St.s.autoQ = G.V.qi; St.save(); } } };
   /* ---- the loop */
   G.loop = now => {
-    requestAnimationFrame(G.loop); const raw = now - G.last; G.last = now; if (document.hidden || !G.scene || G.still) return; const dt = clamp(raw / 1000, .001, .066); G.t += dt; if (raw < 400) Q.feed(raw); In.step(dt, St.s.opts.sense); if (raw > 400) return; G.scene.frame(dt);
+    requestAnimationFrame(G.loop); const raw = now - G.last; G.last = now; if (document.hidden || !G.scene || G.still) return; const dt = clamp(raw / 1000, .001, .066); G.t += dt; if (raw < 400) Q.feed(raw); In.step(dt, St.s.opts.sense); G.scene.frame(dt);
   };
   G.fit = () => { const w = innerWidth, hh = G.cv.clientHeight || innerHeight; if (!G.V || (w === G.w && hh === G.h)) return; G.w = w; G.h = hh; G.V.size(w, hh, window.devicePixelRatio || 1); document.documentElement.classList.toggle('wide', w > hh); if (G.scene && G.scene.fit) G.scene.fit(); };
   G.start = cv => {

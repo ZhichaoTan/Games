@@ -4,7 +4,7 @@
   const D = {
     title: ['撒欢快跑', 'Tilty Tails'], sub: ['倾斜手机，带小动物们赛跑', 'Tilt your phone and run with baby animals'], games: ['所有游戏', 'All games'], back: ['返回', 'Back'], ok: ['好', 'OK'], cancel: ['取消', 'Cancel'], close: ['关闭', 'Close'],
     play: ['开跑', 'Run'], next: ['下一场', 'Next race'], again: ['再跑一次', 'Run again'], home: ['回大厅', 'Lobby'], resume: ['接着跑', 'Keep running'], restart: ['重新开始', 'Restart'], quit: ['不跑了', 'Quit race'], paused: ['休息一下', 'Taking a break'],
-    cups: ['闯关赛', 'Cups'], quick: ['随便跑一场', 'Quick race'], endless: ['一直跑', 'Endless run'], trial: ['和自己比', 'Beat yourself'], online: ['和朋友一起跑', 'Run with friends'], closet: ['打扮', 'Dress up'], opts: ['设置', 'Settings'], more: ['更多玩法', 'More ways to play'],
+    cups: ['闯关赛', 'Cups'], quick: ['随便跑一场', 'Quick race'], endless: ['一直跑', 'Endless run'], trial: ['和自己比', 'Beat yourself'], online: ['和朋友一起跑', 'Run with friends'], onlineS: ['和朋友', 'Friends'], closet: ['打扮', 'Dress up'], opts: ['设置', 'Settings'], more: ['更多玩法', 'More ways to play'],
     cupsD: ['4 个地方，12 条路', '4 places, 12 tracks'], quickD: ['地方和路随机抽', 'Any place, any track'], endlessD: ['三颗心，看能跑多远', 'Three hearts, how far can you go?'], trialD: ['追上自己最快的影子', 'Chase your own best run'], onlineD: ['发个链接就能一起跑', 'Send a link and race together'],
     lv0: ['散步', 'Stroll'], lv1: ['小跑', 'Trot'], lv2: ['飞奔', 'Gallop'], level: ['对手有多快', 'How fast are the others'], locked: ['先在上一条路跑进前三名', 'Finish in the top three on the track before'], best: ['最快', 'Best'], noBest: ['还没跑过', 'Not run yet'],
     place1: ['第一名', '1st place'], place2: ['第二名', '2nd place'], place3: ['第三名', '3rd place'], place4: ['第四名', '4th place'], place5: ['第五名', '5th place'], place6: ['第六名', '6th place'],

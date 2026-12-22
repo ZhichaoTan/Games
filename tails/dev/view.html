@@ -1,0 +1,24 @@
+<!doctype html><meta charset="utf-8"><title>animal viewer</title><style>body{margin:0;background:#9cc}canvas{display:block}</style><body>
+<script src="../src/vendor/three.min.js"></script><script src="../src/gfx/00-lib.js"></script><script src="../src/gfx/10-hair.js"></script><script src="../src/gfx/20-animal.js"></script><script src="../src/gfx/25-rig.js"></script>
+<script>
+/* ?a=pig,shiba&look=a&v=az,el,dist,height,z&n=frames across&rows=&run=1&mode=run|idle|jump|...&sh=shells  : a contact sheet of one move, or a still */
+const Q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight, num = (k, d) => Q.has(k) ? +Q.get(k) : d;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(num('dpr', 1)); r.setSize(W, H); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.autoClear = false; TT.R = r; document.body.appendChild(r.domElement); TT.U.uFogP.value.w = 0; TT.U.uBend.value.set(0, 0);
+const load = async n => { const [nm, lk] = n.split(':'); const b = await (await fetch('../assets/' + nm + '.bin')).arrayBuffer(), t = await TT.loadTex('../assets/' + nm + '-' + (lk || 'a') + '.webp'); const d = TT.parseAnimal(b), L = (d.H.meta.looks || {})[lk || 'a'] || {}; return new TT.Animal(d, t, Object.assign({}, L, { shells: num('sh', 26) })); };
+(async () => {
+  const names = (Q.get('a') || 'pig').split(','), an = await Promise.all(names.map(load)), s = new THREE.Scene(), sh = new THREE.Scene(); s.background = null;
+  const gm = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), TT.mat({ vertexShader: 'varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position,1.)).xyz; gl_Position = projectionMatrix * tView(vW); }', fragmentShader: 'varying vec3 vW; void main(){ vec2 g = abs(fract(vW.xz * 4.) - .5); vec3 c = mix(vec3(.16,.30,.07), vec3(.18,.33,.08), step(.25, mod(floor(vW.x*2.)+floor(vW.z*2.), 2.))); gl_FragColor = tOut(tLight(c, vec3(0.,1.,0.), 1., 0., tShadow(vW)), vW, 1.); }' })); s.add(gm);
+  an.forEach((a, i) => { a.position.x = -(i - (an.length - 1) / 2) * num('gap', 1); s.add(a); sh.add(a.shade); });
+  const rt = new THREE.WebGLRenderTarget(1024, 1024, { depthTexture: new THREE.DepthTexture(1024, 1024, THREE.UnsignedIntType) }); rt.depthTexture.compareFunction = THREE.LessEqualCompare; const sc = new THREE.OrthographicCamera(-2.4, 2.4, 2.4, -2.4, .1, 12); sc.position.copy(TT.U.uSun.value).multiplyScalar(6); sc.lookAt(0, 0, 0); sc.updateMatrixWorld(); TT.U.uShT.value = rt.depthTexture; TT.U.uShM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(sc.projectionMatrix).multiply(sc.matrixWorldInverse); TT.U.uShP.value.set(1 / 1024, .003, 1, 1);
+  const V = (Q.get('v') || '30,12,3.2,0.5').split(',').map(Number), n = num('n', 1), rows = num('rows', 1), mode = Q.get('mode') || 'run', cw = Math.floor(W / n), ch = Math.floor(H / rows), views = Q.get('v2') ? [V, Q.get('v2').split(',').map(Number)] : [V];
+  const st = (k, tt) => { const q = { v: num('speed', 1), steer: num('steer', 0) }; if (mode === 'run') q.phase = k; if (mode === 'idle') q.v = 0; if (mode === 'sit') { q.v = 0; q.sit = 1; } if (mode === 'jump') { q.air = 1; q.vy = 7 - 14 * k; } if (mode === 'happy') { q.v = 0; q.happy = 1; q.wag = 1; } if (Q.has('eyes')) q.eyes = num('eyes', 0); if (Q.has('mouth')) q.mouth = num('mouth', 0); if (Q.has('lookx')) q.look = [num('lookx', 0), num('looky', 0)]; if (Q.has('dash')) q.dash = 1; if (Q.has('wag')) q.wag = num('wag', 1); return q; };
+  r.setScissorTest(true); let i = 0;
+  for (let ro = 0; ro < rows; ro++) for (let c = 0; c < n; c++, i++) {
+    const k = c / n, W2 = views[ro % views.length], az = W2[0] * Math.PI / 180, el = W2[1] * Math.PI / 180, t = new THREE.Vector3(0, W2[3], W2[4] || 0), cam = new THREE.PerspectiveCamera(num('fov', 30), cw / ch, .05, 100);
+    cam.position.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(W2[2]).add(t); cam.lookAt(t);
+    for (const a of an) { a.rig.blink = 9; a.rig.blinkT = -1; for (let q = 0; q < 60; q++) { const u = st(mode === 'run' ? (k + (q - 59) / 60 * 3.1 * 60 / 60) % 1 + (((k + (q - 59) / 60 * 3.1) % 1) < 0 ? 1 : 0) : k, q); a.pose(1 / 60, u); } a.updateMatrixWorld(true); a.shade.matrixWorld.copy(a.matrixWorld); a.shade.matrix.copy(a.matrixWorld); }
+    r.setRenderTarget(rt); r.setScissorTest(false); r.clear(); r.render(sh, sc); r.setRenderTarget(null); r.setScissorTest(true); r.setViewport(c * cw, H - (ro + 1) * ch, cw, ch); r.setScissor(c * cw, H - (ro + 1) * ch, cw, ch); r.setClearColor(new THREE.Color(.52, .74, .90), 1); r.clear(); r.render(s, cam);
+  }
+  window.READY = 1;
+})().catch(e => { console.log('ERR ' + e.stack); window.READY = 1; });
+</script>

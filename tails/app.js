@@ -469,6 +469,7 @@ vec4 tOut(vec3 c, vec3 w, float a){ return vec4(tTone(tFog(c, w) * uExpo), a); }
   /* the drawing surface. The canvas has no see-through channel of its own: hair and leaves write a coverage value there, and the page would shine through them */
   TT.makeRenderer = function (cv, o) {
     o = o || {}; const at = { alpha: false, antialias: o.aa !== false, depth: true, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!o.keep }, gl = cv.getContext('webgl2', at); if (!gl) return null;
+    TT.MSAA = gl.getParameter(gl.SAMPLES) > 1; // smooth see-through edges need several samples per point
     const r = new THREE.WebGLRenderer({ canvas: cv, context: gl, antialias: at.antialias, alpha: false, stencil: false, preserveDrawingBuffer: at.preserveDrawingBuffer }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.autoClear = false; r.info.autoReset = false; TT.R = r; return r;
   };
   TT.clamp = (x, a, b) => x < a ? a : x > b ? b : x; TT.lerp = (a, b, t) => a + (b - a) * t; TT.sstep = (a, b, x) => { x = TT.clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -524,7 +525,7 @@ void main(){
 attribute vec4 pos4, nrm4, comb4, bi, bw; uniform vec4 uB[NB3]; uniform vec3 uMid; uniform float uHalf, uFur, uShells, uLean;
 void bones(out vec4 r0, out vec4 r1, out vec4 r2){ ivec4 k = ivec4(bi + .5) * 3; r0 = uB[k.x]*bw.x + uB[k.y]*bw.y + uB[k.z]*bw.z + uB[k.w]*bw.w; r1 = uB[k.x+1]*bw.x + uB[k.y+1]*bw.y + uB[k.z+1]*bw.z + uB[k.w+1]*bw.w; r2 = uB[k.x+2]*bw.x + uB[k.y+2]*bw.y + uB[k.z+2]*bw.z + uB[k.w+2]*bw.w; }`;
   const VS = SKIN + `
-uniform vec3 uDrag; varying vec3 vN, vW, vB, vT; varying vec2 vUv2; varying float vH, vAO, vL, vG;
+invariant gl_Position; uniform vec3 uDrag; varying vec3 vN, vW, vB, vT; varying vec2 vUv2; varying float vH, vAO, vL, vG;
 void main(){
   vec3 p = pos4.xyz * uHalf + uMid, n = normalize(nrm4.xyz), c = comb4.xyz; float L = max(pos4.w, 0.0) * uFur; vB = p; vUv2 = uv; vAO = max(nrm4.w, 0.0); vL = L; vG = comb4.w;
 #ifdef SHELL
@@ -541,7 +542,6 @@ void main(){
 uniform sampler2D uTex, uFurT; uniform sampler3D uHair; uniform float uFuzz, uPlush, uFill, uFade; uniform vec4 uStain, uGlow;
 varying vec3 vN, vW, vB, vT; varying vec2 vUv2; varying float vH, vAO, vL, vG;
 void main(){
-  if (uFade < .995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > uFade) discard;
   float a = 1.0, id = .5, tuft = .5, plush = smoothstep(.007, .022, vL) * uPlush; vec3 col = texture2D(uTex, vUv2).rgb; col = col * (col * (col * .305306 + .682171) + .012523) * .72; vec4 f = texture2D(uFurT, vUv2);
 #ifdef SHELL
   if (vL < .0010) discard;
@@ -565,13 +565,13 @@ void main(){
 #endif
   float thin = max(-vG, 0.0); c += col * uSunC * thin * back * clamp(.35 - nl, 0.0, 1.0) * vec3(1.5, .55, .4) * sh;
   c = mix(c, uGlow.rgb, uGlow.a * (.25 + .75 * fres));
-  gl_FragColor = tOut(c, vW, a);
+  gl_FragColor = tOut(c, vW, uFade < .995 ? uFade : a);
 }`;
   const DVS = SKIN + `
 void main(){ vec3 p = pos4.xyz * uHalf + uMid + normalize(nrm4.xyz) * max(pos4.w, 0.0) * uFur * .55; vec4 r0, r1, r2; bones(r0, r1, r2); vec4 q4 = vec4(p, 1.0); gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(dot(r0, q4), dot(r1, q4), dot(r2, q4), 1.0)); }`;
   /* eyes: two balls, two upper and two lower lids in one drawing. eid: 0/1 ball, 2/3 upper lid, 4/5 lower lid (even = the animal's left) */
   const EVS = `
-attribute float eid; uniform vec4 uHd[3]; uniform vec3 uEyeC, uEyeF; uniform float uEyeR; uniform vec3 uLids; varying vec3 vN, vW, vO; varying float vK;
+invariant gl_Position; attribute float eid; uniform vec4 uHd[3]; uniform vec3 uEyeC, uEyeF; uniform float uEyeR; uniform vec3 uLids; varying vec3 vN, vW, vO; varying float vK;
 void main(){
   float k = floor(eid * .5 + .01), sd = 1.0 - 2.0 * mod(eid, 2.0); vec3 q = position; float r = uEyeR; vK = k;
   if (k > .5) { float a = k < 1.5 ? uLids.x : -uLids.y, y = q.y, z = q.z, ca = cos(a), sa = sin(a); vO = q; q.y = y * ca - z * sa; q.z = y * sa + z * ca; r *= k < 1.5 ? 1.075 : 1.05; } else vO = q;
@@ -581,7 +581,6 @@ void main(){
   const EFS = `
 uniform vec3 uIris, uLid; uniform vec2 uGaze; uniform float uPupil, uEyeLit, uFade; varying vec3 vN, vW, vO; varying float vK;
 void main(){
-  if (uFade < .995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > uFade) discard;
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW), o = normalize(vO); float sh = tShadow(vW + N * .06), nl = dot(N, uSun); vec3 c;
   if (vK > .5) { float e = abs(o.y); vec3 lid = mix(vec3(.02, .014, .012), uLid, smoothstep(.06, .24, e)); c = lid * (tAmb(N, .75) + uSunC * clamp(nl * .75 + .25, 0.0, 1.0) * sh); }
   else {
@@ -590,7 +589,7 @@ void main(){
     c = c * (tAmb(N, .9) * .9 + uSunC * clamp(nl * .7 + .3, 0.0, 1.0) * mix(.4, 1.0, sh)); vec3 R = reflect(-V, N); c += mix(uGround * .4, uSky * 1.2, smoothstep(-.1, .4, R.y)) * (.025 + .5 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0));
     c += (vec3(1.0, .97, .92) * smoothstep(.30, .22, length(o - normalize(vec3(.20, .36, 1.0)))) * .95 + vec3(.75, .85, 1.0) * smoothstep(.15, .10, length(o - normalize(vec3(-.22, -.32, 1.0)))) * .35) * uEyeLit;
   }
-  gl_FragColor = tOut(c, vW, 1.0);
+  gl_FragColor = tOut(c, vW, uFade);
 }`;
   let eyeG = {};
   function eyeGeo(hi) {
@@ -605,20 +604,28 @@ void main(){
       super(); o = Object.assign({}, data.H.meta.look || {}, o || {}); const H = data.H, nb = H.bones.length, v = x => ({ value: x }); this.H = H; this.look = o; this.rig = new TT.Rig(H); const e = H.eyes[0];
       const U = this.u = { uB: v(this.rig.P), uTex: v(tex), uHair: v(TT.noise3()), uFurT: v(TT.furMap(data)), uPlush: v(o.plush === undefined ? 1 : o.plush), uMid: v(new THREE.Vector3(...H.mid)), uHalf: v(H.half), uFur: v(H.fur), uShells: v(24), uLean: v(o.lean === undefined ? .7 : o.lean), uFuzz: v(o.fuzz || 1), uFill: TT.FILL, uFade: v(1), uDrag: v(new THREE.Vector3()),
         uStain: v(new THREE.Vector4(.16, .10, .055, 0)), uGlow: v(new THREE.Vector4(1, .9, .6, 0)), uHd: v(this.rig.headRows), uEyeC: v(new THREE.Vector3(...e.c)), uEyeF: v(new THREE.Vector3(...e.look)), uEyeR: v(e.r), uLids: v(this.rig.lids), uGaze: v(this.rig.gaze), uIris: v(new THREE.Color(...(o.iris || [.16, .075, .03]))), uLid: v(new THREE.Color(...(o.lid || [.5, .25, .12]))), uPupil: v(o.pupil || .5), uEyeLit: v(1) };
-      const D = { NB3: nb * 3 }, add = (g, m, ord) => { const x = new THREE.Mesh(g, m); x.frustumCulled = false; x.renderOrder = ord || 0; this.add(x); return x; };
-      this.skin = add(data.geo, TT.mat({ uniforms: U, vertexShader: VS, fragmentShader: FS, defines: D }), 2);
+      const D = { NB3: nb * 3 }, one = { uFade: v(1) }; this.glass = null; this.kit = [];
+      /* kit = what is needed to draw the same mesh again as glass (see fade) */
+      const add = (g, m, ord) => { const x = new THREE.Mesh(g, TT.mat(Object.assign({}, m, { uniforms: Object.assign({}, U, one) }))); x.frustumCulled = false; x.renderOrder = ord; this.add(x); this.kit.push([x, m]); return x; };
+      this.skin = add(data.geo, { vertexShader: VS, fragmentShader: FS, defines: D }, 2);
       this.data = data; this.lod = 0; this.cg = data.geos.map(g => { const ig = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) ig.setAttribute(k, g.attributes[k]); ig.setIndex(g.index); return ig; }); const ig = this.coatGeo = this.cg[0];
-      this.coat = add(ig, TT.mat({ uniforms: U, vertexShader: VS, fragmentShader: FS, defines: Object.assign({ SHELL: 1 }, D), alphaToCoverage: true }), 3);
-      this.eyes = add(eyeGeo(!o.low), TT.mat({ uniforms: U, vertexShader: EVS, fragmentShader: EFS, side: THREE.DoubleSide }), 2);
+      this.coat = add(ig, { vertexShader: VS, fragmentShader: FS, defines: Object.assign({ SHELL: 1 }, D), alphaToCoverage: true }, 3);
+      this.eyes = add(eyeGeo(!o.low), { vertexShader: EVS, fragmentShader: EFS, side: THREE.DoubleSide }, 2);
       this.shade = new THREE.Mesh(data.geos[data.geos.length > 1 ? 1 : 0], TT.depthMat({ uniforms: U, vertexShader: DVS, defines: D })); this.shade.frustumCulled = false; this.shade.matrixAutoUpdate = false; this.setShells(o.shells === undefined ? 24 : o.shells);
     }
     setShells(n) { n = Math.max(0, Math.round(n * (this.look.shellK || 1))); this.coat.visible = n > 0; this.coatGeo.instanceCount = n; this.u.uShells.value = Math.max(1, n); }
     /* 0 = all triangles, 1 and 2 = lighter shapes for animals further away */
     setLod(l) { l = Math.min(l, this.cg.length - 1); if (l === this.lod) return; this.lod = l; this.skin.geometry = this.data.geos[l]; this.coatGeo = this.coat.geometry = this.cg[l]; this.coatGeo.instanceCount = this.u.uShells.value; }
     setLook(tex, o) { this.u.uTex.value = tex; if (o.iris) this.u.uIris.value.setRGB(...o.iris); if (o.lid) this.u.uLid.value.setRGB(...o.lid); }
+    /* see-through, 1 = not at all. When everything else is painted, first the animal's depth alone, then its colours just once for each point: no hair or leg shines through another */
+    fade(k) {
+      const on = k < .99; if (!on && !this.glass) return; this.u.uFade.value = on ? k : 1;
+      if (!this.glass) this.glass = this.kit.map(([b, m]) => [{ uniforms: b.material.uniforms, transparent: true, colorWrite: false }, { uniforms: this.u, transparent: true, depthWrite: false, depthFunc: 4 /* equal */, alphaToCoverage: false }].map((q, i) => { const x = new THREE.Mesh(b.geometry, TT.mat(Object.assign({}, m, q))); x.frustumCulled = false; x.renderOrder = 60 + i; this.add(x); return x; }));
+      this.kit.forEach(([b], i) => { b.material.visible = !on; for (const x of this.glass[i]) { x.visible = on && b.visible; x.geometry = b.geometry; } });
+    }
     /* dt in seconds, s = what the animal is doing (see 25-rig.js) */
     pose(dt, s) { this.rig.pose(dt, s); }
-    dispose() { for (const m of [this.skin, this.coat, this.eyes, this.shade]) m.material.dispose(); for (const g of this.cg) g.dispose(); }
+    dispose() { for (const m of [this.skin, this.coat, this.eyes, this.shade].concat(...(this.glass || []))) m.material.dispose(); for (const g of this.cg) g.dispose(); }
   }
   TT.Animal = Animal;
 })();
@@ -834,7 +841,13 @@ void main(){
 precision highp sampler2DArray; uniform sampler2DArray uDet; uniform sampler2D uLeafT; uniform float uGlowK; varying float vCell; varying vec3 vN, vW, vC; varying vec4 vE; varying vec3 vU; varying float vAO;
 void main(){
 #ifdef NEAR0
-  { float nd = length(vW - cameraPosition); if (nd < NEAR1 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > (nd - NEAR0) / (NEAR1 - NEAR0)) discard; }
+  float veil = 1.0; { float nd = length(vW - cameraPosition); if (nd < NEAR1) { float q = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), k = (nd - NEAR0) / (NEAR1 - NEAR0);
+#ifdef A2C
+    veil = clamp(k + (q - .5) * .26, 0.0, 1.0); if (veil < .06) discard;
+#else
+    if (q > k) discard;
+#endif
+  } }
 #endif
   float alpha = 1.0; vec3 lf = vec3(1.0);
 #ifdef LEAFY
@@ -847,7 +860,11 @@ void main(){
 #endif
   float sh = tShadow(vW + N * .05), ao = vAO, fr = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0); vec3 o = tLight(c, N, ao, mix(.10, .50, vE.z), sh);
   o += c * uSunC * pow(clamp(dot(-V, uSun) * .5 + .5, 0.0, 1.0), 3.0) * vE.z * .55 * mix(.35, 1.0, sh) * ao; vec3 H = normalize(uSun + V); o += uSunC * pow(max(dot(N, H), 0.0), mix(16.0, 120.0, vE.x)) * vE.x * .9 * sh * step(0.0, dot(N, uSun)); o += mix(uGround, uSky, smoothstep(-.1, .5, reflect(-V, N).y)) * vE.x * (.10 + .5 * fr) * ao; o += uSky * fr * .10 * ao * (1.0 - vE.z);
-  o = mix(o, vC * uGlowK, vE.y); gl_FragColor = tOut(o, vW, alpha);
+  o = mix(o, vC * uGlowK, vE.y); 
+#ifdef NEAR0
+  alpha *= veil;
+#endif
+  gl_FragColor = tOut(o, vW, alpha);
 }`;
   const CUT = 'uniform sampler2D uLeafT; varying float vCell; varying vec3 vU;', CUTM = 'if (vCell > .5) { float q = floor(vCell - .5); vec2 u = (vec2(mod(q, 4.0), 1.0 - floor(q * .25)) + clamp(vU.xy, .008, .992)) * vec2(.25, .5); if (texture2D(uLeafT, u).a < .4) discard; }';
   TT.LEAF = { value: null };
@@ -861,7 +878,7 @@ void main(){
   TT.turnM = function (yaw, pitch, roll, M) { M = M || new Float32Array(9); const a = Math.cos(yaw), b = Math.sin(yaw), c = Math.cos(pitch), d = Math.sin(pitch), e = Math.cos(roll), f = Math.sin(roll); M[0] = a * e + b * d * f; M[1] = -a * f + b * d * e; M[2] = b * c; M[3] = c * f; M[4] = c * e; M[5] = -d; M[6] = -b * e + a * d * f; M[7] = b * f + a * d * e; M[8] = a * c; return M; };
   class Batch {                                         // one shape, up to cap copies. o.near: turns see-through when it is between the camera and the player
     constructor(m, cap, o) {
-      o = o || {}; this.m = m; this.cap = cap; this.a = new Float32Array(cap * 16); this.buf = new THREE.InstancedInterleavedBuffer(this.a, 16); this.buf.setUsage(THREE.DynamicDrawUsage); const u = this.u = { uMid: { value: new THREE.Vector3(...m.mid) }, uHalf: { value: m.half }, uSway: { value: o.sway === undefined ? 1 : o.sway }, uDet: TT.DET, uGlowK: TT.GLOWK }; const leafy = !!m.meta.leafy, two = Object.assign({}, m.meta.two || leafy ? { TWO: 1 } : {}, leafy ? { LEAFY: 1 } : {}, o.near ? { NEAR0: '1.6', NEAR1: '3.7' } : leafy ? { NEAR0: '.5', NEAR1: '1.9' } : {}); u.uLeafT = TT.LEAF; this.geo = geoOf(m, this.buf); this.mesh = new THREE.Mesh(this.geo, TT.mat({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, defines: two, side: THREE.DoubleSide, alphaToCoverage: leafy })); if (!m.meta.two && !m.meta.leafy) this.mesh.material.side = THREE.FrontSide; this.mesh.frustumCulled = false; this.mesh.renderOrder = o.order || 3; this.mesh.visible = false; if (!o.noshade && !m.meta.noshade) { this.shade = new THREE.Mesh(this.geo, TT.depthMat(Object.assign({ uniforms: u, vertexShader: VERT, side: THREE.DoubleSide }, leafy ? { cut: CUT, cutMain: CUTM } : {}))); this.shade.frustumCulled = false; this.shade.visible = false; }
+      o = o || {}; this.m = m; this.cap = cap; this.a = new Float32Array(cap * 16); this.buf = new THREE.InstancedInterleavedBuffer(this.a, 16); this.buf.setUsage(THREE.DynamicDrawUsage); const u = this.u = { uMid: { value: new THREE.Vector3(...m.mid) }, uHalf: { value: m.half }, uSway: { value: o.sway === undefined ? 1 : o.sway }, uDet: TT.DET, uGlowK: TT.GLOWK }; const leafy = !!m.meta.leafy, two = Object.assign({}, m.meta.two || leafy ? { TWO: 1 } : {}, leafy ? { LEAFY: 1 } : {}, o.near ? { NEAR0: '1.6', NEAR1: '3.7' } : leafy ? { NEAR0: '.5', NEAR1: '1.9' } : {}, TT.MSAA && (o.near || leafy) ? { A2C: 1 } : {}); u.uLeafT = TT.LEAF; this.geo = geoOf(m, this.buf); this.mesh = new THREE.Mesh(this.geo, TT.mat({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, defines: two, side: THREE.DoubleSide, alphaToCoverage: leafy || !!(o.near && TT.MSAA) })); if (!m.meta.two && !m.meta.leafy) this.mesh.material.side = THREE.FrontSide; this.mesh.frustumCulled = false; this.mesh.renderOrder = o.order || 3; this.mesh.visible = false; if (!o.noshade && !m.meta.noshade) { this.shade = new THREE.Mesh(this.geo, TT.depthMat(Object.assign({ uniforms: u, vertexShader: VERT, side: THREE.DoubleSide }, leafy ? { cut: CUT, cutMain: CUTM } : {}))); this.shade.frustumCulled = false; this.shade.visible = false; }
     }
     count(n) { this.geo.instanceCount = n; this.mesh.visible = n > 0; if (this.shade) this.shade.visible = n > 0; this.buf.needsUpdate = true; }
     dispose() { this.geo.dispose(); this.mesh.material.dispose(); if (this.shade) this.shade.material.dispose(); }
@@ -1168,7 +1185,7 @@ void main(){
     /* how much hair to draw at this distance; k = quality 0..1 */
     detail(d, k, me) { this.an.setLod((me && k > .1) || (d < 3.2 && k > .7) ? 0 : d < 17 ? 1 : 2); const n = Math.round(me ? 6 + 18 * k : d < 5 ? 5 + 11 * k : d < 12 ? 4 + 6 * k : d < 26 ? 3 + 3 * k : d < 60 ? 2 : 0); if (n !== this.shells) { this.shells = n; this.an.setShells(n); } }
     /* see-through: 1 = not at all. Used for the ghost and for whoever stands between the camera and the player */
-    veil(k, dt) { this.fd = this.fd === undefined ? k : damp(this.fd, k, 11, dt); this.an.u.uFade.value = this.fd > .99 ? 1 : this.fd; }
+    veil(k, dt) { this.fd = this.fd === undefined ? k : damp(this.fd, k, 11, dt); this.an.fade(this.fd); }
     /* T, r = the runner in the rules, a = how far between the last two steps, t = race time */
     update(T, r, a, dt, t, V) {
       const s = lerp(r.ps, r.s, a), x = lerp(r.px, r.x, a), y = lerp(r.py, r.y, a), th = r.pth === undefined ? r.th : lerp(r.pth, r.th, a), o = this.o, F = T.frame(s, this.F || (this.F = {})), an = this.an, C = TT.RULES; this.s = s; this.x = x; this.y = y; T.pos(s, x, y, o); this.wx = o.x; this.wy = o.y; this.wz = o.z; this.yaw = F.yaw;
@@ -1232,7 +1249,7 @@ void main(){
   /* wear: { hat, neck, face, back } = names of pieces, or null */
   TT.dressUp = (a, kind, wear) => { const L = []; for (const p of ['hat', 'neck', 'face', 'back']) { const k = wear && wear[p]; if (k && TT.WEAR_PLACE[k]) { const f = TT.wearFit(kind, k); L.push({ k, m: f.matrix.clone(), b: a.an.rig.B[f.bone] }); } } a.wear = L; };
   /* called for every picture, after the pose: puts the pieces into the list of things to draw */
-  TT.drawWear = (a, S) => { if (!a.wear || !a.wear.length || !a.vis) return; const P = a.an.rig.P, W = a.an.matrixWorld; for (const w of a.wear) { if (!S.has(w.k)) continue; M.multiplyMatrices(W, bone(P, w.b, Mb)).multiply(w.m); S.putM(w.k, M); } };
+  TT.drawWear = (a, S) => { if (!a.wear || !a.wear.length || !a.vis || a.fd < .55) return; const P = a.an.rig.P, W = a.an.matrixWorld; for (const w of a.wear) { if (!S.has(w.k)) continue; M.multiplyMatrices(W, bone(P, w.b, Mb)).multiply(w.m); S.putM(w.k, M); } };
   /* the other runners like to dress up too */
   TT.botWear = seed => { const r = TT.rng(seed * 3 + 11), o = {}, pick = p => { const L = Object.keys(TT.WEAR_PLACE).filter(k => TT.WEAR_PLACE[k] === p && k !== 'crownhat' && k !== 'santa'); return L[Math.floor(r() * L.length)]; }; if (r() < .30) o.hat = pick('hat'); if (r() < .34) o.neck = pick('neck'); if (r() < .08) o.face = 'shades'; if (r() < .10) o.back = 'pack'; return o; };
 })();

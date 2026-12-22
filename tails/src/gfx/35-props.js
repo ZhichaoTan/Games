@@ -26,7 +26,13 @@ void main(){
 precision highp sampler2DArray; uniform sampler2DArray uDet; uniform sampler2D uLeafT; uniform float uGlowK; varying float vCell; varying vec3 vN, vW, vC; varying vec4 vE; varying vec3 vU; varying float vAO;
 void main(){
 #ifdef NEAR0
-  { float nd = length(vW - cameraPosition); if (nd < NEAR1 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > (nd - NEAR0) / (NEAR1 - NEAR0)) discard; }
+  float veil = 1.0; { float nd = length(vW - cameraPosition); if (nd < NEAR1) { float q = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))), k = (nd - NEAR0) / (NEAR1 - NEAR0);
+#ifdef A2C
+    veil = clamp(k + (q - .5) * .26, 0.0, 1.0); if (veil < .06) discard;
+#else
+    if (q > k) discard;
+#endif
+  } }
 #endif
   float alpha = 1.0; vec3 lf = vec3(1.0);
 #ifdef LEAFY
@@ -39,7 +45,11 @@ void main(){
 #endif
   float sh = tShadow(vW + N * .05), ao = vAO, fr = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0); vec3 o = tLight(c, N, ao, mix(.10, .50, vE.z), sh);
   o += c * uSunC * pow(clamp(dot(-V, uSun) * .5 + .5, 0.0, 1.0), 3.0) * vE.z * .55 * mix(.35, 1.0, sh) * ao; vec3 H = normalize(uSun + V); o += uSunC * pow(max(dot(N, H), 0.0), mix(16.0, 120.0, vE.x)) * vE.x * .9 * sh * step(0.0, dot(N, uSun)); o += mix(uGround, uSky, smoothstep(-.1, .5, reflect(-V, N).y)) * vE.x * (.10 + .5 * fr) * ao; o += uSky * fr * .10 * ao * (1.0 - vE.z);
-  o = mix(o, vC * uGlowK, vE.y); gl_FragColor = tOut(o, vW, alpha);
+  o = mix(o, vC * uGlowK, vE.y); 
+#ifdef NEAR0
+  alpha *= veil;
+#endif
+  gl_FragColor = tOut(o, vW, alpha);
 }`;
   const CUT = 'uniform sampler2D uLeafT; varying float vCell; varying vec3 vU;', CUTM = 'if (vCell > .5) { float q = floor(vCell - .5); vec2 u = (vec2(mod(q, 4.0), 1.0 - floor(q * .25)) + clamp(vU.xy, .008, .992)) * vec2(.25, .5); if (texture2D(uLeafT, u).a < .4) discard; }';
   TT.LEAF = { value: null };
@@ -53,7 +63,7 @@ void main(){
   TT.turnM = function (yaw, pitch, roll, M) { M = M || new Float32Array(9); const a = Math.cos(yaw), b = Math.sin(yaw), c = Math.cos(pitch), d = Math.sin(pitch), e = Math.cos(roll), f = Math.sin(roll); M[0] = a * e + b * d * f; M[1] = -a * f + b * d * e; M[2] = b * c; M[3] = c * f; M[4] = c * e; M[5] = -d; M[6] = -b * e + a * d * f; M[7] = b * f + a * d * e; M[8] = a * c; return M; };
   class Batch {                                         // one shape, up to cap copies. o.near: turns see-through when it is between the camera and the player
     constructor(m, cap, o) {
-      o = o || {}; this.m = m; this.cap = cap; this.a = new Float32Array(cap * 16); this.buf = new THREE.InstancedInterleavedBuffer(this.a, 16); this.buf.setUsage(THREE.DynamicDrawUsage); const u = this.u = { uMid: { value: new THREE.Vector3(...m.mid) }, uHalf: { value: m.half }, uSway: { value: o.sway === undefined ? 1 : o.sway }, uDet: TT.DET, uGlowK: TT.GLOWK }; const leafy = !!m.meta.leafy, two = Object.assign({}, m.meta.two || leafy ? { TWO: 1 } : {}, leafy ? { LEAFY: 1 } : {}, o.near ? { NEAR0: '1.6', NEAR1: '3.7' } : leafy ? { NEAR0: '.5', NEAR1: '1.9' } : {}); u.uLeafT = TT.LEAF; this.geo = geoOf(m, this.buf); this.mesh = new THREE.Mesh(this.geo, TT.mat({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, defines: two, side: THREE.DoubleSide, alphaToCoverage: leafy })); if (!m.meta.two && !m.meta.leafy) this.mesh.material.side = THREE.FrontSide; this.mesh.frustumCulled = false; this.mesh.renderOrder = o.order || 3; this.mesh.visible = false; if (!o.noshade && !m.meta.noshade) { this.shade = new THREE.Mesh(this.geo, TT.depthMat(Object.assign({ uniforms: u, vertexShader: VERT, side: THREE.DoubleSide }, leafy ? { cut: CUT, cutMain: CUTM } : {}))); this.shade.frustumCulled = false; this.shade.visible = false; }
+      o = o || {}; this.m = m; this.cap = cap; this.a = new Float32Array(cap * 16); this.buf = new THREE.InstancedInterleavedBuffer(this.a, 16); this.buf.setUsage(THREE.DynamicDrawUsage); const u = this.u = { uMid: { value: new THREE.Vector3(...m.mid) }, uHalf: { value: m.half }, uSway: { value: o.sway === undefined ? 1 : o.sway }, uDet: TT.DET, uGlowK: TT.GLOWK }; const leafy = !!m.meta.leafy, two = Object.assign({}, m.meta.two || leafy ? { TWO: 1 } : {}, leafy ? { LEAFY: 1 } : {}, o.near ? { NEAR0: '1.6', NEAR1: '3.7' } : leafy ? { NEAR0: '.5', NEAR1: '1.9' } : {}, TT.MSAA && (o.near || leafy) ? { A2C: 1 } : {}); u.uLeafT = TT.LEAF; this.geo = geoOf(m, this.buf); this.mesh = new THREE.Mesh(this.geo, TT.mat({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, defines: two, side: THREE.DoubleSide, alphaToCoverage: leafy || !!(o.near && TT.MSAA) })); if (!m.meta.two && !m.meta.leafy) this.mesh.material.side = THREE.FrontSide; this.mesh.frustumCulled = false; this.mesh.renderOrder = o.order || 3; this.mesh.visible = false; if (!o.noshade && !m.meta.noshade) { this.shade = new THREE.Mesh(this.geo, TT.depthMat(Object.assign({ uniforms: u, vertexShader: VERT, side: THREE.DoubleSide }, leafy ? { cut: CUT, cutMain: CUTM } : {}))); this.shade.frustumCulled = false; this.shade.visible = false; }
     }
     count(n) { this.geo.instanceCount = n; this.mesh.visible = n > 0; if (this.shade) this.shade.visible = n > 0; this.buf.needsUpdate = true; }
     dispose() { this.geo.dispose(); this.mesh.material.dispose(); if (this.shade) this.shade.material.dispose(); }

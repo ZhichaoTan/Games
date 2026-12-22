@@ -26,7 +26,7 @@
     /* how much hair to draw at this distance; k = quality 0..1 */
     detail(d, k, me) { this.an.setLod((me && k > .1) || (d < 3.2 && k > .7) ? 0 : d < 17 ? 1 : 2); const n = Math.round(me ? 6 + 18 * k : d < 5 ? 5 + 11 * k : d < 12 ? 4 + 6 * k : d < 26 ? 3 + 3 * k : d < 60 ? 2 : 0); if (n !== this.shells) { this.shells = n; this.an.setShells(n); } }
     /* see-through: 1 = not at all. Used for the ghost and for whoever stands between the camera and the player */
-    veil(k, dt) { this.fd = this.fd === undefined ? k : damp(this.fd, k, 11, dt); this.an.u.uFade.value = this.fd > .99 ? 1 : this.fd; }
+    veil(k, dt) { this.fd = this.fd === undefined ? k : damp(this.fd, k, 11, dt); this.an.fade(this.fd); }
     /* T, r = the runner in the rules, a = how far between the last two steps, t = race time */
     update(T, r, a, dt, t, V) {
       const s = lerp(r.ps, r.s, a), x = lerp(r.px, r.x, a), y = lerp(r.py, r.y, a), th = r.pth === undefined ? r.th : lerp(r.pth, r.th, a), o = this.o, F = T.frame(s, this.F || (this.F = {})), an = this.an, C = TT.RULES; this.s = s; this.x = x; this.y = y; T.pos(s, x, y, o); this.wx = o.x; this.wy = o.y; this.wz = o.z; this.yaw = F.yaw;

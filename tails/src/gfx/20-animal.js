@@ -14,7 +14,7 @@
 attribute vec4 pos4, nrm4, comb4, bi, bw; uniform vec4 uB[NB3]; uniform vec3 uMid; uniform float uHalf, uFur, uShells, uLean;
 void bones(out vec4 r0, out vec4 r1, out vec4 r2){ ivec4 k = ivec4(bi + .5) * 3; r0 = uB[k.x]*bw.x + uB[k.y]*bw.y + uB[k.z]*bw.z + uB[k.w]*bw.w; r1 = uB[k.x+1]*bw.x + uB[k.y+1]*bw.y + uB[k.z+1]*bw.z + uB[k.w+1]*bw.w; r2 = uB[k.x+2]*bw.x + uB[k.y+2]*bw.y + uB[k.z+2]*bw.z + uB[k.w+2]*bw.w; }`;
   const VS = SKIN + `
-uniform vec3 uDrag; varying vec3 vN, vW, vB, vT; varying vec2 vUv2; varying float vH, vAO, vL, vG;
+invariant gl_Position; uniform vec3 uDrag; varying vec3 vN, vW, vB, vT; varying vec2 vUv2; varying float vH, vAO, vL, vG;
 void main(){
   vec3 p = pos4.xyz * uHalf + uMid, n = normalize(nrm4.xyz), c = comb4.xyz; float L = max(pos4.w, 0.0) * uFur; vB = p; vUv2 = uv; vAO = max(nrm4.w, 0.0); vL = L; vG = comb4.w;
 #ifdef SHELL
@@ -31,7 +31,6 @@ void main(){
 uniform sampler2D uTex, uFurT; uniform sampler3D uHair; uniform float uFuzz, uPlush, uFill, uFade; uniform vec4 uStain, uGlow;
 varying vec3 vN, vW, vB, vT; varying vec2 vUv2; varying float vH, vAO, vL, vG;
 void main(){
-  if (uFade < .995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > uFade) discard;
   float a = 1.0, id = .5, tuft = .5, plush = smoothstep(.007, .022, vL) * uPlush; vec3 col = texture2D(uTex, vUv2).rgb; col = col * (col * (col * .305306 + .682171) + .012523) * .72; vec4 f = texture2D(uFurT, vUv2);
 #ifdef SHELL
   if (vL < .0010) discard;
@@ -55,13 +54,13 @@ void main(){
 #endif
   float thin = max(-vG, 0.0); c += col * uSunC * thin * back * clamp(.35 - nl, 0.0, 1.0) * vec3(1.5, .55, .4) * sh;
   c = mix(c, uGlow.rgb, uGlow.a * (.25 + .75 * fres));
-  gl_FragColor = tOut(c, vW, a);
+  gl_FragColor = tOut(c, vW, uFade < .995 ? uFade : a);
 }`;
   const DVS = SKIN + `
 void main(){ vec3 p = pos4.xyz * uHalf + uMid + normalize(nrm4.xyz) * max(pos4.w, 0.0) * uFur * .55; vec4 r0, r1, r2; bones(r0, r1, r2); vec4 q4 = vec4(p, 1.0); gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(dot(r0, q4), dot(r1, q4), dot(r2, q4), 1.0)); }`;
   /* eyes: two balls, two upper and two lower lids in one drawing. eid: 0/1 ball, 2/3 upper lid, 4/5 lower lid (even = the animal's left) */
   const EVS = `
-attribute float eid; uniform vec4 uHd[3]; uniform vec3 uEyeC, uEyeF; uniform float uEyeR; uniform vec3 uLids; varying vec3 vN, vW, vO; varying float vK;
+invariant gl_Position; attribute float eid; uniform vec4 uHd[3]; uniform vec3 uEyeC, uEyeF; uniform float uEyeR; uniform vec3 uLids; varying vec3 vN, vW, vO; varying float vK;
 void main(){
   float k = floor(eid * .5 + .01), sd = 1.0 - 2.0 * mod(eid, 2.0); vec3 q = position; float r = uEyeR; vK = k;
   if (k > .5) { float a = k < 1.5 ? uLids.x : -uLids.y, y = q.y, z = q.z, ca = cos(a), sa = sin(a); vO = q; q.y = y * ca - z * sa; q.z = y * sa + z * ca; r *= k < 1.5 ? 1.075 : 1.05; } else vO = q;
@@ -71,7 +70,6 @@ void main(){
   const EFS = `
 uniform vec3 uIris, uLid; uniform vec2 uGaze; uniform float uPupil, uEyeLit, uFade; varying vec3 vN, vW, vO; varying float vK;
 void main(){
-  if (uFade < .995 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > uFade) discard;
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW), o = normalize(vO); float sh = tShadow(vW + N * .06), nl = dot(N, uSun); vec3 c;
   if (vK > .5) { float e = abs(o.y); vec3 lid = mix(vec3(.02, .014, .012), uLid, smoothstep(.06, .24, e)); c = lid * (tAmb(N, .75) + uSunC * clamp(nl * .75 + .25, 0.0, 1.0) * sh); }
   else {
@@ -80,7 +78,7 @@ void main(){
     c = c * (tAmb(N, .9) * .9 + uSunC * clamp(nl * .7 + .3, 0.0, 1.0) * mix(.4, 1.0, sh)); vec3 R = reflect(-V, N); c += mix(uGround * .4, uSky * 1.2, smoothstep(-.1, .4, R.y)) * (.025 + .5 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0));
     c += (vec3(1.0, .97, .92) * smoothstep(.30, .22, length(o - normalize(vec3(.20, .36, 1.0)))) * .95 + vec3(.75, .85, 1.0) * smoothstep(.15, .10, length(o - normalize(vec3(-.22, -.32, 1.0)))) * .35) * uEyeLit;
   }
-  gl_FragColor = tOut(c, vW, 1.0);
+  gl_FragColor = tOut(c, vW, uFade);
 }`;
   let eyeG = {};
   function eyeGeo(hi) {
@@ -95,20 +93,28 @@ void main(){
       super(); o = Object.assign({}, data.H.meta.look || {}, o || {}); const H = data.H, nb = H.bones.length, v = x => ({ value: x }); this.H = H; this.look = o; this.rig = new TT.Rig(H); const e = H.eyes[0];
       const U = this.u = { uB: v(this.rig.P), uTex: v(tex), uHair: v(TT.noise3()), uFurT: v(TT.furMap(data)), uPlush: v(o.plush === undefined ? 1 : o.plush), uMid: v(new THREE.Vector3(...H.mid)), uHalf: v(H.half), uFur: v(H.fur), uShells: v(24), uLean: v(o.lean === undefined ? .7 : o.lean), uFuzz: v(o.fuzz || 1), uFill: TT.FILL, uFade: v(1), uDrag: v(new THREE.Vector3()),
         uStain: v(new THREE.Vector4(.16, .10, .055, 0)), uGlow: v(new THREE.Vector4(1, .9, .6, 0)), uHd: v(this.rig.headRows), uEyeC: v(new THREE.Vector3(...e.c)), uEyeF: v(new THREE.Vector3(...e.look)), uEyeR: v(e.r), uLids: v(this.rig.lids), uGaze: v(this.rig.gaze), uIris: v(new THREE.Color(...(o.iris || [.16, .075, .03]))), uLid: v(new THREE.Color(...(o.lid || [.5, .25, .12]))), uPupil: v(o.pupil || .5), uEyeLit: v(1) };
-      const D = { NB3: nb * 3 }, add = (g, m, ord) => { const x = new THREE.Mesh(g, m); x.frustumCulled = false; x.renderOrder = ord || 0; this.add(x); return x; };
-      this.skin = add(data.geo, TT.mat({ uniforms: U, vertexShader: VS, fragmentShader: FS, defines: D }), 2);
+      const D = { NB3: nb * 3 }, one = { uFade: v(1) }; this.glass = null; this.kit = [];
+      /* kit = what is needed to draw the same mesh again as glass (see fade) */
+      const add = (g, m, ord) => { const x = new THREE.Mesh(g, TT.mat(Object.assign({}, m, { uniforms: Object.assign({}, U, one) }))); x.frustumCulled = false; x.renderOrder = ord; this.add(x); this.kit.push([x, m]); return x; };
+      this.skin = add(data.geo, { vertexShader: VS, fragmentShader: FS, defines: D }, 2);
       this.data = data; this.lod = 0; this.cg = data.geos.map(g => { const ig = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) ig.setAttribute(k, g.attributes[k]); ig.setIndex(g.index); return ig; }); const ig = this.coatGeo = this.cg[0];
-      this.coat = add(ig, TT.mat({ uniforms: U, vertexShader: VS, fragmentShader: FS, defines: Object.assign({ SHELL: 1 }, D), alphaToCoverage: true }), 3);
-      this.eyes = add(eyeGeo(!o.low), TT.mat({ uniforms: U, vertexShader: EVS, fragmentShader: EFS, side: THREE.DoubleSide }), 2);
+      this.coat = add(ig, { vertexShader: VS, fragmentShader: FS, defines: Object.assign({ SHELL: 1 }, D), alphaToCoverage: true }, 3);
+      this.eyes = add(eyeGeo(!o.low), { vertexShader: EVS, fragmentShader: EFS, side: THREE.DoubleSide }, 2);
       this.shade = new THREE.Mesh(data.geos[data.geos.length > 1 ? 1 : 0], TT.depthMat({ uniforms: U, vertexShader: DVS, defines: D })); this.shade.frustumCulled = false; this.shade.matrixAutoUpdate = false; this.setShells(o.shells === undefined ? 24 : o.shells);
     }
     setShells(n) { n = Math.max(0, Math.round(n * (this.look.shellK || 1))); this.coat.visible = n > 0; this.coatGeo.instanceCount = n; this.u.uShells.value = Math.max(1, n); }
     /* 0 = all triangles, 1 and 2 = lighter shapes for animals further away */
     setLod(l) { l = Math.min(l, this.cg.length - 1); if (l === this.lod) return; this.lod = l; this.skin.geometry = this.data.geos[l]; this.coatGeo = this.coat.geometry = this.cg[l]; this.coatGeo.instanceCount = this.u.uShells.value; }
     setLook(tex, o) { this.u.uTex.value = tex; if (o.iris) this.u.uIris.value.setRGB(...o.iris); if (o.lid) this.u.uLid.value.setRGB(...o.lid); }
+    /* see-through, 1 = not at all. When everything else is painted, first the animal's depth alone, then its colours just once for each point: no hair or leg shines through another */
+    fade(k) {
+      const on = k < .99; if (!on && !this.glass) return; this.u.uFade.value = on ? k : 1;
+      if (!this.glass) this.glass = this.kit.map(([b, m]) => [{ uniforms: b.material.uniforms, transparent: true, colorWrite: false }, { uniforms: this.u, transparent: true, depthWrite: false, depthFunc: 4 /* equal */, alphaToCoverage: false }].map((q, i) => { const x = new THREE.Mesh(b.geometry, TT.mat(Object.assign({}, m, q))); x.frustumCulled = false; x.renderOrder = 60 + i; this.add(x); return x; }));
+      this.kit.forEach(([b], i) => { b.material.visible = !on; for (const x of this.glass[i]) { x.visible = on && b.visible; x.geometry = b.geometry; } });
+    }
     /* dt in seconds, s = what the animal is doing (see 25-rig.js) */
     pose(dt, s) { this.rig.pose(dt, s); }
-    dispose() { for (const m of [this.skin, this.coat, this.eyes, this.shade]) m.material.dispose(); for (const g of this.cg) g.dispose(); }
+    dispose() { for (const m of [this.skin, this.coat, this.eyes, this.shade].concat(...(this.glass || []))) m.material.dispose(); for (const g of this.cg) g.dispose(); }
   }
   TT.Animal = Animal;
 })();

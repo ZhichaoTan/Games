@@ -78,8 +78,16 @@ cfart = re.sub(r'id="([\w-]+)"', r'id="cf-\1"', cfart)
 cfart = re.sub(r'url\(#([\w-]+)\)', r'url(#cf-\1)', cfart)
 cfart = re.sub(r'class="([^"]+)"', lambda m: 'class="%s"' % ' '.join('cf-' + c for c in m.group(1).split()), cfart)
 assert 'href="#' not in cfart and cfart.count('<svg class="cf-art-scene"') == 1 and not re.search(r'[\u4e00-\u9fff]', cfart), 'the picture stands alone and has no words'
+# the Tilty Tails picture: a meadow and six animals cut out of the game itself (tails/dev/card.js and card.py make them), each in a box of
+# its own so that it can hop
+tl = os.path.join(here, '..', 'tails', 'src', 'card')
+tlc = json.loads(rd(tl, 'card.json'))
+tlimg = lambda n: '<img alt="" draggable="false" decoding="async" src="data:image/webp;base64,%s">' % base64.b64encode(open(os.path.join(tl, n + '.webp'), 'rb').read()).decode()
+tlart = '<div class="tl-bk">%s</div>' % tlimg('back') + ''.join(
+    '<div class="tl-a" style="left:%.2f%%;top:%.2f%%;width:%.2f%%;--k:%.2fs;--h:-%.2fs;--r:%sdeg">%s</div>' % (
+        a['x'] / tlc['w'] * 100, a['y'] / tlc['h'] * 100, a['w'] / tlc['w'] * 100, .06 * i, (i * .37) % .92, ('1.4', '-1.4')[i % 2], tlimg(a['k'])) for i, a in enumerate(tlc['list']))
 # the colour each game's page opens on (its theme-color): the card grows into this colour on the way into the game
-GAMES = ('poker', 'mahjong', 'xiangqi', 'cipher', 'moontide', 'shiba', 'match', 'chess', 'cafe', 'hoops')
+GAMES = ('poker', 'mahjong', 'xiangqi', 'cipher', 'moontide', 'shiba', 'match', 'chess', 'cafe', 'hoops', 'tails')
 theme = {}
 for g in GAMES:
     m = re.search(r'<meta name="theme-color" content="(#[0-9a-fA-F]{6})"', rd(here, '..', g, 'src', 'index.html'))
@@ -89,7 +97,7 @@ src = rd(here, 'index.html')
 for g in GAMES:
     assert "{ id: '%s', href: '%s/'" % (g, g) in src and 'E(\'%s\',' % g in src, 'the page needs an entry and a mark for ' + g
 subs = [('/*@@FONTS@@*/', fonts), ('/*@@NOZOOM@@*/', rd(pk, 'nozoom.js') + '\n' + rd(pk, 'loading.js')), ('/*@@ART@@*/', rd(pk, 'art.js')),
-        ("/*@@SEAL@@*/''", json.dumps(rd(pk, 'seal.svg'))), ("/*@@TILES@@*/''", json.dumps(tiles)), ("/*@@XQFIG@@*/''", json.dumps(xqfig)), ("/*@@CXART@@*/''", json.dumps(cxart)), ("/*@@MTART@@*/''", json.dumps(mtart)), ("/*@@SBART@@*/''", json.dumps(sbart)), ("/*@@MXART@@*/''", json.dumps(mxart)), ("/*@@CHART@@*/''", json.dumps(chart)), ("/*@@CFART@@*/''", json.dumps(cfart)), ('/*@@THEME@@*/{}', json.dumps(theme))]
+        ("/*@@SEAL@@*/''", json.dumps(rd(pk, 'seal.svg'))), ("/*@@TILES@@*/''", json.dumps(tiles)), ("/*@@XQFIG@@*/''", json.dumps(xqfig)), ("/*@@CXART@@*/''", json.dumps(cxart)), ("/*@@MTART@@*/''", json.dumps(mtart)), ("/*@@SBART@@*/''", json.dumps(sbart)), ("/*@@MXART@@*/''", json.dumps(mxart)), ("/*@@CHART@@*/''", json.dumps(chart)), ("/*@@CFART@@*/''", json.dumps(cfart)), ("/*@@TLART@@*/''", json.dumps(tlart)), ('/*@@THEME@@*/{}', json.dumps(theme))]
 for tag, body in subs:
     assert src.count(tag) == 1, tag
     src = src.replace(tag, body.replace('</script', '<\\/script'))

@@ -1,7 +1,7 @@
 """Water town: white houses with black roofs along a canal, peach blossom and willows, red lanterns, a moon bridge, a pavilion, a pagoda, black-awning boats."""
 from propkit import *
 R = np.random.default_rng; sin, cos, pi, A = np.sin, np.cos, np.pi, np.array
-WHITE = (.97, .955, .92); TILE = (.245, .27, .325); TILE2 = (.345, .375, .435); TILED = (.17, .185, .225); RW = (.52, .225, .15); RW2 = (.38, .165, .12); RWL = (.68, .36, .23); OAK = (.70, .50, .32); STONE = (.83, .805, .735); STONE2 = (.60, .62, .625); LANT = (.91, .11, .075); HOT = (1.0, .50, .15); GOLD = (.97, .74, .26); PAPER = (.99, .81, .48); CREAM = (.95, .91, .82)
+WHITE = (.97, .955, .92); TILE = (.245, .27, .325); TILE2 = (.345, .375, .435); TILED = (.17, .185, .225); RW = (.52, .225, .15); RW2 = (.38, .165, .12); RWL = (.68, .36, .23); OAK = (.70, .50, .32); STONE = (.83, .805, .735); STONE2 = (.60, .62, .625); LANT = (.91, .11, .075); HOT = (1.0, .38, .10); GOLD = (.97, .74, .26); PAPER = (.99, .81, .48); CREAM = (.95, .91, .82)
 INDIGO = (.15, .25, .50); BLUE = (.16, .29, .63); CELA = (.52, .74, .64); MOSS = (.42, .55, .20); BAM = (.53, .67, .26); BAM2 = (.77, .77, .43); STRAW = (.88, .75, .47); PINK = (.96, .56, .67); PLUM = (.84, .20, .38); ORANGE = (.97, .50, .11); CLAY = (.66, .38, .22); GLAZE = (.45, .245, .145); INK = (.16, .16, .19)
 # ---------- helpers
 def unit(a): a = np.asarray(a, float); return a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
@@ -98,7 +98,7 @@ def tent(n, Rr, H, up, seg=3, rows=5, c=TILE, k=1.7, lo=False, hips=.05, under=R
     return join(*o)
 def lantern(r=.25, h=.44, q=1, cord=.14, tas=.24, c=LANT, glow=.85):
     """a red silk lantern that hangs from the origin. q: 0 far away, 1 small, 2 big"""
-    n, m = ((5, 3), (8, 5), (14, 7))[q]; y1 = -cord - .04; t = np.linspace(.40, pi - .40, m)[:, None]; a = np.linspace(0, 2 * pi, n + 1); rr = r * sin(t) ** .72; y = y1 - h / 2 - h / 2 * cos(t) / cos(.40); hot = np.exp(-((t - 1.75) / .62) ** 2)[:, :, None]; C = (A(c) * (1 - hot * .85) + A(HOT) * hot * .85) * np.where(np.arange(n + 1) % 2 == 1, 1.0, .80)[None, :, None]; o = [sheet(np.stack([cos(a) * rr, y + 0 * a, sin(a) * rr], 2), C, glow=glow)]; yb = y1 - h; k = max(5, n // 2)
+    n, m = ((5, 3), (8, 4), (14, 7))[q]; y1 = -cord - .04; t = np.linspace(.40, pi - .40, m)[:, None]; a = np.linspace(0, 2 * pi, n + 1); rr = r * sin(t) ** .72; y = y1 - h / 2 - h / 2 * cos(t) / cos(.40); hot = np.exp(-((t - 1.75) / .62) ** 2)[:, :, None]; C = (A(c) * (1 - hot * .72) + (A(HOT) if c[1] < .3 else A((1.0, .72, .26))) * hot * .72) * np.where(np.arange(n + 1) % 2 == 1, 1.0, .80)[None, :, None]; o = [sheet(np.stack([cos(a) * rr, y + 0 * a, sin(a) * rr], 2), C, glow=glow)]; yb = y1 - h; k = max(5, n // 2)
     if q == 0: return o[0]
     o += [lathe([(r * .46, y1 - .012), (r * .48, y1 + .03), (0, y1 + .05)], GOLD, k, sharp=40, glow=.25), lathe([(0, yb - .045), (r * .46, yb - .035), (r * .46, yb + .012)], GOLD, k, sharp=40, glow=.25), lathe([(0, yb - .06 - tas), (r * .24, yb - .04 - tas), (r * .13, yb - .10), (r * .10, yb - .04)], (.93, .50, .12), 5, 'straw', sway=.15), tube([[0, y1 + .04, 0], [0, 0, 0]], .012, (.80, .24, .14), 3, caps=False)]; return join(*o)
 def warm(x, y, z, s=1.5, k=1.0): return (float(x), float(y), float(z), s, (1.0 * k, .36 * k, .085 * k))
@@ -196,7 +196,7 @@ def block3():
     C = [(.86, .16, .20), (.98, .80, .36), (.20, .50, .62), (.95, .90, .80), (.90, .42, .54), (.24, .32, .62), (.46, .68, .44), (.93, .52, .22), (.62, .24, .46)]; r = .195; k = 0
     for j, (n, y) in enumerate(((4, .785), (3, 1.10), (2, 1.40))):
         for i in range(n): o.append(roll(r, 1.42 - .05 * j, C[k], .015 * ((i * 7) % 3 - 1), y, (i - (n - 1) / 2) * .375 - .02, k)); k += 1
-    P = [[(x, y + .012, z) for x in np.linspace(.10, .52, 4)] for z, y in ((-.62, .62), (-.785, .74), (-.80, .86), (-.64, .98), (-.54, 1.10), (-.44, 1.27))]; return dict(mesh=join(*o, sheet([[(x, y + .01 * sin(x * 30), z - .02) for x in np.linspace(.08, .54, 6)] for z, y in ((-.79, .36), (-.80, .62), (-.785, .80), (-.62, .985))], (.93, .90, .84), 'cloth')), meta=dict(two=1))
+    a = np.radians(np.linspace(180, 98, 6)); L = [(-.812, .34), (-.806, .56)] + [(-.5825 + cos(b) * .222, .785 + sin(b) * .222) for b in a]; cl = [sheet([[(x, y, z) for x in (.06, .56)] for z, y in L], (.95, .92, .86), 'cloth'), sheet([[(x, y, -.815) for x in (.06, .56)] for y in (.34, .40)], (.86, .30, .30), 'cloth')] + [lay(flower(.055, (.86, .28, .30), GOLD, 5, .02, 0), (x, .50, -.818), (0, 0, -1), 18) for x in (.16, .31, .46)]; return dict(mesh=join(*o, *cl), meta=dict(two=1))
 def coping(w, y, hw=.31, h=.17, rib=.27, ends=True): return roof(w, h, hw, rib, 2, ridge=.05, ends=ends).move(0, y, 0)
 def wall0():
     """a low white wall with a tiled top and three shaped windows"""
@@ -223,7 +223,7 @@ def bud(r, h, c, y=0, n=8, mat='stone'): return lathe([(r * .75, y), (r * .95, y
 def wall2():
     """a carved railing of dark red wood"""
     o = [box(3.8, .10, .20, RW, .02, 'wood', (0, .94, 0)), box(3.8, .075, .13, RW, .015, 'wood', (0, .70, 0)), box(3.8, .11, .17, RW2, .015, 'wood', (0, .06, 0))]
-    for x in (-1.81, -.605, .605, 1.81): o += [box(.17, 1.02, .17, RW2, .025, 'wood', (x, -.05, 0)), bud(.075, .20, GOLD, .97, 7, 'plain').set(gloss=.5)]
+    for x in (-1.81, -.605, .605, 1.81): o += [box(.17, 1.02, .17, RW2, .025, 'wood', (x, -.05, 0)), bud(.075, .20, GOLD, .97, 7, 'plain').set(gloss=.5).move(x, 0, 0)]
     for cx in (-1.2075, 0, 1.2075):
         w = 1.02; B = [((-.5, .5), (-.18, .5)), ((.18, .5), (.5, .5)), ((-.18, .16), (.18, .16)), ((-.18, .84), (.18, .84)), ((-.18, .16), (-.18, .84)), ((.18, .16), (.18, .84)), ((-.34, 0), (-.34, 1)), ((.34, 0), (.34, 1)), ((0, 0), (0, .16)), ((0, .84), (0, 1))]; Y = lambda v: .17 + .53 * v; o += [beam((cx + a[0] * w, Y(a[1]), 0), (cx + b[0] * w, Y(b[1]), 0), .055, .05, RWL) for a, b in B]
         o += [lay(join(lathe([(.13, 0), (.115, .03), (0, .035)], GOLD, 10, gloss=.4), flower(.10, (.95, .30, .24), GOLD).move(0, .03, 0)), (cx, .435, -.03), (0, 0, -1))] + [beam((cx + u * w, .775, 0), (cx + u * w, .94, 0), .06, .06, RWL) for u in (-.3, -.1, .1, .3)]
@@ -242,7 +242,7 @@ def wall3():
 def rail():
     """a low railing of pale stone; it runs along the road"""
     c = STONE; o = [mossy(box(3.68, .15, .44, tone(c, .82), .02, 'stone', (0, -.04, 0)), 2, .7, 1.2, 16, .07), box(3.68, .12, .22, c, .035, 'stone', (0, .58, 0))]
-    for x in (-1.72, 0, 1.72): o += [box(.22, .68, .26, tone(c, 1.04), .03, 'stone', (x, .0, 0)), bud(.105, .22, tone(c, 1.06), .66, 8)]
+    for x in (-1.72, 0, 1.72): o += [box(.22, .68, .26, tone(c, 1.04), .03, 'stone', (x, .0, 0)), bud(.105, .22, tone(c, 1.06), .66, 8).move(x, 0, 0)]
     for x in (-.86, .86):
         o += [box(1.50, .40, .12, tone(c, .93), .0, 'stone', (x, .12, 0))]
         for s in (-1, 1): f = [disc(ngon(12, .5, 0, 0) * A((1.02, .24)) + A((-s * x, .33)), -.064, tone(STONE2, .62), 'stone'), lay(flower(.13, tone(c, 1.12), c), (-s * x, .33, -.07), (0, 0, -1)), hoop(ngon(12, .5, 0, 0) * A((1.10, .28)) + A((-s * x, .33)), .035, .03, tone(c, 1.06), 'stone', -.06)]; o += [m if s < 0 else back(m) for m in [join(*f)]]
@@ -314,7 +314,7 @@ def swing():
 def lift(m, W, k=.45, y0=4.4, e=2.6): return m.warp(lambda v: np.stack([v[:, 0], v[:, 1] + np.where(v[:, 1] > y0, k * np.clip(np.abs(v[:, 0]) / W, 0, 1.2) ** e, 0), v[:, 2]], 1))
 def frame():
     W = 5.2; xs = np.linspace(-5.75, 5.75, 11); o = [lift(join(roof(11.9, .36, .50, .52, 2, ridge=.075, up=.01, ends=True, nx=11).move(0, 4.80, 0), sweep(np.stack([xs, xs * 0 + 4.62], 1), .22, .30, RW), sweep(np.stack([xs, xs * 0 + 4.80], 1), .34, .06, GOLD, 'plain')), 5.9, .42)]
-    for s in (-1, 1): o += [tube([[s * W, .2, 0], [s * W, 4.9, 0]], .175, RW, 10, 'wood', caps=False), lathe([(.36, -.1), (.38, .04), (.31, .09), (.36, .22), (.27, .36), (0, .37)], STONE, 10, 'stone', sharp=40), lathe([(.185, 4.22), (.215, 4.25), (.215, 4.36), (.185, 4.39)], GOLD, 10), beam((s * (W + .15), 4.05, 0), (s * (W + .62), 4.55, 0), .09, .11, RW2), lantern(.21, .36, 1, .06, .20).move(s * (W + .52), 4.50, 0)]
+    for s in (-1, 1): o += [tube([[s * W, .2, 0], [s * W, 4.9, 0]], .175, RW, 10, 'wood', caps=False), lathe([(.36, -.1), (.38, .04), (.31, .09), (.36, .22), (.27, .36), (0, .37)], STONE, 10, 'stone', sharp=40).move(s * W, 0, 0), lathe([(.185, 4.22), (.215, 4.25), (.215, 4.36), (.185, 4.39)], GOLD, 10).move(s * W, 0, 0), beam((s * (W + .15), 4.05, 0), (s * (W + .62), 4.55, 0), .09, .11, RW2), lantern(.21, .36, 1, .06, .20).move(s * (W + .52), 4.50, 0)]
     return dict(mesh=join(*o), meta=dict(two=1))
 def ramp():
     """the end of a stone bridge with a plank way over it"""
@@ -331,7 +331,7 @@ def arch(lo=False):
     """start and finish: a festive wooden gate with a tiled roof, red silk, lanterns and peach branches"""
     W = 5.4; q_ = 0 if lo else 1; nx = 5 if lo else 11; xs = np.linspace(-5.9, 5.9, nx); ln_ = lambda y: np.stack([xs, xs * 0 + y], 1); o = [lift(join(roof(12.4, .98, 1.15, .56, 3 if lo else 4, lo, ridge=.12, up=.01, ends=True, seed=3, nx=nx).move(0, 5.86, 0)), 6.2, .62), sweep([(-W, 4.74), (W, 4.74)], .28, .28, RW), sweep([(-W, 5.46), (W, 5.46)], .26, .24, RW), blob(.20, GOLD, (0, 7.02, 0), 1, gloss=.6, glow=.1)]; hl = []
     for s in (-1, 1):
-        n = 5 if lo else 10; o += [tube([[s * W, .3, 0], [s * W, 5.9, 0]], .21, RW, n, 'wood', caps=False), lathe([(.44, -1.6), (.46, .05), (.38, .11), (.44, .28), (.33, .46), (0, .47)], STONE, n, 'stone', sharp=40), tube([[s * 6.75, .2, 0], [s * 6.75, 4.0, 0]], .14, RW, 5 if lo else 8, 'wood', caps=False), lathe([(.28, -1.6), (.30, .06), (.24, .30), (0, .31)], STONE, 5 if lo else 8, 'stone', sharp=40), sweep([(s * 6.0 - .85, 3.86), (s * 6.0 + .85, 3.86)], .18, .22, RW2), lift(roof(2.3, .50, .70, .46, 3, lo, ridge=.08, up=.01, ends=True, seed=5, nx=3).move(s * 6.25, 4.02, 0), 7.4, .42, 3.9, 9)]
+        n = 5 if lo else 10; o += [tube([[s * W, .3, 0], [s * W, 5.9, 0]], .21, RW, n, 'wood', caps=False), lathe([(.44, -1.6), (.46, .05), (.38, .11), (.44, .28), (.33, .46), (0, .47)], STONE, n, 'stone', sharp=40).move(s * W, 0, 0), tube([[s * 6.75, .2, 0], [s * 6.75, 4.0, 0]], .14, RW, 5 if lo else 8, 'wood', caps=False), lathe([(.28, -1.6), (.30, .06), (.24, .30), (0, .31)], STONE, 5 if lo else 8, 'stone', sharp=40).move(s * 6.75, 0, 0), sweep([(s * 6.0 - .85, 3.86), (s * 6.0 + .85, 3.86)], .18, .22, RW2), lift(roof(2.3, .50, .70, .46, 3, lo, ridge=.08, up=.01, ends=True, seed=5, nx=3).move(s * 6.25, 4.02, 0), 7.4, .42, 3.9, 9)]
         for x, y, r, h in ((s * 2.65, 4.60, .24, .40), (s * 4.75, 4.60, .24, .40), (s * 6.08, 3.76, .30, .52)): o.append(lantern(r, h, q_, .05, .17).move(x, y, -.05)); hl.append(warm(x, y - .30, -.05, 1.7))
         o += [silk((0, 4.70) if s > 0 else (-2.65, 4.70), (2.65, 4.70) if s > 0 else (0, 4.70), .34, .22, n=4 if lo else 9), silk((2.65, 4.70) if s > 0 else (-5.2, 4.70), (5.2, 4.70) if s > 0 else (-2.65, 4.70), .30, .22, n=4 if lo else 9), bough([(s * 6.0, -.4, .55), (s * 6.1, 1.8, .45), (s * 5.75, 3.6, .25), (s * 5.7, 5.0, -.1), (s * 6.3, 5.9, -.35)], 3 + s, 14 if lo else 42, .95 if lo else .60, .62, .10)] + ([] if lo else [bough([(s * 6.1, 1.8, .45), (s * 6.7, 2.7, .1), (s * 7.3, 3.2, -.3)], 8 + s, 20, .55, .45, .06)])
     o += [disc(ngon(14, .50, 0, 5.10), -.16, LANT, glow=.25), hoop(ngon(14, .58, 0, 5.10), .10, .16, GOLD, 'plain', -.12, glow=.2), lay(flower(.36, GOLD, (1.0, .92, .60), 5, .08).set(glow=.3), (0, 5.10, -.18), (0, 0, -1), 18)]
@@ -347,7 +347,7 @@ def arch(lo=False):
 # ---------- houses: white walls, black tiles, stepped gables
 def cap(z0, z1, a=0, b=0, lo=False):
     """the little tiled roof on top of a wall that runs along Z; a, b: its end turns up like a horse's head"""
-    pr = [(-.26, -.04), (-.26, .05), (0, .20), (.26, .05), (.26, -.04)]; c = tone(TILE, 1.12); o = [sheet([[(x, y, z) for x, y in pr] for z in (z0, z1)], c, 'brick', nn='flat'), sheet([[(.26, -.04, z), (-.26, -.04, z)] for z in (z0, z1)], (.55, .55, .55)), disc(pr[::-1], z0, tone(TILE2, 1.1)), back(disc(pr[::-1], -z1, tone(TILE2, 1.1)))]
+    pr = [(-.26, -.04), (-.26, .05), (0, .20), (.26, .05), (.26, -.04)]; c = tone(TILE, 1.12); o = [sheet([[(x, y, z) for x, y in pr] for z in (z0, z1)], c, 'brick', nn='flat')] + ([] if lo else [sheet([[(.26, -.04, z), (-.26, -.04, z)] for z in (z0, z1)], (.55, .55, .55))]) + [disc(pr[::-1], z0, tone(TILE2, 1.1)), back(disc(pr[::-1], -z1, tone(TILE2, 1.1)))]
     if not lo: o.append(tube([[0, .24 + .24 * a, z0 - .10 * a], [0, .215, z0 + .20 * (z1 - z0) * a + .001], [0, .215, z1 - .20 * (z1 - z0) * b], [0, .24 + .24 * b, z1 + .10 * b]], .072, TILED, 4, 'stone', caps=True, sharp=80))
     return join(*o)
 def side(m, s): return m.turn(0, -90 * s, 0)                                                   # what looks to -Z now looks to s * X
@@ -366,12 +366,12 @@ def shell(W, D, H, RH, lo=False, seed=0, over=.62, foot=-2.4, rib=.47, win=(1.32
     return join(*o), y, L
 def pots(x, z, seed=0, c=(.96, .50, .62), y=0, s=1.0, c0=(.46, .60, .66)):
     """a cheap flower pot for front doors"""
-    q = R(seed); n = 9; a = q.uniform(0, 6.28, n); d = np.sqrt(q.uniform(.1, 1, n)) * .20; P = np.stack([cos(a) * d, .52 + q.uniform(-.05, .10, n), sin(a) * d], 1); return join(lathe([(.12, 0), (.20, .24), (.19, .28), (0, .26)], c0, 7, 'plaster', gloss=.4), foliage(16, (0, .32, 0), (.25, .22, .25), .22, (.18, .32, .09), (.46, .62, .22), seed), flowers(P, unit(P - A((0, .25, 0))), .085, [c, tone(c, 1.12), (.98, .90, .92)], seed, k=0)).scale(s, s, s).move(x, y, z)
+    q = R(seed); n = 6; a = np.arange(n) * 2.4 + q.uniform(0, 1, n); d = np.sqrt(q.uniform(.15, 1, n)) * .20; P = np.stack([cos(a) * d, .52 + q.uniform(-.05, .10, n), sin(a) * d], 1); return join(lathe([(.12, 0), (.20, .24), (.19, .28), (0, .26)], c0, 7, 'plaster', gloss=.4), foliage(14, (0, .32, 0), (.25, .22, .25), .24, (.18, .32, .09), (.46, .62, .22), seed), flowers(P, unit(P - A((0, .25, 0))), .105, [c, tone(c, 1.12), (.98, .90, .92)], seed, k=0)).scale(s, s, s).move(x, y, z)
 def curtain(w, x, y, z, n=3, h=.62, c=INDIGO):
     o = []; k = w / n
     for i in range(n): a = x - w / 2 + k * (i + .5); o += [sheet([[(a + u * k * .47, y - v * h, z - .03 * sin(v * 3 + i)) for u in (-1, 1)] for v in (1, .5, 0)], A([[tone(c, .86)] * 2, [c] * 2, [tone(c, 1.1)] * 2]), 'cloth', sway=.02), lay(flower(.12, (.93, .93, .90), WHITE, 5, .02, 0), (a, y - h * .55, z - .045), (0, 0, -1), 18)]
     return join(*o)
-def windowbox(w, x, y, z, seed, cols): q = R(seed); n = 9; P = np.stack([x + q.uniform(-.5, .5, n) * w, y + q.uniform(.12, .30, n), z - q.uniform(.02, .16, n)], 1); return join(box(w, .15, .22, RW2, 0, 'wood', (x, y - .05, z)), foliage(22, (x, y + .06, z - .03), (w * .54, .20, .17), .20, (.18, .32, .09), (.48, .64, .22), seed), flowers(P, A([(0, .6, -1)] * n), .085, cols, seed, k=0))
+def windowbox(w, x, y, z, seed, cols): q = R(seed); n = 7; P = np.stack([x + (np.arange(n) / (n - 1) - .5) * w * .96, y + q.uniform(.12, .30, n), z - q.uniform(.02, .16, n)], 1); return join(box(w, .15, .22, RW2, 0, 'wood', (x, y - .05, z)), foliage(18, (x, y + .06, z - .03), (w * .54, .20, .17), .22, (.18, .32, .09), (.48, .64, .22), seed), flowers(P, A([(0, .6, -1)] * n), .095, cols, seed, k=0))
 def houseA(lo=False):
     """a shop on one floor: door leaves, lattice windows, an indigo half curtain"""
     D = 4.6; b, y, L = shell(6.4, D, 3.1, 1.75, lo, 1); z = -D / 2; q = 0 if lo else 1; o = [b, doors(4, .64, 2.24, 0, .14, z - .03, lo=lo), lattice(1.02, 1.10, 'diamond', -2.22, 1.06, z - .03, lo=lo, glow=.6), lattice(1.02, 1.10, 'diamond', 2.22, 1.06, z - .03, lo=lo, glow=.6), beam((-3.02, 2.56, z - .06), (3.02, 2.56, z - .06), .17, .22, RW2), box(3.2, .14, .80, tone(STONE, .95), 0, 'stone', (0, 0, z - .40))] + [lantern(.26, .46, q, .10).move(s * 1.75, y - .06, -L + .30) for s in (-1, 1)]
@@ -557,11 +557,11 @@ def quay(rail=False):
         if rail: o += [box(.17, .56, .17, STONE, 0, 'stone', (x, .14, 0)) for x in (-1.80, 0, 1.80)] + [lathe([(.115, 0), (.125, .07), (.06, .12), (.11, .20), (0, .31)], tone(STONE, 1.06), 6, 'stone', sharp=50).move(x, .70, 0) for x in (-1.80, 0, 1.80)] + [beam((-1.9, y, 0), (1.9, y, 0), .11, .10, tone(STONE, k), 'stone') for y, k in ((.62, 1.05), (.34, .95))]
         return dict(mesh=join(*o), meta=dict(two=1, noshade=0 if rail else 1, max=0 if not rail else 0))
     return f
-def lampline():
+def lampline(lo=False):
     """lanterns on a rope across the road (the road runs along X here)"""
-    o = []; y = lambda z: 4.72 + .62 * (z / 5.35) ** 2; z = np.linspace(-5.35, 5.35, 13); o.append(tube(np.stack([z * 0, y(z), z], 1), .020, (.42, .24, .16), 3, caps=False)); hl = []
-    for s in (-1, 1): o += [tube([[0, -1.6, s * 5.42], [0, 5.62, s * 5.38]], [.085, .065], RW2, 6, 'wood'), lathe([(.10, 5.60), (.12, 5.66), (.05, 5.74), (0, 5.84)], GOLD, 6), lathe([(.19, -.2), (.19, .10), (.10, .20)], STONE, 7, 'stone')]
-    for i, u in enumerate(np.linspace(-4.05, 4.05, 7)): c = (LANT, (.98, .56, .10), LANT, (.93, .24, .34), LANT, (.98, .56, .10), LANT)[i]; o.append(lantern(.205, .34, 1, .07, .15, c).move(0, float(y(u)), u)); hl += [warm(0, float(y(u)) - .30, u, 1.6, .62)] if i % 2 == 0 else []
+    o = []; y = lambda z: 4.72 + .62 * (z / 5.35) ** 2; z = np.linspace(-5.35, 5.35, 7 if lo else 13); o.append(tube(np.stack([z * 0, y(z), z], 1), .020, (.42, .24, .16), 3, caps=False)); hl = []
+    for s in (-1, 1): o += [tube([[0, -1.6, s * 5.42], [0, 5.62, s * 5.38]], [.085, .065], RW2, 4 if lo else 6, 'wood')] + ([] if lo else [lathe([(.10, 5.60), (.12, 5.66), (.05, 5.74), (0, 5.84)], GOLD, 6).move(0, 0, s * 5.38), lathe([(.19, -.2), (.19, .10), (.10, .20)], STONE, 7, 'stone').move(0, 0, s * 5.42)])
+    for i, u in enumerate(np.linspace(-4.05, 4.05, 7)): c = (LANT, (.98, .56, .10), LANT, (.93, .24, .34), LANT, (.98, .56, .10), LANT)[i]; o.append(lantern(.205, .34, 0 if lo else 1, .07, .15, c).move(0, float(y(u)), u)); hl += [warm(0, float(y(u)) - .30, u, 1.6, .62)] if i % 2 == 0 else []
     return dict(mesh=join(*o), meta=dict(two=1, noshade=1, halo=hl))
 def skylamp(): return dict(mesh=join(lathe([(.20, 0), (.30, .28), (.34, .56), (.28, .78), (.12, .88), (0, .90)], (1.0, .62, .24), 8, glow=.95).paint(lambda v, n: mix(np.broadcast_to(V(1.0, .84, .46), v.shape), V(.96, .36, .12), smooth(.05, .85, v[:, 1]))), lathe([(.215, -.03), (.215, .03)], RW2, 8)), meta=dict(two=1, ground=False, noshade=1, halo=[(0., .35, 0., 2.4, (1.0, .42, .10))]))
 def floatlamp(): return dict(mesh=join(lotusleaf(.40, (.34, .56, .28), 9, .05, 3).move(0, 1.72, 0), tube([[0, .9, 0], [0, 1.72, 0]], .016, (.36, .52, .24), 3, caps=False), lotus(.26, (1.0, .52, .58), 8, 1.0, False, .55).move(0, 1.76, 0), lathe([(.07, 1.78), (.07, 1.90), (0, 1.99)], (1.0, .84, .44), 6, glow=1)), meta=dict(two=1, ground=False, noshade=1, halo=[(0., 2.0, 0., 1.5, (1.0, .40, .16))]))
@@ -573,4 +573,4 @@ PROPS = dict(
     willowA=willow(1, 3.1, .27, .35, [(0, .55, 0, 1.45), (1.05, .15, .35, 1.05), (-1.0, .25, -.30, 1.10), (.1, .20, -1.05, 1.0), (0, .15, 1.05, 1.0)]), willowB=willow(2, 3.3, .25, -1.45, [(-.2, .50, 0, 1.30), (-1.25, .10, .25, 1.05), (.75, .30, -.2, .95), (-.3, .15, -1.05, .95), (-.4, .10, 1.05, .95)], 155, low=high),
     peachA=peach(3, 2.1, .24, .30, [(0, .75, 0, 1.40), (1.20, .35, .30, 1.10), (-1.20, .45, -.2, 1.15), (.2, .40, 1.10, 1.05), (-.1, .40, -1.15, 1.05), (.1, 1.60, .1, .95)]), peachB=peach(5, 2.9, .20, -1.30, [(-.1, .55, 0, 1.15), (-1.15, .10, .3, 1.0), (.75, .55, -.2, .85), (-.3, .25, -.95, .90), (-.3, .25, .95, .90)], 340, .78, fallen=(-.3, 0, 1.6)), bamboo=bamboo,
     shrub=shrub(1, [((0, .38, 0), (.62, .46, .58)), ((.42, .28, .12), (.40, .34, .40))], 62, .52, *G1), azalea=shrub(2, [((0, .34, 0), (.60, .42, .52)), ((-.42, .24, .08), (.36, .30, .36))], 40, .46, *G2, fl=46, fs=.34, cols=[(.95, .40, .58), (.97, .56, .70), (.90, .30, .50)]), azalea2=shrub(3, [((0, .32, 0), (.52, .40, .50)), ((.36, .22, -.05), (.34, .28, .34))], 36, .44, *G2, fl=40, fs=.32, cols=[(.98, .92, .93), (.97, .84, .88), (.98, .95, .92)]), iris=iris, tuft=tuft(1, [(.98, .96, .90), (.99, .82, .34)]), tuft2=tuft(4, [(.97, .62, .74), (.98, .86, .90)]), lotusA=LA, lotusB=LB, pebbles=pebbles, steps=steps,
-    lamp=lamp, stall=stall, lion=lion, clothline=clothline, sign=sign, swallows=swallows, kite=kite, quay=quay(), quayrail=quay(True), lampline=lampline, skylamp=skylamp, floatlamp=floatlamp, bit_petal=bit_petal)
+    lamp=lamp, stall=stall, lion=lion, clothline=clothline, sign=sign, swallows=swallows, kite=kite, quay=quay(), quayrail=quay(True), lampline=far(lampline), skylamp=skylamp, floatlamp=floatlamp, bit_petal=bit_petal)

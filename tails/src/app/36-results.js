@@ -24,7 +24,7 @@
       if (o.record) { await wait(700); if (dead) return; TT.snd('record'); el.querySelector('.rcard').append(h('div.stamp', T('newbest'))); }
       for (const k of o.friends) { await wait(900); if (dead) return; await friend(k, gone); } if (o.cup) { await wait(700); if (dead) return; cup(o.cup, sc.level); }
     })();
-    return { el, update(L) { if (rows && !dead) rows.replaceChildren(...line(L)); }, remove() { if (N) N.onend = null; dead = 1; el.classList.remove('on'); setTimeout(() => el.remove(), 260); } };
+    return { el, card: el.querySelector('.rcard'), update(L) { if (rows && !dead) rows.replaceChildren(...line(L)); }, remove() { if (N) N.onend = null; dead = 1; el.classList.remove('on'); setTimeout(() => el.remove(), 260); } };
   };
   /* a new animal has come along */
   const friend = (k, gone) => new Promise(ok => { TT.snd('unlock'); const A = TT.ANIMALS[k], el = UI.sheet({ cls: 'newf', shut: false, title: T('unlocked'), body: [h('div.nf', UI.face(k, 'a', 'xl')), h('h3', T.nick(k), h('small', T.of(A))), h('p', T('perk_' + A.perk)), h('div.two', h('button.btn.go', { tap: () => { St.s.animal = k; St.save(); UI.shut(el); ok(); } }, h('b', T('takeIt'))), h('button.btn.pale', { tap: () => { UI.shut(el); ok(); } }, h('b', T('later'))))] }); if (TT.Snd) TT.Snd.voice(k, 'hello', {}); });

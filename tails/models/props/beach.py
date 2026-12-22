@@ -60,7 +60,7 @@ def scallop(r=.14, c=(.98, .84, .76), c2=(.92, .52, .44), ribs=6):
     return join(sheet(P, np.clip(C, 0, 1), sharp=80), box(r * .5, r * .16, r * .16, c, 0, at=(0, r * .05, .44 * r)))
 def whelk(L=.3, c=(.95, .80, .64), c2=(.80, .50, .38)):
     """a pointed snail shell lying on its side"""
-    m = bands([(.0, 0), (.20, .05), (.31, .16), (.30, .27), (.22, .32), (.25, .38), (.23, .45), (.16, .49), (.18, .54), (.15, .60), (.09, .64), (.10, .69), (.05, .80), (0, .92)], [c2, c, c, c2, c, c, c2, c, c, c2, c, c2, c], 8); return m.scale(L).turn(90, 0, 0).move(0, .26 * L, -.4 * L)
+    m = bands([(.0, 0), (.20, .05), (.31, .16), (.30, .27), (.22, .32), (.25, .38), (.23, .45), (.16, .49), (.18, .54), (.15, .60), (.09, .64), (.10, .69), (.05, .80), (0, .92)], [c2, c, c, c2, c, c, c2, c, c, c2, c, c2, c], 7); return m.scale(L).turn(90, 0, 0).move(0, .26 * L, -.4 * L)
 def nut(r, c=(.47, .32, .20), n=1, seed=0): return blob((r, r * 1.08, r), c, (0, 0, 0), n, .05, 3, seed, mat='straw').vary(.14, 4, seed)
 def pebble(rx, ry, rz, c, seed=0, n=12): m = lathe([(sin(a), -cos(a)) for a in np.linspace(.02, pi - .02, 7)], c, n, 'stone', sharp=85).scale(rx, ry, rz).rough(min(rx, rz) * .07, 1.8 / rx, seed); return boxuv(m.vary(.07, 3, seed))
 def blades(n, h, c0, c1, seed=0, w=.032, arch=.5, seg=3, base=.10, sway=.6):
@@ -91,7 +91,7 @@ def boards(w, h, n, cols, t=.045, b=.02, seed=0, mat='plaster'):
 def flags(P, cols, w=.44, h=.50, sway=.5):
     """pointed flags on a line of points: one single triangle each (needs meta two)"""
     o = []
-    for i in range(len(P) - 1): a = A(P[i], float); b = A(P[i + 1], float); m = (a + b) / 2; d = unit(b - a) * w / 2; o.append(Mesh([m - d, m + d, m + (0, -h, -.03)], [(0, 1, 2)], cols[i % len(cols)], 'cloth', [(0, 0), (w, 0), (w / 2, h)], nn=[(0, .15, -1)] * 3, leaf=.3).swayby(lambda v, y=m[1]: np.clip((y - v[:, 1]) / h, 0, 1) * sway))
+    for i in range(len(P) - 1): a = A(P[i], float); b = A(P[i + 1], float); m = (a + b) / 2; d = unit(b - a) * w / 2; o.append(Mesh([m - d, m + d, m + (0, -h, -.03)], [(0, 1, 2)], cols[i % len(cols)], 'cloth', [(0, 0), (w * 2.8, 0), (w * 1.4, h * 2.8)], nn=[(0, .15, -1)] * 3, leaf=.3).swayby(lambda v, y=m[1]: np.clip((y - v[:, 1]) / h, 0, 1) * sway))
     return join(*o)
 # ---------- palms
 def frond(B, az, el, L, W, droop, c0, c1, C, seg=6, fold=.55, sw=.35, more=.55, side=0):
@@ -267,13 +267,13 @@ def barrelroller():
 def crab(child=False):
     """a friendly crab, looking to +Z with both claws up"""
     M = S.Model('c'); E = .085 if child else .076; ex, ey, ez = .135, .665, .20; M.add(S.ell((0, .33, 0), (.36, .185, .27)), 'b', 0); M.add(S.ell((0, .39, -.03), (.28, .17, .21)), 'b', .08); M.add(S.cone((.11, .46, .13), (ex, ey - .05, ez - .02), .052, .042), 'b', .05, mirror=True); M.add(S.cone((.27, .32, .15), (.46, .33, .22), .072, .058), 'b', .05, mirror=True); M.add(S.cone((.46, .33, .22), (.475, .46, .30), .058, .06), 'b', .03, mirror=True); k = .8 if child else 1; M.add(S.ell((.445, .575, .34), (.125 * k, .155 * k, .095 * k), rot(14, 0, 14)), 'b', .035, mirror=True); M.cut(S.cone((.40, .80, .36), (.43, .60, .35), .075, .012), .014, mirror=True)
-    a, b = ((.98, .58, .34), (1.0, .82, .60)) if child else ((.91, .30, .17), (.99, .72, .50))
+    a, b = ((.97, .34, .36), (1.0, .84, .74)) if child else ((.90, .23, .13), (.99, .72, .50))
     def col(v, n): t = smooth(.18, .34, v[:, 1] + n[:, 1] * .05); c = mix(np.broadcast_to(V(*b), v.shape), V(*a), t); c = mix(c, V(*b), smooth(.60, .66, fbm(v * 9, 2, 5)) * smooth(.36, .46, v[:, 1]) * (np.abs(v[:, 0]) < .33) * .75); return mix(c, V(*b), smooth(.60, .74, v[:, 1]) * (np.abs(v[:, 0]) > .30) * .8)
     o = [sdf(M, 900 if not child else 760, .024, color=col, gloss=.28)]
     for s in (-1, 1):
         for j in range(3): z = .06 - j * .13; o.append(tube(line([[s * .28, .27, z], [s * (.49 - .02 * j), .35, z - .03 - .03 * j], [s * (.60 - .03 * j), .015, z - .06 - .06 * j]], 5), [.050, .046, .040, .030, .012], tone(a, .93), 6, sharp=80, gloss=.2))
         o += [bands([(E * sin(t), -E * cos(t)) for t in (.01, .55, 1.1, 1.52, 1.95, 2.36, 2.75, 3.13)], [a, a, tone(a, 1.06), (.95, .94, .92), (.95, .94, .92), (.10, .06, .06), (.08, .05, .05)], 12, gloss=.7).turn(84, s * 13, 0).move(s * ex, ey, ez), blob(E * .19, (.95, .95, .95), (s * ex + s * .016 - .016, ey + E * .42, ez + E * .92), 0, glow=.6), blob((.042, .024, .012), (.98, .50, .46), (s * .17, .335, .245), 1)]
-    m = join(*o, tube(line([[-.075, .325, .262], [0, .292, .272], [.075, .325, .262]], 7), .010, (.36, .10, .08), 5)); return m.scale(.80) if child else m
+    m = join(*o, tube(line([[-.075, .325, .262], [0, .292, .272], [.075, .325, .262]], 7), .010, (.36, .10, .08), 5)); return m.scale(.88) if child else m
 def swing():
     """a big striped buoy; it hangs from the origin on a rope"""
     y = A((-3.60, -3.55, -3.36, -3.20, -3.02, -2.80, -2.66, -2.48, -2.30, -2.18, -2.10, -2.06)); r = A((.02, .30, .55, .64, .68, .68, .65, .57, .42, .28, .17, .0)); c = [CORAL, CORAL, CORAL, CREAM, CREAM, CORAL, CORAL, CREAM, CREAM, NAVY, NAVY]; b = bands(np.stack([r, y], 1), c, 18, 'plaster', gloss=.35); return join(b, bands([(.66, -3.13), (.72, -3.11), (.72, -3.07), (.66, -3.05)], [ROPE] * 3, 18, 'cloth'), ring(.11, .028, (STEEL,) * 4, 3, 6, gloss=.8).move(0, -2.0, 0), rope([[0, 0, 0], [0, -1.0, 0], [0, -1.92, 0]], .046, k=6), wound(.045, -1.90, 6, .055, n=8), wound(.045, -.42, 6, .055, n=8), *[lay(star(.17, (.98, .78, .30), (1, .92, .62), .2), (sin(a) * .69, -2.90, cos(a) * .69), (sin(a), .05, cos(a)), 18) for a in (pi, 0)])
@@ -320,13 +320,15 @@ def hut(c, c2, door, roof, seed=0, fl=True):
     W, D, H, G, y = 2.6, 2.8, 2.15, 1.10, .62; q = R(seed); gab = lambda x: H + G * (1 - np.abs(x) / (W / 2)); o = [boards(W, gab, 12, (c, c2), seed=seed).move(0, y, -D / 2), boards(W, gab, 12, (c, c2), seed=seed).turn(0, 180, 0).move(0, y, D / 2)] + [boards(D, H, 12, (c, c2), seed=seed + 1).turn(0, 90 * s, 0).move(-s * W / 2, y, 0) for s in (-1, 1)]
     o += [box(W + .5, .13, D + 1.5, DRIFT, .03, 'wood', (0, y - .13, -.55), grain='x')] + [tube([[x, -.7, z], [x, y - .08, z]], .10, DRIFT2, 7, 'wood') for x in (-1.3, 0, 1.3) for z in (-1.95, 1.1)]; sl = np.hypot(W / 2 + .30, G * (W / 2 + .30) / (W / 2)); an = np.degrees(np.arctan2(G, W / 2))
     for s in (-1, 1): o += [box(sl / 5 + .04, .075, D + 1.0, tone(roof, q.uniform(.92, 1.08)), 0, 'wood', (0, 0, 0), grain='z').turn(0, 0, -s * (an - 2.5)).move(s * (W / 2 + .30) * (i + .5) / 5, y + H + G - G * (W / 2 + .30) / (W / 2) * (i + .5) / 5 + .05, -.22) for i in range(5)] + [beam((0, y + H + G + .10, -D / 2 - .72), (s * (W / 2 + .34), y + H + G + .10 - G * (W / 2 + .34) / (W / 2), -D / 2 - .72), .08, .17, CREAM), tube([[s * (W / 2 + .12), y, -D / 2 - .68], [s * (W / 2 + .12), y + H - .05, -D / 2 - .68]], .055, CREAM, 6, 'wood')]
-    f = -D / 2 - .06; o += [box(1.02, 1.74, .07, CREAM, .02, 'wood', (0, y, f)), box(.84, 1.64, .08, door, .02, 'wood', (0, y, f - .02)), box(.62, .52, .03, tone(door, 1.22), .015, 'wood', (0, y + .16, f - .05)), lathe([(.20, 0), (.20, .02), (0, .025)], (.62, .80, .88), 12, gloss=.9).turn(-90, 0, 0).move(0, y + 1.22, f - .055), ring(.21, .032, (CREAM,) * 6, 2, 5).move(0, y + 1.22, f - .06), blob(.035, (.92, .78, .40), (.32, y + .82, f - .08), 0, gloss=.7), ring(.23, .035, (CREAM,) * 6, 2, 5).move(0, y + H + .28, f), lathe([(.22, 0), (0, .01)], (.40, .55, .66), 12, gloss=.8).turn(-90, 0, 0).move(0, y + H + .28, f), blob(.10, SUN, (0, y + H + G + .20, -D / 2 - .72), 1)]
-    o += [box(1.3 - .1 * i, .10, .30, tone(DRIFT, .94), .02, 'wood', (0, y - .24 - .20 * i, -2.12 - .26 * i)) for i in range(2)]; t = np.linspace(-1, 1, 9)[:, None]; o.append(flags(t * A((W / 2 + .10, 0, 0)) + A((0, y + H - .12, -D / 2 - .74)) - (1 - t * t) * A((0, .20, 0)), (CORAL, CREAM, SUN, CREAM, TURQ), .26, .30))
-    if fl: o += [ring(.25, .07, (CORAL, CREAM) * 4, 2, 7).move(-.93, y + 1.05, f - .04)]
+    f = -D / 2 - .06; e = [box(1.02, 1.74, .07, CREAM, .02, 'wood', (0, y, f)), box(.84, 1.64, .08, door, 0, 'wood', (0, y, f - .02)), box(.62, .52, .03, tone(door, 1.22), 0, 'wood', (0, y + .16, f - .05)), lathe([(.20, 0), (.20, .02), (0, .025)], (.62, .80, .88), 11, gloss=.9).turn(-90, 0, 0).move(0, y + 1.22, f - .055), ring(.21, .032, (CREAM,) * 6, 2, 4).move(0, y + 1.22, f - .06), blob(.035, (.92, .78, .40), (.32, y + .82, f - .08), 0, gloss=.7), ring(.23, .035, (CREAM,) * 6, 2, 4).move(0, y + H + .28, f), lathe([(.22, 0), (0, .01)], (.40, .55, .66), 11, gloss=.8).turn(-90, 0, 0).move(0, y + H + .28, f)]
+    t = np.linspace(-1, 1, 9)[:, None]; g = lambda z: flags(t * A((W / 2 + .10, 0, 0)) + A((0, y + H - .12, z)) - (1 - t * t) * A((0, .20, 0)), (CORAL, CREAM, SUN, CREAM, TURQ), .26, .30)
+    if fl: e.append(ring(.25, .07, (CORAL, CREAM) * 4, 2, 6).move(-.93, y + 1.05, f - .04))
+    o += e + [blob(.10, SUN, (0, y + H + G + .20, -D / 2 - .72), 1), g(-D / 2 - .74)] + [m.copy().turn(0, 180, 0) for m in e] + [g(-D / 2 - .30).turn(0, 180, 0)] + [beam((0, y + H + G + .10, D / 2 + .30), (sx * (W / 2 + .34), y + H + G + .10 - G * (W / 2 + .34) / (W / 2), D / 2 + .30), .08, .17, CREAM) for sx in (-1, 1)]
+    o += [box(1.3 - .1 * i, .10, .30, tone(DRIFT, .94), 0, 'wood', (0, y - .24 - .20 * i, -2.12 - .26 * i)) for i in range(2)] + [box(1.2, .10, .34, tone(DRIFT, .94), 0, 'wood', (0, y - .26, D / 2 + .62))]
     return join(*o)
 def huts():
     """three beach huts in a row"""
-    b = board(2.1, .56, SUN, CREAM, 1, .06, 8).turn(8, 0, 6).move(1.72, .0, -1.9); return dict(mesh=join(hut(MINT, CREAM, (.94, .46, .40), (.86, .46, .40), 1, False).move(-3.45, 0, .25), hut(PINK, CREAM, (.18, .58, .62), (.34, .62, .66), 2).move(0, 0, -.1), hut(SKYB, CREAM, (.96, .76, .30), (.92, .72, .38), 3, False).move(3.45, 0, .2), b), meta=dict(two=1, aofar=3.5))
+    b = board(2.1, .56, SUN, CREAM, 1, .06, 8).turn(8, 0, 6).move(1.72, .0, -1.9); return dict(mesh=join(hut(MINT, CREAM, (.94, .46, .40), (.86, .46, .40), 1, False).move(-3.45, 0, .25), hut(PINK, CREAM, (.18, .58, .62), (.34, .62, .66), 2).move(0, 0, -.1), hut(SKYB, CREAM, (.96, .76, .30), (.92, .72, .38), 3, False).move(3.45, 0, .2), b).turn(0, 90, 0), meta=dict(two=1, aofar=3.5))
 def lighthouse():
     """red and white, on its own rock: stands on land and in the sea"""
     q = R(5); W, RD = CREAM, (.86, .20, .16); Y = np.linspace(1.15, 7.0, 6); rad = lambda y: 1.32 - .50 * ((y - 1.15) / 5.85) ** .85; o = []
@@ -383,10 +385,10 @@ def oats(seed=1, n=9):
 def tuft(seed=2, n=26, h=.66, c0=(.40, .46, .18), c1=(.80, .80, .44)): return lambda: dict(mesh=blades(n, h, c0, c1, seed, .030, .62, 2, .13), meta=dict(two=1, noshade=1, max=90, nolod=1))
 def agave(): return dict(mesh=join(blades(15, 1.0, (.26, .44, .36), (.66, .80, .62), 3, .085, .75, 3, .05, .05), blades(9, .80, (.32, .50, .40), (.72, .84, .66), 4, .075, .30, 3, .04, .05)), meta=dict(two=1, nolod=1))
 def shells():
-    return join(scallop(.17).turn(0, 160, 0), scallop(.12, (.97, .92, .84), (.80, .58, .60)).turn(0, 60, 8).move(.30, 0, .10), whelk(.40).turn(0, 40, 0).move(-.26, 0, .14), whelk(.24, (.97, .88, .76), (.70, .44, .40)).turn(0, 220, 0).move(.16, 0, -.24), pebble(.09, .05, .08, (.86, .84, .80), 2, 8).move(-.20, .02, -.20), pebble(.07, .045, .06, (.52, .56, .62), 3, 8).move(.38, .02, -.16))
-def starfish(): return join(star(.27), star(.15, (.80, .28, .40), (.98, .66, .66)).turn(0, 40, 0).move(.36, 0, .20), scallop(.09).move(-.28, 0, .22))
+    return dict(mesh=join(scallop(.17, ribs=5).turn(0, 160, 0), scallop(.12, (.97, .92, .84), (.80, .58, .60), 4).turn(0, 60, 8).move(.30, 0, .10), whelk(.38).turn(0, 40, 0).move(-.26, 0, .14), blob((.09, .05, .08), (.86, .84, .80), (-.20, .02, -.20), 0, .1, 3, 2), blob((.07, .045, .06), (.54, .55, .57), (.38, .02, -.16), 0, .1, 3, 3)), meta=dict(noshade=1, max=70))
+def starfish(): return dict(mesh=join(star(.27), star(.15, (.80, .28, .40), (.98, .66, .66)).turn(0, 40, 0).move(.36, 0, .20), scallop(.09, ribs=4).move(-.28, 0, .22)), meta=dict(noshade=1, max=70))
 def stones():
-    q = R(4); return join(*[pebble(r, r * .62, r * .86, c, i, 11).turn(0, i * 70, 0).move(x, r * .38, z) for i, (r, c, x, z) in enumerate(((.52, (.60, .58, .56), 0, 0), (.34, (.84, .80, .72), .62, -.14), (.28, (.46, .46, .48), -.52, -.24), (.20, (.76, .56, .46), .24, -.52), (.15, (.90, .88, .84), -.22, -.52)))], barnacles(pebble(.52, .32, .45, (.5, .5, .5), 0, 11).move(0, .20, 0), 6, 2, lambda v, n: (v[:, 1] > .2) & (n[:, 2] < -.2)))
+    q = R(4); return join(*[pebble(r, r * .62, r * .86, c, i, 11 if i < 2 else 8).turn(0, i * 70, 0).move(x, r * .38, z) for i, (r, c, x, z) in enumerate(((.52, (.60, .58, .56), 0, 0), (.34, (.84, .80, .72), .62, -.14), (.28, (.46, .46, .48), -.52, -.24), (.20, (.76, .56, .46), .24, -.52), (.15, (.90, .88, .84), -.22, -.52)))], barnacles(pebble(.52, .32, .45, (.5, .5, .5), 0, 11).move(0, .20, 0), 6, 2, lambda v, n: (v[:, 1] > .2) & (n[:, 2] < -.2)))
 def drift():
     """washed-up wood with a tuft of grass"""
     b = [tube(line(p, 6), [r, r * 1.05, r * .9, r * .8, r * .6, r * .25], tone(DRIFT, k), 7, 'wood') for p, r, k in (([[-.95, .06, .1], [-.2, .13, -.04], [.5, .16, .06], [1.0, .34, .0]], .11, 1.0), ([[.10, .10, .0], [.30, .34, .16], [.62, .62, .20]], .065, .92), ([[-.60, .05, -.36], [.1, .08, -.30], [.72, .05, -.42]], .07, .86))]; return dict(mesh=join(*b, blades(12, .5, (.42, .48, .20), (.80, .80, .44), 5, .028, .6, 2, .10).move(-.5, 0, .22), scallop(.11).turn(0, 200, 0).move(.05, 0, -.52)), meta=dict(two=1, max=110))

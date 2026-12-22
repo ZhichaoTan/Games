@@ -18,6 +18,8 @@
   /* chance of each item by place: first, middle, last */
   const LUCK = { chili: [0, 2, 4], bubble: [4, 2, 0], mudball: [1, 4, 2], soap: [5, 2, 0], pumpkin: [0, 3, 2], grow: [0, 1, 4], nap: [0, .5, 2.5], chicks: [4, 2, 1] };
   const C = TT.RULES = { V: 12.7, ACC: 9, G: 22, JUMP: 6.95, TH: .56, DASH: 1.42, DASHT: 1.45, RL: .46, RW: .30, SEG: 3, EDGE: 1.25 };
+  /* how long things stay away once they are taken or broken */
+  const BACK = { snack: 9, big: 14, box: 3.5, knock: 11, shoo: 5, burst: 10, smash: 9 };
   class Runner {
     constructor(o) { Object.assign(this, { id: 0, kind: 'shiba', coat: 'a', name: '', bot: null, s: 0, x: 0, y: 0, v: 0, vx: 0, vy: 0, th: 0, st: 0, energy: .6, item: null, itemN: 0, spinT: 0, air: 0, tum: 0, tumD: 1, safe: 0, slow: 0, boost: 0, boostK: 1, dashT: 0, pad: 0, sleep: 0, big: 0, chicks: 0, shield: 0, spin: 0, trick: 0, flat: 0, mudT: 0, stain: 0, wool: 1, slip: 0, slipT: 0, finish: 0, place: 1, snacks: 0, hits: 0, near: 0, tricks: 0, splash: 0, inp: { steer: 0, jump: 0, dash: 0, item: 0 }, on: 'road', top: 0, combo: 0, comboT: 0, off: 0, wake: 0, lastSt: 0, surfY: 0 }, o); this.A = TT.ANIMALS[this.kind]; this.S = this.A.st; this.P = this.A.perk; this.ps = this.s; this.px = this.x; this.py = this.y; }
   }
@@ -46,27 +48,38 @@
     dash(r) { if (r.energy < 1 || r.tum > 0 || r.splash > 0 || r.spin > 0 || r.dashT > .25 || this.t < 0 || r.finish) return false; r.energy -= 1; r.dashT = C.DASHT * r.S.dash; r.dashD = r.dashT; r.sleep = 0; r.slow = 0; r.safe = max(r.safe, .15); this.e('dash', r); return true; }
     /* the item to hand out, by place */
     draw(r) { const n = this.R.length, q = n > 1 ? (r.place - 1) / (n - 1) : .5; let sum = 0; const w = TT.ITEMS.map(k => { const L = LUCK[k], a = q < .5 ? lerp(L[0], L[1], q * 2) : lerp(L[1], L[2], q * 2 - 1), z = k === 'nap' && (r.place === 1 || this.napT > this.t) ? 0 : n === 1 && (k === 'nap' || k === 'mudball' || k === 'soap') ? 0 : a; sum += z; return z; }); let p = this.r() * sum; for (let i = 0; i < w.length; i++) { p -= w[i]; if (p < 0) return TT.ITEMS[i]; } return 'bubble'; }
+    /* numbers for thrown things. With friends every phone counts its own, so that all phones mean the same thing */
+    nid(r) { return r.g === undefined ? this.sid++ : r.g * 1000 + (r.un = (r.un || 0) + 1); }
     use(r) {
-      const k = r.item; if (!k || r.spinT > 0 || r.tum > 0 || r.splash > 0 || r.finish || this.t < 0) return false; r.item = null; this.e('use', r, { k });
+      const k = r.item; if (!k || r.spinT > 0 || r.tum > 0 || r.splash > 0 || r.finish || this.t < 0) return false; r.item = null; const o = { k, s: r.s, x: r.x, v: r.v, id: this.nid(r), to: -1 };
+      if (k === 'mudball') { let tg = null; for (const q of this.R) if (q !== r && !q.finish && q.s > r.s + .5 && q.s < r.s + 42 && (!tg || q.s < tg.s)) tg = q; if (tg) o.to = tg.id; } this.e('use', r, o); this.fire(r, o); return true;
+    }
+    /* what an item does. Also for runners who are played on another phone: late = seconds since it was used there. Everybody decides only about their own runners */
+    fire(r, o, late) {
+      const k = o.k, l = late || 0, S = q => this.shots.push(Object.assign({ id: o.id, k, x: o.x, y: 0, by: r.id, t: l }, q));
       if (k === 'chili') { r.boost = 2.7; r.boostK = 1.5; r.hot = 2.7; r.sleep = r.slow = 0; }
       else if (k === 'bubble') r.shield = 12;
       else if (k === 'grow') { r.big = 5.5; r.sleep = r.slow = 0; }
       else if (k === 'chicks') r.chicks = 7;
-      else if (k === 'soap') this.shots.push({ id: this.sid++, k, s: r.s - 1.3, x: r.x, y: 0, by: r.id, t: 0, life: 22 });
-      else if (k === 'pumpkin') this.shots.push({ id: this.sid++, k, s: r.s + 1, x: r.x, y: 0, v: max(r.v, 11) + 11, by: r.id, t: 0, life: 3.4, n: 0 });
-      else if (k === 'mudball') { let tg = null; for (const q of this.R) if (q !== r && !q.finish && q.s > r.s + .5 && q.s < r.s + 42 && (!tg || q.s < tg.s)) tg = q; this.shots.push({ id: this.sid++, k, s: r.s + .8, x: r.x, y: .8, v: max(r.v, 11) + 15, by: r.id, to: tg ? tg.id : -1, t: 0, life: 2.6 }); }
-      else if (k === 'nap') { this.napT = this.t + 14; for (const q of this.R) if (q !== r && !q.finish && q.place < r.place) { if (q.shield > 0) { q.shield = 0; this.e('pop', q); } else if (q.P !== 'calm' && !(q.dashT > 0) && !(q.big > 0) && !(q.hot > 0)) { q.sleep = 2.6; q.wake = 0; this.e('nap', q, { by: r.id }); } } }
-      return true;
+      else if (k === 'soap') S({ s: o.s - 1.3, life: 22 - l });
+      else if (k === 'pumpkin') { const v = max(o.v, 11) + 11; S({ s: o.s + 1 + v * l, v, life: 3.4 - l, n: 0 }); }
+      else if (k === 'mudball') { const v = max(o.v, 11) + 15; S({ s: o.s + .8 + v * l, y: .8, v, to: o.to, life: 2.6 - l }); }
+      else if (k === 'nap') { this.napT = this.t + 14; for (const q of this.R) if (q !== r && !q.pup && !q.finish && q.place < r.place) { if (q.shield > 0) { q.shield = 0; this.e('pop', q); } else if (q.P !== 'calm' && !(q.dashT > 0) && !(q.big > 0) && !(q.hot > 0)) { q.sleep = 2.6; q.wake = 0; this.e('nap', q, { by: r.id }); } } }
+    }
+    /* something that happened to a runner on another phone */
+    hear(t, r, o, late) {
+      const th = o.o === undefined ? null : this.T.things[o.o], secs = BACK[t]; if (th && secs) this.take(th, secs); if (t === 'use') this.fire(r, o, late); else if (t === 'shotgone') { this.shots = this.shots.filter(q => q.id !== o.id); } else if (t === 'finish') { r.finish = o.time; this.done++; const F = this.R.filter(q => q.finish).sort((a, b) => a.finish - b.finish); F.forEach((q, i) => { q.place = i + 1; }); o.place = r.place; }
+      this.ev.push(Object.assign({ t, r: r ? r.id : -1, net: 1 }, o));
     }
     step(dt) {
       this.tick++; const t0 = this.t; this.t += dt; const t = this.t, T = this.T; for (const r of this.R) { r.ps = r.s; r.px = r.x; r.py = r.y; r.pth = r.th; }
       if (t0 < 0) { for (const n of [3, 2, 1]) if (t0 < -n && t >= -n) this.e('count', null, { n }); if (t >= 0) this.e('go'); this.grid(dt); if (t < 0) return; }
-      for (const r of this.R) if (r.bot && r.bot.think) r.bot.think(this, r, dt);
-      this.fly(dt); for (const r of this.R) this.run(r, dt); this.bumps(dt); this.places();
-      if (this.mode !== 'endless') for (const r of this.R) if (!r.finish && r.s >= T.len) { const over = (r.s - T.len) / max(1, r.s - r.ps); r.finish = t - dt * over; r.place = 1 + this.R.filter(q => q !== r && q.finish && q.finish < r.finish).length; this.done++; this.e('finish', r, { place: r.place, time: r.finish }); }
+      for (const r of this.R) if (r.bot && r.bot.think && !r.pup) r.bot.think(this, r, dt);
+      this.fly(dt); for (const r of this.R) if (r.pup) TT.follow(this, r, dt); else this.run(r, dt); this.bumps(dt); this.places();
+      if (this.mode !== 'endless') for (const r of this.R) if (!r.finish && !r.pup && r.s >= T.len) { const over = (r.s - T.len) / max(1, r.s - r.ps); r.finish = t - dt * over; r.place = 1 + this.R.filter(q => q !== r && q.finish && q.finish < r.finish).length; this.done++; this.e('finish', r, { place: r.place, time: r.finish }); }
     }
     /* waiting on the grid: a tap just as "go" comes gives a flying start, one much too early costs a moment */
-    grid(dt) { const t = this.t; for (const r of this.R) { if (r.bot && r.bot.start === undefined) { const q = this.r(); r.bot.start = q < [.15, .4, .75][this.level] ? 1 : 0; } if (r.inp.jump) { r.inp.jump = 0; if (!r.tap) { r.tap = t; if (t < -.62) this.e('early', r); else this.e('ready', r); } } if (t >= 0) { const good = r.bot ? r.bot.start : r.tap !== undefined && r.tap >= -.45; if (r.tap !== undefined && r.tap < -.62) { r.slow = .7; } else if (good) { r.boost = .95; r.boostK = 1.34; r.v = 6; r.star = 1; this.e('start', r, { good: 1 }); } if (r.P === 'start') r.v += 3; } } }
+    grid(dt) { const t = this.t; for (const r of this.R) { if (r.pup) continue; if (r.bot && r.bot.start === undefined) { const q = this.r(); r.bot.start = q < [.15, .4, .75][this.level] ? 1 : 0; } if (r.inp.jump) { r.inp.jump = 0; if (!r.tap) { r.tap = t; if (t < -.62) this.e('early', r); else this.e('ready', r); } } if (t >= 0) { const good = r.bot ? r.bot.start : r.tap !== undefined && r.tap >= -.45; if (r.tap !== undefined && r.tap < -.62) { r.slow = .7; } else if (good) { r.boost = .95; r.boostK = 1.34; r.v = 6; r.star = 1; this.e('start', r, { good: 1 }); } if (r.P === 'start') r.v += 3; } } }
     run(r, dt) {
       const T = this.T, t = this.t, I = r.inp, F = this._F || (this._F = {}); T.frame(r.s, F); const kap = F.kap, hw = F.hw;
       for (const k of ['safe', 'slow', 'boost', 'pad', 'sleep', 'big', 'chicks', 'shield', 'spin', 'flat', 'mudT', 'hot', 'comboT']) if (r[k] > 0) r[k] = max(0, r[k] - dt); if (r.tum > 0) { r.tum = max(0, r.tum - dt); if (r.tum === 0) this.e('up', r); } if (r.dashT > 0) { r.dashT = max(0, r.dashT - dt); } if (r.wool < 1) { r.wool = min(1, r.wool + dt / 16); if (r.wool === 1) this.e('grown', r); } if (r.comboT === 0 && r.combo) r.combo = 0; r.stain = max(0, (r.stain || 0) - dt * .10);
@@ -128,20 +141,20 @@
     /* runners push each other to the side; the heavier one pushes harder */
     bumps(dt) {
       const R = this.R, n = R.length; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-        const a = R[i], b = R[j]; if (a.splash > 0 || b.splash > 0 || (a.finish && b.finish && a.v < 1)) continue; const ka = a.big > 0 ? 1.7 : 1, kb = b.big > 0 ? 1.7 : 1, ds = b.s - a.s, dx = b.x - a.x, L = .46 * (ka + kb), W = .34 * (ka + kb); if (abs(ds) > L || abs(dx) > W || abs(a.y - b.y) > .8) continue;
-        if (ka !== kb) { const sm = ka > kb ? b : a, lg = ka > kb ? a : b; if (sm.safe <= 0 && !sm.finish && sm.tum <= 0) { if (sm.shield > 0) { sm.shield = 0; sm.safe = 1; this.e('pop', sm); } else { sm.flat = 1.3; sm.safe = 2; sm.combo = 0; this.e('flat', sm, { by: lg.id }); } } continue; }
-        const px = W - abs(dx), side = Math.sign(dx || (i % 2 ? 1 : -1)), wa = a.S.wt * (a.tum > 0 ? .4 : 1), wb = b.S.wt * (b.tum > 0 ? .4 : 1), qa = wb / (wa + wb), qb = 1 - qa; if (abs(ds) < L * .8) { a.x -= side * px * qa * min(1, dt * 14); b.x += side * px * qb * min(1, dt * 14); const rel = (a.vx - b.vx) * side; if (rel > 0) { const p = rel * 1.05; a.vx -= side * p * qa; b.vx += side * p * qb; if (rel > 2.2 && !(a.bT > this.t)) { a.bT = b.bT = this.t + .5; const w = wa * abs(a.vx) > wb * abs(b.vx) ? b : a; const k = clamp(rel * .5, .8, 2.6); a.vx -= side * k * qa * 2; b.vx += side * k * qb * 2; this.e('bump', a, { b: b.id, p: rel }); } } }
-        else { const back = ds > 0 ? a : b, fr = ds > 0 ? b : a; if (back.v > fr.v) { const m = (back.v * back.S.wt + fr.v * fr.S.wt) / (back.S.wt + fr.S.wt); back.v = lerp(back.v, m, .5); fr.v = lerp(fr.v, m + .4, .5); } }
+        const a = R[i], b = R[j]; if (a.pup && b.pup) continue; if (a.splash > 0 || b.splash > 0 || (a.finish && b.finish && a.v < 1)) continue; const ka = a.big > 0 ? 1.7 : 1, kb = b.big > 0 ? 1.7 : 1, ds = b.s - a.s, dx = b.x - a.x, L = .46 * (ka + kb), W = .34 * (ka + kb); if (abs(ds) > L || abs(dx) > W || abs(a.y - b.y) > .8) continue;
+        if (ka !== kb) { const sm = ka > kb ? b : a, lg = ka > kb ? a : b; if (sm.safe <= 0 && !sm.finish && sm.tum <= 0 && !sm.pup) { if (sm.shield > 0) { sm.shield = 0; sm.safe = 1; this.e('pop', sm); } else { sm.flat = 1.3; sm.safe = 2; sm.combo = 0; this.e('flat', sm, { by: lg.id }); } } continue; }
+        const px = W - abs(dx), side = Math.sign(dx || (i % 2 ? 1 : -1)), wa = a.S.wt * (a.tum > 0 ? .4 : 1), wb = b.S.wt * (b.tum > 0 ? .4 : 1), qa = (a.pup ? 0 : 1) * wb / (wa + wb), qb = (b.pup ? 0 : 1) * wa / (wa + wb); if (abs(ds) < L * .8) { a.x -= side * px * qa * min(1, dt * 14); b.x += side * px * qb * min(1, dt * 14); const rel = (a.vx - b.vx) * side; if (rel > 0) { const p = rel * 1.05; a.vx -= side * p * qa; b.vx += side * p * qb; if (rel > 2.2 && !(a.bT > this.t)) { a.bT = b.bT = this.t + .5; const w = wa * abs(a.vx) > wb * abs(b.vx) ? b : a; const k = clamp(rel * .5, .8, 2.6); a.vx -= side * k * qa * 2; b.vx += side * k * qb * 2; this.e('bump', a, { b: b.id, p: rel }); } } }
+        else { const back = ds > 0 ? a : b, fr = ds > 0 ? b : a; if (back.v > fr.v) { const m = (back.v * back.S.wt + fr.v * fr.S.wt) / (back.S.wt + fr.S.wt); if (!back.pup) back.v = lerp(back.v, m, .5); if (!fr.pup) fr.v = lerp(fr.v, m + .4, .5); } }
       }
     }
     /* thrown, rolling and dropped things */
     fly(dt) {
       const T = this.T, t = this.t; for (const q of this.shots) {
         q.t += dt; q.life -= dt; q.ps = q.s; q.px = q.x; if (q.life <= 0) { q.dead = 1; this.e('shotgone', null, { id: q.id, k: q.k, s: q.s, x: q.x }); continue; }
-        if (q.k === 'soap') { for (const r of this.R) if (!r.air && !r.finish && abs(r.s - q.s) < .8 && abs(r.x - q.x) < .85 && !(r.id === q.by && q.t < 1) && r.splash <= 0) { q.dead = 1; if (r.dashT > 0 || r.big > 0 || r.hot > 0) this.e('smashsoap', r, { id: q.id }); else this.knock(r, 'spin', { kind: 'soap' }); this.e('shotgone', null, { id: q.id, k: q.k, s: q.s, x: q.x, hit: 1 }); break; } continue; }
+        if (q.k === 'soap') { for (const r of this.R) if (!r.pup && !r.air && !r.finish && abs(r.s - q.s) < .8 && abs(r.x - q.x) < .85 && !(r.id === q.by && q.t < 1) && r.splash <= 0) { q.dead = 1; if (r.dashT > 0 || r.big > 0 || r.hot > 0) this.e('smashsoap', r, { id: q.id }); else this.knock(r, 'spin', { kind: 'soap' }); this.e('shotgone', null, { id: q.id, k: q.k, s: q.s, x: q.x, hit: 1 }); break; } continue; }
         q.s += q.v * dt; const hw = T.val(T.hw, q.s) - .3;
-        if (q.k === 'pumpkin') { let tg = null; for (const r of this.R) if (r.id !== q.by && !r.finish && r.s > q.s && r.s < q.s + 14 && (!tg || r.s < tg.s)) tg = r; if (tg) q.x += clamp(tg.x - q.x, -1, 1) * 2.6 * dt; q.x = clamp(q.x, -hw + .4, hw - .4); for (const r of this.R) if (r.id !== q.by && !r.finish && abs(r.s - q.s) < 1 && abs(r.x - q.x) < 1.05 && r.y < 1.2 && r.splash <= 0 && !(q['h' + r.id])) { q['h' + r.id] = 1; q.n++; if (this.knock(r, 'crash', { kind: 'pumpkin', vx: Math.sign(r.x - q.x || 1) * 3 })) this.e('scored', this.R[q.by], { on: r.id, k: q.k }); if (q.n >= 3) q.dead = 1; } for (const o of T.near(q.s)) { const K = TT.KINDS[o.kind]; if ((K.cls !== 'hard' && K.cls !== 'soft' && K.cls !== 'light') || o.along || this.isGone(o)) continue; T.at(o, t); if (abs(o.cs - q.s) < o.hl + .7 && abs(o.cx - q.x) < o.hw + .6) { this.take(o, 9); this.e('smash', null, { o: o.id, s: o.cs, x: o.cx }); } } }
-        else { const r = q.to >= 0 ? this.R[q.to] : null; if (r && !r.finish) { q.x += clamp((r.x - q.x) * 6, -9, 9) * dt; if (r.s - q.s > 1) q.v = max(q.v, r.v + 12); } q.y = .8 + sin(min(1, q.t * 1.2) * Math.PI) * .9; for (const p of this.R) if (p.id !== q.by && !p.finish && abs(p.s - q.s) < 1 && abs(p.x - q.x) < .8 && p.splash <= 0) { q.dead = 1; if (p.shield > 0) { p.shield = 0; this.e('pop', p); } else if (p.safe <= 0 && !(p.big > 0)) { p.mudT = p.P === 'mud' ? 0 : 1.7; if (p.P === 'mud') { p.boost = 1.2; p.boostK = 1.25; } p.stain = 1; p.combo = 0; this.e('mudhit', p, { by: q.by }); this.e('scored', this.R[q.by], { on: p.id, k: q.k }); } break; } }
+        if (q.k === 'pumpkin') { let tg = null; for (const r of this.R) if (r.id !== q.by && !r.finish && r.s > q.s && r.s < q.s + 14 && (!tg || r.s < tg.s)) tg = r; if (tg) q.x += clamp(tg.x - q.x, -1, 1) * 2.6 * dt; q.x = clamp(q.x, -hw + .4, hw - .4); for (const r of this.R) if (!r.pup && r.id !== q.by && !r.finish && abs(r.s - q.s) < 1 && abs(r.x - q.x) < 1.05 && r.y < 1.2 && r.splash <= 0 && !(q['h' + r.id])) { q['h' + r.id] = 1; q.n++; if (this.knock(r, 'crash', { kind: 'pumpkin', vx: Math.sign(r.x - q.x || 1) * 3 })) this.e('scored', this.R[q.by], { on: r.id, k: q.k }); if (q.n >= 3) q.dead = 1; } for (const o of T.near(q.s)) { const K = TT.KINDS[o.kind]; if ((K.cls !== 'hard' && K.cls !== 'soft' && K.cls !== 'light') || o.along || this.isGone(o)) continue; T.at(o, t); if (abs(o.cs - q.s) < o.hl + .7 && abs(o.cx - q.x) < o.hw + .6) { this.take(o, 9); this.e('smash', null, { o: o.id, s: o.cs, x: o.cx }); } } }
+        else { const r = q.to >= 0 ? this.R[q.to] : null; if (r && !r.finish) { q.x += clamp((r.x - q.x) * 6, -9, 9) * dt; if (r.s - q.s > 1) q.v = max(q.v, r.v + 12); } q.y = .8 + sin(min(1, q.t * 1.2) * Math.PI) * .9; for (const p of this.R) if (!p.pup && p.id !== q.by && !p.finish && abs(p.s - q.s) < 1 && abs(p.x - q.x) < .8 && p.splash <= 0) { q.dead = 1; if (p.shield > 0) { p.shield = 0; this.e('pop', p); } else if (p.safe <= 0 && !(p.big > 0)) { p.mudT = p.P === 'mud' ? 0 : 1.7; if (p.P === 'mud') { p.boost = 1.2; p.boostK = 1.25; } p.stain = 1; p.combo = 0; this.e('mudhit', p, { by: q.by }); this.e('scored', this.R[q.by], { on: p.id, k: q.k }); } break; } }
         if (q.dead) this.e('shotgone', null, { id: q.id, k: q.k, s: q.s, x: q.x, hit: 1 });
       }
       this.shots = this.shots.filter(q => !q.dead);

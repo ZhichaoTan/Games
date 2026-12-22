@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Puts the page together: src/index.html + src/style.css -> index.html, src/core + gfx + worlds + app -> app.js. Shapes and pictures stay separate files in assets/, each with its fingerprint in the address.
+"""Puts the page together: src/index.html + src/style.css -> index.html, src/core + gfx + worlds + app -> app.js, the shared library for online rooms -> net.js. Shapes and pictures stay separate files in assets/, each with its fingerprint in the address.
    python3 tails/build.py"""
 import os, re, json, hashlib, glob
 D = os.path.dirname(os.path.abspath(__file__)); rd = lambda *p: open(os.path.join(D, *p), encoding='utf-8').read()
@@ -10,7 +10,8 @@ for p in sorted(glob.glob(os.path.join(D, 'assets', '*'))):
 worlds = [w for w in ('farm', 'beach', 'snow', 'town') if os.path.exists(os.path.join(D, 'src', 'worlds', w + '.js')) and all(w + x in ver for x in ('.bin', '-road.webp', '-land.webp'))]
 files = [os.path.relpath(p, D) for k in ('core', 'gfx') for p in sorted(glob.glob(os.path.join(D, 'src', k, '*.js')))] + [f'src/worlds/{w}.js' for w in worlds] + [os.path.relpath(p, D) for p in sorted(glob.glob(os.path.join(D, 'src', 'app', '*.js')))]
 app = ''.join(f'/* ==== {f} ==== */\n' + rd(f).rstrip() + '\n' for f in files)
-facts = '/* fingerprints and sizes of the files in assets/ */\nTT.Files.ver = ' + json.dumps(ver, separators=(',', ':')) + '; TT.Files.size = ' + json.dumps(size, separators=(',', ':')) + '; TT.WORLDLIST = ' + json.dumps(worlds) + ';\n'
+net = rd('..', 'poker', 'src', 'peerjs.min.js').rstrip() + '\n' + rd('..', 'poker', 'src', 'keepalive.js').rstrip() + '\n'; open(os.path.join(D, 'net.js'), 'w', encoding='utf-8').write(net)   # only fetched for online rooms
+facts = '/* fingerprints and sizes of the files in assets/ */\nTT.Files.ver = ' + json.dumps(ver, separators=(',', ':')) + '; TT.Files.size = ' + json.dumps(size, separators=(',', ':')) + '; TT.WORLDLIST = ' + json.dumps(worlds) + '; TT.NETV = "' + fp(net.encode()) + '";\n'
 k = app.index('/* ==== src/app/00-text.js'); app = app[:k] + facts + app[k:]
 open(os.path.join(D, 'app.js'), 'w', encoding='utf-8').write(app)
 h = rd('src', 'index.html'); url = lambda n: f'assets/{n}?v={ver.get(n, "0")}'

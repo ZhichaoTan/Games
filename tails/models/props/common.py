@@ -295,7 +295,7 @@ def chick_(hop=False):
 # ---------- prizes
 def metal(c, dark=.60, warm=(1, .82, .55)):
     """painted polish: light from above, a darker band where a shiny thing mirrors the ground, a bounce below"""
-    c = V(*c); lo = c * dark * V(*warm); hi = np.minimum(c + (1 - c) * V(.6, .5, .30), 1)
+    c = V(*c); lo = c * dark * V(*warm); hi = np.minimum(c + (1 - c) * V(.40, .28, .10), 1)
     def f(v, n): y = n[:, 1]; k = smooth(-.55, .15, y); q = mix(np.broadcast_to(lo, v.shape), c, k); q = mix(q, hi, smooth(.25, .85, y)); return mix(q, c * .92, smooth(-.75, -1.0, y) * .8)
     return f
 def wrapon(m, rad, y0=0.0, back=False):
@@ -354,10 +354,10 @@ def bit_straw():
     return bit(clean(join(*o)), 1)
 def bit_leaf(): return bit(blade([(-.10, 0, 0), (-.03, .018, .004), (.05, .012, .004), (.115, -.018, 0)], .050, (.26, .48, .12), (.58, .76, .26), n=5, fold=.35), 1)
 def bit_clay():
-    f = lambda u, v, d: ((.16 + d) * sin(u), v, (.16 + d) * cos(u) - .16); U = A([[-.50, -.10, .34], [-.62, .0, .50], [-.36, .05, .60], [-.20, .10, .30]]); VV = A([[-.070, -.085, -.050], [-.020, -.025, -.015], [.040, .030, .035], [.075, .085, .060]]); G = lambda d: A([[f(U[i, j], VV[i, j], d) for j in range(3)] for i in range(4)]); a, b = G(.012), G(-.014); o = [sheet(a, V(.80, .43, .29), flip=True, mat='plaster', uvk=3), sheet(b, V(.70, .36, .24), mat='plaster', uvk=3)]; ed = [(0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (2, 2), (1, 2), (0, 2), (0, 1), (0, 0)]; o.append(sheet(np.stack([A([a[i] for i in ed]), A([b[i] for i in ed])], 1), V(.90, .56, .40), sharp=30)); return bit(join(*o))
+    f = lambda u, v, d: ((.16 + d) * sin(u), v, (.16 + d) * cos(u) - .16); U = A([[-.50, -.10, .34], [-.62, .0, .50], [-.36, .05, .60], [-.20, .10, .30]]); VV = A([[-.070, -.085, -.050], [-.020, -.025, -.015], [.040, .030, .035], [.075, .085, .060]]); G = lambda d: A([[f(U[i, j], VV[i, j], d) for j in range(3)] for i in range(4)]); a, b = G(.012), G(-.014); o = [sheet(a, V(.80, .43, .29), flip=True, mat='plaster', uvk=3), sheet(b, V(.84, .48, .33), mat='plaster', uvk=3)]; ed = [(0, 0), (1, 0), (2, 0), (3, 0), (3, 1), (3, 2), (2, 2), (1, 2), (0, 2), (0, 1), (0, 0)]; o.append(sheet(np.stack([A([a[i] for i in ed]), A([b[i] for i in ed])], 1), V(.90, .56, .40), sharp=30)); return bit(join(*o))
 def bit_snow(): m = clean(heap([(0, 0, 0, .062, 0), (.052, .020, .012, .046, 0), (-.018, .040, -.030, .040, 0)])).paint(lambda v, n: mix(np.broadcast_to(V(.80, .88, .98), v.shape), V(.985, .99, 1.0), smooth(-.7, .3, n[:, 1]))); m.leaf += .4; return bit(m)
 def bit_cloth():
-    x = np.linspace(-1, 1, 3); P = A([[(u * .062, .020 * cos(u * 1.9 + .6) + .010 * v * u, v * .062) for v in x] for u in x]); return bit(clean(sheet(P, (.95, .95, .95), gloss=.30, sharp=80, flip=True)), 1)
+    x = np.linspace(-1, 1, 3); P = A([[(u * .062, .022 * cos(u * 2.6 + .5) + .010 * v * u, v * .062) for v in x] for u in np.linspace(-1, 1, 4)]); return bit(clean(sheet(P, (.95, .95, .95), gloss=.30, sharp=80, flip=True)), 1)
 def bit_shell():
     n = 11; a = np.linspace(-1.12, 1.12, n); P, C = [], []
     for r, h in ((.0, 0), (.055, .030), (.105, .034), (.140, .012)):
@@ -372,6 +372,54 @@ def petal():
     for t, w in ((0, .010), (.30, .036), (.68, .050), (1.0, .034)):
         for x in (-1, 0, 1): P.append((x * w, .030 * (t - .45) ** 2 * 4 + .55 * abs(x) * w * .5, (t - (.10 if x == 0 and t == 1 else 0)) * .14)); C.append(mix(V(.93, .46, .58), V(1.0, .85, .89), np.array(smooth(-.05, .75, t))))
     return bit(clean(sheet(A(P).reshape(4, 3, 3), A(C), leaf=1.0, sharp=80)), 1)
+# ---------- hats: the head is a ball of radius 1 round the origin, nose to +Z, the ears come out left and right of them
+def wear(m, two=1, **k): return dict(mesh=m, meta=dict(ground=False, aofar=.7, **({'two': 1} if two else {}), **k))
+def mirror(m): m = m.copy(); m.solid(); m.v = m.v * V(-1, 1, 1); m.nn = m.nn * V(-1, 1, 1); m.f = m.f[:, ::-1]; return m
+def ribbon(path, side, w, c0=RIB0, c1=RIB1, notch=.6, **k):
+    """the loose end of a bow: a satin band with a swallow's tail"""
+    m = clean(band(path, side, w, c0, c1, k.pop('bulge', .012), gloss=.45, n=3, **k)); a, b = len(m.v) - 2, len(m.v) - 5; m.v[a] += (m.v[b] - m.v[a]) * notch; return m
+def bow_(L, H, W, n=11, c0=RIB0, c1=RIB1, small=.70, kn=.11):
+    """a satin bow round the origin: lies along X, its broad side looks to -Z and +Z"""
+    o = []
+    for q, z, r in ((1.0, 0, 5), (small, -.34 * H, 13))[:2 if small else 1]: h = bowloop(L * q, H * (q if z else 1), W * (.92 if z else 1), n=n if not z else n - 2, c0=c0, c1=c1).turn(-90, 0, 0).turn(0, 0, r).move(0, 0, z); o += [h, mirror(h)]
+    k = clean(lathe([(kn * .35, -W * .50), (kn * .86, -W * .36), (kn, 0), (kn * .86, W * .36), (kn * .35, W * .50)], mix(V(*c0), V(*c1), np.array(.8)), 10, sharp=80, gloss=.45)); k.v[:, 2] = k.v[:, 2] * 1.35 - .17 * H; o.append(k); m = join(*o); m.gloss = m.gloss * 0 + F(.45); return m
+def strawhat():
+    pr = [(.585, .72), (.60, .872), (1.14, .880), (1.19, .895), (1.185, .915), (1.10, .930), (1.01, .914), (.91, .932), (.81, .916), (.71, .934), (.632, .930), (.625, 1.05), (.606, 1.16), (.588, 1.25), (.535, 1.335), (.44, 1.385), (.31, 1.402), (.17, 1.425), (0, 1.43)]; n = 22; S0, S1 = V(.80, .60, .28), V(.97, .84, .52); m = lathe(pr, S1, n, 'straw', sharp=62); m.uv = m.uv[:, ::-1] * 1.7
+    m.c = np.repeat(A([mix(S0, S1, np.array(x)) for x in (.0, .1, .35, .9, 1, .95, .35, .95, .35, .95, .3, .5, 1, .4, 1, .4, .95, .35, .9)]), n + 1, 0).astype(F); wv = lambda v: (lambda a, r: v + np.stack([a * 0, np.clip((r - .62) / .57, 0, 1) ** 1.4 * (.050 * cos(2 * a + .4) + .022 * sin(3 * a + 1)), a * 0], 1))(np.arctan2(v[:, 2], v[:, 0]), np.hypot(v[:, 0], v[:, 2])); m.vary(.10, 5, 3)
+    q = R(4); a = np.arange(40) / 40 * 2 * pi + q.normal(size=40) * .07; e = np.stack([cos(a), q.normal(size=40) * .16, sin(a)], 1); t = np.stack([-sin(a), a * 0, cos(a)], 1); fr = fluff(np.stack([cos(a) * 1.17, a * 0 + .902, sin(a) * 1.17], 1), e + t * q.uniform(-.9, .9, (40, 1)), .085, .030, S0, S1, wild=.1, seed=2, soft=.5); fr.nn = np.zeros_like(fr.v) + V(0, 1, 0); m = join(m, fr).warp(wv)
+    rb = clean(lathe([(.648, .920), (.652, .935), (.640, 1.075), (.612, 1.090)], RIB1 * .97, n, sharp=75, gloss=.40)); b = bow_(.27, .20, .115, 8, small=0, kn=.055).move(0, 1.00, -.70); tl = [ribbon([(s_ * .02, .99, -.70), (s_ * .10, .955, -.82), (s_ * .19, .945, -1.00), (s_ * .25, .915, -1.20), (s_ * .27, .80, -1.30)], (1, 0, .3 * s_), [.030, .055, .065, .070, .072]) for s_ in (-1, 1)]; r = join(rb, b, *tl); r.glow += .10; m.glow += .06; return wear(join(m, r).turn(-3, 0, 5))
+def pompom(c, r, c0, c1, n=110, seed=0, L=.38, w=.42): b = clean(blob(r * .86, c0, c, 1)); b.leaf += .5; P, N, _ = spread(b, n, seed); return b, fluff(P, N, r * L, r * w, c0, c1, seed=seed, wild=.4)
+def santa():
+    W0, W1 = V(.84, .83, .86), V(.995, .985, .965); rim = clean(lathe([(.52, .80), (.57, .735), (.66, .715), (.735, .775), (.745, .870), (.700, .955), (.61, .985), (.53, .96)], W1, 20, sharp=85)).rough(.035, 3.0, 2); rim.nn = None; rim.leaf += .5; P, N, _ = spread(rim, 210, 3, lambda p, n: np.hypot(p[:, 0], p[:, 2]) > .57)
+    pth = [(0, .84, 0), (.0, 1.10, -.03), (.05, 1.36, -.12), (.20, 1.54, -.30), (.44, 1.50, -.50), (.64, 1.26, -.62), (.72, 1.00, -.68)]; fold = lambda a, t: 1 + .060 * sin(t * 21 + .6 * sin(a)) * smooth(.22, .5, t) + .045 * cos(2 * a + 5 * t) * smooth(.1, .4, t)
+    b = pipe(pth, [.600, .535, .420, .305, .205, .130, .070], 13, 14, (.80, .08, .10), (.88, .13, .13), lobes=fold, mat='cloth', uvk=1.3); b.vary(.10, 3, 5); b.leaf += .25; pb, pf = pompom((.735, .90, -.70), .175, W0, W1, 120, 1); m = bake_ao(join(b, rim, pb), 40, .6, False); fl = fluff(P, N, .085, .085, W0, W1, seed=4, wild=.45); m = join(m, fl, pf); m.glow += .09; return wear(m, noao=True)
+def party():
+    n, k = 24, 8; y0, y1, r0 = .82, 1.93, .535; ST = [(.94, .30, .27), (.99, .95, .86), (.16, .60, .62), (1.0, .74, .22)]; o = []
+    for i in range(8):
+        P = [np.stack([cos(a) * r, a * 0 + y0 + (y1 - y0) * t, sin(a) * r], 1) for t, r, a in ((t, r0 * (1 - t) + .03 * t, (np.arange(4) + i * 3) / n * 2 * pi + t * 1.7) for t in np.linspace(0, 1, k + 1))]; g = sheet(P, ST[i % 4], gloss=.30); g.nn = unit(np.stack([g.v[:, 0], np.hypot(g.v[:, 0], g.v[:, 2]) * (r0 - .03) / (y1 - y0), g.v[:, 2]], 1)).astype(F); o.append(clean(g))
+    a = np.arange(41) / 40 * 2 * pi; z = np.arange(41) % 2; fr = clean(sheet([np.stack([cos(a) * r, y + z * h, sin(a) * r], 1) for r, y, h in ((.515, .865, 0), (.600, .850, .055), (.665, .815, .085))][::-1], [np.zeros((41, 3)) + A(c) for c in ((1.0, .80, .34), (.99, .95, .86), (.90, .84, .72))], sharp=30)); fr.leaf += .3; pc = A([(.97, .34, .30), (1.0, .78, .28), (.99, .95, .88)])[R(3).integers(0, 3, 130)]; b, f = pompom((0, 1.97, 0), .165, V(.95, .40, .32), V(1, .8, .4), 130, 5, .55, .40); f.c = np.clip(np.repeat(pc[:len(f.v) // 3], 3, 0) * np.tile(A([[.88], [.88], [1.06]]), (len(f.v) // 3, 1)), 0, 1).astype(F)
+    m = bake_ao(join(*o, fr, b), 40, .5, False); m = join(m, f); m.glow += .10; return wear(m.turn(-4, 0, -7), noao=True)
+def petals(c, n, r, k, el, wide, c0, c1, lift=0.0, bend=.12, phase=0.0, fold=.15, seed=0):
+    """one round of k petals of a flower at c that looks along n: el = how far they stand up, r = how long, wide = half width"""
+    T = S.frame(n); a = np.arange(k) / k * 2 * pi + phase; d = np.stack([cos(a), sin(a), a * 0], 1) @ T.T; N = unit(A(n, float)); e = np.radians(el); return leaflets(A(c) + N * lift * r + d * r * .06, d * cos(e) + N * sin(e), N * cos(e) - d * sin(e), r, r * wide, c0, c1, fold=fold, bend=bend, seed=seed, mid=.55, leaf=.8)
+def rose(c, n, r, ph=0.0, tone=(1, 1, 1)):
+    q = lambda *x: np.minimum(A(x) * A(tone), 1); N = unit(A(n, float)); return join(petals(c, n, r, 6, 6, .50, q(.84, .27, .34), q(1.0, .66, .64), phase=ph), petals(c, n, r * .80, 5, 36, .50, q(.80, .22, .30), q(.99, .56, .55), .06, -.10, ph + .5), petals(c, n, r * .58, 4, 64, .48, q(.72, .15, .24), q(.94, .42, .43), .12, -.12, ph + .2), dot(r * .22, q(.70, .14, .22), A(c) + N * r * .26, n, 5, rise=.8))
+def daisy(c, n, r, ph=0.0): return join(petals(c, n, r, 10, 8, .21, (.88, .86, .80), (.99, .985, .96), phase=ph, fold=.05, bend=.06), dot(r * .36, (1.0, .70, .12), A(c) + unit(A(n, float)) * r * .06, n, 7, rise=.55))
+def wreath():
+    q = R(2); g = lambda a, r=.665, y=.80: A([cos(a) * r, y, sin(a) * r]); n = 22; t = np.arange(n + 1) / n * 2 * pi; o = [clean(tube([g(x, .66 + .02 * sin(5 * x), .795 + .02 * cos(4 * x)) for x in t], .042, (.38, .40, .16), 4, caps=False))]
+    k = 50; a = np.arange(k) / k * 2 * pi + q.normal(size=k) * .04; e = np.stack([cos(a), a * 0, sin(a)], 1); tt = np.stack([-sin(a), a * 0, cos(a)], 1); sg = np.where(np.arange(k) % 2 == 0, 1.0, -.55)[:, None]; tone = q.uniform(size=k); G = lambda c0, c1: mix(np.zeros((k, 3)) + V(*c0), V(*c1), tone); lv = leaflets(np.stack([g(x) for x in a]) + A([0, .01, 0]), e * sg + tt * q.uniform(.4, 1.0, (k, 1)) + A([0, .10, 0]) + q.normal(size=(k, 3)) * .10, e * .5 * np.sign(sg) + A([0, 1, 0]), q.uniform(.24, .34, k), .085, G((.16, .38, .10), (.30, .50, .26)), G((.46, .70, .20), (.62, .78, .44)), bend=.08, seed=1, leaf=.9); o.append(lv); fl = []
+    f = lambda d, up=.62, h=.075: (g(np.radians(d)) + unit(A([cos(np.radians(d)), up, sin(np.radians(d))])) * h, A([cos(np.radians(d)), up, sin(np.radians(d))]))
+    for i, d in enumerate((-122, -62, 58, 118)): fl.append(rose(*f(d), .27 if i in (0, 3) else .245, i * .7, (1, 1, 1) if i % 2 else (1.02, 1.12, 1.0)))
+    for i, d in enumerate((-90, 88, -24, 158, 24)): fl.append(daisy(*f(d, .7, .09), .20, i * .5))
+    for i, d in enumerate((-150, -105, -76, -40, 38, 73, 103, 142, 182)): c, nn = f(d + q.normal() * 2, .30 if i % 2 else 1.5, .10); fl.append(petals(c, nn, .115, 5, 14, .46, (.24, .36, .80), (.56, .70, 1.0), phase=i, fold=.1)); fl.append(dot(.035, (1.0, .88, .42), c + unit(nn) * .012, nn, 5, rise=.6))
+    m = join(*o, *fl); m.glow += .06; return wear(m)
+def yuzuhat(): m = citrus((.97, .68, .07), (1.0, .85, .22)).turn(0, 150, 0).scale(1.65).move(0, .945, 0); m.glow += .10; return wear(m.turn(-3, 0, 6))
+def crownhat(): return wear(crown_(.47, .58, cap=None).turn(0, 90, 0).move(0, .82, 0).turn(-3, 0, -5))
+def bow():
+    b = bow_(.62, .46, .30, 12, kn=.125); o = [b]                                              # its own space: Y = away from the head, the middle of the head lies at (0, -1.09, -.10)
+    for s_, x1, f1 in ((-1, .30, 50), (1, .36, 60)): ph = np.radians(np.linspace(6, f1, 5)); o.append(ribbon(np.stack([s_ * np.linspace(.02, x1, 5), -1.09 + 1.085 * cos(ph), -.10 - 1.085 * sin(ph)], 1), (1, 0, 0), [.05, .10, .125, .135, .14], bulge=.02))
+    m = join(*o); m.glow += .10; return wear(m.turn(0, 0, -27).move(.49, .96, .10))
 PROPS = dict(snack_pig=apple, snack_shiba=bonecookie, snack_corgi=drumstick, snack_cat=fish, snack_bunny=carrot_, snack_lamb=clover, snack_capybara=yuzu_, snack_redpanda=bamboo, big=big, box=giftbox, chili=chili, mudball=mudball, soap=soap, pumpkin=pumpkin, grow=grow, nap=nap, chick=chick_, chick2=lambda: chick_(True),
     cup1=lambda: cup(0), cup2=lambda: cup(1), cup3=lambda: cup(2), star=goldstar, crown=crown, heart=heart,
+    strawhat=strawhat, santa=santa, party=party, wreath=wreath, yuzu=yuzuhat, crownhat=crownhat, bow=bow,
     bit_wood=bit_wood, bit_stone=bit_stone, bit_straw=bit_straw, bit_leaf=bit_leaf, bit_clay=bit_clay, bit_snow=bit_snow, bit_cloth=bit_cloth, bit_shell=bit_shell, feather=feather, petal=petal)

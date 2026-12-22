@@ -3,7 +3,7 @@
 (function (g) {
   'use strict';
   const TT = g.TT, { clamp, lerp } = TT, abs = Math.abs;
-  const LV = [{ see: 13, every: .34, slip: .16, k: .55, jump: .80, pace: .915, greed: .5, dash: .35 }, { see: 17, every: .24, slip: .07, k: .75, jump: .93, pace: .965, greed: .8, dash: .7 }, { see: 21, every: .16, slip: .02, k: 1, jump: .985, pace: 1.0, greed: 1, dash: 1 }];
+  const LV = [{ see: 13, every: .34, slip: .16, k: .55, jump: .80, pace: .905, greed: .5, dash: .3 }, { see: 17, every: .24, slip: .07, k: .75, jump: .93, pace: .935, greed: .75, dash: .5 }, { see: 21, every: .16, slip: .02, k: 1, jump: .985, pace: .966, greed: .9, dash: .75 }];
   class Bot {
     constructor(level, seed, o) { this.L = Object.assign({}, LV[level], o || {}); this.level = level; this.r = TT.rng(seed || 1); this.t = 0; this.tx = 0; this.pace = this.L.pace; this.mood = this.r.r(-.012, .012); this.jt = 0; this.it = 0; this.lag = []; this.bias = this.r.r(-.8, .8); }
     /* how bad is it to be at x over the next stretch */

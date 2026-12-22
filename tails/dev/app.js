@@ -4,6 +4,10 @@ const { chromium } = require('playwright'), fs = require('fs'); const [,, name, 
 const STEPS = {
   /* runs the scene n seconds without drawing, then draws */
   run: n => `(() => { const G = TT.G, V = G.V, r = V.render; V.render = () => {}; const S = G.scene; for (let i = 0; i < ${n} * 60 && G.scene === S && !S.shown; i++) { G.scene.frame(1 / 60); } V.render = r; S.frame(1 / 60); return S.race ? [S.race.t.toFixed(2), S.me.s.toFixed(0), S.me.place, S.ph] : 'lobby'; })()`,
+  /* stops the loop: from here on time only passes with run */
+  hold: () => `(() => { TT.G.still = true; return 1; })()`,
+  /* sets the clock of the race and draws */
+  at: t => `(() => { const S = TT.G.scene; S.race.t = ${t}; for (let i = 0; i < 2; i++) S.frame(1 / 60); return S.race.t.toFixed(2); })()`,
   /* the stand-in steers */
   bot: () => `(() => { const S = TT.G.scene; S.me.bot = new TT.Bot(1, 5); return 1; })()`,
 };

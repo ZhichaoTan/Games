@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   const { clamp, lerp } = TT, R = Math.random, rr = (a, b) => a + (b - a) * R();
+  /* nothing flies right into the lens: what comes close to the camera fades and shrinks away */
+  const close = (x, y, z) => clamp((Math.sqrt(x * x + y * y + z * z) - 1.5) / 1.9, 0, 1);
   /* soft pictures for the flat bits, 4 across, 2 down: 0 puff, 1 ring, 2 spark, 3 drop, 4 heart, 5 note, 6 z, 7 streak */
   let atlas = null;
   function art() {
@@ -30,8 +32,8 @@ void main(){ float a = texture2D(uArt, vU).a * vC.a; if (a < .004) discard; vec3
     }
     /* o: { x, y, z, vx, vy, vz, s: [from, to], c: [r, g, b], a: strength, life, i: picture, rot, vr, g: falls, drag, add: 1 = glows, len: stretch (-1 = lies flat on the ground), y0: floor } */
     add(o) { if (this.L.length >= this.cap) this.L.shift(); this.L.push({ x: o.x, y: o.y, z: o.z, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, s0: o.s ? o.s[0] : .3, s1: o.s ? o.s[1] : .6, c: o.c || [1, 1, 1], a: o.a === undefined ? 1 : o.a, L: o.life || .6, t: -(o.wait || 0), i: o.i || 0, r: o.rot === undefined ? R() * 6.28 : o.rot, vr: o.vr || 0, g: o.g || 0, d: o.drag || 0, k: o.add || 0, len: o.len || 1, y0: o.y0, f: o.follow, pow: o.pow || 1 }); }
-    step(dt) {
-      const L = this.L, A = this.A; let n = 0, w = 0; for (let i = 0; i < L.length; i++) { const p = L[i]; p.t += dt; if (p.t >= p.L) continue; L[w++] = p; if (p.t < 0) continue; p.vy -= p.g * dt; if (p.d) { const k = Math.exp(-p.d * dt); p.vx *= k; p.vy *= k; p.vz *= k; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.vr * dt; if (p.y0 !== undefined && p.y < p.y0) { p.y = p.y0; p.vy *= -.3; p.vx *= .5; p.vz *= .5; } const u = p.t / p.L, e = 1 - Math.pow(1 - u, 2), o = n * 12; let x = p.x, y = p.y, z = p.z; if (p.f) { x += p.f.x; y += p.f.y; z += p.f.z; } A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = lerp(p.s0, p.s1, e); A[o + 4] = p.c[0]; A[o + 5] = p.c[1]; A[o + 6] = p.c[2]; A[o + 7] = p.a * Math.pow(1 - u, p.pow) * Math.min(1, u * 12); A[o + 8] = p.i; A[o + 9] = p.r; A[o + 10] = p.len; A[o + 11] = p.k; n++; } L.length = w; this.g.instanceCount = n; this.mesh.visible = n > 0; this.b.needsUpdate = true;
+    step(dt, cp) {
+      const L = this.L, A = this.A; let n = 0, w = 0; for (let i = 0; i < L.length; i++) { const p = L[i]; p.t += dt; if (p.t >= p.L) continue; L[w++] = p; if (p.t < 0) continue; p.vy -= p.g * dt; if (p.d) { const k = Math.exp(-p.d * dt); p.vx *= k; p.vy *= k; p.vz *= k; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.vr * dt; if (p.y0 !== undefined && p.y < p.y0) { p.y = p.y0; p.vy *= -.3; p.vx *= .5; p.vz *= .5; } const u = p.t / p.L, e = 1 - Math.pow(1 - u, 2), o = n * 12; let x = p.x, y = p.y, z = p.z; if (p.f) { x += p.f.x; y += p.f.y; z += p.f.z; } A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = lerp(p.s0, p.s1, e); A[o + 4] = p.c[0]; A[o + 5] = p.c[1]; A[o + 6] = p.c[2]; A[o + 7] = p.a * Math.pow(1 - u, p.pow) * Math.min(1, u * 12) * (cp ? close(x - cp.x, y - cp.y, z - cp.z) : 1); A[o + 8] = p.i; A[o + 9] = p.r; A[o + 10] = p.len; A[o + 11] = p.k; n++; } L.length = w; this.g.instanceCount = n; this.mesh.visible = n > 0; this.b.needsUpdate = true;
     }
     clear() { this.L.length = 0; }
   }
@@ -40,8 +42,8 @@ void main(){ float a = texture2D(uArt, vU).a * vC.a; if (a < .004) discard; vec3
     constructor(kits) { this.kits = kits; this.B = {}; this.L = []; this.group = new THREE.Group(); this.M = new Float32Array(9); }
     kit(n) { for (const k of this.kits) if (k && k.m[n]) return k.m[n]; return null; }
     add(name, o) { let b = this.B[name]; if (!b) { const m = this.kit(name); if (!m) return false; b = this.B[name] = new TT.Batch(m, 40, { sway: 0, noshade: 1 }); this.group.add(b.mesh); } if (this.L.length > 150) this.L.shift(); this.L.push(Object.assign({ n: name, vx: 0, vy: 0, vz: 0, sc: 1, a: R() * 6, b: R() * 6, va: rr(-9, 9), vb: rr(-9, 9), t: 0, life: 1.4, g: 16, y0: -99, rad: .1, flut: 0, tint: null }, o)); return true; }
-    step(dt) {
-      const C = {}; for (const n in this.B) C[n] = 0; let w = 0; for (const p of this.L) { p.t += dt; if (p.t > p.life) continue; this.L[w++] = p; p.vy -= p.g * dt; if (p.flut) { const k = Math.exp(-3.2 * dt); p.vx *= k; p.vz *= k; if (p.vy < -p.flut) p.vy = -p.flut; p.x += Math.sin(p.t * 5 + p.a) * dt * .6; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.a += p.va * dt; p.b += p.vb * dt; if (p.y < p.y0 + p.rad && p.vy < 0) { p.y = p.y0 + p.rad; p.vy *= -.38; p.vx *= .62; p.vz *= .62; p.va *= .5; p.vb *= .5; if (p.vy < .7) p.vy = 0; } const b = this.B[p.n], i = C[p.n]; if (i >= b.cap) continue; C[p.n]++; const k = p.sc * Math.min(1, (p.life - p.t) * 4), t = p.tint; TT.turnM(p.a, p.b, 0, this.M); TT.putInst(b.a, i, p.x, p.y, p.z, this.M, k, k, k, t ? t[0] : 1, t ? t[1] : 1, t ? t[2] : 1); } this.L.length = w; for (const n in this.B) this.B[n].count(C[n]);
+    step(dt, cp) {
+      const C = {}; for (const n in this.B) C[n] = 0; let w = 0; for (const p of this.L) { p.t += dt; if (p.t > p.life) continue; this.L[w++] = p; p.vy -= p.g * dt; if (p.flut) { const k = Math.exp(-3.2 * dt); p.vx *= k; p.vz *= k; if (p.vy < -p.flut) p.vy = -p.flut; p.x += Math.sin(p.t * 5 + p.a) * dt * .6; } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.a += p.va * dt; p.b += p.vb * dt; if (p.y < p.y0 + p.rad && p.vy < 0) { p.y = p.y0 + p.rad; p.vy *= -.38; p.vx *= .62; p.vz *= .62; p.va *= .5; p.vb *= .5; if (p.vy < .7) p.vy = 0; } const b = this.B[p.n], i = C[p.n]; if (i >= b.cap) continue; C[p.n]++; const k = p.sc * Math.min(1, (p.life - p.t) * 4) * (cp ? close(p.x - cp.x, p.y - cp.y, p.z - cp.z) : 1), t = p.tint; TT.turnM(p.a, p.b, 0, this.M); TT.putInst(b.a, i, p.x, p.y, p.z, this.M, k, k, k, t ? t[0] : 1, t ? t[1] : 1, t ? t[2] : 1); } this.L.length = w; for (const n in this.B) this.B[n].count(C[n]);
     }
     clear() { this.L.length = 0; }
     dispose() { for (const n in this.B) this.B[n].dispose(); }

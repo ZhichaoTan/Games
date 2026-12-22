@@ -1,6 +1,7 @@
 /* One animal: skin, coat (shells), eyes with lids, and its shadow. The shape comes from models/ (see models/README.md). */
 (function () {
   'use strict';
+  TT.FILL = { value: .15 };                            // light from where the camera stands: backs stay readable when the sun is in front
   TT.parseAnimal = function (buf) {
     const dv = new DataView(buf), jl = dv.getUint32(4, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, jl))), o = 8 + jl, T = { int16: Int16Array, int8: Int8Array, uint8: Uint8Array, uint16: Uint16Array }, A = {}, two = dv.getUint8(3) === 50, D = two ? TT.inflate(new Uint8Array(buf, o), H.size) : null, sum = two ? H.lods.reduce((a, b) => a + b, 0) : H.ni;
     /* packed files (models/pack.py) hold every column as differences, low bytes before high bytes */
@@ -27,7 +28,7 @@ void main(){
   vec3 w = (modelMatrix * vec4(s, 1.0)).xyz + uDrag * L * h * h; vW = w; gl_Position = projectionMatrix * tView(w);
 }`;
   const FS = `
-uniform sampler2D uTex, uFurT; uniform sampler3D uHair; uniform float uFuzz, uPlush; uniform vec4 uStain, uGlow;
+uniform sampler2D uTex, uFurT; uniform sampler3D uHair; uniform float uFuzz, uPlush, uFill; uniform vec4 uStain, uGlow;
 varying vec3 vN, vW, vB, vT; varying vec2 vUv2; varying float vH, vAO, vL, vG;
 void main(){
   float a = 1.0, id = .5, tuft = .5, plush = smoothstep(.007, .022, vL) * uPlush; vec3 col = texture2D(uTex, vUv2).rgb; col = col * (col * (col * .305306 + .682171) + .012523) * .72; vec4 f = texture2D(uFurT, vUv2);
@@ -44,7 +45,7 @@ void main(){
   col *= mix(1.0, .50, plush);
 #endif
   float sh = tShadow(vW + N * .05), nl = dot(N, L); vec3 wr = mix(vec3(.38, .24, .20), vec3(.36, .30, .27), plush), k = clamp((nl + wr) / (1.0 + wr), 0.0, 1.0); k = k * mix(k, vec3(1.0), .35) * 1.06;
-  vec3 c = col * (tAmb(N, ao) + uSunC * k * sh * mix(.6, 1.0, ao)); float nv = clamp(dot(N, V), 0.0, 1.0), fres = pow(1.0 - nv, 3.0), back = pow(clamp(dot(-V, L) * .5 + .5, 0.0, 1.0), 2.0); vec3 HH = normalize(L + V);
+  float nv = clamp(dot(N, V), 0.0, 1.0); vec3 c = col * (tAmb(N, ao) * vec3(1.20, 1.12, 1.0) + uSunC * (k * sh * mix(.6, 1.0, ao) + uFill * nv * mix(.4, 1.0, ao))); float fres = pow(1.0 - nv, 3.0), back = pow(clamp(dot(-V, L) * .5 + .5, 0.0, 1.0), 2.0); vec3 HH = normalize(L + V);
 #ifdef SHELL
   vec3 T = normalize(vT); float th = dot(T, HH), sn = sqrt(max(0.0, 1.0 - th * th)), lit = clamp(nl * 1.4 + .3, 0.0, 1.0);
   c += uSunC * (pow(sn, 90.0) * .10 * (.3 + 1.2 * id) + pow(sn, 18.0) * .045) * lit * sh * vH * (.25 + col) * plush; c += (uSunC * back * .85 * mix(.35, 1.0, sh) + uSky * .22) * fres * mix(.75, vH, plush) * (.25 + col) * ao;
@@ -90,7 +91,7 @@ void main(){
     /* data = TT.parseAnimal(...), tex = the coat's picture, o: { shells, iris:[r,g,b], lid:[r,g,b], dense, lean, curl, fuzz, pupil } */
     constructor(data, tex, o) {
       super(); o = Object.assign({}, data.H.meta.look || {}, o || {}); const H = data.H, nb = H.bones.length, v = x => ({ value: x }); this.H = H; this.look = o; this.rig = new TT.Rig(H); const e = H.eyes[0];
-      const U = this.u = { uB: v(this.rig.P), uTex: v(tex), uHair: v(TT.noise3()), uFurT: v(TT.furMap(data)), uPlush: v(o.plush === undefined ? 1 : o.plush), uMid: v(new THREE.Vector3(...H.mid)), uHalf: v(H.half), uFur: v(H.fur), uShells: v(24), uLean: v(o.lean === undefined ? .7 : o.lean), uFuzz: v(o.fuzz || 1), uDrag: v(new THREE.Vector3()),
+      const U = this.u = { uB: v(this.rig.P), uTex: v(tex), uHair: v(TT.noise3()), uFurT: v(TT.furMap(data)), uPlush: v(o.plush === undefined ? 1 : o.plush), uMid: v(new THREE.Vector3(...H.mid)), uHalf: v(H.half), uFur: v(H.fur), uShells: v(24), uLean: v(o.lean === undefined ? .7 : o.lean), uFuzz: v(o.fuzz || 1), uFill: TT.FILL, uDrag: v(new THREE.Vector3()),
         uStain: v(new THREE.Vector4(.16, .10, .055, 0)), uGlow: v(new THREE.Vector4(1, .9, .6, 0)), uHd: v(this.rig.headRows), uEyeC: v(new THREE.Vector3(...e.c)), uEyeF: v(new THREE.Vector3(...e.look)), uEyeR: v(e.r), uLids: v(this.rig.lids), uGaze: v(this.rig.gaze), uIris: v(new THREE.Color(...(o.iris || [.16, .075, .03]))), uLid: v(new THREE.Color(...(o.lid || [.5, .25, .12]))), uPupil: v(o.pupil || .5), uEyeLit: v(1) };
       const D = { NB3: nb * 3 }, add = (g, m, ord) => { const x = new THREE.Mesh(g, m); x.frustumCulled = false; x.renderOrder = ord || 0; this.add(x); return x; };
       this.skin = add(data.geo, TT.mat({ uniforms: U, vertexShader: VS, fragmentShader: FS, defines: D }), 2);

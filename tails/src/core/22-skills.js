@@ -92,18 +92,22 @@
     /* the special ways to win. With friends the host's phone decides (auth) */
     rules(dt) {
       const t = this.t, R = this.R; if (this.boss) { const b = this.boss, r = R[0], gap = r.s - b.s, want = (10.6 + min(12, t * .05)) * this.pace; b.v = damp(b.v, r.finish ? 9 : want + max(0, gap - 20) * .4, 2, dt); b.s += b.v * dt; b.x = damp(b.x, r.x * .5, 1.2, dt); if (gap < 2.4 && !r.finish && !b.got) { b.got = 1; this.e('gotcha', r); } }
+      /* everybody's phone counts the time with the crown, for everybody; the host's numbers come along whenever the crown changes hands */
+      if (this.crown) { const h = R[this.crown.by]; if (h && !h.finish && !(h.tum > 0) && !(h.splash > 0)) h.hold += dt; }
       if (!this.auth || !this.rule) return;
       if (this.rule === 'out') { const L = R.filter(r => !r.finish); if (L.length > 1 && t >= this.nextOut) { this.nextOut += (R.length > 4 ? 6.8 : 10) / this.pace; const r = L.reduce((a, q) => q.s < a.s ? q : a); this.kick(r, L.length); this.e('out', r, { place: r.place }); if (L.length === 2) { const w = L.find(q => q !== r); this.crownWin(w); } } }
-      else if (this.crown) { const c = this.crown, h = R[c.by]; if (h && (h.finish || h.tum > 0 || h.splash > 0)) this.loose(h.s + 9, h.x * .4); else if (h) { h.hold += dt; if (t > c.t) for (const q of R) if (q !== h && !q.finish && q.tum <= 0 && abs(q.s - h.s) < 1.15 && abs(q.x - h.x) < .95) { this.crownTo(q); break; } } else { const lead = max(...R.filter(q => !q.finish).map(q => q.s), -99); if (lead > -99) { const back = min(...R.filter(q => !q.finish).map(q => q.s)); if (c.s < back - 1) this.loose(lead + 16, 0); } if (t > c.t) for (const q of R) if (!q.finish && q.tum <= 0 && abs(q.s - c.s) < 1 && abs(q.x - c.x) < 1.1) { this.crownTo(q); break; } } }
+      else if (this.crown) { const c = this.crown, h = R[c.by]; const U = R.filter(q => !q.finish), lead = max(...U.map(q => q.s), -99); if (h && h.finish) { if (U.length) this.loose(lead + 9, 0); else { c.by = -1; this.e('crownoff', null, this.holds({ s: c.s, x: c.x })); } } else if (h && (h.tum > 0 || h.splash > 0)) this.loose(h.s + 9, h.x * .4); else if (h) { if (t > c.t) for (const q of R) if (q !== h && !q.finish && q.tum <= 0 && abs(q.s - h.s) < 1.15 && abs(q.x - h.x) < .95) { this.crownTo(q); break; } } else { /* nobody can reach it any more, or most have run past it: it comes down in front again */ const past = U.filter(q => q.s > c.s + 1).length; if (U.length && lead + 20 < this.T.len && (past === U.length || (past * 2 > U.length && t > c.t + 3))) this.loose(lead + 16, 0); if (t > c.t) for (const q of R) if (!q.finish && q.tum <= 0 && abs(q.s - c.s) < 1 && abs(q.x - c.x) < 1.1) { this.crownTo(q); break; } } }
     },
     kick(r, place) { r.out = ++this.outs; r.finish = 9000 - this.outs; r.place = place; r.boost = r.dashT = r.sk = r.rocket = 0; r.item = null; this.done++; if (this.crown && this.crown.by === r.id) this.crown.by = -1; },
     crownWin(w) { w.finish = this.t; w.place = 1; this.done++; this.e('finish', w, { place: 1, time: w.finish }); },
-    crownTo(q) { const c = this.crown; c.by = q.id; c.t = this.t + .9; this.e('crown', q, { a: 1 }); },
-    loose(s, x) { const c = this.crown; c.by = -1; c.t = this.t + .3; const hw = this.T.val(this.T.hw, s) - .8; c.s = min(s, this.T.len - 6); c.x = clamp(x, -hw, hw); this.e('crownoff', null, { s: c.s, x: c.x }); },
+    holds(o) { for (const r of this.R) o['h' + (r.g === undefined ? r.id : r.g)] = r.hold; return o; },
+    crownTo(q) { const c = this.crown; c.by = q.id; c.t = this.t + .9; this.e('crown', q, this.holds({ a: 1 })); },
+    loose(s, x) { const c = this.crown; c.by = -1; c.t = this.t + .3; const hw = this.T.val(this.T.hw, s) - .8; c.s = min(s, this.T.len - 6); c.x = clamp(x, -hw, hw); this.e('crownoff', null, this.holds({ s: c.s, x: c.x })); },
     /* news from another phone. true = it was one of these */
+    heard(o) { for (const r of this.R) { const v = o['h' + (r.g === undefined ? r.id : r.g)]; if (v >= 0) r.hold = v; } },
     hear2(t, r, o, late) {
       if (t === 'skill') { if (TT.SKILLS[o.k] && r.K === o.k) this.act(r, o, late); } else if (t === 'drop') this.spawn(r, o, late); else if (t === 'mirrored') this.pay(o.to); else if (t === 'robbed') { const q = this.R[o.by]; if (q && !q.pup) this.give(q, TT.ITEMS.includes(o.k) ? o.k : ''); }
-      else if (t === 'out') { if (!r.finish) this.kick(r, clamp(o.place | 0, 1, 6)); } else if (t === 'crown') { if (this.crown) { this.crown.by = r.id; this.crown.t = this.t + .9; } } else if (t === 'crownoff') { if (this.crown) { this.crown.by = -1; this.crown.s = o.s; this.crown.x = o.x; this.crown.t = this.t + .3; } } else return false; return true;
+      else if (t === 'out') { if (!r.finish) this.kick(r, clamp(o.place | 0, 1, 6)); } else if (t === 'crown') { if (this.crown) { this.heard(o); r.hold += late; this.crown.by = r.id; this.crown.t = this.t + .9; } } else if (t === 'crownoff') { if (this.crown) { this.heard(o); this.crown.by = -1; this.crown.s = o.s; this.crown.x = o.x; this.crown.t = this.t + .3; } } else return false; return true;
     },
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -74,7 +74,7 @@
         if (air > .01) { const up3 = clamp(.5 + (s.vy || 0) * .08, 0, 1), zz = l.fore ? lerp(.10, .24, up3) : lerp(.02, -.30, up3), yy = l.fore ? lerp(.02, .17, up3) : lerp(.02, .12, up3), a = air; z = lerp(z, zz * sc, a); y = lerp(y, yy * sc, a); pw = lerp(pw, l.fore ? lerp(-.1, .7, up3) : lerp(0, 1.2, up3), a); mt = lerp(mt, l.fore ? 0 : lerp(0, .9, up3), a); }
         let x = l.toe[0] + st * .03 * run * -1 * gr, zc = l.toe[2]; if (sit > 0 && !l.fore) { z += .17 * sit; x += l.sd * .035 * sit; mt += -1.05 * sit; } const paw = s.paw && l.fore && l.sd === (s.pawSide || 1) ? s.paw : 0; if (paw) { y += (.22 + .03 * sin(t * 14)) * paw * sc; z += .20 * paw * sc; pw += .5 * paw; }
         this.leg(l, x, y, zc + z, pw, mt);
-        const down = p < du && !air; if (down && !l.dn && run > .3) this.step++; l.dn = down; l.ground = down;
+        const down = p < du && air < .3; if (down && !l.dn && run > .3) this.step++; l.dn = down; l.ground = down;
       }
       this.face(dt, s, idle); this.palette(s);
     }
@@ -110,7 +110,7 @@
         let x = l.toe[0] - st * .02 * gr + sin(hw) * -.0 * hap; const hs = hap * (1 - sit) * max(0, sin(hw) * -l.sd); y += hs * .035 * sc; pw += hs * -.25; if (sit > 0) { z += g.sitFeet * sit; y += .022 * sit; x += l.sd * .018 * sit; pw += -.62 * sit; mt += -.85 * sit; }
         if (sl) { z = lerp(z, -(H0 + .10) * .95 + sin(t * 9 + l.sd) * .015, sl); y = lerp(y, .05, sl); pw = lerp(pw, 1.75, sl); mt = lerp(mt, 1.3, sl); }
         /* the foot turns about the ball of the foot, which stays on the ground when the heel comes up */
-        this.leg(l, x, y, l.toe[2] + z, pw, mt); const down = p < du && !air && sl < .5; if (down && !l.dn && run > .3) this.step++; l.dn = down; l.ground = down;
+        this.leg(l, x, y, l.toe[2] + z, pw, mt); const down = p < du && air < .3 && sl < .5; if (down && !l.dn && run > .3) this.step++; l.dn = down; l.ground = down;
       }
       this.face(dt, s, idle); this.palette(s);
     }

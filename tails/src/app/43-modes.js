@@ -6,12 +6,12 @@
   TT.modesSheet = () => {
     const s = St.s; s.sw = s.sw || {}; let w = s.farW && TT.hasWorld(s.farW) ? s.farW : ''; const body = h('div.modes'), free = () => s.mode === 'chase' || s.mode === 'endless';
     const go = () => { s.farW = w; St.save(); const L = TT.TRACKS.filter(t => TT.hasWorld(t.world) && (!w || t.world === w)), sw = Object.assign({}, s.sw); if (free()) { delete sw.mirror; TT.play({ mode: 'endless', world: w || any(WL.filter(TT.hasWorld)), rule: s.mode === 'chase' ? 'chase' : '', level: s.level, speed: s.speed, sw }); } else TT.play({ mode: 'race', id: any(L).id, rule: s.mode, level: s.level, speed: s.speed, sw, quick: 1 }); };
-    const draw = () => { const far = s.far[(s.mode === 'chase' ? 'chase:' : '') + (w || 'farm')]; body.replaceChildren(
+    const draw = () => { const far = s.far[(s.mode === 'chase' ? 'chase:' : '') + (w || 'farm')]; body.replaceChildren(...[
       h('div.mgrid', TT.MODES.map(m => h('button.mode', { 'aria-pressed': String(s.mode === m), tap: () => { s.mode = m; St.save(); draw(); } }, ART[m](), h('b', T('mode_' + m)), h('small', T('modeD_' + m))))),
       h('div.plc', h('small', T('place')), h('div.wrow', h('button', { 'aria-pressed': String(!w), tap: () => { w = ''; draw(); } }, h('i.wpic.any', { html: I.dice }), h('b', T('anyPlace'))), WL.map(q => h('button', { disabled: !TT.hasWorld(q), 'aria-pressed': String(q === w), tap: () => { w = q; draw(); } }, pic(q), h('b', T(q)))))),
       free() ? h('div.lvl', h('small', T('speed')), UI.seg([0, 1, 2, 3].map(i => [i, T('sp' + i)]), s.speed, v => { s.speed = v; St.save(); })) : TT.paceRows(),
       h('div.plc', h('small', T('mixer')), h('div.mixg', TT.SWITCHES.filter(k => !(free() && k === 'mirror')).map(k => UI.chip(T('sw_' + k), T('swD_' + k), s.sw[k], v => { if (v) { s.sw[k] = 1; if (k === 'plain') { delete s.sw.party; delete s.sw.power; } else if (k === 'party' || k === 'power') delete s.sw.plain; } else delete s.sw[k]; St.save(); draw(); })))),
-      free() && far ? h('p.sm', T('record') + ' ' + far + ' m') : null, h('button.btn.go.stick', { tap: go }, h('b', T('play')), h('small', T('mode_' + s.mode) + (Object.keys(s.sw).length ? ' · ' + Object.keys(s.sw).map(k => T('sw_' + k)).join(' · ') : '')))); };
+      free() && far ? h('p.sm', T('record') + ' ' + far + ' m') : null, h('button.btn.go.stick', { tap: go }, h('b', T('play')), h('small', T('mode_' + s.mode) + (Object.keys(s.sw).length ? ' · ' + Object.keys(s.sw).map(k => T('sw_' + k)).join(' · ') : '')))].filter(e => e)); };
     draw(); UI.sheet({ cls: 'modev', title: T('modes'), body });
   };
   /* one task as a line with a bar */

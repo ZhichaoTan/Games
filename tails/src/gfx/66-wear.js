@@ -11,14 +11,14 @@
     lamb: { hat: [.806, .285, .128, .06], neck: [.672, .226, .137, .54], eyes: [.812, .392, .0800], back: [.690, -.02, .162] },
     redpanda: { hat: [.628, .338, .152, .06], neck: [.486, .250, .168, .61], eyes: [.630, .464, .0700], back: [.548, -.01, .170] },
     capybara: { hat: [.636, .352, .136, .06], neck: [.540, .262, .172, .48], eyes: [.690, .420, .0840], back: [.588, -.04, .190] },
-    fox: { hat: [.752, .323, .141, .10], neck: [.625, .243, .134, .59], eyes: [.757, .447, .0660], back: [.602, -.02, .132] },
-    duckling: { hat: [.76, .20, .145, .04], neck: [.58, .16, .150, .20], eyes: [.76, .27, .0800], back: [.50, -.05, .180] },
+    fox: { hat: [.752, .323, .141, .10], neck: [.625, .243, .134, .59], eyes: [.757, .447, .0660], back: [.620, -.02, .148] },
+    duckling: { hat: [.758, .085, .172, .05], neck: [.590, .060, .140, .12], eyes: [.774, .218, .1130], back: [.545, -.09, .165, -.5] },
     hedgehog: { hat: [.350, .244, .145, .06], neck: [.320, .185, .168, .95], eyes: [.387, .366, .0660], back: [.522, -.05, .205], fine: { cape: [1.10, .17, 0] } },
-    panda: { hat: [.76, .335, .175, .06], neck: [.60, .26, .190, .55], eyes: [.74, .47, .0800], back: [.64, -.03, .200] },
-    otter: { hat: [.68, .33, .140, .06], neck: [.53, .25, .150, .55], eyes: [.68, .45, .0750], back: [.54, -.03, .160] },
-    penguin: { hat: [.90, .12, .150, .02], neck: [.68, .06, .170, .10], eyes: [.88, .22, .0800], back: [.52, -.12, .190] },
+    panda: { hat: [.700, .330, .176, .06], neck: [.535, .235, .195, .57], eyes: [.6955, .490, .0770], back: [.625, -.03, .200] },
+    otter: { hat: [.508, .365, .136, .05], neck: [.420, .280, .140, .62], eyes: [.568, .497, .0720], back: [.430, -.02, .135] },
+    penguin: { hat: [.735, .030, .160, .04], neck: [.585, .010, .152, .06], eyes: [.755, .176, .0972], back: [.560, -.13, .170, -1.1] },
     deer: { hat: [.905, .312, .112, .06], neck: [.735, .214, .090, .49], eyes: [.916, .402, .0780], back: [.736, -.03, .145] },
-    tiger: { hat: [.762, .328, .174, .08], neck: [.632, .246, .174, .58], eyes: [.760, .461, .0720], back: [.612, -.02, .186] },
+    tiger: { hat: [.762, .328, .174, .08], neck: [.632, .246, .168, .58], eyes: [.760, .461, .0720], back: [.612, -.02, .186] },
   };
   /* small changes for one piece: bigger, higher, further forward (in parts of the radius) */
   const FINE = { cape: [1.03, 0, 0] };
@@ -27,7 +27,7 @@
   const bone = (P, i, m) => { const d = i * 12; m.set(P[d], P[d + 1], P[d + 2], P[d + 3], P[d + 4], P[d + 5], P[d + 6], P[d + 7], P[d + 8], P[d + 9], P[d + 10], P[d + 11], 0, 0, 0, 1); return m; };
   TT.wearFit = (kind, k) => {
     const f = FIT[kind], o = new THREE.Object3D(), p = TT.WEAR_PLACE[k], q = p === 'hat' ? f.hat : p === 'neck' ? f.neck : p === 'face' ? f.eyes : f.back, z = Object.assign([1, 0, 0], FINE[k], (f.fine || {})[k]), r = q[2] * z[0];
-    o.position.set(0, q[0] + z[1] * q[2], q[1] + z[2] * q[2]); o.rotation.x = p === 'hat' ? -q[3] : p === 'neck' ? q[3] : p === 'face' ? -.07 : 0; o.scale.setScalar(r); o.updateMatrix(); o.bone = p === 'hat' || p === 'face' ? 'head' : p === 'neck' ? 'neck' : 'spine'; return o;
+    o.position.set(0, q[0] + z[1] * q[2], q[1] + z[2] * q[2]); o.rotation.x = p === 'hat' ? -q[3] : p === 'neck' ? q[3] : p === 'face' ? -.07 : (q[3] || 0); o.scale.setScalar(r); o.updateMatrix(); o.bone = p === 'hat' || p === 'face' ? 'head' : p === 'neck' ? 'neck' : 'spine'; return o;
   };
   /* wear: { hat, neck, face, back } = names of pieces, or null */
   TT.dressUp = (a, kind, wear) => { const L = []; for (const p of ['hat', 'neck', 'face', 'back']) { const k = wear && wear[p]; if (k && TT.WEAR_PLACE[k]) { const f = TT.wearFit(kind, k); L.push({ k, m: f.matrix.clone(), b: a.an.rig.B[f.bone] }); } } a.wear = L; };

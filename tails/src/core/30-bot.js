@@ -13,7 +13,7 @@
         const d0 = o.s - r.s; if (d0 < -1 && !o.mv) continue; if (o._b === this.q) continue; o._b = this.q; if (R.gone.size && R.isGone(o)) continue; const K = TT.KINDS[o.kind], cl = K.cls; let s = o.s, X = o.x; if (o.mv) { const eta = Math.max(0, (o.mv.k === 's' ? (o.cs === undefined ? d0 : o.cs - r.s) / (v + 2 * o.mv.a / o.mv.T) : d0 / v)); T.at(o, R.t + eta); if (o.on === 0) continue; s = o.cs; X = o.cx; if (o.mv.k === 's') s = r.s + eta * v; } const d = s - r.s; if (d < -.8 || d > see) continue; const reach = d < 3.5 ? lerp(r.x, x, clamp(d / 3.5, 0, 1)) : x, gap = abs(X - reach) - o.hw - .30, near = 1 / (1 + d * .09);
         if (cl === 'hard') { if (K.low) { low = 1; if (gap < 0) c += .6 * near; } else if (gap < .32) c += (gap < 0 ? 9 : 3.2) * near; } else if (cl === 'soft') { if (gap < .1) c += 3 * near; } else if (cl === 'light') { if (gap < 0) c += .9 * near; } else if (cl === 'area') { const a = K.area; if (gap < 0) c += (a === 'boost' ? -3.2 * this.L.greed : a === 'mud' ? (r.P === 'mud' ? -2 : 2.6) : a === 'ice' ? (r.P === 'calm' ? 0 : 1) : r.P === 'calm' ? -.5 : 1.5) * near; } else if (cl === 'pick') { if (gap < .25) c -= (o.kind === 'box' ? (r.item ? .1 : 1.5) : o.kind === 'big' ? 1.6 : .42) * this.L.greed * near; } else if (cl === 'ramp') { if (gap < -.2) c -= .8 * near; }
       }
-      for (const q of R.shots) if (q.k === 'soap') { const d = q.s - r.s; if (d > 0 && d < see * .7 && abs(q.x - x) < 1.1) c += 4 / (1 + d * .1); }
+      for (const q of R.shots) if (q.k === 'soap' || (q.k === 'honey' && !q['h' + r.id])) { const d = q.s - r.s; if (d > 0 && d < see * .7 && abs(q.x - x) < (q.k === 'soap' ? 1.1 : 2.5)) c += 4 / (1 + d * .1); }
       for (const q of R.R) if (q !== r) { const d = q.s - r.s; if (d > .3 && d < 4 && abs(q.x - x) < .7) c += q.v < r.v - 1 ? 1 : -.12 * this.L.greed; if (q.big > 0 && abs(d) < 5 && abs(q.x - x) < 1.6) c += 2; } return c;
     }
     think(R, r, dt) {
@@ -26,13 +26,16 @@
       if (!r.air && this.jt <= 0 && r.tum <= 0) { const look = .22 * r.v + .5; for (const o of T.near(r.s + look)) { const K = TT.KINDS[o.kind]; if (!(K.low || o.kind === 'gap')) continue; const d = o.s - o.hl - r.s; if (d > .2 && d < look && abs(o.x - r.x - r.vx * .15) < o.hw + .4 && !R.isGone(o)) { this.jt = .5; if (this.r() < L.jump) I.jump = 1; break; } } }
       else if (r.air && r.ramp && !r.trick && r.vy < 5 && this.r() < dt * [1, 2.4, 6][this.level]) I.jump = 1;
       /* dash when there is strength and a clear way, or to break through */
-      if (r.energy >= 1 && !(r.dashT > 0) && r.tum <= 0 && !r.air && this.r() < dt * L.dash * (r.energy > 2.2 ? 1.6 : .45)) { const k = abs(T.val(T.kap, r.s + 10)); if (k < .03 && r.on !== 'mud') I.dash = 1; }
+      if (r.energy >= 1 && !(r.dashT > 0) && r.tum <= 0 && !r.air && this.r() < dt * L.dash * (r.bees > 0 ? 2.4 : r.energy > 2.2 ? 1.6 : .45)) { const k = abs(T.val(T.kap, r.s + 10)); if (k < .03 && r.on !== 'mud') I.dash = 1; }
       /* keeps the field together a little */
       const me = R.lead || null; let p = L.pace + this.mood; if (me && me !== r) { const d = r.s - me.s; p *= d > 0 ? 1 - Math.min(.09, Math.max(0, d - 6) * .0035) : 1 + Math.min([.05, .06, .05][this.level], Math.max(0, -d - 8) * .0025); } this.pace = p;
     }
+    /* is there something hard close in front? */
+    wall(R, r) { for (let s = r.s + 5; s < r.s + 13; s += 2) for (const o of R.T.near(s)) if (TT.KINDS[o.kind].cls === 'hard' && abs(o.x - r.x) < o.hw + .8 && !R.isGone(o)) return true; return false; }
     items(R, r) {
       const k = r.item; if (!k || r.spinT > 0) return; const held = R.t - (r.itemAt || 0); if (held < [2.2, 1.2, .7][this.level]) return; let go = false, ahead = null, behind = null; for (const q of R.R) if (q !== r && !q.finish) { const d = q.s - r.s; if (d > 0 && (!ahead || d < ahead)) ahead = d; if (d < 0 && (!behind || -d < behind)) behind = -d; }
       if (k === 'chili') go = r.tum <= 0 && abs(R.T.val(R.T.kap, r.s + 12)) < .035; else if (k === 'bubble') go = held > 1.5; else if (k === 'mudball') go = ahead !== null && ahead > 2 && ahead < 30; else if (k === 'soap') go = behind !== null && behind < 11; else if (k === 'pumpkin') go = ahead !== null && ahead < 24; else if (k === 'grow') go = true; else if (k === 'nap') go = r.place > 1; else if (k === 'chicks') go = true;
+      else if (k === 'spring') go = held > 3 || this.wall(R, r); else if (k === 'ghost') go = held > 3.5 || this.wall(R, r); else if (k === 'lasso') go = ahead !== null && ahead > 4 && ahead < 38; else if (k === 'hat') go = ahead !== null && ahead > 5 && ahead < 43; else if (k === 'bees') go = r.place > 1; else if (k === 'drum') go = (ahead !== null && ahead < 7) || (behind !== null && behind < 5) || this.wall(R, r); else if (k === 'milk') go = r.energy < 1.3; else if (k === 'honey') go = behind !== null && behind < 14 && behind > 2;
       if (!go && held > 14) go = true; if (go && this.r() < .5) r.inp.item = 1;
     }
   }

@@ -3,7 +3,7 @@
    Whoever is hit decides about it: nothing is ever taken away from a player because of somebody else's slow line. */
 (function () {
   'use strict';
-  const { clamp } = TT, T = TT.T, St = TT.Store, UI = TT.UI, G = TT.G, MAX = 6, PRE = 'yejutl-v1-', LEAD = 5.6, POINTS = [10, 7, 5, 3, 2, 1], now = () => performance.now(), Q = new URLSearchParams(location.search);
+  const { clamp } = TT, T = TT.T, St = TT.Store, UI = TT.UI, G = TT.G, MAX = 6, PRE = 'yejutl-v2-', LEAD = 5.6, POINTS = [10, 7, 5, 3, 2, 1], now = () => performance.now(), Q = new URLSearchParams(location.search);
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }, wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const rid = n => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let o = ''; for (let i = 0; i < n; i++) o += a[Math.floor(Math.random() * a.length)]; return o; };
   let token = rd('mh_token', null); if (!token) { token = rid(16); wr('mh_token', token); } if (Q.get('tk')) token = Q.get('tk');
@@ -88,7 +88,7 @@
   const hostLost = (f, k) => { UI.note(T(k), 4200); const sc = G.scene; if (f) f.pass(); if (f && f.sc && G.scene === f.sc) { f.adoptAll(); f.sc.net = null; if (f.sc.box) TT.toLobby(); } else if (sc && (sc.isRoom || !sc.race)) TT.toLobby(); };
   /* ================= one race ================= */
   const begin = async go => { const list = go.list.slice(0, MAX).map((q, i) => Object.assign(clean(q), { g: i, seat: q.bot ? -1 : clamp(q.seat | 0, 0, MAX - 1), bot: q.bot ? 1 : 0, name: q.bot ? T.nick(clean(q).kind) : clean(q).name })), mine = list.find(q => q.seat === N.seat); if (!mine) return; const f = N.race = new Far(go, mine, list.filter(q => q !== mine)); while (TT.starting) await TT.wait(60); if (N.race !== f) return; if (G.scene) G.scene.net = null; TT.play({ mode: 'race', id: go.id, level: clamp(go.level | 0, 0, 2), seed: go.seed | 0, list: f.list, mine, net: f }); };
-  const SEND = new Set(['jump', 'land', 'ramp', 'trick', 'trickland', 'dash', 'start', 'hit', 'pop', 'wool', 'grown', 'splash', 'back', 'edge', 'snack', 'big', 'box', 'use', 'nap', 'knock', 'shoo', 'burst', 'smash', 'scrape', 'smashsoap', 'shotgone', 'mudhit', 'mud', 'water', 'ice', 'pad', 'flat', 'up', 'finish', 'scored']), WHO = { by: 1, on: 1, to: 1, b: 1 };
+  const SEND = new Set(['jump', 'land', 'ramp', 'trick', 'trickland', 'dash', 'start', 'hit', 'pop', 'wool', 'grown', 'splash', 'back', 'edge', 'snack', 'big', 'box', 'use', 'nap', 'knock', 'shoo', 'burst', 'smash', 'scrape', 'smashsoap', 'shotgone', 'mudhit', 'mud', 'water', 'ice', 'pad', 'flat', 'up', 'finish', 'scored', 'boom', 'shoved', 'caught', 'swapped', 'stung', 'beesoff', 'honeyed']), WHO = { by: 1, on: 1, to: 1, b: 1 };
   class Far {
     constructor(go, mine, list) { this.n = go.n; this.go = go; this.mine = mine; this.list = list; this.t0 = 0; this.raw = {}; this.by = {}; this.tk = 0; this.rdy = new Set(); this.at = now(); this.tags = []; this.gate1 = new Promise(ok => { this.pass = ok; }); }
     running() { return !this.ended && (this.sc ? G.scene === this.sc || !!TT.starting : now() - this.at < 45000); }

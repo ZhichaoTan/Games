@@ -36,6 +36,6 @@
     ico(name, cls) { const i = TT.ICONS ? TT.ICONS.indexOf(name) : 0; return h('span.ico' + (cls ? '.' + cls : ''), { 'aria-hidden': 'true', style: { '--c': String(i % 8), '--r': String(Math.floor(i / 8)) } }); },
   };
   /* small pictures of things, eight in a row on one sheet (assets/icons.webp, made by dev/icons.js) */
-  TT.ICONS = ['chili', 'bubble', 'mudball', 'soap', 'pumpkin', 'grow', 'nap', 'chicks', 'snack_pig', 'snack_shiba', 'snack_corgi', 'snack_cat', 'snack_bunny', 'snack_lamb', 'snack_capybara', 'snack_redpanda', 'strawhat', 'bow', 'party', 'wreath', 'santa', 'yuzu', 'crownhat', 'shades', 'bell', 'scarf', 'bandana', 'pack', 'cape', 'box', 'big', 'cup1'];
+  TT.ICONS = ['chili', 'bubble', 'mudball', 'soap', 'pumpkin', 'grow', 'nap', 'chicks', 'spring', 'ghost', 'lasso', 'hat', 'bees', 'drum', 'milk', 'honey', 'snack_pig', 'snack_shiba', 'snack_corgi', 'snack_cat', 'snack_bunny', 'snack_lamb', 'snack_capybara', 'snack_redpanda', 'strawhat', 'bow', 'party', 'wreath', 'santa', 'yuzu', 'crownhat', 'shades', 'bell', 'scarf', 'bandana', 'pack', 'cape', 'box', 'big', 'cup1'];
   addEventListener('keydown', e => { if (e.key === 'Escape' && UI.stack.length) { const el = UI.stack[UI.stack.length - 1]; if (el.querySelector('.sback')) { UI.shut(el); e.stopImmediatePropagation(); } } }, true);
 })();

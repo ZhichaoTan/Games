@@ -4,12 +4,13 @@
   'use strict';
   const TT = g.TT, { clamp, damp } = TT, exp = Math.exp, abs = Math.abs, round = Math.round, G = TT.RULES.G, ON = ['road', 'edge', 'mud', 'water', 'ice'];
   /* what else can be seen of a runner. Times in seconds, they run down on both sides */
-  const FL = ['tum', 'spin', 'dashT', 'boost', 'pad', 'hot', 'big', 'shield', 'sleep', 'chicks', 'flat', 'mudT', 'splash', 'safe', 'spinT', 'slip', 'stain'], KEEP = { slip: 1, stain: 1 };
+  const FL = ['tum', 'spin', 'dashT', 'boost', 'pad', 'hot', 'big', 'shield', 'sleep', 'chicks', 'flat', 'mudT', 'splash', 'safe', 'spinT', 'slip', 'stain', 'leap', 'veil', 'pull', 'tug', 'bees', 'sticky', 'drum'], KEEP = { slip: 1, stain: 1 };
   /* one runner as a list of whole numbers. t = the clock of the race */
   TT.packRun = (r, t) => { const a = [r.g, round(t * 1000), round(r.s * 100), round(r.x * 100), round(r.y * 100), round((r.s - r.ps) * 6000), round((r.x - r.px) * 6000), round(r.vy * 100), round(r.st * 100), Math.max(0, ON.indexOf(r.on)) | (r.air ? 8 : 0) | (r.trick ? 16 : 0) | (r.ramp ? 32 : 0), r.snacks]; FL.forEach((k, i) => { if (r[k] > .005) a.push(i, round(Math.min(r[k], 600) * 50)); }); return a; };
   /* takes in such a list. Older news than what is known already is dropped */
   TT.readRun = (race, r, a) => {
     const t = a[1] / 1000, p = r.net; if (!a.every(Number.isFinite) || (p && t <= p.t)) return false; const n = { t, s: a[2] / 100, x: a[3] / 100, y: a[4] / 100, sd: a[5] / 100, xd: a[6] / 100, vy: a[7] / 100, st: clamp(a[8] / 100, -1, 1), air: a[9] & 8 ? 1 : 0, ramp: a[9] & 32 ? 1 : 0 }, late = clamp(race.t - t, 0, .5), was = { tum: r.tum, spin: r.spin };
+    if (r.jumpAt) { const j = r.jumpAt, run = j.v * (t - j.t); if (race.t - j.t > 1.2) r.jumpAt = null; else if (abs(n.s - j.was - run) < abs(n.s - j.s - run)) return false; else r.jumpAt = null; }
     r.net = n; r.on = ON[a[9] & 7] || 'road'; if (a[9] & 16) { if (!r.trick) { r.trick = 1; r.trT = 0; } } else r.trick = 0; r.snacks = a[10]; for (const k of FL) r[k] = 0; for (let i = 11; i + 1 < a.length; i += 2) { const k = FL[a[i]]; if (k) r[k] = KEEP[k] ? a[i + 1] / 50 : Math.max(0, a[i + 1] / 50 - late); }
     if (r.tum > 0 && !(was.tum > 0)) r.tumD = Math.max(.4, r.tum); if (r.spin > 0 && !(was.spin > 0)) r.spinD = Math.max(.4, r.spin); if (!p || abs(n.s - r.s) > 9) { r.s = r.ps = n.s + n.sd * late; r.x = r.px = n.x + n.xd * late; r.y = r.py = n.y; r.v = n.sd; } return true;
   };

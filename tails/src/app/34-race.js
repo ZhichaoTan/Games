@@ -21,8 +21,9 @@
     /* one picture */
     frame(dt) {
       const race = this.race, me = this.me, V = G.V; if (this.paused) return; let k = this.k; if (V.hold > 0) { V.hold -= dt; if (!this.net) k *= .05; } const I = me.inp; I.steer = In.steer; if (In.take('jump')) { if (this.ph === 'intro' && race.t < -3.25 && !this.net) race.t = -3.25; else if (race.t > -3) I.jump = 1; } if (In.take('dash')) I.dash = 1; if (In.take('item')) I.item = 1; if (In.take('skill')) I.skill = 1; if (this.net) this.net.before(this, dt);
-      if (this.net) { const w = this.net.time(); if (w - race.t > .6) race.t = w - STEP; this.acc = clamp(w - race.t, 0, .7); } else this.acc += dt * k; let n = 0; const top = this.net ? 44 : 6; while (this.acc >= STEP && n < top) { race.step(STEP); this.acc -= STEP; n++; for (const e of race.ev) this.happen(e); race.ev.length = 0; this.after(); } if (n >= top) this.acc = 0; this.draw(dt, k); this.hud.frame(race, dt); this.listen(dt);
-      if (this.ph === 'over' && (this.endT += dt) > (this.mode === 'endless' ? 1.3 : 2.1) && !this.shown && (!this.score || this.net || this.endT > 8 || race.R.every(r => r.finish))) { this.shown = 1; this.results(); }
+      if (this.net) { const w = this.net.time(); if (w - race.t > .6) race.t = w - STEP; this.acc = clamp(w - race.t, 0, .7); } else { /* the crown and the snacks count until the last one is home: the rest of the race runs by faster */ if (this.score && this.ph === 'over' && this.endT > 1.6) k = 3; this.acc += dt * k; } let n = 0; const top = this.net ? 44 : 6; while (this.acc >= STEP && n < top) { race.step(STEP); this.acc -= STEP; n++; for (const e of race.ev) this.happen(e); race.ev.length = 0; this.after(); } if (n >= top) this.acc = 0; this.draw(dt, Math.min(1, k)); this.hud.frame(race, dt); this.listen(dt);
+      if (this.ph === 'over' && (this.endT += dt) > (this.mode === 'endless' ? 1.3 : 2.1) && !this.shown && (!this.score || this.endT > (this.net ? 20 : 8) || race.R.every(r => r.finish))) { this.shown = 1; if (this.score && !this.net) this.runOut(); this.hud.untell(); this.results(); } else if (this.ph === 'over' && this.score && !this.shown && this.endT > 2.1 && !this.waits) { this.waits = 1; this.hud.tell(null, T('waitRun')); }
+      if (this.shown && this.score && this.net && this.box && !this.allIn && (this.upT = (this.upT || 0) + dt) > .5) { this.upT = 0; this.allIn = race.R.every(r => r.finish); this.box.update(this.relist()); }
     }
     draw(dt, k) { const V = G.V, r = this.race, ph = this.ph; if (r.t > -5.6 && !this.levelled && In.mode === 'tilt') this.levelled = In.level() ? 1 : 0; if (r.t > -.9 && this.levelled === 1 && In.mode === 'tilt') { In.level(); this.levelled = 2; } V.frame(r, clamp(this.acc / STEP, 0, 1), dt, { tilt: In.mode === 'tilt' ? In.roll : In.live * .10, slow: k, camera: ph === 'intro' ? this.introCam : ph === 'over' && this.mode !== 'endless' ? this.endCam : null, clear: ph === 'over' }); }
     after() {
@@ -49,6 +50,8 @@
         default: this.happen2(e, { r, mine, H, snd, say, v, S });
       }
     }
+    /* works out the rest of the race at once */
+    runOut() { const R = this.race; for (let i = 0; i < 7200 && !R.R.every(r => r.finish); i++) { R.step(STEP); R.ev.length = 0; } }
     /* counts for the small tasks */
     did(k, v) { if (this.mode !== 'teach') TT.Tasks.add(k, v); }
     /* the same for everything that came with the skills, the newer items and the fairground */

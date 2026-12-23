@@ -11,7 +11,7 @@
   TT.readRun = (race, r, a) => {
     const t = a[1] / 1000, p = r.net; if (!a.every(Number.isFinite) || (p && t <= p.t)) return false; const n = { t, s: a[2] / 100, x: a[3] / 100, y: a[4] / 100, sd: a[5] / 100, xd: a[6] / 100, vy: a[7] / 100, st: clamp(a[8] / 100, -1, 1), air: a[9] & 8 ? 1 : 0, ramp: a[9] & 32 ? 1 : 0 }, late = clamp(race.t - t, 0, .5), was = { tum: r.tum, spin: r.spin };
     if (r.jumpAt) { const j = r.jumpAt, run = j.v * (t - j.t); if (race.t - j.t > 1.2) r.jumpAt = null; else if (abs(n.s - j.was - run) < abs(n.s - j.s - run)) return false; else r.jumpAt = null; }
-    r.net = n; r.on = ON[a[9] & 7] || 'road'; if (a[9] & 16) { if (!r.trick) { r.trick = 1; r.trT = 0; } } else r.trick = 0; r.snacks = a[10]; for (const k of FL) r[k] = 0; for (let i = 11; i + 1 < a.length; i += 2) { const k = FL[a[i]]; if (k) r[k] = KEEP[k] ? a[i + 1] / 50 : Math.max(0, a[i + 1] / 50 - late); }
+    r.net = n; r.on = ON[a[9] & 7] || 'road'; if (a[9] & 16) { if (!r.trick) { r.trick = 1; r.trT = 0; } } else r.trick = 0; r.snacks = a[10]; for (const k of FL) if (k !== 'hold') r[k] = 0; for (let i = 11; i + 1 < a.length; i += 2) { const k = FL[a[i]]; if (k && k !== 'hold') r[k] = KEEP[k] ? a[i + 1] / 50 : Math.max(0, a[i + 1] / 50 - late); }
     if (r.tum > 0 && !(was.tum > 0)) r.tumD = Math.max(.4, r.tum); if (r.sk > 0 && !(r.skD >= r.sk)) r.skD = r.sk; if (r.spin > 0 && !(was.spin > 0)) r.spinD = Math.max(.4, r.spin); if (!p || abs(n.s - r.s) > 9) { r.s = r.ps = n.s + n.sd * late; r.x = r.px = n.x + n.xd * late; r.y = r.py = n.y; r.v = n.sd; } return true;
   };
   TT.follow = (race, r, dt) => {

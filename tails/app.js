@@ -507,18 +507,22 @@
     /* the special ways to win. With friends the host's phone decides (auth) */
     rules(dt) {
       const t = this.t, R = this.R; if (this.boss) { const b = this.boss, r = R[0], gap = r.s - b.s, want = (10.6 + min(12, t * .05)) * this.pace; b.v = damp(b.v, r.finish ? 9 : want + max(0, gap - 20) * .4, 2, dt); b.s += b.v * dt; b.x = damp(b.x, r.x * .5, 1.2, dt); if (gap < 2.4 && !r.finish && !b.got) { b.got = 1; this.e('gotcha', r); } }
+      /* everybody's phone counts the time with the crown, for everybody; the host's numbers come along whenever the crown changes hands */
+      if (this.crown) { const h = R[this.crown.by]; if (h && !h.finish && !(h.tum > 0) && !(h.splash > 0)) h.hold += dt; }
       if (!this.auth || !this.rule) return;
       if (this.rule === 'out') { const L = R.filter(r => !r.finish); if (L.length > 1 && t >= this.nextOut) { this.nextOut += (R.length > 4 ? 6.8 : 10) / this.pace; const r = L.reduce((a, q) => q.s < a.s ? q : a); this.kick(r, L.length); this.e('out', r, { place: r.place }); if (L.length === 2) { const w = L.find(q => q !== r); this.crownWin(w); } } }
-      else if (this.crown) { const c = this.crown, h = R[c.by]; if (h && (h.finish || h.tum > 0 || h.splash > 0)) this.loose(h.s + 9, h.x * .4); else if (h) { h.hold += dt; if (t > c.t) for (const q of R) if (q !== h && !q.finish && q.tum <= 0 && abs(q.s - h.s) < 1.15 && abs(q.x - h.x) < .95) { this.crownTo(q); break; } } else { const lead = max(...R.filter(q => !q.finish).map(q => q.s), -99); if (lead > -99) { const back = min(...R.filter(q => !q.finish).map(q => q.s)); if (c.s < back - 1) this.loose(lead + 16, 0); } if (t > c.t) for (const q of R) if (!q.finish && q.tum <= 0 && abs(q.s - c.s) < 1 && abs(q.x - c.x) < 1.1) { this.crownTo(q); break; } } }
+      else if (this.crown) { const c = this.crown, h = R[c.by]; const U = R.filter(q => !q.finish), lead = max(...U.map(q => q.s), -99); if (h && h.finish) { if (U.length) this.loose(lead + 9, 0); else { c.by = -1; this.e('crownoff', null, this.holds({ s: c.s, x: c.x })); } } else if (h && (h.tum > 0 || h.splash > 0)) this.loose(h.s + 9, h.x * .4); else if (h) { if (t > c.t) for (const q of R) if (q !== h && !q.finish && q.tum <= 0 && abs(q.s - h.s) < 1.15 && abs(q.x - h.x) < .95) { this.crownTo(q); break; } } else { /* nobody can reach it any more, or most have run past it: it comes down in front again */ const past = U.filter(q => q.s > c.s + 1).length; if (U.length && lead + 20 < this.T.len && (past === U.length || (past * 2 > U.length && t > c.t + 3))) this.loose(lead + 16, 0); if (t > c.t) for (const q of R) if (!q.finish && q.tum <= 0 && abs(q.s - c.s) < 1 && abs(q.x - c.x) < 1.1) { this.crownTo(q); break; } } }
     },
     kick(r, place) { r.out = ++this.outs; r.finish = 9000 - this.outs; r.place = place; r.boost = r.dashT = r.sk = r.rocket = 0; r.item = null; this.done++; if (this.crown && this.crown.by === r.id) this.crown.by = -1; },
     crownWin(w) { w.finish = this.t; w.place = 1; this.done++; this.e('finish', w, { place: 1, time: w.finish }); },
-    crownTo(q) { const c = this.crown; c.by = q.id; c.t = this.t + .9; this.e('crown', q, { a: 1 }); },
-    loose(s, x) { const c = this.crown; c.by = -1; c.t = this.t + .3; const hw = this.T.val(this.T.hw, s) - .8; c.s = min(s, this.T.len - 6); c.x = clamp(x, -hw, hw); this.e('crownoff', null, { s: c.s, x: c.x }); },
+    holds(o) { for (const r of this.R) o['h' + (r.g === undefined ? r.id : r.g)] = r.hold; return o; },
+    crownTo(q) { const c = this.crown; c.by = q.id; c.t = this.t + .9; this.e('crown', q, this.holds({ a: 1 })); },
+    loose(s, x) { const c = this.crown; c.by = -1; c.t = this.t + .3; const hw = this.T.val(this.T.hw, s) - .8; c.s = min(s, this.T.len - 6); c.x = clamp(x, -hw, hw); this.e('crownoff', null, this.holds({ s: c.s, x: c.x })); },
     /* news from another phone. true = it was one of these */
+    heard(o) { for (const r of this.R) { const v = o['h' + (r.g === undefined ? r.id : r.g)]; if (v >= 0) r.hold = v; } },
     hear2(t, r, o, late) {
       if (t === 'skill') { if (TT.SKILLS[o.k] && r.K === o.k) this.act(r, o, late); } else if (t === 'drop') this.spawn(r, o, late); else if (t === 'mirrored') this.pay(o.to); else if (t === 'robbed') { const q = this.R[o.by]; if (q && !q.pup) this.give(q, TT.ITEMS.includes(o.k) ? o.k : ''); }
-      else if (t === 'out') { if (!r.finish) this.kick(r, clamp(o.place | 0, 1, 6)); } else if (t === 'crown') { if (this.crown) { this.crown.by = r.id; this.crown.t = this.t + .9; } } else if (t === 'crownoff') { if (this.crown) { this.crown.by = -1; this.crown.s = o.s; this.crown.x = o.x; this.crown.t = this.t + .3; } } else return false; return true;
+      else if (t === 'out') { if (!r.finish) this.kick(r, clamp(o.place | 0, 1, 6)); } else if (t === 'crown') { if (this.crown) { this.heard(o); r.hold += late; this.crown.by = r.id; this.crown.t = this.t + .9; } } else if (t === 'crownoff') { if (this.crown) { this.heard(o); this.crown.by = -1; this.crown.s = o.s; this.crown.x = o.x; this.crown.t = this.t + .3; } } else return false; return true;
     },
   });
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -601,7 +605,7 @@
   TT.readRun = (race, r, a) => {
     const t = a[1] / 1000, p = r.net; if (!a.every(Number.isFinite) || (p && t <= p.t)) return false; const n = { t, s: a[2] / 100, x: a[3] / 100, y: a[4] / 100, sd: a[5] / 100, xd: a[6] / 100, vy: a[7] / 100, st: clamp(a[8] / 100, -1, 1), air: a[9] & 8 ? 1 : 0, ramp: a[9] & 32 ? 1 : 0 }, late = clamp(race.t - t, 0, .5), was = { tum: r.tum, spin: r.spin };
     if (r.jumpAt) { const j = r.jumpAt, run = j.v * (t - j.t); if (race.t - j.t > 1.2) r.jumpAt = null; else if (abs(n.s - j.was - run) < abs(n.s - j.s - run)) return false; else r.jumpAt = null; }
-    r.net = n; r.on = ON[a[9] & 7] || 'road'; if (a[9] & 16) { if (!r.trick) { r.trick = 1; r.trT = 0; } } else r.trick = 0; r.snacks = a[10]; for (const k of FL) r[k] = 0; for (let i = 11; i + 1 < a.length; i += 2) { const k = FL[a[i]]; if (k) r[k] = KEEP[k] ? a[i + 1] / 50 : Math.max(0, a[i + 1] / 50 - late); }
+    r.net = n; r.on = ON[a[9] & 7] || 'road'; if (a[9] & 16) { if (!r.trick) { r.trick = 1; r.trT = 0; } } else r.trick = 0; r.snacks = a[10]; for (const k of FL) if (k !== 'hold') r[k] = 0; for (let i = 11; i + 1 < a.length; i += 2) { const k = FL[a[i]]; if (k && k !== 'hold') r[k] = KEEP[k] ? a[i + 1] / 50 : Math.max(0, a[i + 1] / 50 - late); }
     if (r.tum > 0 && !(was.tum > 0)) r.tumD = Math.max(.4, r.tum); if (r.sk > 0 && !(r.skD >= r.sk)) r.skD = r.sk; if (r.spin > 0 && !(was.spin > 0)) r.spinD = Math.max(.4, r.spin); if (!p || abs(n.s - r.s) > 9) { r.s = r.ps = n.s + n.sd * late; r.x = r.px = n.x + n.xd * late; r.y = r.py = n.y; r.v = n.sd; } return true;
   };
   TT.follow = (race, r, dt) => {
@@ -3246,8 +3250,9 @@ var TT = window.TT || (window.TT = {});
     /* one picture */
     frame(dt) {
       const race = this.race, me = this.me, V = G.V; if (this.paused) return; let k = this.k; if (V.hold > 0) { V.hold -= dt; if (!this.net) k *= .05; } const I = me.inp; I.steer = In.steer; if (In.take('jump')) { if (this.ph === 'intro' && race.t < -3.25 && !this.net) race.t = -3.25; else if (race.t > -3) I.jump = 1; } if (In.take('dash')) I.dash = 1; if (In.take('item')) I.item = 1; if (In.take('skill')) I.skill = 1; if (this.net) this.net.before(this, dt);
-      if (this.net) { const w = this.net.time(); if (w - race.t > .6) race.t = w - STEP; this.acc = clamp(w - race.t, 0, .7); } else this.acc += dt * k; let n = 0; const top = this.net ? 44 : 6; while (this.acc >= STEP && n < top) { race.step(STEP); this.acc -= STEP; n++; for (const e of race.ev) this.happen(e); race.ev.length = 0; this.after(); } if (n >= top) this.acc = 0; this.draw(dt, k); this.hud.frame(race, dt); this.listen(dt);
-      if (this.ph === 'over' && (this.endT += dt) > (this.mode === 'endless' ? 1.3 : 2.1) && !this.shown && (!this.score || this.net || this.endT > 8 || race.R.every(r => r.finish))) { this.shown = 1; this.results(); }
+      if (this.net) { const w = this.net.time(); if (w - race.t > .6) race.t = w - STEP; this.acc = clamp(w - race.t, 0, .7); } else { /* the crown and the snacks count until the last one is home: the rest of the race runs by faster */ if (this.score && this.ph === 'over' && this.endT > 1.6) k = 3; this.acc += dt * k; } let n = 0; const top = this.net ? 44 : 6; while (this.acc >= STEP && n < top) { race.step(STEP); this.acc -= STEP; n++; for (const e of race.ev) this.happen(e); race.ev.length = 0; this.after(); } if (n >= top) this.acc = 0; this.draw(dt, Math.min(1, k)); this.hud.frame(race, dt); this.listen(dt);
+      if (this.ph === 'over' && (this.endT += dt) > (this.mode === 'endless' ? 1.3 : 2.1) && !this.shown && (!this.score || this.endT > (this.net ? 20 : 8) || race.R.every(r => r.finish))) { this.shown = 1; if (this.score && !this.net) this.runOut(); this.hud.untell(); this.results(); } else if (this.ph === 'over' && this.score && !this.shown && this.endT > 2.1 && !this.waits) { this.waits = 1; this.hud.tell(null, T('waitRun')); }
+      if (this.shown && this.score && this.net && this.box && !this.allIn && (this.upT = (this.upT || 0) + dt) > .5) { this.upT = 0; this.allIn = race.R.every(r => r.finish); this.box.update(this.relist()); }
     }
     draw(dt, k) { const V = G.V, r = this.race, ph = this.ph; if (r.t > -5.6 && !this.levelled && In.mode === 'tilt') this.levelled = In.level() ? 1 : 0; if (r.t > -.9 && this.levelled === 1 && In.mode === 'tilt') { In.level(); this.levelled = 2; } V.frame(r, clamp(this.acc / STEP, 0, 1), dt, { tilt: In.mode === 'tilt' ? In.roll : In.live * .10, slow: k, camera: ph === 'intro' ? this.introCam : ph === 'over' && this.mode !== 'endless' ? this.endCam : null, clear: ph === 'over' }); }
     after() {
@@ -3274,6 +3279,8 @@ var TT = window.TT || (window.TT = {});
         default: this.happen2(e, { r, mine, H, snd, say, v, S });
       }
     }
+    /* works out the rest of the race at once */
+    runOut() { const R = this.race; for (let i = 0; i < 7200 && !R.R.every(r => r.finish); i++) { R.step(STEP); R.ev.length = 0; } }
     /* counts for the small tasks */
     did(k, v) { if (this.mode !== 'teach') TT.Tasks.add(k, v); }
     /* the same for everything that came with the skills, the newer items and the fairground */
@@ -3821,7 +3828,7 @@ var TT = window.TT || (window.TT = {});
    Whoever is hit decides about it: nothing is ever taken away from a player because of somebody else's slow line. */
 (function () {
   'use strict';
-  const { clamp } = TT, T = TT.T, St = TT.Store, UI = TT.UI, G = TT.G, MAX = 6, PRE = 'yejutl-v4-', LEAD = 5.6, POINTS = [10, 7, 5, 3, 2, 1], now = () => performance.now(), Q = new URLSearchParams(location.search);
+  const { clamp } = TT, T = TT.T, St = TT.Store, UI = TT.UI, G = TT.G, MAX = 6, PRE = 'yejutl-v5-', LEAD = 5.6, POINTS = [10, 7, 5, 3, 2, 1], now = () => performance.now(), Q = new URLSearchParams(location.search);
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }, wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const rid = n => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let o = ''; for (let i = 0; i < n; i++) o += a[Math.floor(Math.random() * a.length)]; return o; };
   let token = rd('mh_token', null); if (!token) { token = rid(16); wr('mh_token', token); } if (Q.get('tk')) token = Q.get('tk');

@@ -32,7 +32,7 @@
   /* the animals of a race: those that are here already are used first when the line is slow */
   G.cast = async (list, ms) => { const all = Promise.all(list.map(q => F.animal(q.kind, q.coat))); if (!ms) return all; let late = 0; const r = await Promise.race([all, TT.wait(ms).then(() => { late = 1; return null; })]); return late ? null : r; };
   /* quietly fetches the rest while somebody looks around the lobby */
-  G.fetchRest = async () => { for (const k of ['shiba', 'corgi', 'cat', 'bunny', 'lamb', 'redpanda', 'capybara', 'pig']) { try { await F.animal(k, St.coat(k)); } catch (e) { return; } await TT.wait(120); } };
+  G.fetchRest = async () => { for (const k of TT.KINDLIST.filter(k => St.has(k))) { try { await F.animal(k, St.coat(k)); } catch (e) { return; } await TT.wait(120); } };
   /* pays out once: a screen wake lock, because nobody touches the screen while tilting */
   let lock = null; G.awake = async on => { try { if (on && navigator.wakeLock && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } else if (!on && lock) { const l = lock; lock = null; await l.release(); } } catch (e) { lock = null; } };
   document.addEventListener('visibilitychange', () => { if (!document.hidden && G.scene && G.scene.wake) G.awake(true); });

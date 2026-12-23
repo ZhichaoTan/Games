@@ -13,6 +13,14 @@
     lamb: { zh: '小羊', en: 'Lamb', nzh: '云朵', nen: 'Cloud', perk: 'wool', st: { spd: .99, acc: 1, turn: 1, wt: .95, dash: 1 } },
     capybara: { zh: '水豚', en: 'Capybara', nzh: '阿汤', nen: 'Mellow', perk: 'calm', st: { spd: .995, acc: .92, turn: .94, wt: 1.5, dash: 1 } },
     redpanda: { zh: '小熊猫', en: 'Red panda', nzh: '枫糖', nen: 'Maple', perk: 'snack', st: { spd: 1, acc: 1, turn: 1.03, wt: .85, dash: 1 } },
+    fox: { zh: '小狐狸', en: 'Fox cub', nzh: '橙子', nen: 'Clementine', perk: 'luck', st: { spd: 1.005, acc: 1.05, turn: 1.05, wt: .8, dash: 1 } },
+    duckling: { zh: '小鸭子', en: 'Duckling', nzh: '蛋黄', nen: 'Yolk', perk: 'float', st: { spd: .985, acc: 1.2, turn: 1.1, wt: .55, dash: 1.05 } },
+    hedgehog: { zh: '刺猬', en: 'Hedgehog', nzh: '毛栗', nen: 'Bramble', perk: 'spike', st: { spd: .985, acc: 1.1, turn: 1.05, wt: 1.15, dash: 1.05 } },
+    panda: { zh: '熊猫', en: 'Panda cub', nzh: '汤圆', nen: 'Dumpling', perk: 'tough', st: { spd: .995, acc: .92, turn: .95, wt: 1.6, dash: 1 } },
+    otter: { zh: '水獭', en: 'Otter', nzh: '海带', nen: 'Kelp', perk: 'swim', st: { spd: 1, acc: 1.05, turn: 1.08, wt: .9, dash: 1 } },
+    penguin: { zh: '小企鹅', en: 'Penguin chick', nzh: '雪糕', nen: 'Sundae', perk: 'skate', st: { spd: .99, acc: .98, turn: 1, wt: 1.1, dash: 1.1 } },
+    deer: { zh: '小鹿', en: 'Fawn', nzh: '肉桂', nen: 'Cinnamon', perk: 'air', st: { spd: 1.01, acc: 1, turn: 1.02, wt: .8, dash: 1 } },
+    tiger: { zh: '小老虎', en: 'Tiger cub', nzh: '年糕', nen: 'Mochi', perk: 'draft', st: { spd: 1.005, acc: .97, turn: .98, wt: 1.4, dash: 1.05 } },
   };
   TT.ITEMS = ['chili', 'bubble', 'mudball', 'soap', 'pumpkin', 'grow', 'nap', 'chicks', 'spring', 'ghost', 'lasso', 'hat', 'bees', 'drum', 'milk', 'honey'];
   /* chance of each item by place: first, middle, last */

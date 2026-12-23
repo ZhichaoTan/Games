@@ -4,8 +4,6 @@
   const KEY = 'mh_tl_save', FREE = ['pig', 'shiba', 'corgi', 'cat'];
   /* what brings the others: rosettes won */
   TT.FRIENDS = { bunny: 3, lamb: 7, redpanda: 12, capybara: 18 };
-  /* clothes: place on the body and price in snacks */
-  TT.WEAR = { strawhat: ['hat', 60], bow: ['hat', 60], party: ['hat', 90], wreath: ['hat', 120], santa: ['hat', 120], yuzu: ['hat', 160], crownhat: ['hat', 400], bell: ['neck', 60], scarf: ['neck', 90], bandana: ['neck', 90], shades: ['face', 150], pack: ['back', 180], cape: ['back', 260] };
   TT.COATP = { a: 0, b: 120, c: 200 };
   const fresh = () => ({ v: 1, animal: 'pig', coat: {}, wear: {}, own: {}, snacks: 0, medals: {}, best: {}, far: {}, level: 1, met: {}, itm: {}, taught: 0, races: 0, last: '', opts: { ctl: '', sense: 1, sfx: .9, music: .6, buzz: 1, q: -1 } });
   /* what was stored, or came as a code, in the shape that is expected: anything of the wrong kind is left out */

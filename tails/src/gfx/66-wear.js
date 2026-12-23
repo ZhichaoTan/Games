@@ -11,6 +11,14 @@
     lamb: { hat: [.806, .285, .128, .06], neck: [.672, .226, .137, .54], eyes: [.812, .392, .0800], back: [.690, -.02, .162] },
     redpanda: { hat: [.628, .338, .152, .06], neck: [.486, .250, .168, .61], eyes: [.630, .464, .0700], back: [.548, -.01, .170] },
     capybara: { hat: [.636, .352, .136, .06], neck: [.540, .262, .172, .48], eyes: [.690, .420, .0840], back: [.588, -.04, .190] },
+    fox: { hat: [.76, .335, .145, .08], neck: [.60, .256, .150, .59], eyes: [.76, .46, .0700], back: [.600, -.02, .155] },
+    duckling: { hat: [.76, .20, .145, .04], neck: [.58, .16, .150, .20], eyes: [.76, .27, .0800], back: [.50, -.05, .180] },
+    hedgehog: { hat: [.55, .30, .140, .08], neck: [.42, .25, .160, .60], eyes: [.55, .43, .0700], back: [.60, -.04, .190] },
+    panda: { hat: [.76, .335, .175, .06], neck: [.60, .26, .190, .55], eyes: [.74, .47, .0800], back: [.64, -.03, .200] },
+    otter: { hat: [.68, .33, .140, .06], neck: [.53, .25, .150, .55], eyes: [.68, .45, .0750], back: [.54, -.03, .160] },
+    penguin: { hat: [.90, .12, .150, .02], neck: [.68, .06, .170, .10], eyes: [.88, .22, .0800], back: [.52, -.12, .190] },
+    deer: { hat: [.92, .34, .130, .08], neck: [.72, .25, .110, .70], eyes: [.90, .45, .0800], back: [.70, -.03, .150] },
+    tiger: { hat: [.76, .335, .165, .08], neck: [.60, .26, .180, .58], eyes: [.75, .47, .0750], back: [.63, -.02, .180] },
   };
   /* small changes for one piece: bigger, higher, further forward (in parts of the radius) */
   const FINE = { cape: [1.03, 0, 0] };
@@ -21,11 +29,10 @@
     const f = FIT[kind], o = new THREE.Object3D(), p = TT.WEAR_PLACE[k], q = p === 'hat' ? f.hat : p === 'neck' ? f.neck : p === 'face' ? f.eyes : f.back, z = Object.assign([1, 0, 0], FINE[k], (f.fine || {})[k]), r = q[2] * z[0];
     o.position.set(0, q[0] + z[1] * q[2], q[1] + z[2] * q[2]); o.rotation.x = p === 'hat' ? -q[3] : p === 'neck' ? q[3] : p === 'face' ? -.07 : 0; o.scale.setScalar(r); o.updateMatrix(); o.bone = p === 'hat' || p === 'face' ? 'head' : p === 'neck' ? 'neck' : 'spine'; return o;
   };
-  TT.WEAR_PLACE = { strawhat: 'hat', bow: 'hat', party: 'hat', wreath: 'hat', santa: 'hat', yuzu: 'hat', crownhat: 'hat', bell: 'neck', scarf: 'neck', bandana: 'neck', shades: 'face', pack: 'back', cape: 'back' };
   /* wear: { hat, neck, face, back } = names of pieces, or null */
   TT.dressUp = (a, kind, wear) => { const L = []; for (const p of ['hat', 'neck', 'face', 'back']) { const k = wear && wear[p]; if (k && TT.WEAR_PLACE[k]) { const f = TT.wearFit(kind, k); L.push({ k, m: f.matrix.clone(), b: a.an.rig.B[f.bone] }); } } a.wear = L; };
   /* called for every picture, after the pose: puts the pieces into the list of things to draw */
   TT.drawWear = (a, S) => { if (!a.wear || !a.wear.length || !a.vis || a.fd < .55) return; const P = a.an.rig.P, W = a.an.matrixWorld; for (const w of a.wear) { if (!S.has(w.k)) continue; M.multiplyMatrices(W, bone(P, w.b, Mb)).multiply(w.m); S.putM(w.k, M); } };
-  /* the other runners like to dress up too */
-  TT.botWear = seed => { const r = TT.rng(seed * 3 + 11), o = {}, pick = p => { const L = Object.keys(TT.WEAR_PLACE).filter(k => TT.WEAR_PLACE[k] === p && k !== 'crownhat' && k !== 'santa'); return L[Math.floor(r() * L.length)]; }; if (r() < .30) o.hat = pick('hat'); if (r() < .34) o.neck = pick('neck'); if (r() < .08) o.face = 'shades'; if (r() < .10) o.back = 'pack'; return o; };
+  /* the other runners like to dress up too: often one of their own sets, or a few pieces of it, or things that everybody wears */
+  TT.botWear = (seed, kind) => { const r = TT.rng(seed * 3 + 11), o = {}, S = TT.SETS[kind], pick = p => { const L = Object.keys(TT.WEAR_PLACE).filter(k => TT.WEAR_PLACE[k] === p && !TT.WEAR[k][2] && k !== 'crownhat' && k !== 'santa'); return L[Math.floor(r() * L.length)]; }; if (S && r() < .62) { const q = S[r() < .5 ? 0 : 1][3], all = r() < .55; for (const p in q) if (all || r() < .5) o[p] = kind + '_' + q[p][0]; return o; } if (r() < .30) o.hat = pick('hat'); if (r() < .34) o.neck = pick('neck'); if (r() < .08) o.face = 'shades'; if (r() < .10) o.back = 'pack'; return o; };
 })();

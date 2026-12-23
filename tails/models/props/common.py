@@ -478,7 +478,94 @@ def cape():
     U = np.concatenate([[-1, -.91], np.linspace(-.76, .76, 11), [.91, 1]]); W = A([0, .10, .20, .31, .42, .53, .64, .74, .84, .94, 1.0]); uu, vv = np.meshgrid(U, W); P = G(uu * top(vv), vv); tone = 1 - .20 * (.5 - .5 * cos(uu * 8.6 + pi)) * np.clip(vv * 1.6, 0, 1); nc = 14; m = panel(sheet(P, np.repeat(tone[..., None], 3, 2), 'cloth', 2.4, True, sharp=80), lambda f, q: np.where((((f % (10 * nc)) // nc == 9) | np.isin((f % (10 * nc)) % nc, (0, nc - 1)))[:, None], GO, RD)); m.leaf += .25
     g = np.radians(np.linspace(-62, 62, 11)); col = clean(pipe(np.stack([sin(g) * 1.10, -1 + cos(g) * 1.10, g * 0 + .60], 1), np.zeros(11) + .066, 6, 11, GO * .95, gloss=.25)); cl = [clean(blob((.12, .12, .09), GOLD, (s_ * sin(g[-1]) * 1.12, -1 + cos(g[-1]) * 1.12, .60), 1, gloss=.95)).paint(metal(GOLD, .78)) for s_ in (-1, 1)]
     pw = paw(1.02, .045, GO, n=(14, 9), gloss=.45); q = pw.v.copy() * V(1, 1.25, 1); v = (.60 - (q[:, 1] - .44)) / 2.2; pw.v = G(-q[:, 0] / 1.12, v, q[:, 2] + .012).astype(F); pw.nn = None; pw.glow += .10; m = join(m, col, *cl, pw); m.swayby(lambda v: .34 * np.clip((.6 - v[:, 2]) / 2.2, 0, 1) ** 2); m.glow += .06; return wear(m)
+# ---------- the eight items of the second batch
+def coil(r=.10, h=.24, turns=3.5, w=.020, c=(.80, .84, .90), plates=True):
+    """a steel spring standing on y = 0"""
+    t = np.linspace(0, 1, int(turns * 11) + 1); a = t * turns * 2 * pi; rr_ = r * (1 - .10 * sin(t * pi)); m = clean(tube(np.stack([cos(a) * rr_, .03 + t * (h - .06), sin(a) * rr_], 1), w, n=7, gloss=1.0, sharp=89)).paint(metal(V(*c), .55, (.85, .92, 1.05))); m.glow += .08; o = [m]
+    if plates:
+        for y in (0, h - .035): o.append(clean(lathe([(0, y), (r * 1.18, y), (r * 1.28, y + .012), (r * 1.28, y + .026), (r * 1.16, y + .036), (0, y + .036)], (1.0, .74, .20), 18, sharp=50, gloss=.7)))
+    return join(*o)
+def spring():
+    """a red trainer with a spring under heel and toe"""
+    RD, R2, WH = V(.93, .20, .17), V(1.0, .36, .26), V(.98, .96, .90); L = [(0, 1.00, .175), (.08, 1.03, .185), (.16, 1.00, .18)]; n = 30; a = np.arange(n) / n * 2 * pi
+    ol = lambda k, sx: np.stack([sin(a) * k * sx * (1 - .16 * np.maximum(0, -cos(a))), .02 + cos(a) * .36 * (.55 + .45 * k / .17)], 1)
+    sole = clean(rings([(ol(.150, 1), 0), (ol(.168, 1), .020), (ol(.170, 1), .070), (ol(.155, 1), .090)], [WH * .86, WH, WH, WH * .97], (.090, WH), gloss=.4, sharp=50)).turn(-90, 0, 0); sole.v[:, 2] *= -1; sole.nn = None
+    up = clean(sdf(model(S.ell((0, .15, .17), (.140, .115, .20)), (S.ell((0, .20, -.13), (.128, .160, .165)), .09), (S.ell((0, .33, -.17), (.105, .115, .115)), .05)), 620, .018, color=lambda v, n: mix(mix(np.broadcast_to(RD, v.shape), R2, smooth(-.1, .9, n[:, 1])), WH, np.maximum(smooth(.25, .30, v[:, 2]) * smooth(.24, .20, v[:, 1]), smooth(-.285, -.300, v[:, 2]) * smooth(.12, .16, v[:, 1]))), gloss=.35)); up.v[:, 1] = np.maximum(up.v[:, 1], .05)
+    g = np.linspace(0, 2 * pi, 19); col = clean(tube(np.stack([cos(g) * .092, .425 + .016 * cos(g * 2), -.175 + sin(g) * .100], 1), .024, WH, 7, caps=False, gloss=.2)); o = [sole.move(0, .05, 0), up.move(0, .05, 0), col.move(0, .05, 0), clean(blob((.080, .02, .088), (.32, .10, .10), (0, .468, -.175), 1))]
+    for i in range(3): z = .015 + i * .062; y = .345 - i * .036; o.append(clean(pipe([(-.085, y - .045, z), (-.04, y + .004, z + .01), (.04, y + .004, z + .01), (.085, y - .045, z)], [.013] * 4, 5, 7, WH, gloss=.2)))
+    for s_ in (-1, 1): o.append(clean(pipe([(s_ * .132, .13, .05), (s_ * .137, .19, -.02), (s_ * .131, .17, -.12), (s_ * .122, .23, -.20)], [.012, .019, .019, .010], 5, 8, GOLD1, gloss=.5, flat=.5, side=(1, 0, 0))))
+    m = join(*o).move(0, .26, 0); m = join(m, coil(.098, .295, 3.5, .021).move(0, 0, -.20), coil(.098, .295, 3.5, .021).move(0, 0, .20)); m.glow += .07; return item(stand(m.turn(0, 60, 0), .74))
+def ghost():
+    """a cloth that floats by itself: two holes for the eyes, a blush, a wavy hem"""
+    n = 44; ys = A([0, .05, .13, .23, .34, .45, .55, .63, .69, .725, .738]); rs = A([.325, .305, .285, .268, .255, .242, .218, .176, .115, .055, 0]); a = np.arange(n + 1) / n * 2 * pi; w = np.linspace(1, 0, 11) ** 2.2; fold = cos(a * 7)[None] * w[:, None]; r = rs[:, None] * (1 + .15 * fold); y = ys[:, None] + (.030 * cos(a * 7 + pi) * w[:, None]); P = np.stack([sin(a)[None] * r, y, cos(a)[None] * r * .92], -1); P[..., 2] -= .10 * w[:, None] ** 1.4
+    C0, C1 = V(.60, .66, .93), V(.965, .97, 1.0); m = clean(sheet(P[::-1], np.broadcast_to((mix(np.zeros((11, 3)) + C0, C1, smooth(0, .52, ys))[:, None] * (1 + .07 * fold[..., None])), P.shape)[::-1], flip=False, sharp=89, gloss=.15)); m.leaf += .45; m.glow += .16; T = cKD(m.v); o = [m]; on = lambda x, y_: (x, y_, .92 * np.sqrt(max(1e-5, np.interp(y_, ys, rs) ** 2 - x * x)) - .012)
+    for s_ in (-1, 1):
+        p = on(s_ * .088, .485); o.append(clean(blob((.034, .050, .020), (.17, .15, .30), p, 2, gloss=1.0))); o.append(dot(.012, (1, 1, 1), (p[0] + .010, p[1] + .020, p[2] + .019), (.2, .3, 1), 7, rise=.2)); q = on(s_ * .150, .415); o.append(clean(blob((.034, .021, .010), (1.0, .66, .74), q, 1).turn(0, s_ * 35, 0, q)))
+        h = clean(blob((.052, .066, .046), C1, (0, 0, 0), 2)).turn(0, 0, s_ * 48).move(s_ * .272, .375, .075); h.glow += .16; h.leaf += .4; o.append(h)
+    o.append(clean(blob((.017, .021, .010), (.17, .15, .30), on(0, .418), 1, gloss=.8))); return item(join(*o), 1)
+RP0, RP1 = V(.66, .45, .22), V(.93, .76, .46)
+def ropy(m, k=1.0):
+    """twisted strands painted on a rope: uv.x = round it, uv.y = along it"""
+    u = m.uv.copy(); m.c = np.clip(mix(np.broadcast_to(RP0, m.v.shape), RP1, .5 + .5 * sin(u[:, 0] / max(1e-6, u[:, 0].max()) * 4 * pi + u[:, 1] * 60 * k)), 0, 1).astype(F); return m
+def cord(p, r, n=7, k=1.0, caps=False):
+    m = ropy(tube(p, r, n=n, caps=caps, sharp=89), k); return clean(m)
+def lasso():
+    """a coil of rope, its loop thrown open above it"""
+    o = []; q = R(3)
+    for i in range(4): a = np.linspace(0, 2 * pi, 25); r = .235 + .012 * sin(i * 2.3); e = q.uniform(-.012, .012, 2); o.append(cord(np.stack([cos(a) * r + e[0], .035 + i * .050 + .010 * sin(a + i), sin(a) * r * .94 + e[1]], 1), .034, 7))
+    a = np.linspace(-.5 * pi, 1.5 * pi, 33); lp = np.stack([cos(a) * .255, .560 + sin(a) * .205, .03 + cos(a) * .05], 1); o.append(cord(lp, .030, 7)); kn = clean(blob((.058, .062, .056), RP1 * .92, (0, .350, .03), 2, .05, 4, 2)); o.append(kn)
+    for d in (-.022, .022): b = np.linspace(0, 2 * pi, 13); o.append(cord(np.stack([cos(b) * .060, .350 + d + b * 0, .03 + sin(b) * .058], 1), .018, 6, 1.6))
+    o.append(cord(line([(0, .33, .03), (-.05, .26, .10), (-.17, .215, .13), (-.225, .15, .02)], 10), .030, 7)); m = join(*o); m.glow += .08; return item(stand(m, .74))
+def rope():
+    """a straight piece, one unit long towards +Z; the game stretches it"""
+    m = cord(np.stack([np.zeros(9), np.zeros(9), np.linspace(0, 1, 9)], 1), .030, 6, .55); m.glow += .08; return item(m)
+def loop():
+    a = np.linspace(0, 2 * pi, 31); m = join(cord(np.stack([cos(a) * .46, .012 * sin(a * 3), sin(a) * .46], 1), .034, 7), clean(blob(.060, RP1 * .92, (0, 0, -.47), 2, .05, 4, 2))); m.glow += .08; return item(m)
+def hat():
+    """a magician's hat, brim up: two bent arrows chase each other round the band"""
+    P0, P1, GR = V(.30, .16, .52), V(.47, .27, .74), V(.28, .82, .66); pr = [(0, .50), (.185, .505), (.206, .492), (.200, .40), (.186, .26), (.180, .12), (.184, .085), (.215, .064), (.290, .070), (.338, .098), (.348, .092), (.340, .072), (.290, .035), (.20, .022), (0, .022)]
+    m = clean(lathe(pr[::-1], n=36, sharp=60, gloss=.30).paint(lambda v, n: mix(np.broadcast_to(P0, v.shape), P1, smooth(-.4, .9, n[:, 1] + .35 * smooth(.2, .5, v[:, 1]))))); bd = clean(lathe([(.187, .092), (.196, .096), (.199, .200), (.189, .204)], GOLD, 36, sharp=50, gloss=.95).paint(metal(GOLD, .78))); bd.glow += .14; o = [m, bd]
+    for i in range(2):                                                                    # arrows
+        g = np.linspace(-1.75, .55, 11) + i * pi; rad = lambda y: np.interp(y, [.2, .5], [.186, .208]) + .004; X = []
+        for j, x in enumerate(g): hw = .024 if j < 8 else (.062, .032, .001)[j - 8]; X.append([[sin(x) * rad(.34 + k * hw), .345 + k * hw, cos(x) * rad(.34 + k * hw)] for k in (-1, 0, 1)])
+        s_ = clean(sheet(A(X), GR, sharp=80, gloss=.4)); s_.glow += .42; o.append(join(s_, Mesh(s_.v, s_.f[:, ::-1], s_.c, uv=s_.uv, gloss=.4, glow=.42)))
+    st = clean(both(rings([(starline(15, .52, .03) * k, z) for k, z in ((.058, 0), (.040, .014))], [GOLD, GOLD1], (.020, GOLD1), gloss=.8))); st.glow += .3
+    for x, y, z, k, t in ((.27, .56, .05, 1.0, 14), (-.24, .60, .02, .72, -10), (.06, .66, -.02, .55, 5)): o.append(st.copy().scale(k).turn(0, 0, t).move(x, y, z))
+    m = join(*o); m.glow += .08; return item(m.turn(0, 0, 7, (0, .1, 0)), 1)
+def bee():
+    """a fat fluffy bee, .5 long, looking to +Z"""
+    Y0, Y1, BK = V(1.0, .70, .10), V(1.0, .84, .30), V(.17, .11, .085); st = lambda v, n: mix(mix(np.broadcast_to(Y0, v.shape), Y1, smooth(-.5, .9, n[:, 1])), BK, np.maximum(smooth(.030, .022, np.abs(v[:, 2] + .015)), np.maximum(smooth(.028, .020, np.abs(v[:, 2] + .110)), smooth(-.185, -.195, v[:, 2])))); b = clean(sdf(model(S.ell((0, .20, -.04), (.140, .135, .185)), (S.ball((0, .215, .145), .108), .05)), 620, .015, color=st)); b.glow += .10; o = [b, clean(pipe([(0, .19, -.215), (0, .185, -.262)], [.016, .003], 6, 3, BK))]
+    for s_ in (-1, 1):
+        e = A([s_ * .055, .240, .235]); o += [clean(blob((.024, .031, .020), (.07, .05, .06), tuple(e), 2, gloss=1.0)), dot(.0075, (1, 1, 1), (e[0] + .006, e[1] + .013, e[2] + .017), (.15, .3, 1), 6, rise=.2), clean(blob((.020, .013, .008), (1.0, .55, .42), (s_ * .078, .190, .222), 1)), clean(pipe([(s_ * .030, .305, .165), (s_ * .045, .365, .195), (s_ * .070, .385, .235)], [.008, .007, .007], 5, 5, BK)), clean(blob(.016, BK, (s_ * .072, .386, .240), 1, gloss=.5))]
+        w = clean(blob((.085, .010, .150), (.86, .94, 1.0), (0, 0, 0), 2, gloss=1.0)); w.leaf += .5; w.glow += .22; w2 = w.copy().scale(.68); o += [w.move(0, 0, -.12).turn(18, 0, 0).turn(0, s_ * -58, s_ * 22).move(s_ * .055, .325, .010), w2.move(0, 0, -.09).turn(10, 0, 0).turn(0, s_ * -30, s_ * 18).move(s_ * .055, .315, -.045)]
+    o.append(clean(pipe([(-.020, .178, .248), (0, .170, .252), (.020, .178, .248)], [.004, .005, .004], 5, 4, BK))); m = join(*o); m.v[:, 1] -= m.v[:, 1].min(); return dict(mesh=m, meta=dict(two=1, noao=True, ground=False))
+def drum():
+    """a red festival drum with golden studs, two sticks lying on it"""
+    RD, R2, SK = V(.80, .11, .10), V(.95, .24, .16), V(.97, .90, .74); n = 40; pr = [(.262, 0), (.300, .06), (.330, .16), (.338, .23), (.330, .30), (.300, .40), (.262, .46)]; m = lathe(pr, n=n, sharp=80, gloss=.75).paint(lambda v, nn: mix(np.broadcast_to(RD, v.shape), R2, smooth(-.5, .7, nn[:, 1]))); o = [clean(m)]
+    for y, s_ in ((0, -1), (.46, 1)):
+        o.append(clean(lathe([(.262, y - s_ * .050), (.291, y - s_ * .046), (.283, y - s_ * .004), (.270, y + s_ * .012), (.10, y + s_ * .018), (0, y + s_ * .018)][::s_ * -1 or 1] if s_ < 0 else [(.291, y - .046), (.283, y - .004), (.270, y + .012), (.10, y + .018), (0, y + .018)], SK, n, sharp=60, gloss=.15)))
+        for i in range(18): a = (i + .5) / 18 * 2 * pi; o.append(clean(blob(.0175, GOLD, (cos(a) * .290, y - s_ * .024, sin(a) * .290), 0, gloss=.95)).paint(metal(GOLD, .78)))
+    for i in range(3):                                                                    # rings on the side
+        a = i / 3 * 2 * pi + .5; g = np.linspace(0, 2 * pi, 15); d = A([cos(a), 0, sin(a)]); t = A([-sin(a), 0, cos(a)]); c = d * .356 + A([0, .20, 0]); o.append(clean(tube(c + np.outer(cos(g), t) * .048 + np.outer(sin(g), [0, 1, 0]) * .048, .012, n=6, caps=False, gloss=.95)).paint(metal(GOLD, .78))); o.append(clean(blob(.026, GOLD, tuple(d * .345 + A([0, .246, 0])), 1, gloss=.95)).paint(metal(GOLD, .78)))
+    pw = paw(.26, .010, V(.90, .22, .16), n=(12, 8), gloss=.2).turn(-90, 0, 0).move(0, .474, .0); o.append(pw); m = join(*o); st = [clean(pipe([(-.30, 0, 0), (.0, .004, 0), (.24, 0, 0)], [.015, .021, .019], 7, 6, (.70, .42, .20), (.86, .58, .30), gloss=.4)), clean(blob((.052, .046, .046), (.98, .93, .84), (.27, 0, 0), 2))]; k = join(*st)
+    m = join(m.turn(12, 0, 0, (0, .2, 0)), k.copy().turn(0, 35, 14).move(.05, .640, .02), k.turn(0, 145, 14).move(-.05, .665, .06)); m.glow += .08; return item(stand(m, .72))
+def milk():
+    """a glass bottle of milk with a paw on it"""
+    W0, W1, BL = V(.86, .90, .97), V(.995, .99, .975), V(.30, .62, .93); pr = [(0, .012), (.150, .0), (.178, .020), (.184, .060), (.184, .400), (.172, .460), (.128, .535), (.096, .590), (.090, .640), (.090, .660)]; m = clean(lathe(pr, n=32, sharp=70, gloss=.95).paint(lambda v, n: mix(np.broadcast_to(W0, v.shape), W1, smooth(-.8, .7, n[:, 2] * .6 + n[:, 1] * .5 + .3)))); lip = clean(lathe([(.088, .640), (.108, .646), (.112, .668), (.104, .688), (.088, .690)], (.90, .95, .98), 32, sharp=60, gloss=1.0)); cap = clean(lathe([(.106, .672), (.118, .680), (.116, .720), (.104, .742), (.05, .752), (0, .752)], BL, 26, sharp=50, gloss=.7)); cap.v[:, [0, 2]] *= (1 + .03 * cos(np.arctan2(cap.v[:, 2], cap.v[:, 0]) * 13) * (cap.v[:, 1] < .725))[:, None]; cap.nn = None; o = [m, lip, cap]
+    lb = clean(lathe([(.1855, .110), (.1885, .114), (.1885, .346), (.1855, .350)], BL, 32, sharp=50, gloss=.4)); o.append(lb); lb2 = clean(lathe([(.1890, .128), (.1896, .130), (.1896, .330), (.1890, .332)], (.985, .97, .92), 32, sharp=50, gloss=.3)); o.append(lb2); pw = paw(.165, .010, V(.93, .33, .30), n=(12, 8), gloss=.4); o.append(wrapon(pw, lambda y: np.zeros_like(y) + .190, .230, back=True))
+    for s_ in (0, 1): g = np.linspace(-.28, .28, 5) + (-.85 if s_ == 0 else -.98); z0, z1 = (.375, .455) if s_ == 0 else (.365, .40); hh = clean(sheet(np.stack([np.stack([sin(g) * (np.interp(y, [.40, .46], [.184, .172]) + .003), g * 0 + y, cos(g) * (np.interp(y, [.40, .46], [.184, .172]) + .003)], 1) for y in (z0, z1)], 0), (1, 1, 1), gloss=1.0)); hh.glow += .5; o.append(hh) if s_ == 0 else None
+    for x, y, r in ((.235, .030, .030), (.285, .022, .021), (-.235, .024, .024)): o.append(clean(blob((r, r * .8, r), W1, (x, y * .8, .06), 2, gloss=1.0)))
+    m = join(*o); m.glow += .10; return item(m, 1)
+def honey():
+    """a clay pot full to the brim, honey running down its side, a wooden dipper in it"""
+    CL, C2, H0, H1 = V(.80, .47, .26), V(.95, .66, .42), V(.93, .50, .04), V(1.0, .74, .16); pr = [(0, 0), (.150, 0), (.185, .020), (.245, .110), (.270, .210), (.258, .310), (.215, .385), (.195, .410), (.205, .430), (.232, .440), (.236, .462), (.215, .474), (.192, .468), (.186, .440)]; prf = lambda y: np.interp(y, [q[1] for q in pr[1:11]], [q[0] for q in pr[1:11]]); m = clean(lathe(pr, n=34, sharp=65, gloss=.35).paint(lambda v, n: mix(np.broadcast_to(CL, v.shape), C2, smooth(-.5, .8, n[:, 1] * .7 + n[:, 2] * .5)))); hs = clean(lathe([(.190, .452), (.12, .462), (0, .466)], H1, 24, sharp=80, gloss=1.0)); o = [m, hs]
+    for a, y1, w in ((.25, .16, .040), (.62, .25, .030), (-.18, .28, .030), (-.75, .20, .034), (2.6, .2, .036), (3.6, .27, .03)):
+        ys = np.linspace(.475, y1, 9); p = [(sin(a) * (prf(y) + .010), y, cos(a) * (prf(y) + .010)) for y in ys]; p = [(sin(a) * .185, .478, cos(a) * .185), (sin(a) * .222, .484, cos(a) * .222)] + [(sin(a) * .246, .462, cos(a) * .246)] + p[1:]; rs = list(np.linspace(w * .98, w * .70, 9)) + [w * 1.10, w * .95]; o.append(clean(pipe(p, rs, 9, 22, H1, H0, gloss=1.0, sharp=89)))
+    rim = clean(tube(np.stack([cos(g_ := np.linspace(0, 2 * pi, 27)) * .200, .474 + .006 * sin(g_ * 5), sin(g_) * .200], 1), .026, H1, 8, caps=False, gloss=1.0, sharp=89)); o.append(rim)
+    dp = [clean(pipe([(0, 0, 0), (0, .36, 0)], [.017, .020], 7, 4, (.66, .42, .20), (.86, .62, .34), gloss=.3))] + [clean(lathe([(0, y - .017), (.050 * k, y - .012), (.056 * k, y), (.050 * k, y + .012), (0, y + .017)], (.78, .52, .26), 14, sharp=70, gloss=.4)) for y, k in ((-.02, .8), (.018, 1), (.056, 1), (.094, .82))]
+    d = join(*dp).turn(0, 0, -24).move(.045, .455, -.02); o.append(d); m = join(*o); m.glow += .10 + .10 * (m.gloss > .97); return item(m, 1)
 PROPS = dict(snack_pig=apple, snack_shiba=bonecookie, snack_corgi=drumstick, snack_cat=fish, snack_bunny=carrot_, snack_lamb=clover, snack_capybara=yuzu_, snack_redpanda=bamboo, big=big, box=giftbox, chili=chili, mudball=mudball, soap=soap, pumpkin=pumpkin, grow=grow, nap=nap, chick=chick_, chick2=lambda: chick_(True),
+    spring=spring, ghost=ghost, lasso=lasso, hat=hat, bee=bee, drum=drum, milk=milk, honey=honey, coil=lambda: item(coil(), h=.24), rope=rope, loop=loop,
     cup1=lambda: cup(0), cup2=lambda: cup(1), cup3=lambda: cup(2), star=goldstar, crown=crown, heart=heart,
     strawhat=strawhat, santa=santa, party=party, wreath=wreath, yuzu=yuzuhat, crownhat=crownhat, bow=bow, scarf=scarf, bell=bell, bandana=bandana, shades=shades, pack=pack, cape=cape,
     bit_wood=bit_wood, bit_stone=bit_stone, bit_straw=bit_straw, bit_leaf=bit_leaf, bit_clay=bit_clay, bit_snow=bit_snow, bit_cloth=bit_cloth, bit_shell=bit_shell, feather=feather, petal=petal)

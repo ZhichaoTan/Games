@@ -12,6 +12,7 @@
     roller: { cls: 'hard', hw: .85, hl: .8, h: 1.55, move: 1 }, walker: { cls: 'soft', hw: .45, hl: .4, h: .7, move: 1, live: 1 }, swing: { cls: 'hard', hw: .7, hl: .6, h: 1.5, move: 1 },
     mud: { cls: 'area', hw: 1.7, hl: 2.4, area: 'mud' }, ice: { cls: 'area', hw: 2.2, hl: 3.4, area: 'ice' }, water: { cls: 'area', hw: 2.2, hl: 3, area: 'water' }, boost: { cls: 'area', hw: 1.15, hl: 1.7, area: 'boost' },
     ramp: { cls: 'ramp', hw: 1.5, hl: 1.5, h: .85 }, gap: { cls: 'gap', hw: 9, hl: 1.5 },
+    tramp: { cls: 'fling', hw: 1.2, hl: 1.2, h: .38 }, cannon: { cls: 'fling', hw: 1.1, hl: 1.3, h: 1.6 }, hoop: { cls: 'ring', hw: 1.05, hl: .4, h: 2 }, spinner: { cls: 'spin', hw: 3.1, hl: 3.1, h: .5, move: 1 }, dropnut: { cls: 'hard', hw: .72, hl: .7, h: 1.4, move: 1 }, belt: { cls: 'area', hw: 4, hl: 3, area: 'belt' }, wind: { cls: 'area', hw: 6, hl: 7, area: 'wind' }, pawcoin: { cls: 'pick', hw: .6, hl: .55, h: 1.2 },
     snack: { cls: 'pick', hw: .55, hl: .5, h: 1.2 }, big: { cls: 'pick', hw: .7, hl: .6, h: 1.3 }, box: { cls: 'pick', hw: .75, hl: .6, h: 1.5 },
   };
   function smooth(a, w) { const n = a.length, o = new Float64Array(n), r = Math.max(1, Math.round(w / DS / 2)); for (let pass = 0; pass < 2; pass++) { let sum = 0, c = 0; const p = new Float64Array(n + 1); for (let i = 0; i < n; i++) p[i + 1] = p[i] + a[i]; for (let i = 0; i < n; i++) { const lo = Math.max(0, i - r), hi = Math.min(n, i + r + 1); o[i] = (p[hi] - p[lo]) / (hi - lo); } a = Float64Array.from(o); } return a; }
@@ -46,6 +47,8 @@
       else if (m.k === 's') { o.cs = o.s + m.a * (1 - 2 * f); o.cx = o.x + (m.w || 0) * sin(f * Math.PI * 4); o.dir = -1; o.on = f > .02 && f < .98 ? 1 : 0; }           /* rolls towards the runners along the road, then starts again */
       else if (m.k === 'roll') { const e = f; o.cx = o.x + m.a * (e * 2 - 1); o.dir = Math.sign(m.a); o.on = f > .01 && f < .99 ? 1 : 0; }                              /* rolls across and is gone */
       else if (m.k === 'swing') { const c = sin(f * Math.PI * 2); o.ang = c * m.g; o.cx = o.x + sin(o.ang) * m.a; o.cy = (1 - cos(o.ang)) * m.a; }                   /* hangs from an arch */
+      else if (m.k === 'spin') { o.ang = f * Math.PI * 2 * (m.dir || 1); }                                                                                        /* a turnstile */
+      else if (m.k === 'drop') { const q = clamp((f - .52) / .12, 0, 1); o.cy = f < .52 ? 9 : 9 * (1 - q * q) + (f > .64 ? Math.abs(sin((f - .64) * 26)) * .5 * Math.max(0, 1 - (f - .64) * 7) : 0); o.on = f > .5 && f < .97 ? 1 : 0; o.warn = f < .64 ? clamp(f / .52, .15, 1) : 0; }   /* falls from above: first only its shadow, growing */
       return o;
     }
   }

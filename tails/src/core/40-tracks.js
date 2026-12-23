@@ -1,9 +1,9 @@
-/* The twelve tracks. path = [length, turn in degrees (right +), climb, width], plan = the scenes that lie on it (see 15-plan.js).
+/* The tracks: three in every cup and one special one with the fairground machines. path = [length, turn in degrees (right +), climb, width], plan = the scenes that lie on it (see 15-plan.js).
    Every track has one thing that it is remembered for. */
 (function (g) {
   'use strict';
   const TT = g.TT, B = ['boxes', 4];
-  TT.CUPS = [{ id: 'farm', zh: '农场杯', en: 'Farm Cup' }, { id: 'beach', zh: '海风杯', en: 'Sea Breeze Cup' }, { id: 'snow', zh: '雪铃杯', en: 'Snow Bell Cup' }, { id: 'town', zh: '桃花杯', en: 'Peach Blossom Cup' }];
+  TT.CUPS = [{ id: 'farm', zh: '农场杯', en: 'Farm Cup' }, { id: 'beach', zh: '海风杯', en: 'Sea Breeze Cup' }, { id: 'snow', zh: '雪铃杯', en: 'Snow Bell Cup' }, { id: 'town', zh: '桃花杯', en: 'Peach Blossom Cup' }, { id: 'forest', zh: '红叶杯', en: 'Maple Cup' }];
   TT.TRACKS = [
     /* ---- farm ---- */
     { id: 'farm1', world: 'farm', zh: '谷仓小路', en: 'Barn Lane', seed: 11, d: .10, width: 9.4,
@@ -45,6 +45,29 @@
     { id: 'town3', world: 'town', zh: '灯会之夜', en: 'Lantern Night', seed: 127, d: .74, width: 7.8, night: 1,
       path: [[60], [70, -80, 3], [40, 0, 4], [40, 0, -4], [70, 90, 0], [50, 0, 2], [80, -100, 0], [50, 0, -4], [80, 80, 2], [40, 0, 4], [40, 0, -5], [80, -80, 0], [60, 60], [70]],
       plan: [['swings', 2], ['slalom', 5], B, ['rollers', 3], ['gate', 2], ['gap', 2], ['boost'], ['crossers', 3], ['field', 36], B, ['ramp', 'gap'], ['half'], ['split'], ['snacks', 8, 'wave'], ['swings', 3], B, ['rollers', 3], ['log', 2], ['walkers', 6], ['big'], ['gate', 2], ['slalom', 5], B, ['ramp', 'water'], ['gap', 1], ['boost', 2]] },
+    /* ---- forest ---- */
+    { id: 'forest1', world: 'forest', zh: '落叶小径', en: 'Leafy Path', seed: 211, d: .24, width: 9.2,
+      path: [[80], [90, 58, 2], [60, 0, 3], [90, -70, 0], [60, 0, -3], [90, 64, -2], [60], [90, -56, 2], [70, 30, -2], [80]],
+      plan: [['snacks', 7, 'wave'], ['gate', 1], B, ['hoops', 'ramp'], ['slalom', 3], ['drops', 22], ['boost'], ['walkers', 4], B, ['tramp', 2], ['field', 28, ['bush', 'pot', 'rock', 'bush']], ['snacks', 8, 'pair'], ['log', 1], B, ['spinners', 1], ['big'], ['ramp', 'mud'], ['slalom', 4], ['boost', 2]] },
+    { id: 'forest2', world: 'forest', zh: '蘑菇谷', en: 'Mushroom Hollow', seed: 223, d: .46, width: 8.6,
+      path: [[60], [80, -84, -4], [50, 0, -4], [90, 96, 0], [50, 0, 3], [80, -70, 4], [60, 40], [90, -96, 0], [60, 0, 3], [80, 78, -2], [60]],
+      plan: [['slalom', 4], ['tramp', 2], B, ['drops', 28], ['boost'], ['gap', 1], ['doors', 1], ['snacks', 8, 'wave'], B, ['cannon'], ['rollers', 3], ['hoops', 'tramp'], ['split'], B, ['field', 32], ['spinners', 2], ['big'], ['half'], ['mud', 3], B, ['ramp', 'gap'], ['boost', 2]] },
+    { id: 'forest3', world: 'forest', zh: '萤火之夜', en: 'Firefly Night', seed: 239, d: .68, width: 8.2, night: 1,
+      path: [[60], [80, 92, 3], [50, 0, 5], [80, -100, 0], [50, 0, -6], [90, 88, -2], [50, -30], [80, -90, 4], [60, 0, -4], [90, 104, 0], [60, -40], [60]],
+      plan: [['field', 30], B, ['spinners', 2], ['drops', 30], ['gap', 2], ['boost'], ['doors', 2], ['swings', 2], B, ['hoops', 'ramp'], ['crossers', 3], ['tramp', 2], ['snacks', 8, 'wave'], ['slalom', 5], B, ['cannon'], ['half'], ['fans', 1], ['log', 2], ['big'], B, ['rollers', 3], ['ramp', 'gap'], ['gate', 2], ['boost', 2]] },
+    /* ---- the special ones ---- */
+    { id: 'farm4', world: 'farm', sp: 1, zh: '农场嘉年华', en: 'Barnyard Carnival', seed: 307, d: .44, width: 9.0,
+      path: [[70], [90, -72, 2], [50, 0, 4], [80, 90, 0], [50, 0, -5], [90, -80, 2], [60, 30], [100, 84, -2], [60, 0, 2], [80, -60, -3], [70]],
+      plan: [['snacks', 7, 'wave'], ['tramp', 2], B, ['belts', 2], ['hoops', 'tramp'], ['spinners', 1], ['boost'], ['fans', 1], B, ['cannon'], ['doors', 1], ['snacks', 8, 'pair'], ['spinners', 2], B, ['drops', 26], ['hoops', 'ramp'], ['tramp', 2], ['big'], B, ['belts', 2], ['doors', 1], ['boost', 2]] },
+    { id: 'beach4', world: 'beach', sp: 1, zh: '海边游乐场', en: 'Seaside Fair', seed: 311, d: .50, width: 9.0,
+      path: [[60], [90, 84, 0], [60, 0, 2], [90, -94, 0], [60, 0, -2], [80, 70, 3], [60, -30], [90, 90, -3], [50], [90, -86, 2], [70]],
+      plan: [['fans', 1], ['snacks', 7, 'wave'], B, ['hoops', 'ramp'], ['spinners', 2], ['water', 2], ['cannon'], B, ['belts', 3], ['tramp', 2], ['boost'], ['doors', 2], ['crossers', 3], B, ['drops', 26], ['hoops', 'tramp'], ['big'], ['fans', 1], B, ['spinners', 1], ['ramp', 'water'], ['boost', 2]] },
+    { id: 'snow4', world: 'snow', sp: 1, zh: '冰雪大马戏', en: 'Snow Circus', seed: 331, d: .56, width: 9.0,
+      path: [[60], [90, -86, 3], [60, 0, 5], [80, 92, 0], [60, 0, -6], [90, -90, -2], [50, 30], [90, 80, 3], [60, 0, -3], [80, -74], [60]],
+      plan: [['ice', 2], ['tramp', 2], B, ['doors', 1], ['hoops', 'ramp'], ['ice', 3], ['spinners', 1], ['boost'], B, ['cannon'], ['rollers', 3], ['belts', 2], ['snacks', 8, 'wave'], ['tramp', 2], B, ['spinners', 2], ['drops', 24], ['big'], ['doors', 2], B, ['hoops', 'tramp'], ['ramp', 'gap'], ['boost', 2]] },
+    { id: 'town4', world: 'town', sp: 1, zh: '庙会大冒险', en: 'Temple Fair', seed: 347, d: .64, width: 8.6, night: 1,
+      path: [[60], [80, 88, 2], [50, 0, 4], [80, -96, 0], [50, 0, -5], [90, 86, 3], [50, -36], [80, -88, -2], [60, 0, 3], [90, 90, -2], [60]],
+      plan: [['spinners', 1], ['hoops', 'tramp'], B, ['belts', 2], ['swings', 2], ['doors', 2], ['boost'], ['cannon'], B, ['fans', 2], ['tramp', 2], ['gap', 1], ['spinners', 2], ['snacks', 8, 'wave'], B, ['drops', 28], ['hoops', 'ramp'], ['crossers', 3], ['big'], B, ['doors', 1], ['belts', 2], ['ramp', 'gap'], ['boost', 2]] },
   ];
   TT.track = id => TT.TRACKS.find(t => t.id === id);
   /* a quiet piece of road for the lobby */

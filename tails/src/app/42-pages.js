@@ -11,7 +11,7 @@
   });
   TT.ready = async o => {
     const c = St.s.opts.ctl; if (TT.Snd) TT.Snd.unlock(); if (!In.touch) In.mode = ''; else if (c === 'touch') In.mode = 'touch'; else if (c === 'tilt') { if (!In.okd || !In.fresh()) await TT.askTilt(); } else await tiltSheet();
-    if (!St.s.taught && o.mode !== 'teach' && !o.net) { setTimeout(() => TT.teach(o), 0); return false; } return true;
+    if (!St.s.taught && o.mode !== 'teach' && o.mode !== 'flat' && !o.net) { setTimeout(() => TT.teach(o), 0); return false; } return true;
   };
   /* ---- cups */
   let tab = 0; TT.cupsSheet = () => {

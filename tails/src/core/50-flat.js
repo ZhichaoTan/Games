@@ -3,7 +3,7 @@
 (function (g) {
   'use strict';
   const TT = g.TT, { clamp, lerp, damp } = TT, abs = Math.abs, min = Math.min, max = Math.max, sin = Math.sin, cos = Math.cos, PI = Math.PI;
-  const F = TT.FLAT = { W: 3.3, R: .40, V0: [4.6, 5.8, 7.2], TOP: [12.4, 13.6, 14.8], ZONE: 220, ZONES: 6, AIR: .62, STAR: 5, NEED: 24, HEARTS: 3, UPS: ['shield', 'magnet', 'slow', 'tiny', 'x2', 'heart'] };
+  const F = TT.FLAT = { W: 3.3, R: .40, V0: [4.6, 5.8, 7.2], TOP: [11, 12.2, 13.6], ZONE: 220, ZONES: 6, AIR: .62, STAR: 5, NEED: 24, HEARTS: 3, UPS: ['shield', 'magnet', 'slow', 'tiny', 'x2', 'heart'] };
   /* kinds of things: low = one can hop over it, soft = no harm */
   const LOW = { log: 1, pit: 1, low: 1, belt: 1 }, SOFT = { snack: 1, up: 1, belt: 1, pad: 1 };
   TT.FLATK = { wall: 'a wall', rock: 'a round thing', slider: 'moves from side to side', arm: 'turns', ball: 'rolls towards you', pit: 'a hole', log: 'across the lane, hop', gate: 'on and off', jaws: 'opens and shuts', low: 'a low block', belt: 'pushes to one side', pad: 'faster' };
@@ -41,7 +41,7 @@
     }
     /* where a thing is right now: x, s, half width, half length, angle, and whether it can hurt */
     pose(q, t, o) {
-      o = o || {}; o.x = q.x; o.s = q.s; o.hw = q.hw; o.hl = q.hl; o.a = 0; o.on = 1; if (q.k === 'slider') o.x = q.x0 + sin(t * q.w + q.ph) * q.amp; else if (q.k === 'arm') o.a = t * q.w + q.ph; else if (q.k === 'gate') { const u = ((t + q.ph) % q.per + q.per) % q.per / q.per; o.on = u < .5 ? 1 : 0; o.u = u; } else if (q.k === 'jaws') { const u = .5 - .5 * cos((t + q.ph) / q.per * 2 * PI); o.gap = q.open * clamp(.18 + 1.25 * u, .2, 1); } return o;
+      o = o || {}; o.x = q.x; o.s = q.s; o.hw = q.hw; o.hl = q.hl; o.a = 0; o.on = 1; if (q.k === 'slider') o.x = q.x0 + sin(t * q.w + q.ph) * q.amp; else if (q.k === 'arm') o.a = t * q.w + q.ph; else if (q.k === 'gate') { const u = ((t + q.ph) % q.per + q.per) % q.per / q.per; o.on = u < .5 ? 1 : 0; o.u = u; } else if (q.k === 'jaws') { const u = .5 - .5 * cos((t + q.ph) / q.per * 2 * PI); o.gap = q.open * clamp(.32 + 1.2 * u, .34, 1); } return o;
     }
     /* how far the round body at (x, s) with radius r is from a thing (below 0 = inside) */
     away(q, x, s, r, t) {
@@ -62,7 +62,7 @@
         if (q.vy && q.s - this.s < 13) { q.s += q.vy * dt; q.roll = (q.roll || 0) + q.vy * dt / q.hw; } if (q.gone || q.s + max(q.hl, q.k === 'arm' ? q.hw : 0) < this.s - 4.5) continue; this.L[w++] = q; const ds = q.s - this.s; if (ds > 3.2 + q.hl || ds < -3.2 - q.hl) { if (!(q.k === 'snack' && on.magnet > 0)) continue; }
         if (q.k === 'snack' || q.k === 'up') { if ((on.magnet > 0 || on.star > 0) && q.k === 'snack' && abs(ds) < 4.5) { const d = Math.hypot(p.x - q.x, ds) || 1, k2 = min(1, (13 + this.v) * dt / d); q.x += (p.x - q.x) * k2; q.s -= ds * k2; } if (Math.hypot(q.x - p.x, q.s - this.s) < R + (q.k === 'up' ? .5 : .42)) { q.gone = 1; if (q.k === 'up') this.take(q); else this.eat(q); } continue; }
         if (q.k === 'belt') continue; if (q.k === 'pad') { if (!q.hit && p.h < .2 && abs(ds) < q.hl && abs(q.x - p.x) < q.hw + .2) { q.hit = 1; this.boost = 1.1; this.e('pad', { x: q.x }); } continue; }
-        const lift = p.h > (q.k === 'pit' ? .06 : .24) && LOW[q.k], a = this.away(q, p.x, this.s, R * .84, this.t); if (q.k === 'pit') { if (lift || p.safe > 0 || on.star > 0 || q.hit) continue; const inx = abs(p.x - q.x) < q.hw - .12, ins = abs(ds) < q.hl - .16; if (inx && ins) this.hit(q, 'fall'); continue; }
+        const lift = p.h > (q.k === 'pit' ? .06 : .24) && LOW[q.k], a = this.away(q, p.x, this.s, R * .76, this.t); if (q.k === 'pit') { if (lift || p.safe > 0 || on.star > 0 || q.hit) continue; const inx = abs(p.x - q.x) < q.hw - .12, ins = abs(ds) < q.hl - .16; if (inx && ins) this.hit(q, 'fall'); continue; }
         if (a < 0 && !lift) { if (on.star > 0) { q.gone = 1; this.star2 = (this.star2 || 0) + 1; this.e('smash', { k: q.k, x: this.pose(q, this.t, {}).x, s: q.s, z: q.z }); } else if (!(p.safe > 0)) this.hit(q, 'hit'); }
         else if (!q.near && ds < -.1 && s0 >= q.s - 1.5 && a > 0 && a < .30 && q.k !== 'log' && !lift && !(p.safe > 0)) { q.near = 1; this.near++; this.bar(1); this.e('near', { x: q.x, n: this.near }); }
       } this.L.length = w;
@@ -81,11 +81,11 @@
   TT.FlatBot = class {
     constructor(k) { this.k = k || 0; this.x = 0; this.w = 0; this.r = TT.rng(5); }
     run(G, dt) {
-      const N = 23, W = F.W - .42, M = 13, H = .095, p = G.p, v = G.v, st = 2 * W / (N - 1), lv = 6.2 + v * .28, mv = Math.max(1, Math.floor(lv * H * .92 / st)), R = G.size * .84 + .13; if ((this.w -= dt) > 0) { G.inp.steer = clamp((this.x - p.x) * 3.2, -1, 1); return; } this.w = .05 + this.k * .22;
+      const N = 23, W = F.W - .42, M = 13, H = .095, p = G.p, v = G.v, st = 2 * W / (N - 1), lv = 6.2 + v * .28, mv = Math.max(1, Math.floor(lv * H * .92 / st)), R = G.size * .76 + .10; if ((this.w -= dt) > 0) { G.inp.steer = clamp((this.x - p.x) * 3.2, -1, 1); return; } this.w = .05 + this.k * .22;
       const C = [], L = G.L.filter(q => !SOFT[q.k] && q.s > G.s - 2.5 && q.s < G.s + v * M * H + 3 && (!LOW[q.k] || q.k === 'pit' || q.k === 'low')), logs = G.L.some(q => (q.k === 'log' || (q.k === 'pit' && q.hw > 2)) && q.s - G.s > 0 && q.s - q.hl - G.s < v * .20 + .35); if (logs && p.h <= 0) G.inp.jump = 1;
-      for (let i = 0; i <= M; i++) { const t = i * H, row = new Float64Array(N), s = G.s + v * t; for (let j = 0; j < N; j++) { const x = -W + j * st; let c = 0; for (const q of L) { if (abs(q.s - s) > 3) continue; if (q.k === 'pit') { if (q.hw < 2 && abs(q.x - x) < q.hw + .1 && abs(q.s - s) < q.hl + .1) c += 50; continue; } const S = q.s; if (q.vy) q.s += q.vy * t; const a = G.away(q, x, s, R, G.t + t); q.s = S; if (a < 0) c += 60; else if (a < .22) c += (.22 - a) * 9; } for (const q of G.L) if ((q.k === 'snack' || q.k === 'up') && abs(q.s - s) < v * H * .6 && abs(q.x - x) < .4) c -= q.k === 'up' ? 1.6 : .5; row[j] = c + abs(x) * .02; } C.push(row); }
+      for (let i = 0; i <= M; i++) { const t = i * H, row = new Float64Array(N), s = G.s + v * t; for (let j = 0; j < N; j++) { const x = -W + j * st; let c = 0; for (const q of L) { if (abs(q.s - s) > 3) continue; if (q.k === 'pit') { if (q.hw < 2 && abs(q.x - x) < q.hw + .1 && abs(q.s - s) < q.hl + .1) c += 50; continue; } const S = q.s; if (q.vy) q.s += q.vy * t; const a = G.away(q, x, s, R, G.t + t); q.s = S; if (a < 0) c += 60; else if (a < .55) c += (.55 - a) * 5; } for (const q of G.L) if ((q.k === 'snack' || q.k === 'up') && abs(q.s - s) < v * H * .6 && abs(q.x - x) < .4) c -= q.k === 'up' ? 1.6 : .5; row[j] = c + abs(x) * .02; } C.push(row); }
       let best = C[M]; const from = []; for (let i = M - 1; i >= 0; i--) { const b = new Float64Array(N), f = new Int8Array(N); for (let j = 0; j < N; j++) { let m = 1e9, a = j; for (let d = -mv; d <= mv; d++) { const n = j + d; if (n < 0 || n >= N) continue; const c = best[n] + abs(d) * .012; if (c < m) { m = c; a = n; } } b[j] = C[i][j] + m; f[j] = a; } best = b; from[i] = f; }
-      let j = clamp(Math.round((p.x + W) / st), 0, N - 1); for (let i = 0; i < 2; i++) j = from[i][j]; this.x = -W + j * st + (this.k ? this.r.r(-.5, .5) * this.k : 0); G.inp.steer = clamp((this.x - p.x) * 3.2 * (3.2 / 3.2), -1, 1);
+      let j = clamp(Math.round((p.x + W) / st), 0, N - 1); const j0 = j; let j1 = j; for (let i = 0; i < 3; i++) { j = from[i][j]; if (!i) j1 = j; } if (Math.sign(j1 - j0) !== Math.sign(j - j0)) j = j1; this.x = -W + j * st + (this.k ? this.r.r(-.5, .5) * this.k : 0); G.inp.steer = clamp((this.x - p.x) * 3.2 * (3.2 / 3.2), -1, 1);
     }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

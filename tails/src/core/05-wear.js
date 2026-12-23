@@ -24,6 +24,9 @@
       ['angler', '钓鱼去', 'Gone fishing', { hat: ['buckethat', '渔夫帽', 'Bucket hat'], neck: ['fishline', '小鱼串', 'String of fish'], back: ['rod', '钓竿和鱼篓', 'Rod and creel'] }]],
     fox: [['sleuth', '小侦探', 'Detective', { hat: ['deerstalker', '侦探帽', 'Detective hat'], neck: ['checktie', '格子领结', 'Checked bow tie'], back: ['capelet', '格子披肩', 'Tweed capelet'] }],
       ['thief', '怪盗', 'Phantom thief', { face: ['mask', '黑面具', 'Black mask'], neck: ['longscarf', '红长巾', 'Long red scarf'], back: ['sack', '宝石袋', 'Bag of gems'] }]],
+    croc: [['dentist', '小牙医', 'Little dentist', { hat: ['headmirror', '额头反光镜', 'Head mirror'], neck: ['teethring', '牙齿项链', 'String of teeth'], back: ['toothbrush', '大牙刷和牙膏', 'Giant toothbrush'] }],
+      ['nile', '尼罗河小王', 'Child of the Nile', { hat: ['nemes', '条纹头巾', 'Striped head cloth'], neck: ['goldbib', '黄金宽项圈', 'Wide gold collar'], back: ['scarab', '圣甲虫翅膀', 'Winged scarab'] }],
+      ['disco', '摇摆打碟手', 'Disc jockey', { hat: ['headphones', '发光耳机', 'Glowing headphones'], face: ['pixels', '像素墨镜', 'Pixel glasses'], neck: ['lightbeads', '荧光珠和唱片', 'Light beads and record'], back: ['boombox', '手提音响', 'Boombox'] }]],
     tiger: [['lion', '舞狮', 'Lion dance', { hat: ['lionhead', '狮头帽', 'Lion head'], neck: ['bigbells', '铃铛绒球圈', 'Bells and pompoms'], back: ['lionback', '狮被', 'Lion blanket'] }],
       ['boxer', '拳击冠军', 'Boxing champion', { hat: ['headgear', '拳击头盔', 'Headgear'], neck: ['medal', '金牌', 'Gold medal'], back: ['gloves', '拳击手套', 'Boxing gloves'] }]],
     panda: [['space', '宇航员', 'Astronaut', { hat: ['spacehelm', '太空头盔', 'Space helmet'], neck: ['spacering', '太空服领圈', 'Suit ring'], back: ['jetpack', '喷气背包', 'Jet pack'] }],
@@ -39,7 +42,7 @@
     penguin: [['gent', '小绅士', 'Little gentleman', { hat: ['bowler', '圆礼帽', 'Bowler hat'], face: ['moustache', '翘胡子', 'Moustache'], neck: ['watch', '金怀表', 'Pocket watch'] }],
       ['ski', '滑雪去', 'Ski trip', { hat: ['beanie', '绒球毛线帽', 'Pompom beanie'], face: ['goggles', '滑雪镜', 'Ski goggles'], back: ['skis', '滑雪板', 'Skis'] }]],
   };
-  const P = [{ hat: 90, neck: 80, face: 120, back: 160 }, { hat: 180, neck: 150, face: 200, back: 260 }]; TT.WEARNAME = {};
+  const P = [{ hat: 90, neck: 80, face: 120, back: 160 }, { hat: 180, neck: 150, face: 200, back: 260 }, { hat: 220, neck: 180, face: 240, back: 300 }]; TT.WEARNAME = {};
   for (const k in S) S[k].forEach(([id, , , ps], i) => { for (const p in ps) { const n = k + '_' + ps[p][0]; W[n] = [p, P[i][p], k, id]; TT.WEARNAME[n] = [ps[p][1], ps[p][2]]; } });
   TT.WEAR_PLACE = {}; for (const k in W) { TT.WEAR_PLACE[k] = W[k][0]; if (W[k].length < 3) W[k].push('', ''); }
   /* may this kind wear it */

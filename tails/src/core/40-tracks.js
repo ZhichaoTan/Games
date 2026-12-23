@@ -68,6 +68,9 @@
     { id: 'town4', world: 'town', sp: 1, zh: '庙会大冒险', en: 'Temple Fair', seed: 347, d: .64, width: 8.6, night: 1,
       path: [[60], [80, 88, 2], [50, 0, 4], [80, -96, 0], [50, 0, -5], [90, 86, 3], [50, -36], [80, -88, -2], [60, 0, 3], [90, 90, -2], [60]],
       plan: [['spinners', 1], ['hoops', 'tramp'], B, ['belts', 2], ['swings', 2], ['doors', 2], ['boost'], ['cannon'], B, ['fans', 2], ['tramp', 2], ['gap', 1], ['spinners', 2], ['snacks', 8, 'wave'], B, ['drops', 28], ['hoops', 'ramp'], ['crossers', 3], ['big'], B, ['doors', 1], ['belts', 2], ['ramp', 'gap'], ['boost', 2]] },
+    { id: 'forest4', world: 'forest', sp: 1, zh: '丰收游园会', en: 'Harvest Fair', seed: 359, d: .60, width: 9.0,
+      path: [[60], [90, 82, 3], [50, 0, 4], [80, -90, 0], [60, 0, -5], [90, 94, 2], [50, -30], [90, -84, -2], [60, 0, 2], [80, 70, -4], [70]],
+      plan: [['drops', 26], ['hoops', 'tramp'], B, ['spinners', 2], ['snacks', 8, 'wave'], ['fans', 1], ['boost'], ['cannon'], B, ['belts', 2], ['doors', 2], ['tramp', 2], ['walkers', 4], B, ['hoops', 'ramp'], ['rollers', 3], ['big'], ['spinners', 1], B, ['belts', 3], ['drops', 24], ['ramp', 'mud'], ['boost', 2]] },
   ];
   TT.track = id => TT.TRACKS.find(t => t.id === id);
   /* a quiet piece of road for the lobby */

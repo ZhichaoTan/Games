@@ -17,10 +17,13 @@ def bead(r, c, at, k=7, **q):
 def buckle(w, h, at, ry=0, rx=0, c=BRASS):
     q = roundrect(w, h, min(w, h) * .22, 1); return clean(rings([(q, 0), (q * .95, .035), (q * .64, .035), (q * .60, .0)], [c] * 4, gloss=.95, sharp=50)).turn(rx, ry, 0).move(*at).paint(metal(c, .74))
 YE, YD, YL = V(1.0, .70, .05), V(.90, .50, .02), V(1.0, .84, .24); BL = V(.10, .42, .72); NV, WH, RE = V(.09, .18, .42), V(.98, .97, .93), V(.92, .17, .16)
-BACK = (.545, -.09, .165)                                                                    # where the back's own space lies on the duckling (as in FIT): the straps are fitted to its body
+BACK, FITB = (.48, -.17, .18), (.545, -.09, .165, -.5)                                                                    # where the back's own space lies on the duckling (as in FIT): the straps are fitted to its body
 def hoop(z, w, c, lean=0.0, n=22, **k):
     """a strap right round the body at z (in the animal's space); lean = how much further forward it runs below"""
-    a = np.arange(n + 1) / n * 2 * pi; y0, z0, s_ = BACK; zz = z + lean * (1 - cos(a)) / 2; top = np.interp(zz, [-.25, -.20, -.15, -.12, -.05], [.462, .492, .532, .56, .60]) + .018; bot = np.interp(zz, [-.25, -.20, -.15, -.10, 0], [.232, .204, .189, .176, .161]) - .02; wd = np.interp(zz, [-.25, -.20, -.15, -.10], [.120, .160, .196, .214]); cy, ry = (top + bot) / 2, (top - bot) / 2; P = np.stack([sin(a) * wd / s_, (cy + ry * cos(a) - y0) / s_, (zz - z0) / s_], 1); return clean(band(P, (0, .12, 1), w, V(*c) * .72, c, .012, n=3, **k))
+    a = np.arange(n + 1) / n * 2 * pi; y0, z0, s_ = BACK; zz = z + lean * (1 - cos(a)) / 2; top = np.interp(zz, [-.25, -.20, -.15, -.12, -.05], [.462, .492, .532, .56, .60]) + .018; bot = np.interp(zz, [-.25, -.20, -.15, -.10, 0], [.232, .204, .189, .176, .161]) - .02; wd = np.interp(zz, [-.25, -.20, -.15, -.10], [.120, .160, .190, .205]); cy, ry = (top + bot) / 2, (top - bot) / 2; P = np.stack([sin(a) * wd / s_, (cy + ry * cos(a) - y0) / s_, (zz - z0) / s_], 1); return clean(band(P, (0, .12, 1), w, V(*c) * .72, c, .012, n=3, **k))
+def onback(m):
+    """from the upright space BACK, in which the pieces are built, to the leaning one of FIT"""
+    m.solid(); m.v = ((m.v * BACK[2] + A([0, BACK[0] - FITB[0], BACK[1] - FITB[1]])) / FITB[2]).astype(F); return m.turn(-np.degrees(FITB[3]), 0, 0)
 # ---------- rainy day
 def rainhat():
     n = 30; a = np.arange(n + 1) / n * 2 * pi; back = .5 - .5 * sin(a); w = .34 + .30 * back ** 1.5; rg = lambda r, y: np.stack([cos(a) * r, y + a * 0, sin(a) * r], 1); seam = np.where(np.arange(n + 1) % 5 == 0, .985, 1.0); R0 = .72
@@ -60,7 +63,7 @@ def umbrella():
     for i in range(11): t = q.uniform(.25, .82); k = int(q.integers(0, n)); p = ring(t, .004)[k]; N = unit(A([p[0] * .75, .95, p[2] * .75])); d_ = clean(dot(q.uniform(.035, .055), (.80, .95, 1.0), p, N, 6, 1.0, .7)); d_.glow += .15; o.append(d_)
     m = join(*o); m.leaf = np.minimum(m.leaf, .4); m = m.scale(.98).turn(-20, 0, 0).turn(0, 0, 7).move(0, 1.80, -.62); m.swayby(lambda v: .035 * np.clip((v[:, 1] - .6) / 1.6, 0, 1))
     LT = V(.14, .40, .66); q_ = clean(rcube(.46, .52, .20, .07, 1, LT, gloss=.4)).turn(-24, 0, 0).move(0, -.06, -.12); tb = clean(lathe([(.085, 0), (.10, .02), (.10, .44), (.085, .46), (.06, .46)], BRASS, 10, gloss=.95, sharp=50)).paint(metal(BRASS, .74)).turn(-20, 0, 7).move(-.02, .02, -.10); g_ = [q_, tb, hoop(-.185, .075, LT, .06, gloss=.4)]
-    m = join(m, *g_); m.glow += .08; return wear(m)
+    m = join(m, *g_); m.glow += .08; return wear(onback(m))
 # ---------- sailor
 def sailorcap():
     n = 28; pr = [(.60, .70), (.70, .70), (.715, .72), (.725, .955), (.71, .98), (.76, 1.00), (.90, 1.06), (.965, 1.15), (.94, 1.23), (.80, 1.29), (.55, 1.32), (.26, 1.325), (0, 1.32)]; cs = [NV * .5, NV, NV, NV * 1.25, NV, WH * .82, WH * .92, WH, WH, WH, WH, WH * .99, WH]; m = lathe(pr, WH, n, 'cloth', sharp=62); m.uv *= 2.4; m.c = np.repeat(A(cs), n + 1, 0).astype(F); o = [m]
@@ -89,5 +92,5 @@ def lifebuoy():
     for i in range(4):                                                                       # bands that hold the rope, the rope hangs in bows between them
         c = pi / 4 + i * pi / 2; d = A([cos(c), sin(c), 0]); tg = A([-sin(c), cos(c), 0]); x = np.linspace(0, 2 * pi, 11); q = np.stack([d * (R0 + (r + .012) * cos(y)) + A([0, 0, 1]) * (r * .86 + .012) * sin(y) for y in x]); bd = clean(band(q, tg, .060, NV * .9, NV * 1.4, .008, n=3, gloss=.4)); o.append(bd); f = np.linspace(c, c + pi / 2, 10); s_ = sin((f - c) * 2); p = np.stack([cos(f) * (R0 + r + .035 + .06 * s_), sin(f) * (R0 + r + .035 + .06 * s_), f * 0 + .03], 1); rp = clean(pipe(p, [.040] * 10, 5, 13, RP * .85, RP, lobes=lambda an, tt: 1 + .18 * cos(an * 2 + tt * 40), gloss=.1)); o.append(rp); o.append(bead(.062, RP, tuple(d * (R0 + r + .03) + A([0, 0, .03])), 6))
     m = join(*o); m.glow += .09; m = m.turn(0, 180, 0).turn(50, 0, 0).move(0, .52, -.42); LT = NV * 1.2; g_ = [hoop(-.175, .080, LT, .06, gloss=.4)]
-    m = join(m, *g_); return wear(m)
+    m = join(m, *g_); return wear(onback(m))
 PROPS = dict(duckling_rainhat=rainhat, duckling_raincollar=raincollar, duckling_umbrella=umbrella, duckling_sailorcap=sailorcap, duckling_sailorcollar=sailorcollar, duckling_lifebuoy=lifebuoy)

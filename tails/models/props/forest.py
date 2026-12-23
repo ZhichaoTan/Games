@@ -294,7 +294,7 @@ def fallen():
 def small(*m, **k): return dict(mesh=join(*m), meta=meta(noshade=1, max=88, **k))
 def fernA(): return small(fern(11, .98, 1, FERN, up=.75), fern(5, .55, 4, FERN, up=1.1))
 def fernB(): return small(fern(10, .88, 6, FERN2, up=.7), fern(5, .5, 8, FERN2, up=1.1))
-def toads(): return small(shroom(.52, .26, RED, 1, 7, 13), shroom(.36, .19, RED, 2, 5, 10).move(.36, 0, -.12), shroom(.22, .12, RED, 3, 4, 9).move(-.26, 0, -.20), litter(3, .1, .5, 2, .4))
+def toads(): return small(shroom(.52, .26, RED, 1, 6, 10), shroom(.36, .19, RED, 2, 4, 8).move(.36, 0, -.12), shroom(.22, .12, RED, 3, 3, 7).move(-.26, 0, -.20), litter(3, .1, .5, 2, .4))
 def ceps(): return small(*[shroom(h, r, c, i, 0, 11, fat=.46, ring=False).move(x, 0, z) for i, (x, z, h, r, c) in enumerate(((0, 0, .34, .21, (.60, .33, .16)), (.32, -.10, .24, .15, (.68, .39, .19)), (-.20, -.20, .17, .10, (.54, .29, .14))))], litter(3, .1, .5, 5, .4))
 def chanter(): q = R(4); return small(*[lathe([(r * .28, -.02), (r * .30, h * .5), (r * .95, h * .92), (r * 1.05, h), (r * .8, h * .93), (0, h * .70)], tone((.98, .68, .18), k), 9, sharp=80).turn(q.normal() * 8, 0, q.normal() * 8).move(x, 0, z) for x, z, h, r, k in ((0, 0, .28, .15, 1), (.22, -.12, .20, .11, .94), (-.17, -.16, .23, .12, 1.03), (.05, -.27, .15, .08, .97), (-.05, .2, .2, .1, .9))], litter(2, .1, .4, 5, .36))
 def drift(): return small(litter(13, 0, 1.1, 3, .72, .04), leafpile(.40, .22, 4, .22))
@@ -410,7 +410,7 @@ def canopy(lo=False):
     for s in (-1, 1):
         path = [(.0, -.5, s * 6.9), (.15 * s, 2.6, s * 6.75), (-.1, 5.0, s * 5.7), (.05 * s, 6.7, s * 3.8)]; o.append(bole(path, [.56, .46, .36, .22], 23 + s, BARK, 6 if lo else 12, 5 if lo else 11, 5, 1.1, .7, .6, 1.8, .6, .08)); L = [(x, y, s * z, r) for x, y, z, r in ((0, 8.0, 3.9, 1.7), (1.5, 7.5, 5.2, 1.5), (-1.5, 7.6, 5.0, 1.5), (.2, 7.4, 1.9, 1.35), (0, 7.6, 7.0, 1.5), (.1, 9.3, 5.0, 1.4))]
         for i, l in enumerate(L): b = A(path[2]) + (A(path[3]) - A(path[2])) * min(1, .15 * i); e = A(l[:3]); o.append(tube(line([b, (b + e) / 2 + (0, .1, 0), e], 3 if lo else 5), np.linspace(.20, .06, 3 if lo else 5), BARK, 4 if lo else 5, 'bark', caps=False))
-        o.append(bend(autumn(L, 38 if lo else 200, 2.1 if lo else 1.08, P_GOLD if s > 0 else P_ORA, 31 + s, ('broad',) if lo else ('broad', 'maple'), 1.0 if lo else .58), 5, 11, .35))
+        o.append(bend(autumn(L, 38 if lo else 180, 2.1 if lo else 1.14, P_GOLD if s > 0 else P_ORA, 31 + s, ('broad',) if lo else ('broad', 'maple'), 1.0 if lo else .58), 5, 11, .35))
         if k: o += [fern(9, .95, 7 + s, FERN, (-.8, 0, s * 6.3), .8), litter(12, .5, 2.6, 9 + s, .85, .05, (0, s * 7.2))]
     return dict(mesh=join(*o), meta=meta(aofar=3.0))
 # ---------- in the air

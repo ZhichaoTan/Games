@@ -1,6 +1,6 @@
 """python3 tails/dev/worlds.py <sheet.png> [sheet.png ...]   joins the sheets that dev/worlds.js took into assets/worlds.webp: five pictures of 480 x 300 in a row, farm beach snow town forest. Needs Pillow.
 The views in use (PACK=1 NEAR=5.6 W=320 H=200 D=1.5):
-  farm1:38:0:2.6:16:2.7:46:1   beach2:42:1.5:2.7:16:2.5:44:-1   snow1:386:0:2.6:16:2.8:44   town1:104:0:2.6:16:2.7:44"""
+  farm1:38:0:2.6:16:2.7:46:1   beach2:42:1.5:2.7:16:2.5:44:-1   snow1:386:0:2.6:16:2.8:44   town1:104:0:2.6:16:2.7:44   forest1:38:0:2.6:16:2.7:46"""
 import pathlib, sys
 from PIL import Image, ImageEnhance
 W, H = 480, 300

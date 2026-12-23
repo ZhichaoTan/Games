@@ -53,7 +53,7 @@ def model():
     no = h(*NOSE); m.bare = [(no, .0285, .009), (h(*EYE), ER * HS + .0030, .011), (hl(m.lips), .0048, .010, .06), (hl(m.phil), .003, .007, .12)] + [([(c[0] - .034, .010, c[2] + .030), (c[0] + .034, .010, c[2] + .030)], .018, .014) for c in (PF, PH)]
     m.gloss = [(no, .0200, .004, 1.0), (h(.0150, NOSE[1], NOSE[2]), .0180, .004, 1.0)] + [([(c[0] - .034, .010, c[2] + .030), (c[0] + .034, .010, c[2] + .030)], .014, .010, .03) for c in (PF, PH)]
     e = h(*EYE); near = [(no, .055, 1.4)] + [(c, R, k) for R, k in ((.056, 1.5), (.11, 1.3)) for c in (e, (-e[0], e[1], e[2]))] + [(h(0, .545, .495), .12, 1.5), (h(0, .575, .425), .30, 1.55)]
-    m.meta = dict(focus=near, gait=dict(cad=3.15, reach=.33, back=.35, liftF=.15, liftH=.15, bounce=.075, pitch=10.5, flex=29, roll=5, flop=.2, tail=1.3, tailRest=-15, tailUp=6, wag=.5, bound=.04, lead=.07, fore=.48, duty=.28, head=.9, lidOpen=50, crouch=-.012), look=dict(dense=13, lean=1.0, pupil=.68, fuzz=.98, plush=1.12))
+    m.meta = dict(focus=near, gait=dict(cad=3.15, reach=.33, back=.35, liftF=.15, liftH=.15, bounce=.075, pitch=10.5, flex=29, roll=5, flop=.2, tail=1.3, tailRest=-8, tailUp=6, wag=.5, bound=.04, lead=.07, fore=.48, duty=.28, head=.9, lidOpen=50, crouch=-.012), look=dict(dense=13, lean=1.0, pupil=.68, fuzz=.98, plush=1.12))
     return m
 def paint(top, shade, tip, throat, edge, pads, nose=(.130, .100, .098), foot=(.300, .225, .195), head=None, lo=.265):
     """throat = the pale underside, from the lips down to the chest; head = colour of the whole head (sea otter)"""

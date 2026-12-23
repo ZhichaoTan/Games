@@ -5,7 +5,7 @@
   /* what brings the others: rosettes won */
   TT.FRIENDS = { bunny: 3, fox: 5, lamb: 7, duckling: 9, redpanda: 12, hedgehog: 15, capybara: 18, panda: 21, otter: 25, penguin: 29, deer: 33, tiger: 38 };
   TT.COATP = { a: 0, b: 120, c: 200 };
-  const fresh = () => ({ v: 1, animal: 'pig', coat: {}, wear: {}, own: {}, snacks: 0, medals: {}, best: {}, far: {}, level: 1, met: {}, itm: {}, taught: 0, speed: 1, sw: {}, mode: '', paws: {}, bond: {}, trail: '', tasks: [], day: {}, sks: {}, races: 0, last: '', opts: { ctl: '', sense: 1, sfx: .9, music: .6, buzz: 1, q: -1 } });
+  const fresh = () => ({ v: 1, animal: 'pig', coat: {}, wear: {}, own: {}, snacks: 0, medals: {}, best: {}, far: {}, level: 1, met: {}, itm: {}, taught: 0, speed: 1, sw: {}, mode: '', paws: {}, bond: {}, trail: '', tasks: [], day: { d: '', done: 0, n: 0 }, sks: {}, races: 0, last: '', opts: { ctl: '', sense: 1, sfx: .9, music: .6, buzz: 1, q: -1 } });
   /* what was stored, or came as a code, in the shape that is expected: anything of the wrong kind is left out */
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k); TT.SWITCHES = ['party', 'power', 'moon', 'giant', 'slick', 'mirror', 'fog', 'plain']; TT.MODES = ['', 'out', 'crown', 'snack', 'chase', 'endless'];
   /* small tasks: how many (easier and harder), snacks for doing it */

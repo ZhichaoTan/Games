@@ -24,7 +24,7 @@
   /* everything about one animal */
   TT.animalSheet = k => {
     const A = TT.ANIMALS[k], b = St.bond(k), v = St.s.bond[k] || 0, a = TT.BOND[b - 1], z = TT.BOND[b], open = St.has(k);
-    UI.sheet({ cls: 'aniv', title: T.nick(k), body: [h('div.ah', UI.face(k, St.coat(k), 'xl'), h('div', h('h3', T.of(A)), h('p', T('perk_' + A.perk)))), h('div.askl', h('i', { html: TT.skillIcon[A.skill] }), h('span', h('small', T('skill')), h('b', T('sk_' + A.skill)), h('small', T('skD_' + A.skill)))),
+    UI.sheet({ cls: 'aniv', title: T.nick(k), body: [h('div.ah', UI.face(k, St.coat(k), 'xxl'), h('div', h('h3', T.of(A)), h('p', T('perk_' + A.perk)))), h('div.askl', h('i', { html: TT.skillIcon[A.skill] }), h('span', h('small', T('skill')), h('b', T('sk_' + A.skill)), h('small', T('skD_' + A.skill)))),
       open ? h('div.bond', h('div.bh', h('b', T('bond')), h('span.hrts', [1, 2, 3, 4, 5].map(i => h('i' + (i <= b ? '.on' : ''), { html: I.heart })))), h('i.tbar', h('i', { style: { width: (z ? (v - a) / (z - a) * 100 : 100) + '%' } })), h('ul', [2, 3, 4, 5].map(i => h('li' + (i <= b ? '.on' : ''), h('em', String(i)), T('bond' + i)))), h('p.sm', T('bondD'))) : h('p', T('meetHow', TT.FRIENDS[k])),
       h('div.sets', (TT.SETS[k] || []).map(q => h('div', h('b', T.zh() ? q[1] : q[2]), h('span', Object.keys(q[3]).map(p => UI.ico(k + '_' + q[3][p][0]))))))] });
   };

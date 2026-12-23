@@ -21,7 +21,7 @@ def slab(L, w, h, z=None, m=14, n=20, c=(.9, .9, .9), e=.62, cut=(), **k):
     t = .5 - .5 * cos(np.linspace(0, pi, n)); a = np.arange(m + 1) / m * 2 * pi; a = np.sort(np.concatenate([a] + [[x - .012, x + .012] for x in cut])); m = len(a) - 1; cs = lambda q: np.sign(q) * np.abs(q) ** e; z = z or (lambda t: t * 0); P = np.stack([w(t)[:, None] * cs(cos(a)), (t * L)[:, None] + a * 0, z(t)[:, None] + h(t)[:, None] * cs(sin(a))], 2)
     return clean(sheet(P, c, sharp=80, **k)), lambda x, tt, up=.004: np.stack([x * w(tt), tt * L, z(tt) + h(tt) * np.maximum(1 - np.abs(x) ** (2 / e), 0) ** (e / 2) + up], -1)
 WI0, WI1 = V(.42, .07, .13), V(.66, .14, .20); GM = metal(GOLD, .74); CR = V(.99, .95, .86)
-BACK = (.560, -.13, .170)                                                                  # where the back's own space lies on the penguin (as in FIT): skis and straps are fitted to its body
+BACK = (.560, -.13, .170, -1.1)                                                                  # where the back's own space lies on the penguin (as in FIT): skis and straps are fitted to its body
 W2 = lambda p: (A(p, float) - A([0, BACK[0], BACK[1]])) / BACK[2]
 # ---------- gentleman
 def bowler():
@@ -52,7 +52,7 @@ BLK_ = V(.14, .11, .11)
 def beanie():
     RD, TL = V(.93, .20, .14), V(.07, .42, .52); n = 60; a = np.arange(n + 1) / n * 2 * pi; z = np.arange(n + 1) % 2; ro = lambda r, y, k: np.stack([cos(a) * r * (1 + k * z), y + a * 0, sin(a) * r * (1 + k * z)], 1); S0 = lambda c, d=.20: V(*c) * (1 - d + d * z)[:, None]
     cuff = sheet(np.stack([ro(.80, .50, 0), ro(.90, .48, .02), ro(.965, .56, .045), ro(.975, .70, .045), ro(.945, .84, .045), ro(.88, .87, .02), ro(.84, .82, 0)]), np.stack([S0(CR) * k for k in (.7, .85, 1, 1, 1, .9, .7)]), 'cloth', 2.2, True, sharp=75)
-    ys = [.78, .86, .94, 1.02, 1.10, 1.18, 1.26, 1.36, 1.47, 1.57, 1.64, 1.68]; rs = [.86, .875, .872, .86, .835, .80, .75, .665, .53, .36, .18, .02]; body = panel(sheet(np.stack([ro(r, y, .030) for r, y in zip(rs, ys)]), np.stack([S0((1, 1, 1), .16)] * 12), 'cloth', 2.2, True, sharp=75), None or (lambda f, m: (lambda r, c: np.where((((r == 2) & (c % 6 < 2)) | ((r == 3) & ((c % 6 < 4) | (c % 6 > 4))) & (c % 6 != 3) | ((r == 4) & (c % 6 < 2)))[:, None], CR, np.where(np.isin(r, (1, 2, 3, 4, 5))[:, None], TL, RD)))((f % (11 * n)) // n, f % n)))
+    ys = [.78, .86, .94, 1.02, 1.10, 1.18, 1.26, 1.36, 1.47, 1.57, 1.64, 1.68]; rs = [.86, .875, .872, .86, .835, .80, .75, .665, .53, .36, .18, .02]; body = panel(sheet(np.stack([ro(r, y, .030) for r, y in zip(rs, ys)]), np.stack([S0((1, 1, 1), .16)] * 12), 'cloth', 2.2, True, sharp=75), None or (lambda f, m: (lambda r, c: np.where((((r == 2) & (c % 4 < 2)) | ((r == 3) & (c % 4 >= 2)) | ((r == 4) & (c % 4 < 2)))[:, None], CR, np.where(np.isin(r, (1, 2, 3, 4, 5))[:, None], TL, RD)))((f % (11 * n)) // n, f % n)))
     pb, pf = pompom((0, 1.90, 0), .37, CR * .86, V(1, .985, .95), 330, 4, .36, .34, .55); m = bake_ao(join(cuff, body, pb), 40, .5, False); m = join(m, pf); m.glow += .09; return wear(m.turn(-7, 0, -4), noao=True)
 def goggles():
     n = 34; a = np.arange(n) / n * 2 * pi; X = 1.60 * np.sign(cos(a)) * np.abs(cos(a)) ** .72; Y = .80 * np.sign(sin(a)) * np.abs(sin(a)) ** .72 + .08; Y = np.where(Y < 0, Y * (1 - .55 * np.exp(-(X / .42) ** 2)), Y * (1 - .06 * np.exp(-(X / .5) ** 2))); Z = lambda x: .66 - .285 * x * x; OR = V(1.0, .48, .10); WH = V(.97, .97, .96)
@@ -67,13 +67,13 @@ def skis():
     for s_ in (-1, 1):
         b, at = slab(L, w, h, z, 8, 20, RD, gloss=.8); q = [b.paint(lambda v, nn: np.where((nn[:, 2:] < -.4), CR * .9, RD))]
         def st(x0, x1, t0, t1, c, n=8, up=.006): t = np.linspace(t0, t1, n); q.append(clean(sheet(np.stack([at(t * 0 + x0 * (1 - u) + x1 * u, t, up) for u in (0, .5, 1)], 1), c, gloss=.8, flip=True)))
-        st(-.22, .22, .06, .93, CR, 14); [st(-.86, .86, t0, t1, c, 3, .010) for t0, t1, c in ((.70, .745, TL), (.76, .775, CR), (.20, .245, TL), (.17, .185, CR))]
+        st(-.22, .22, .06, .93, CR, 14); [st(-.86, .86, t0, t1, c, 3, .010) for t0, t1, c in ((.70, .745, TL), (.20, .245, TL))]
         for y, hh, d in ((1.42, .26, .11), (1.92, .20, .15)): q.append(clean(box(.24, hh, d, BLK_ * 1.6, .03, gloss=.4)).move(0, y, .08))
         q.append(clean(box(.25, .08, .06, STEEL, .02, gloss=.9)).paint(metal(STEEL, .7, (.92, .96, 1.05))).move(0, 1.98, .21))
         o.append(join(*q).move(0, -L * .47, .055 * s_ + .02).turn(0, 0, 19 * s_))
     m = join(*o); th = np.linspace(0, 2 * pi, 15); m = join(m, clean(band(np.stack([cos(th) * .30, th * 0, sin(th) * .19 + .03], 1), (0, 1, 0), .085, V(.62, .34, .17) * .75, V(.62, .34, .17) * 1.15, .012, n=3, gloss=.4)))
-    c = W2((0, .475, -.262)); m = m.turn(0, 180, 0).turn(9, 0, 0).move(*c); LT = V(.62, .34, .17)
+    c = W2((0, .475, -.238)); m = m.turn(0, 180, 0).turn(9, 0, 0).move(*c); LT = V(.62, .34, .17)
     for s_ in (-1, 1):
         p = line([(.035, .47, -.235), (.075, .565, -.190), (.130, .592, -.085), (.158, .585, .010), (.150, .545, .125), (.150, .480, .172), (.185, .420, .130), (.225, .375, .020), (.190, .370, -.125), (.090, .400, -.215), (.030, .450, -.240)], 26); q = W2(p * A([s_, 1, 1])); N = unit(p * A([s_, 1, 1]) - A([0, .47, -.01])); m = join(m, clean(cloth(q, N, .080, LT * .72, LT * 1.1, .012, n=3, gloss=.4)))
-    m.glow += .08; return wear(m)
+    m.glow += .08; return wear(m.turn(-np.degrees(BACK[3]), 0, 0))                       # the back's own space leans back: upright again
 PROPS = dict(penguin_bowler=bowler, penguin_moustache=moustache, penguin_watch=watch, penguin_beanie=beanie, penguin_goggles=goggles, penguin_skis=skis)

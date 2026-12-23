@@ -88,7 +88,7 @@ def capelet():
     m = join(*o); m.glow += .06; return wear(m)
 # ---------- the phantom thief
 def mask():
-    BK0, BK1 = V(.065, .055, .075), V(.125, .105, .145); mt = metal(GOLD, .72); surf = lambda x, y: 1.02 - .60 * np.abs(x) ** 1.0 - .10 * np.clip(np.abs(x) - 1.2, 0, 9) ** 2 + .16 * exp_(x) - .10 * y * (y > 0); o = []; n = 26
+    BK0, BK1 = V(.065, .055, .075), V(.125, .105, .145); mt = metal(GOLD, .72); surf = lambda x, y: .77 - .60 * np.abs(x) ** 1.0 - .10 * np.clip(np.abs(x) - 1.2, 0, 9) ** 2 + .16 * exp_(x) - .10 * y * (y > 0); o = []; n = 26
     ol = loop2(A([(0, .30), (.42, .52), (1.0, .74), (1.60, .80), (2.22, 1.02), (2.16, .50), (1.98, .02), (1.66, -.42), (1.15, -.64), (.62, -.56), (.26, -.18), (0, -.06)]), 400); th = np.arange(n) / n * 2 * pi; d = ol - A([1.0, .0]); an = np.arctan2(d[:, 1], d[:, 0]) % (2 * pi); k = np.argsort(an); L = np.interp(th, an[k], np.hypot(*d[k].T), period=2 * pi); u = np.stack([cos(th), sin(th)], 1); hole = u * A([.60, .50]) * (1 + .10 * cos(2 * (th - .5)))[:, None]; out = u * L[:, None]; z = lambda q, h: np.concatenate([q + A([1.0, 0]), (surf(q[:, 0] + 1.0, q[:, 1]) + h)[:, None]], 1)
     for s_ in (1, -1):
         R_ = [z(out, -.05), z(out, .03), z(out * .72 + hole * .28, .10), z(out * .30 + hole * .70, .10), z(hole, .05), z(hole * .97, -.05)]; P = np.stack([np.concatenate([r, r[:1]]) for r in R_]); C = A([BK0, BK1, BK1 * .9, BK1 * 1.1, BK1 * 1.5, BK0])[:, None] * np.ones((1, n + 1, 1)); m = clean(sheet(P, C, flip=True, sharp=70, gloss=.55)); t = np.concatenate([z(out, .035), z(out, .035)[:1]]); e = clean(tube(t, .030, n=4, caps=False, gloss=.95)).paint(mt); e.glow += .15; m = join(m, e); o.append(m if s_ > 0 else mirror(m))

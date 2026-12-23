@@ -4,10 +4,10 @@
   /* what stands along the road. At night the shafts of sun are gone, toadstools glow and more lanterns are lit */
   const wood = dark => [
     /* high over the road: a rope bridge between two giants, and maples that lean together (the road runs along X in these shapes) */
-    { n: ['skybridge', 'canopy', 'canopy', 'canopy'], row: 26, e: [-4.2, -4.2], runs: [25, 25, .27], sc: [1, 1], same: 26 },
+    { n: ['canopy', 'canopy', 'skybridge', 'canopy', 'canopy'], row: 26, e: [-4.2, -4.2], runs: [25, 25, .22], sc: [1, 1], same: 26 },
     { n: ['lamp'], row: dark ? 15 : 24, e: [.75, .75], runs: [40, 110, dark ? .85 : .45], sc: [1, 1] },
-    { n: ['wall0', 'wall1', 'wall2', 'wall1'], row: 3.8, e: [3.1, 3.1], runs: [14, 30, .16], sc: [1, 1], same: 40 },
-    { n: ['giantA', 'giantB', 'giantA'], per: .95, e: [1.9, 6.5], sc: [.85, 1.12], big: 1.9, shade: 3.6, clump: .15, tilt: .03 },
+    { n: ['wall1', 'wall0', 'wall1'], row: 3.8, e: [3.1, 3.1], runs: [14, 30, .16], sc: [1, 1], same: 40 },
+    { n: ['giantA', 'giantB', 'giantA'], per: .72, e: [1.9, 6.5], sc: [.85, 1.12], big: 1.9, shade: 3.6, clump: .15, tilt: .03 },
     { n: ['mapleR', 'mapleO', 'birch', 'mapleR', 'birch'], per: .95, e: [2.6, 8.5], sc: [.92, 1.25], big: 1.6, shade: 2.5, clump: .3 },
     { n: ['sapR', 'sapG', 'sapR'], per: .75, e: [1.25, 6], sc: [.85, 1.35], big: .6, shade: .8, clump: .4 },
     { n: ['giantB', 'mapleO', 'fir', 'birch', 'giantA.far', 'mapleR'], per: 1.05, e: [8.5, 16], sc: [.95, 1.3], big: 2.0, shade: 3, clump: .25 },
@@ -17,7 +17,7 @@
     { n: ['fallen', 'rock1', 'patch', 'block0', 'patch', 'block3'], per: .24, e: [2.6, 6.5], sc: [.95, 1.12], big: 1.7, shade: 1.4, face: 1 }, { n: ['sign'], per: .08, e: [.75, 1.3], sc: [1, 1.1], big: .6, face: 1 },
     { n: ['stones', 'rock0', 'rock4', 'stones'], per: .42, e: [.9, 8], sc: [.6, 1.25], big: .8, tilt: .12, shade: .8 }, { n: ['berries', 'bramble', 'berries'], per: .62, e: [.95, 6], sc: [.8, 1.25], big: .7, shade: .9, clump: .4 },
     ...(dark ? [{ n: ['glowA', 'glowB', 'glowA'], per: 1.05, e: [.35, 6], sc: [.85, 1.5], face: 1, near: 1, clump: .4 }, { n: ['jack'], per: .22, e: [.6, 2.6], sc: [.9, 1.15], big: .6, face: 1 }] : []),
-    { n: ['fernA', 'fernB', 'fernA'], per: 2.9, e: [.45, 9], sc: [.75, 1.4], near: 1, clump: .55, same: 9 }, { n: ['toads', 'ceps', 'chanter', 'toads'], per: .85, e: [.3, 3.6], sc: [.8, 1.3], near: 1, clump: .5, face: 1 },
+    { n: ['fernA', 'fernB', 'fernA'], per: 2.9, e: [.45, 9], sc: [.75, 1.4], near: 1, clump: .55, same: 9 }, { n: ['toads', 'ceps', 'chanter', 'toads'], per: .65, e: [.3, 3.6], sc: [.8, 1.3], near: 1, clump: .5, face: 1 },
     { n: ['drift', 'asters', 'drift', 'goldgrass'], per: 2.2, e: [.15, 5], sc: [.8, 1.25], near: 1, clump: .4, same: 6 },
   ];
   (TT.WORLDS = TT.WORLDS || {}).forest = {

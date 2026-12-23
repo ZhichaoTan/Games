@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const { clamp } = TT, PI = Math.PI, D = PI / 180, sin = Math.sin, cos = Math.cos;
-  const In = TT.In = { steer: 0, roll: 0, mode: '', jump: 0, dash: 0, item: 0, live: 0, on: false, seen: 0, touch: matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window, keys: {} };
+  const In = TT.In = { steer: 0, roll: 0, mode: '', jump: 0, dash: 0, item: 0, skill: 0, live: 0, on: false, seen: 0, touch: matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window, keys: {} };
   /* ---- tilt. The pull of the earth in the phone's own space (x right, y up the screen, z out of the screen), turned with the screen */
   let g = null, g0 = null, X0 = null, want = false, last = 0;
   const ang = () => { const o = screen.orientation; return ((o && typeof o.angle === 'number' ? o.angle : window.orientation || 0) + 360) % 360; };
@@ -27,13 +27,13 @@
     el.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); el.addEventListener('touchstart', e => { if (In.on && !e.target.closest('button,a,input') && e.cancelable) e.preventDefault(); }, { passive: false }); el.addEventListener('contextmenu', e => e.preventDefault());
   };
   /* ---- keys */
-  const L = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' }, J = { Space: 1, ArrowUp: 1, KeyW: 1 }, A = { ShiftLeft: 1, ShiftRight: 1, KeyX: 1, KeyK: 1 }, I = { KeyZ: 1, KeyE: 1, KeyL: 1, Enter: 1 };
-  addEventListener('keydown', e => { if (!In.on || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName)) return; const c = e.code; if (L[c]) { In.keys[L[c]] = 1; In.used = 'keys'; e.preventDefault(); } else if (J[c]) { if (!e.repeat) In.jump = 1; In.used = 'keys'; e.preventDefault(); } else if (A[c]) { if (!e.repeat) In.dash = 1; e.preventDefault(); } else if (I[c]) { if (!e.repeat) In.item = 1; e.preventDefault(); } });
+  const L = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' }, J = { Space: 1, ArrowUp: 1, KeyW: 1 }, A = { ShiftLeft: 1, ShiftRight: 1, KeyX: 1, KeyK: 1 }, I = { KeyZ: 1, KeyE: 1, KeyL: 1, Enter: 1 }, K = { KeyC: 1, KeyQ: 1, KeyJ: 1 };
+  addEventListener('keydown', e => { if (!In.on || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName)) return; const c = e.code; if (L[c]) { In.keys[L[c]] = 1; In.used = 'keys'; e.preventDefault(); } else if (J[c]) { if (!e.repeat) In.jump = 1; In.used = 'keys'; e.preventDefault(); } else if (A[c]) { if (!e.repeat) In.dash = 1; e.preventDefault(); } else if (I[c]) { if (!e.repeat) In.item = 1; e.preventDefault(); } else if (K[c]) { if (!e.repeat) In.skill = 1; e.preventDefault(); } });
   addEventListener('keyup', e => { if (L[e.code]) In.keys[L[e.code]] = 0; }); addEventListener('blur', () => { In.keys = {}; drag = null; dragX = 0; });
   let ks = 0; In.usesKeys = () => In.used === 'keys' || (!In.touch && In.mode !== 'tilt');
   /* once for every picture */
   In.step = (dt, sense) => {
     const k = (In.keys.r ? 1 : 0) - (In.keys.l ? 1 : 0); ks = k ? TT.damp(ks, k, 10, dt) : TT.damp(ks, 0, 16, dt); let s = 0, roll = 0; if (In.mode === 'tilt') { roll = In.tilt(); const full = 24 * D / (sense || 1), dead = 1.1 * D, a = Math.max(0, Math.abs(roll) - dead) / (full - dead); s = Math.sign(roll) * Math.min(1, Math.pow(a, 1.12)); } else if (In.mode === 'touch') s = Math.sign(dragX) * Math.pow(Math.abs(dragX), 1.15); if (Math.abs(ks) > .02) s = ks; In.steer = clamp(s, -1, 1); In.roll = roll; In.live = TT.damp(In.live, In.steer, 18, dt); return In.steer;
   };
-  In.take = k => { const v = In[k]; In[k] = 0; return v; }; In.clear = () => { In.jump = In.dash = In.item = 0; In.keys = {}; drag = null; dragX = 0; ks = 0; };
+  In.take = k => { const v = In[k]; In[k] = 0; return v; }; In.clear = () => { In.jump = In.dash = In.item = In.skill = 0; In.keys = {}; drag = null; dragX = 0; ks = 0; };
 })();

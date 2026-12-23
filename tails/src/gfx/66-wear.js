@@ -11,6 +11,14 @@
     lamb: { hat: [.806, .285, .128, .06], neck: [.672, .226, .137, .54], eyes: [.812, .392, .0800], back: [.690, -.02, .162] },
     redpanda: { hat: [.628, .338, .152, .06], neck: [.486, .250, .168, .61], eyes: [.630, .464, .0700], back: [.548, -.01, .170] },
     capybara: { hat: [.636, .352, .136, .06], neck: [.540, .262, .172, .48], eyes: [.690, .420, .0840], back: [.588, -.04, .190] },
+    fox: { hat: [.752, .323, .141, .10], neck: [.625, .243, .134, .59], eyes: [.757, .447, .0660], back: [.620, -.02, .148], fine: { fox_checktie: [.96, 0, -.09], fox_longscarf: [.93, 0, -.09] } },
+    duckling: { hat: [.758, .085, .172, .05], neck: [.590, .060, .140, .12], eyes: [.774, .218, .1130], back: [.545, -.09, .165, -.5] },
+    hedgehog: { hat: [.350, .244, .145, .06], neck: [.320, .185, .168, .95], eyes: [.387, .366, .0660], back: [.522, -.05, .205], fine: { cape: [1.10, .17, 0] } },
+    panda: { hat: [.700, .330, .176, .06], neck: [.535, .235, .195, .57], eyes: [.6955, .490, .0770], back: [.642, -.03, .205], fine: { panda_spacering: [.94, 0, -.06], panda_teapot: [.96, .06, -.07], panda_leafhat: [1, -.12, 0] } },
+    otter: { hat: [.500, .365, .136, .05], neck: [.420, .280, .140, .62], eyes: [.568, .497, .0720], back: [.436, -.02, .137], fine: { otter_visor: [1.16, .27, 0] } },
+    penguin: { hat: [.735, .030, .160, .04], neck: [.585, .010, .152, .06], eyes: [.755, .176, .0972], back: [.560, -.13, .170, -1.1] },
+    deer: { hat: [.905, .312, .112, .06], neck: [.735, .214, .090, .49], eyes: [.916, .402, .0780], back: [.736, -.03, .145] },
+    tiger: { hat: [.762, .328, .174, .08], neck: [.632, .246, .168, .58], eyes: [.760, .461, .0720], back: [.612, -.02, .186], fine: { tiger_bigbells: [.96, 0, -.08], tiger_medal: [.97, 0, -.07], tiger_headgear: [.95, .01, 0] } },
   };
   /* small changes for one piece: bigger, higher, further forward (in parts of the radius) */
   const FINE = { cape: [1.03, 0, 0] };
@@ -19,13 +27,12 @@
   const bone = (P, i, m) => { const d = i * 12; m.set(P[d], P[d + 1], P[d + 2], P[d + 3], P[d + 4], P[d + 5], P[d + 6], P[d + 7], P[d + 8], P[d + 9], P[d + 10], P[d + 11], 0, 0, 0, 1); return m; };
   TT.wearFit = (kind, k) => {
     const f = FIT[kind], o = new THREE.Object3D(), p = TT.WEAR_PLACE[k], q = p === 'hat' ? f.hat : p === 'neck' ? f.neck : p === 'face' ? f.eyes : f.back, z = Object.assign([1, 0, 0], FINE[k], (f.fine || {})[k]), r = q[2] * z[0];
-    o.position.set(0, q[0] + z[1] * q[2], q[1] + z[2] * q[2]); o.rotation.x = p === 'hat' ? -q[3] : p === 'neck' ? q[3] : p === 'face' ? -.07 : 0; o.scale.setScalar(r); o.updateMatrix(); o.bone = p === 'hat' || p === 'face' ? 'head' : p === 'neck' ? 'neck' : 'spine'; return o;
+    o.position.set(0, q[0] + z[1] * q[2], q[1] + z[2] * q[2]); o.rotation.x = p === 'hat' ? -q[3] : p === 'neck' ? q[3] : p === 'face' ? -.07 : (q[3] || 0); o.scale.setScalar(r); o.updateMatrix(); o.bone = p === 'hat' || p === 'face' ? 'head' : p === 'neck' ? 'neck' : 'spine'; return o;
   };
-  TT.WEAR_PLACE = { strawhat: 'hat', bow: 'hat', party: 'hat', wreath: 'hat', santa: 'hat', yuzu: 'hat', crownhat: 'hat', bell: 'neck', scarf: 'neck', bandana: 'neck', shades: 'face', pack: 'back', cape: 'back' };
   /* wear: { hat, neck, face, back } = names of pieces, or null */
   TT.dressUp = (a, kind, wear) => { const L = []; for (const p of ['hat', 'neck', 'face', 'back']) { const k = wear && wear[p]; if (k && TT.WEAR_PLACE[k]) { const f = TT.wearFit(kind, k); L.push({ k, m: f.matrix.clone(), b: a.an.rig.B[f.bone] }); } } a.wear = L; };
   /* called for every picture, after the pose: puts the pieces into the list of things to draw */
   TT.drawWear = (a, S) => { if (!a.wear || !a.wear.length || !a.vis || a.fd < .55) return; const P = a.an.rig.P, W = a.an.matrixWorld; for (const w of a.wear) { if (!S.has(w.k)) continue; M.multiplyMatrices(W, bone(P, w.b, Mb)).multiply(w.m); S.putM(w.k, M); } };
-  /* the other runners like to dress up too */
-  TT.botWear = seed => { const r = TT.rng(seed * 3 + 11), o = {}, pick = p => { const L = Object.keys(TT.WEAR_PLACE).filter(k => TT.WEAR_PLACE[k] === p && k !== 'crownhat' && k !== 'santa'); return L[Math.floor(r() * L.length)]; }; if (r() < .30) o.hat = pick('hat'); if (r() < .34) o.neck = pick('neck'); if (r() < .08) o.face = 'shades'; if (r() < .10) o.back = 'pack'; return o; };
+  /* the other runners like to dress up too: often one of their own sets, or a few pieces of it, or things that everybody wears */
+  TT.botWear = (seed, kind) => { const r = TT.rng(seed * 3 + 11), o = {}, S = TT.SETS[kind], pick = p => { const L = Object.keys(TT.WEAR_PLACE).filter(k => TT.WEAR_PLACE[k] === p && !TT.WEAR[k][2] && k !== 'crownhat' && k !== 'santa'); return L[Math.floor(r() * L.length)]; }; if (S && r() < .62) { const q = S[r() < .5 ? 0 : 1][3], all = r() < .55; for (const p in q) if (all || r() < .5) o[p] = kind + '_' + q[p][0]; return o; } if (r() < .30) o.hat = pick('hat'); if (r() < .34) o.neck = pick('neck'); if (r() < .08) o.face = 'shades'; if (r() < .10) o.back = 'pack'; return o; };
 })();

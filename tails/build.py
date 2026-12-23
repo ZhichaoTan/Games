@@ -7,7 +7,7 @@ def fp(b): return hashlib.sha1(b).hexdigest()[:8]
 ver, size = {}, {}
 for p in sorted(glob.glob(os.path.join(D, 'assets', '*'))):
     b = open(p, 'rb').read(); n = os.path.basename(p); ver[n] = fp(b); size[n] = len(b)
-worlds = [w for w in ('farm', 'beach', 'snow', 'town') if os.path.exists(os.path.join(D, 'src', 'worlds', w + '.js')) and all(w + x in ver for x in ('.bin', '-road.webp', '-land.webp'))]
+worlds = [w for w in ('farm', 'beach', 'snow', 'town', 'forest') if os.path.exists(os.path.join(D, 'src', 'worlds', w + '.js')) and all(w + x in ver for x in ('.bin', '-road.webp', '-land.webp'))]
 files = [os.path.relpath(p, D) for k in ('core', 'gfx') for p in sorted(glob.glob(os.path.join(D, 'src', k, '*.js')))] + [f'src/worlds/{w}.js' for w in worlds] + [os.path.relpath(p, D) for p in sorted(glob.glob(os.path.join(D, 'src', 'app', '*.js')))]
 app = ''.join(f'/* ==== {f} ==== */\n' + rd(f).rstrip() + '\n' for f in files)
 net = rd('..', 'poker', 'src', 'peerjs.min.js').rstrip() + '\n' + rd('..', 'poker', 'src', 'keepalive.js').rstrip() + '\n'; open(os.path.join(O, 'net.js'), 'w', encoding='utf-8').write(net)   # only fetched for online rooms

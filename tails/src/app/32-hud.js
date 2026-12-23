@@ -18,7 +18,7 @@
     /* the card goes, the instruments come */
     begin() { if (!this.intro) return; this.el.classList.remove('pre'); const c = this.intro; this.intro = null; c.classList.add('out'); setTimeout(() => c.remove(), 500); }
     /* the name of an item, and below it what it does */
-    gift(k, more) { this.say(T('item_' + k), 'white', more ? 2300 : 1200); if (more && this.msg.lastChild) { this.msg.lastChild.classList.add('long'); this.msg.lastChild.append(h('small', T('itemD_' + k))); } }
+    gift(k, more) { this.msg.replaceChildren(); this.say(T('item_' + k), 'white', more ? 2300 : 1200); if (more && this.msg.lastChild) { this.msg.lastChild.classList.add('long'); this.msg.lastChild.append(h('small', T('itemD_' + k))); } }
     say(t, c, ms) { if (this.said === t && performance.now() - this.saidT < 900) return; this.said = t; this.saidT = performance.now(); const e = h('div.say' + (c ? '.' + c.replace(/ /g, '.') : ''), h('span', t)); while (this.msg.children.length > 1) this.msg.firstChild.remove(); this.msg.append(e); setTimeout(() => e.remove(), ms || 1300); }
     tell(html, text, c) { this.hint.replaceChildren(h('div.tip' + (c ? '.' + c : ''), html ? h('span.ti', { html }) : null, h('b', text))); this.hint.classList.add('on'); }
     untell() { this.hint.classList.remove('on'); }

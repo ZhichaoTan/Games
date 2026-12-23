@@ -20,6 +20,7 @@
     otter: { zh: '水獭', en: 'Otter', nzh: '海带', nen: 'Kelp', perk: 'swim', skill: 'surf', st: { spd: 1, acc: 1.05, turn: 1.08, wt: .9, dash: 1 } },
     penguin: { zh: '小企鹅', en: 'Penguin chick', nzh: '雪糕', nen: 'Sundae', perk: 'skate', skill: 'icepath', st: { spd: .99, acc: .98, turn: 1, wt: 1.1, dash: 1.1 } },
     deer: { zh: '小鹿', en: 'Fawn', nzh: '肉桂', nen: 'Cinnamon', perk: 'air', skill: 'leaps', st: { spd: 1.01, acc: 1, turn: 1.02, wt: .8, dash: 1 } },
+    croc: { zh: '小鳄鱼', en: 'Baby croc', nzh: '豆豆', nen: 'Snappy', perk: 'tail', skill: 'chomp', st: { spd: 1.01, acc: .99, turn: .95, wt: 1.35, dash: 1.03 } },
     tiger: { zh: '小老虎', en: 'Tiger cub', nzh: '年糕', nen: 'Mochi', perk: 'draft', skill: 'roar', st: { spd: 1.005, acc: .97, turn: .98, wt: 1.4, dash: 1.05 } },
   };
   TT.ITEMS = ['chili', 'bubble', 'mudball', 'soap', 'pumpkin', 'grow', 'nap', 'chicks', 'spring', 'ghost', 'lasso', 'hat', 'bees', 'drum', 'milk', 'honey', 'magnet', 'rocket', 'mirror', 'fake', 'cloud', 'blocks', 'peas', 'frisbee'];
@@ -42,7 +43,7 @@
     /* o: { track, runners: [{kind, coat, name, bot?}], seed, items (true), level 0..2, mode: 'race'|'time'|'endless' } */
     constructor(o) {
       this.T = o.track; this.r = TT.rng((o.seed || 1) * 7 + 3); this.t = -(o.lead === undefined ? 3.4 : o.lead); this.ev = []; this.items = o.items !== false; this.level = o.level === undefined ? 1 : o.level; this.mode = o.mode || 'race'; this.shots = []; this.sid = 0; this.done = 0; this.gone = new Map(); this.tick = 0; this.warp = 1; const sw = this.sw = Object.assign({}, o.sw); this.rule = o.rule || ''; this.speed = o.speed === undefined ? 1 : o.speed; this.pace = TT.SPEEDS[this.speed] || 1; if (sw.plain) this.items = false; this.skills = o.skills !== false && !sw.plain && this.mode !== 'time'; this.g = sw.moon ? .56 : 1; this.auth = true; this.outs = 0; this.nextOut = 16 / this.pace; this.crown = this.rule === 'crown' ? { s: 46, x: 0, by: -1, t: 0 } : null; this.boss = this.rule === 'chase' ? { s: -36, x: 0, v: 0, n: 0 } : null; for (const q of this.T.things) { q.hit = -1; q.hitT = 0; q.vd = undefined; }
-      const n = o.runners.length, w = this.T.val(this.T.hw, 0) - .8; this.R = o.runners.map((q, i) => { const row = Math.floor(i / 3), col = i % 3, k = new Runner(Object.assign({ id: i, s: -1.2 - row * 1.9 - col * .35, x: n === 1 ? 0 : lerp(-w * .62, w * .62, col / 2) + (row % 2 ? .7 : -.35) }, q)); k.ps = k.s; k.px = k.x; return k; }); this.order = this.R.slice(); this.places();
+      const n = o.runners.length, w = this.T.val(this.T.hw, 0) - .8; this.R = o.runners.map((q, i) => { const row = Math.floor(i / 3), col = i % 3, k = new Runner(Object.assign({ id: i, s: -1.2 - row * 1.9 - col * .35, x: n === 1 ? 0 : lerp(-w * .62, w * .62, col / 2) + (row % 2 ? .7 : -.35) }, q)); k.ps = k.s; k.px = k.x; return k; }); this.order = this.R.slice(); this.places(); this.paceInit(o);
     }
     e(t, r, o) { this.ev.push(Object.assign({ t, r: r ? r.id : -1 }, o || {})); }
     /* a thing that has been taken or smashed: hidden until it comes back */
@@ -58,7 +59,7 @@
       if (sk === 'fleece' || sk === 'spikes' || sk === 'rollup') { this.e('safe', r); return false; } if (sk === 'lives') { r.safe = .7; r.boost = max(r.boost, 1.1); r.boostK = max(r.boostK, 1.36); this.e('catland', r); return false; } if (r.mirror > 0 && src.by >= 0) { this.reflect(r, src.by); return false; }
       if (r.shield > 0) { r.shield = 0; r.safe = .8; this.e('pop', r); return false; } if (r.P === 'wool' && r.wool >= 1 && how !== 'splash') { r.wool = 0; r.safe = .8; r.v *= .8; this.e('wool', r); return false; }
       r.hits++; r.combo = 0; r.dashT = 0; r.boost = 0; r.trick = 0; r.stain = r.stain || 0; const k = r.P === 'feet' ? .5 : r.P === 'tough' ? .72 : r.P === 'start' ? .85 : 1;
-      if (how === 'spin') { r.spin = r.spinD = .85 * k; r.safe = r.spin + .9; r.v *= .62; } else { r.tum = r.tumD = .85 * k; r.safe = r.tum + 1.25; r.v *= r.P === 'tough' ? .62 : .30; if (!r.air) { r.vy = 3.6; r.air = 1; r.y += .02; } r.vx = src.vx !== undefined ? src.vx : -r.vx * .4; }
+      this.shift(r, how === 'spin' ? -1 : -2); r.dr = 0; if (how === 'spin') { r.spin = r.spinD = .85 * k; r.safe = r.spin + .9; r.v *= .62; } else { r.tum = r.tumD = .85 * k; r.safe = r.tum + 1.25; r.v *= r.P === 'tough' ? .62 : .30; if (!r.air) { r.vy = 3.6; r.air = 1; r.y += .02; } r.vx = src.vx !== undefined ? src.vx : -r.vx * .4; }
       this.e('hit', r, { how, kind: src.kind, s: r.s, x: r.x }); return true;
     }
     jump(r) { if (r.air || r.tum > 0 || r.spin > 0 || r.splash > 0 || r.sleep > .3 || r.sticky > .5) return false; r.vy = C.JUMP * (this.sw.moon ? .84 : 1) * (r.P === 'jump' ? 1.13 : 1) * (r.big > 0 ? .92 : 1); r.air = 1; r.trick = 0; r.ramp = 0; this.e('jump', r); return true; }
@@ -117,7 +118,7 @@
       this.tick++; const t0 = this.t; this.t += dt; const t = this.t, T = this.T; for (const r of this.R) { r.ps = r.s; r.px = r.x; r.py = r.y; r.pth = r.th; }
       if (t0 < 0) { for (const n of [3, 2, 1]) if (t0 < -n && t >= -n) this.e('count', null, { n }); if (t >= 0) this.e('go'); this.grid(dt); if (t < 0) return; }
       for (const r of this.R) if (r.bot && r.bot.think && !r.pup) r.bot.think(this, r, dt);
-      this.fly(dt); this.rules(dt); for (const r of this.R) if (r.pup) TT.follow(this, r, dt); else this.run(r, dt); this.bumps(dt); this.places();
+      this.fly(dt); this.rules(dt); for (const r of this.R) if (r.pup) TT.follow(this, r, dt); else this.run(r, dt); this.bumps(dt); this.places(); this.paceStep(dt);
       const fin = []; if (this.mode !== 'endless') for (const r of this.R) if (!r.finish && !r.pup && r.s >= T.len) { const over = (r.s - T.len) / max(1, r.s - r.ps); r.finish = t - dt * over; this.done++; fin.push(r); }
       if (fin.length) { fin.sort((a, b) => a.finish - b.finish); for (const r of fin) { const all = this.R.filter(q => q.finish && !q.out); if (this.rule === 'snack') { r.snacks += [8, 5, 3][all.length - fin.length] || 0; this.places(); } else if (this.rule !== 'crown') r.place = 1 + all.filter(q => q !== r && (q.finish < r.finish || (q.finish === r.finish && q.id < r.id))).length; this.e('finish', r, { place: r.place, time: r.finish }); } }
     }
@@ -140,7 +141,7 @@
       let surf = 1; const was = r.on; r.on = 'road'; if (abs(r.x) > hw - .15) { r.on = 'edge'; surf = .76; }
       /* speed */
       let k = 1; if (r.boost > 0) k = max(k, r.boostK); else r.boostK = 1; if (r.pull > 0) k = max(k, 1.62); if (r.pad > 0) k = max(k, 1.36); if (r.dashT > 0) k = max(k, C.DASH); if (r.rocket > 0) k = max(k, 1.8); if (r.slip > 0) k += (r.P === 'draft' ? .13 : .07) * r.slip; if (r.warm > 0) k *= .82; if (r.wet > 0) k *= .93; if (this.crown && this.crown.by === r.id) k *= .92; if (r.big > 0) k = max(k, 1.10); if (r.sleep > 0) k *= .42; if (r.slow > 0) k *= .56; if (r.mudT > 0) k *= .64; if (r.tug > 0) k *= .66; if (r.sticky > 0) k *= .56; if (r.bees > 0) k *= .80; if (r.flat > 0) k *= .5; if (r.tum > 0) k = .16; if (r.spin > 0) k = .45; if (r.bot) k *= r.bot.pace || 1; else if (this.aid) k *= this.aid;
-      let tv = vmax * k * (1 - F.slope * .55) * (this.warp || 1) * this.pace; if (r.finish) { const past = r.s - T.len; tv = past < 6 ? 11 : max(0, 11 * (1 - (past - 6) / (12 + (r.place - 1) * 2.4))); if (tv < .6 || r.out) tv = 0; }
+      let tv = vmax * k * this.paceRun(r, F, dt, st) * (this.warp || 1) * this.pace; if (r.finish) { const past = r.s - T.len; tv = past < 6 ? 11 : max(0, 11 * (1 - (past - 6) / (12 + (r.place - 1) * 2.4))); if (tv < .6 || r.out) tv = 0; }
       if (!r.air) { this.ground(r, F, dt); if (r.on === 'mud') surf = r.P === 'mud' ? 1.22 : calm ? .85 : .60; else if (r.on === 'water') surf = r.P === 'swim' ? 1.22 : r.sk > 0 && r.K === 'surf' ? 1.2 : calm ? 1.08 : .74; else if (r.on === 'ice' && (r.P === 'skate' || (r.sk > 0 && r.K === 'surf'))) surf = 1.18; else if (r.on === 'edge') surf = r.dashT > 0 || r.big > 0 ? .95 : .76; else surf = 1; if ((r.dashT > 0 || r.hot > 0) && surf < 1) surf = lerp(surf, 1, .7); }
       tv *= surf; const up = C.ACC * r.S.acc * this.pace * (r.dashT > 0 || r.boost > 0 || r.pad > 0 || r.pull > 0 ? 2.4 : r.v < 6 ? 1.35 : .8); if (r.v < tv) r.v = min(tv, r.v + up * dt); else r.v = r.tum > 0 ? damp(r.v, tv, 5, dt) : max(tv, r.v - (r.finish ? 9 : 7.5) * dt); r.top = max(r.top, r.v);
       /* move */
@@ -149,17 +150,17 @@
       this.things(r, F, dt); this.follow(r, dt); if (!r.finish && !r.air && r.tum <= 0) this.gain(r, dt * .012); r.hw = hw;
       if (r.chicks > 0) for (const o of T.near(r.s + 1)) if ((o.kind === 'snack' || o.kind === 'big') && !this.isGone(o) && abs(o.s - r.s - .6) < 1.7 && abs(o.x - r.x) < 3.6) this.pick(r, o);
     }
-    land(r) { const v = -r.vy; if (r.leap > 0) { r.leap = 0; r.safe = max(r.safe, .45); } r.y = 0; r.vy = 0; r.air = 0; if (r.trick && r.tum <= 0) { if (r.trT > .34) { r.boost = max(r.boost, r.P === 'air' ? 1.4 : .85); r.boostK = 1.36; r.tricks++; this.gain(r, .3); this.charge(r, .10); this.e('trickland', r); } } else if (r.P === 'air' && r.tum <= 0 && v > 5) { r.boost = max(r.boost, .45); r.boostK = max(r.boostK, 1.18); } r.trick = 0; r.ramp = 0; r.shot = 0; this.e('land', r, { v }); }
+    land(r) { const v = -r.vy; if (r.leap > 0) { r.leap = 0; r.safe = max(r.safe, .45); } r.y = 0; r.vy = 0; r.air = 0; if (r.trick && r.tum <= 0) { if (r.trT > .34) { r.boost = max(r.boost, r.P === 'air' ? 1.4 : .85); r.boostK = 1.36; r.tricks++; this.push(r, .2); this.gain(r, .3); this.charge(r, .10); this.e('trickland', r); } } else if (r.P === 'air' && r.tum <= 0 && v > 5) { r.boost = max(r.boost, .45); r.boostK = max(r.boostK, 1.18); } r.trick = 0; r.ramp = 0; r.shot = 0; this.e('land', r, { v }); }
     /* areas and ramps under the feet */
     ground(r, F, dt) {
       for (const o of this.T.near(r.s)) { const c = TT.KINDS[o.kind].cls; if (c !== 'area' && c !== 'gap' && c !== 'ramp' && c !== 'fling') continue; const ds = r.s - o.s, dx = r.x - o.x; if (abs(ds) > o.hl || abs(dx) > o.hw + .12) continue; if (c === 'fling') { if (!r.finish) this.fling(r, o); return; }
-        if (r.veil > 0 && TT.KINDS[o.kind].area !== 'boost' && c !== 'ramp') { if (c === 'gap') r.veil = max(r.veil, .1); continue; } if (c === 'gap') { if (abs(ds) < o.hl - .25 && !r.finish) { if (r.shield > 0) { r.shield = 0; this.e('pop', r); r.vy = 7.5; r.air = 1; } else if (r.P === 'float' && !(r.floatT > this.t)) { r.floatT = this.t + 9; r.vy = 6.2; r.air = 1; this.e('floats', r); } else { r.splash = r.P === 'swim' ? .5 : 1.05; r.back = o.s + o.hl + .6; r.v = 0; r.combo = 0; r.dashT = r.boost = 0; r.hits++; r.stain = 0; this.e('splash', r, { s: r.s, x: r.x }); } } return; }
+        if (r.veil > 0 && TT.KINDS[o.kind].area !== 'boost' && c !== 'ramp') { if (c === 'gap') r.veil = max(r.veil, .1); continue; } if (c === 'gap') { if (abs(ds) < o.hl - .25 && !r.finish) { if (r.shield > 0) { r.shield = 0; this.e('pop', r); r.vy = 7.5; r.air = 1; } else if (r.P === 'float' && !(r.floatT > this.t)) { r.floatT = this.t + 9; r.vy = 6.2; r.air = 1; this.e('floats', r); } else { r.splash = r.P === 'swim' ? .5 : 1.05; r.back = o.s + o.hl + .6; r.v = 0; r.combo = 0; r.dashT = r.boost = 0; r.hits++; r.stain = 0; this.shift(r, -2); this.e('splash', r, { s: r.s, x: r.x }); } } return; }
         if (c === 'ramp') { const u = (ds + o.hl) / (2 * o.hl); r.y = o.h * u; r.surfY = r.y; if (u > .90 && r.v > 5) { r.air = 1; r.ramp = 1; r.trick = 0; r.vy = 6.4 + (r.v - 12) * .12 + (r.P === 'jump' ? .7 : 0); this.e('ramp', r); } return; }
         const a = TT.KINDS[o.kind].area; if (a === 'belt' || a === 'wind') { if (a === 'belt') { r.x += o.dir * 3.3 * dt; if (r.lastOn !== o.id) { r.lastOn = o.id; this.e('belt', r); } } continue; } if (a === 'boost') { if (!(r.pad > .5)) { this.e('pad', r); this.gain(r, .06); } r.pad = .95; r.safe = max(r.safe, .1); } else { if (r.on !== a) { if (r.lastOn !== o.id) { r.lastOn = o.id; this.e(a, r); } } r.on = a; if (a === 'mud') r.stain = min(1, (r.stain || 0) + dt * 1.6); if (a === 'water') r.stain = max(0, (r.stain || 0) - dt * 2); } }
       if (r.y > 0 && !r.air) { r.air = 1; r.vy = 0; }
     }
     pick(r, o) {
-      const k = o.kind; if (k === 'snack') { this.take(o, this.rule === 'snack' ? .9 : 9); r.snacks++; this.gain(r, .105); this.charge(r, .011); r.combo = r.comboT > 0 ? r.combo + 1 : 1; r.comboT = 1.1; this.e('snack', r, { o: o.id, n: r.combo }); }
+      const k = o.kind; if (k === 'snack') { this.take(o, this.rule === 'snack' ? .9 : 9); r.snacks++; this.gain(r, this.hap && this.hap.k === 'treats' ? .3 : .105); this.charge(r, .011); r.combo = r.comboT > 0 ? r.combo + 1 : 1; r.comboT = 1.1; this.e('snack', r, { o: o.id, n: r.combo }); }
       else if (k === 'big') { this.take(o, 14); r.snacks += 5; this.gain(r, 1); this.charge(r, .06); this.e('big', r, { o: o.id }); }
       else if (k === 'pawcoin') { if (r.bot || r.pup || !this.coins) return; this.take(o, 1e9); r.paws |= 1 << o.n; this.e('coin', r, { o: o.id, n: o.n }); }
       else if (k === 'box' && this.items) { this.take(o, 3.5); if (!r.item && !(r.spinT > 0)) { r.spinT = r.bot ? .9 : 1.15; } this.e('box', r, { o: o.id }); }
@@ -180,7 +181,7 @@
           if (this.knock(r, o.low ? 'trip' : 'crash', { kind: o.kind, vx: side * (glance ? 3.4 : 2.4) })) { if (!o.mv) r.s = min(r.s, o.cs - o.hl - L * .4); } else if (r.safe > 0) this.take(o, 9), this.e('smash', r, { o: o.id, s: o.cs, x: o.cx }); continue;
         }
         /* a near miss: past a hard thing with a hand's width to spare, or just over it */
-        if (c === 'hard' && !r.finish && r.tum <= 0 && r.safe <= 0 && !o.along && r.v > 8 && as < .5 && !(r.lastNear === o.id && r.lastNearT > t)) { const side = ax - o.hw - W; if ((side > 0 && side < .55 && r.y < o.h) || (K.low !== 1 && ax < o.hw && r.y > o.h * .8 && r.y < o.h + .55)) { r.lastNear = o.id; r.lastNearT = t + 2; r.near++; this.gain(r, .13); this.charge(r, .045); this.e('near', r, { x: o.cx, side: Math.sign(o.cx - r.x) }); } }
+        if (c === 'hard' && !r.finish && r.tum <= 0 && r.safe <= 0 && !o.along && r.v > 8 && as < .5 && !(r.lastNear === o.id && r.lastNearT > t)) { const side = ax - o.hw - W; if ((side > 0 && side < .55 && r.y < o.h) || (K.low !== 1 && ax < o.hw && r.y > o.h * .8 && r.y < o.h + .55)) { r.lastNear = o.id; r.lastNearT = t + 2; r.near++; this.push(r, .12); this.gain(r, .13); this.charge(r, .045); this.e('near', r, { x: o.cx, side: Math.sign(o.cx - r.x) }); } }
       }
     }
     /* running close behind someone saves strength */

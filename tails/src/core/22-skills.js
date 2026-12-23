@@ -3,8 +3,8 @@
   'use strict';
   const TT = g.TT, { clamp, lerp, damp } = TT, abs = Math.abs, min = Math.min, max = Math.max, sin = Math.sin, cos = Math.cos, C = TT.RULES, P = TT.Race.prototype;
   /* seconds each skill lasts */
-  TT.SKILLS = { wallow: 3.6, gale: 3, lane: 1.2, lives: 8, moon: 3.2, fleece: 5, steam: 1.4, boo: 1, steal: 1.6, glide: 4, spikes: 5, rollup: 3, surf: 4, icepath: 4, leaps: 5, roar: 1 };
-  const FAST = { wallow: 1.24, gale: 1.37, lane: 1.4, lives: 1.12, glide: 1.26, spikes: 1.16, rollup: 1.27, surf: 1.25, icepath: 1.3, fleece: 1.10, boo: 1.2, steal: 1.45, roar: 1.35, steam: 1.1 };
+  TT.SKILLS = { wallow: 3.6, gale: 3, lane: 1.2, lives: 8, moon: 3.2, fleece: 5, steam: 1.4, boo: 1, steal: 1.6, glide: 4, spikes: 5, rollup: 3, surf: 4, icepath: 4, leaps: 5, roar: 1, chomp: 4.5 };
+  const FAST = { wallow: 1.24, gale: 1.37, lane: 1.4, lives: 1.12, glide: 1.26, spikes: 1.16, rollup: 1.27, surf: 1.25, icepath: 1.3, fleece: 1.10, boo: 1.2, steal: 1.45, roar: 1.35, steam: 1.1, chomp: 1.17 };
   const boost = (r, t, k) => { r.boost = max(r.boost, t); r.boostK = max(r.boostK, k); };
   Object.assign(P, {
     skill(r) {
@@ -28,7 +28,7 @@
     give(r, k) { if (!this.items && !k) { boost(r, 1.4, 1.35); return; } r.spinT = 0; r.item = k || this.draw(r); r.itemAt = this.t; this.e('item', r, { k: r.item }); },
     hop(r) { r.lj = this.t; r.vy = 6.7; r.air = 1; r.y += .02; r.trick = 0; boost(r, .62, 1.42); this.e('jump', r); this.e('hop', r); },
     /* breaks what stands between a and b and stops what flies there */
-    clear(r, a, b, most) { const T = this.T, L = new Set(); let n = 0; for (let s = a; s <= b; s += 1.5) for (const q of T.near(s)) L.add(q); for (const q of L) { const c = TT.KINDS[q.kind].cls; if ((c !== 'hard' && c !== 'soft' && c !== 'light') || this.isGone(q)) continue; if (q.mv) { T.at(q, this.t); if (q.on === 0) continue; } else { q.cs = q.s; q.cx = q.x; q.cy = q.y; } if (q.cs < a || q.cs > b) continue; if (n++ >= most) break; const live = TT.KINDS[q.kind].live; this.take(q, live ? 5 : 9); this.e(live ? 'shoo' : 'smash', r, { o: q.id, s: q.cs, x: q.cx, b: r.id }); } for (const q of this.shots) if (q.by !== r.id && q.s > a && q.s < b) { q.dead = 1; this.e('shotgone', null, { id: q.id, k: q.k, s: q.s, x: q.x, hit: 1 }); } },
+    clear(r, a, b, most, lane) { const T = this.T, L = new Set(); let n = 0; for (let s = a; s <= b; s += 1.5) for (const q of T.near(s)) L.add(q); for (const q of L) { const c = TT.KINDS[q.kind].cls; if ((c !== 'hard' && c !== 'soft' && c !== 'light') || this.isGone(q)) continue; if (q.mv) { T.at(q, this.t); if (q.on === 0) continue; } else { q.cs = q.s; q.cx = q.x; q.cy = q.y; } if (q.cs < a || q.cs > b || (lane !== undefined && (abs(q.cx - lane) > q.hw + 1.1 || q.cy > 1.6))) continue; if (n++ >= most) break; const live = TT.KINDS[q.kind].live; this.take(q, live ? 5 : 9); this.e(live ? 'shoo' : 'smash', r, { o: q.id, s: q.cs, x: q.cx, b: r.id }); } for (const q of this.shots) if (q.by !== r.id && q.s > a && q.s < b && (lane === undefined || abs(q.x - lane) < 1.3) && q.k !== 'pad') { q.dead = 1; n++; this.e('shotgone', null, { id: q.id, k: q.k, s: q.s, x: q.x, hit: 1 }); } return n; },
     /* leaves something on the road, or throws it: seen on every phone */
     put(r, k, s, x, v) { const o = { k, s, x, v: v || 0, id: this.nid(r) }; this.e('drop', r, o); this.spawn(r, o, 0); },
     spawn(r, o, l) { const k = o.k, q = { id: o.id, k, x: o.x, y: 0, by: r.id, t: l, s: o.s, v: 0 }; if (k === 'pad') q.life = 9 - l; else if (k === 'puddle' || k === 'icepatch') q.life = 8 - l; else if (k === 'pea') { q.v = o.v; q.s += o.v * l; q.life = 1.5 - l; q.y = .5; } else return; this.shots.push(q); },
@@ -37,7 +37,7 @@
       if (this.skills && this.t > 0 && !r.finish) this.charge(r, dt / 23 * (1 + (r.place - 1) * .07));
       if (this.sw.party && this.items && !r.item && !(r.spinT > 0) && !r.finish && (r.partyT = (r.partyT === undefined ? 2 + r.id * .4 : r.partyT) - dt) <= 0) { r.partyT = 4.5; r.spinT = .9; }
       if (this.sw.giant && !r.finish && (r.giantT = (r.giantT === undefined ? this.r.r(4, 14) : r.giantT) - dt) <= 0) { r.giantT = this.r.r(9, 17); r.big = max(r.big, 4); r.sleep = 0; }
-      if (r.sk > 0) { const k = r.K; if (k === 'wallow' || k === 'icepath') { r.dropT -= dt; if (r.dropT <= 0 && !r.air) { r.dropT = k === 'wallow' ? .5 : .32; this.put(r, k === 'wallow' ? 'puddle' : 'icepatch', r.s - 1.6, r.x); } } else if (k === 'gale') { let n = 0; for (const q of this.R) if (q !== r && q.s < r.s) n++; if (r.pass !== undefined && n > r.pass && r.sk < 5) { r.sk += .7; r.skD = max(r.skD, r.sk); boost(r, r.sk, 1.37); this.e('pass', r); } r.pass = n; } } else r.pass = undefined;
+      if (r.sk > 0) { const k = r.K; if (k === 'chomp') { if (this.tick % 3 === 0) this.chomp(r); } else if (k === 'wallow' || k === 'icepath') { r.dropT -= dt; if (r.dropT <= 0 && !r.air) { r.dropT = k === 'wallow' ? .5 : .32; this.put(r, k === 'wallow' ? 'puddle' : 'icepatch', r.s - 1.6, r.x); } } else if (k === 'gale') { let n = 0; for (const q of this.R) if (q !== r && q.s < r.s) n++; if (r.pass !== undefined && n > r.pass && r.sk < 5) { r.sk += .7; r.skD = max(r.skD, r.sk); boost(r, r.sk, 1.37); this.e('pass', r); } r.pass = n; } } else r.pass = undefined;
       if (r.peas > 0 && (r.peaT = (r.peaT || 0) - dt) <= 0) { r.peaT = .16; r.peas--; this.put(r, 'pea', r.s + .8, r.x, max(r.v, 11) + 17); }
       if (r.magnet > 0) for (let d = -1; d <= 7; d += 4) for (const o of this.T.near(r.s + d)) if ((o.kind === 'snack' || o.kind === 'big' || (o.kind === 'box' && !r.item && !(r.spinT > 0))) && !this.isGone(o) && o.s - r.s > -1.5 && o.s - r.s < 3.2) this.pick(r, o);
       for (const o of this.T.near(r.s)) if (o.kind === 'wind' && abs(r.s - o.s) < o.hl && r.tum <= 0) { r.x += o.dir * (r.air ? 3.4 : 2.1) * (r.big > 0 || r.P === 'calm' ? .4 : 1) * dt; if (r.lastWind !== o.id) { r.lastWind = o.id; this.e('gust', r); } }
@@ -62,6 +62,7 @@
     /* the newer thrown and dropped things. true = done with it */
     fly2(q, dt) {
       const T = this.T, t = this.t, hit = (r, a, b, h) => !r.pup && !r.finish && !(r.splash > 0) && !(r.veil > 0) && !(r.rocket > 0) && r.y < (h || .5) && abs(r.s - q.s) < a && abs(r.x - q.x) < b && !(r.id === q.by && q.t < 1.4), end = () => { q.dead = 1; this.e('shotgone', null, { id: q.id, k: q.k, s: q.s, x: q.x, hit: 1 }); }, score = r => { const b = this.R[q.by]; if (b && b !== r) this.e('scored', b, { on: r.id, k: q.k }); };
+      if (q.k === 'stray') return this.flyStray(q, dt);
       if (q.k === 'pad') { for (const r of this.R) if (!r.pup && !r.air && !r.finish && abs(r.s - q.s) < 1.7 && abs(r.x - q.x) < (r.id === q.by ? 2.2 : 1.25)) { if (!(r.pad > .5)) this.e('pad', r); r.pad = r.id === q.by ? 1.25 : .8; } return true; }
       if (q.k === 'puddle') { for (const r of this.R) if (r.id !== q.by && !q['h' + r.id] && !r.air && hit(r, 1.5, 1.35)) { q['h' + r.id] = 1; if (r.P === 'mud') { boost(r, .8, 1.2); continue; } if (r.dashT > 0 || r.big > 0 || r.safe > 1) continue; r.mudT = max(r.mudT, .9); r.stain = min(1, r.stain + .5); r.combo = 0; this.e('mud', r); score(r); } return true; }
       if (q.k === 'icepatch') { for (const r of this.R) if (r.id !== q.by && !r.air && hit(r, 1.6, 1.4)) { r.on = 'ice'; if (q['h' + r.id] || r.P === 'skate' || r.P === 'calm' || r.dashT > 0 || r.big > 0) continue; q['h' + r.id] = 1; if (!(r.skidT > t)) { r.skidT = t + 2.5; r.vx += Math.sign(r.vx || (r.id % 2 ? 1 : -1)) * 3.6; r.slow = max(r.slow, .4); this.e('ice', r); score(r); } } return true; }
@@ -84,6 +85,7 @@
     touch(a, b) {
       const t = this.t; for (const [p, q] of [[a, b], [b, a]]) {
         if (p.sk > 0 && (p.K === 'spikes' || p.K === 'fleece' || p.K === 'rollup') && !q.pup && !q.finish && q.tum <= 0 && !(q.big > 0) && !(q.sk > 0)) { const sd = Math.sign(q.x - p.x || (q.id % 2 ? 1 : -1)); if (p.K !== 'fleece') { if (this.knock(q, 'spin', { kind: p.K })) { q.vx = sd * 4; this.e('scored', p, { on: q.id, k: p.K }); } } else if (!(q.bT > t)) { q.bT = t + .6; q.vx = sd * 6; q.v *= .85; this.e('shoved', q, { by: p.id }); } }
+        if (p.P === 'tail' && !q.pup && !q.finish && q.s < p.s - .25 && p.tum <= 0 && p.v > 6 && !(q.big > 0) && !(q.dashT > 0) && !(q.tailT > t) && !(q.safe > 0)) { q.tailT = t + 3; q.vx = Math.sign(q.x - p.x || (q.id % 2 ? 1 : -1)) * 5; q.v *= .80; this.e('shoved', q, { by: p.id, k: 'tail' }); }
         if (p.wet > 0 && !(p.wetT > t) && !(q.wet > 0) && !(q.wetT > t)) { p.wetT = q.wetT = t + 1.2; const w = p.wet; if (!p.pup) p.wet = 0; if (!q.pup && !this.guard(q, -1)) { q.wet = w; this.e('rained', q, { by: p.id }); } }
       } return false;
     },
@@ -91,7 +93,7 @@
     rules(dt) {
       const t = this.t, R = this.R; if (this.boss) { const b = this.boss, r = R[0], gap = r.s - b.s, want = (10.6 + min(12, t * .05)) * this.pace; b.v = damp(b.v, r.finish ? 9 : want + max(0, gap - 20) * .4, 2, dt); b.s += b.v * dt; b.x = damp(b.x, r.x * .5, 1.2, dt); if (gap < 2.4 && !r.finish && !b.got) { b.got = 1; this.e('gotcha', r); } }
       if (!this.auth || !this.rule) return;
-      if (this.rule === 'out') { const L = R.filter(r => !r.finish); if (L.length > 1 && t >= this.nextOut) { this.nextOut += (R.length > 4 ? 8.6 : 12) / this.pace; const r = L.reduce((a, q) => q.s < a.s ? q : a); this.kick(r, L.length); this.e('out', r, { place: r.place }); if (L.length === 2) { const w = L.find(q => q !== r); this.crownWin(w); } } }
+      if (this.rule === 'out') { const L = R.filter(r => !r.finish); if (L.length > 1 && t >= this.nextOut) { this.nextOut += (R.length > 4 ? 6.8 : 10) / this.pace; const r = L.reduce((a, q) => q.s < a.s ? q : a); this.kick(r, L.length); this.e('out', r, { place: r.place }); if (L.length === 2) { const w = L.find(q => q !== r); this.crownWin(w); } } }
       else if (this.crown) { const c = this.crown, h = R[c.by]; if (h && (h.finish || h.tum > 0 || h.splash > 0)) this.loose(h.s + 9, h.x * .4); else if (h) { h.hold += dt; if (t > c.t) for (const q of R) if (q !== h && !q.finish && q.tum <= 0 && abs(q.s - h.s) < 1.15 && abs(q.x - h.x) < .95) { this.crownTo(q); break; } } else { const lead = max(...R.filter(q => !q.finish).map(q => q.s), -99); if (lead > -99) { const back = min(...R.filter(q => !q.finish).map(q => q.s)); if (c.s < back - 1) this.loose(lead + 16, 0); } if (t > c.t) for (const q of R) if (!q.finish && q.tum <= 0 && abs(q.s - c.s) < 1 && abs(q.x - c.x) < 1.1) { this.crownTo(q); break; } } }
     },
     kick(r, place) { r.out = ++this.outs; r.finish = 9000 - this.outs; r.place = place; r.boost = r.dashT = r.sk = r.rocket = 0; r.item = null; this.done++; if (this.crown && this.crown.by === r.id) this.crown.by = -1; },

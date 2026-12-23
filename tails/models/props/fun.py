@@ -249,6 +249,15 @@ def steak():
         q = line([(x, y, 0) for x, y in p], 8); D = np.min(np.linalg.norm(q[:, None, :2] - o0[None], axis=2), 1); q[:, 2] = np.interp(D, [.05, .095, .15, .25], [.0655, .0755, .0815, .084]); T = unit(np.gradient(q, axis=0)); N = np.cross([0, 0, 1.0], T); ww = w * .8 * sin(np.linspace(.12, pi - .12, 8))[:, None] ** .6; o.append(clean(out_z(sheet([q - N * ww, q + A([0, 0, .0035]), q + N * ww], FAT1, gloss=.6))))
     m = join(*o); bk = m.copy(); bk.v = bk.v * V(1, 1, -1); bk.nn = bk.nn * V(1, 1, -1); bk.f = bk.f[:, ::-1]; m = join(m, bk); BN0, BN1 = V(.86, .76, .60), V(.99, .96, .88); bone = clean(sdf(model(S.cone((-.10, .40, 0), (-.40, .17, 0), .056, .050), (S.ell((-.440, .185, 0), (.066, .066, .060)), .04), (S.ell((-.385, .108, 0), (.066, .066, .060)), .04)), 380, .015, color=lambda v, n: mix(np.broadcast_to(BN0, v.shape), BN1, smooth(-.7, .5, n[:, 1] + .4 * np.abs(n[:, 2]))), gloss=.4)).move(0, -.5, 0); g = np.linspace(0, 2 * pi, 13)
     return snack(join(m, bone).turn(0, 0, 4), .60)
+def melon():
+    """a slice of watermelon for the crocodile, the rind below, seeds on both faces"""
+    h = .062; F1, F2, PK, WH, G1, G0 = V(.98, .24, .22), V(.90, .13, .15), V(.99, .62, .52), V(.96, .97, .80), V(.50, .76, .30), V(.05, .30, .12); a = np.linspace(-37, 37, 29); a = np.radians(a); row = [(.012, h, F1), (.10, h, F1), (.20, h, F1), (.30, h, F2), (.375, h, F2), (.392, h, PK), (.405, h, WH), (.425, h, WH), (.436, h, G1), (.452, h * .98, G1), (.466, h * .72, G0), (.474, h * .3, G0)]
+    row = row + [(r, -z, c) for r, z, c in row[::-1]]; P = np.stack([np.stack([sin(a) * r, -cos(a) * r, a * 0 + z], 1) for r, z, c in row]); st = .5 + .5 * np.sign(sin(a * 25 + .6)); C = np.stack([np.zeros((len(a), 3)) + c if np.abs(c - G0).max() > .01 else np.zeros((len(a), 3)) + G0 * (1 - .0 * st[:, None]) + (V(.22, .54, .20) - G0) * st[:, None] for r, z, c in row]); m = out(clean(sheet(P, C, sharp=50, gloss=.62))); o = [m]
+    for i in (0, -1): n = len(row) // 2; Q = np.stack([P[:n, i], P[n:, i][::-1]], 1); s = sheet(Q, np.stack([np.stack([c, c]) for r, z, c in row[:n]]), gloss=.5); s = clean(s); f = s.f[0]; nn = np.cross(s.v[f[1]] - s.v[f[0]], s.v[f[2]] - s.v[f[0]]); s.f = s.f if nn[0] * (-1 if i == 0 else 1) > 0 else s.f[:, ::-1]; s.nn = None; o.append(s)
+    for r, d in ((.16, (0,)), (.235, (-15, 15)), (.30, (-27, 0, 27)), (.345, (-13, 13))):
+        for q in d:
+            for z in (-1, 1): b = np.radians(q); g = ball(.021, (.10, .05, .045), (0, 0, 0), 1, gloss=.95); g.v = g.v * V(.72, 1.25, .5).astype(F); o.append(g.turn(0, 0, q).move(sin(b) * r, -cos(b) * r, z * h))
+    return snack(join(*o).move(0, .24, 0).turn(0, 0, 10), .60)
 # ---------- toys on the road
 def bulbs(P, r=.045): o = []; [o.append(ball(r, (1.0, .84, .46), p, 1, gloss=.8)) for p in P]; m = join(*o); m.glow = m.glow * 0 + F(.75); return m
 def tramp():
@@ -332,5 +341,5 @@ def fanblade():
         x = np.linspace(-1, 1, k); P = np.stack([np.stack([rr * (1 - .05 * x * x) + 0 * x, x * ww / 2 + .10 * rr, -x * ww * .30 - .03 * x * x], 1) for rr, ww in zip(r, w)]); c = [TEAL1, IVORY][i % 2]; C = np.stack([np.zeros((k, 3)) + (c if rr < .70 else GOLD1) for rr in r]); P2 = P - A([0, 0, .022]); b = [sheet(P, C, sharp=60, gloss=.5), sheet(P2, C * .94, flip=True, sharp=60, gloss=.5)]; e = lambda Q: np.concatenate([Q[:, 0], Q[-1, 1:], Q[::-1, -1][1:]]); b.append(sheet(np.stack([e(P), e(P2)]), e(C) * .85, gloss=.3) if 0 else sheet(np.stack([e(P), e(P2)]), np.stack([e(C) * .85] * 2), gloss=.3)); m = clean(join(*b)); o.append(m.turn(0, 0, i * 90))
     h = turned([(0, -.13), (.09, -.125), (.135, -.09), (.15, -.05), (.15, .05), (.135, .09), (.09, .125), (0, .13)], GOLD, 20).turn(90, 0, 0); o.append(brass(h)); m = join(*o); m.glow += .14; return dict(mesh=m, meta=dict(two=1, ground=False, aofar=.5))
 PROPS = dict(magnet=magnet, rocket=rocket, mirror=mirror_, fake=fake, cloud=cloud, blocks=blocks, tbrick0=lambda: tbrick(0), tbrick1=lambda: tbrick(1), tbrick2=lambda: tbrick(2), peas=peas, pea=pea, frisbee=frisbee, pawcoin=pawcoin,
-    snack_fox=grapes, snack_duckling=corn, snack_hedgehog=strawberry, snack_panda=cane, snack_otter=clam, snack_penguin=prawn, snack_deer=deer, snack_tiger=steak,
+    snack_fox=grapes, snack_duckling=corn, snack_hedgehog=strawberry, snack_panda=cane, snack_otter=clam, snack_penguin=prawn, snack_deer=deer, snack_tiger=steak, snack_croc=melon,
     tramp=tramp, hoop=hoop, cannon=cannon, spinpost=spinpost, spinarm=spinarm, fan=fan, fanblade=fanblade, dropnut=dropnut)

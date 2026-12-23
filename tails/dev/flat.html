@@ -1,0 +1,6 @@
+<!doctype html><meta charset="utf-8"><title>flat pictures</title><style>@font-face{font-family:TTSpeed;src:url(../assets/speed.woff2)}body{margin:0;background:#e9d6a4}</style><canvas id="c"></canvas>
+<script src="../src/core/00-math.js"></script><script src="../src/app/45-flatart.js"></script><script>
+/* all animals as balls (four turns) and as runners. ?c=a|b|c */
+const FA = TT.FlatArt, K = Object.keys(FA.C), co = new URLSearchParams(location.search).get('c') || 'a', S = 116, cv = document.getElementById('c'); cv.width = K.length * S; cv.height = S * 6; const X = cv.getContext('2d');
+K.forEach((k, i) => { [0, .9, 2.6, 4.4].forEach((a, j) => { X.save(); X.translate(i * S + S / 2, j * S + S * .6); FA.ball(X, k, co, 32, FA.roll(FA.eye(), j ? .25 : 0, a)); X.restore(); }); X.save(); X.translate(i * S + S / 2, 4 * S + S * .5); FA.runner(X, k, co, 34, 1.2, {}); X.restore(); X.save(); X.translate(i * S + S / 2, 5 * S + S * .5); if (i < 6) FA.up(X, ['shield', 'magnet', 'slow', 'tiny', 'x2', 'heart'][i], 70); else if (i < 14) FA.snack(X, ['apple', 'bone', 'fish', 'carrot', 'leaf', 'berry', 'corn', 'melon'][i - 6], 80); X.restore(); }); window.READY = 1;
+</script>

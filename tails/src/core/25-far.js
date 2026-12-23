@@ -4,7 +4,7 @@
   'use strict';
   const TT = g.TT, { clamp, damp } = TT, exp = Math.exp, abs = Math.abs, round = Math.round, G = TT.RULES.G, ON = ['road', 'edge', 'mud', 'water', 'ice'];
   /* what else can be seen of a runner. Times in seconds, they run down on both sides */
-  const FL = ['tum', 'spin', 'dashT', 'boost', 'pad', 'hot', 'big', 'shield', 'sleep', 'chicks', 'flat', 'mudT', 'splash', 'safe', 'spinT', 'slip', 'stain', 'leap', 'veil', 'pull', 'tug', 'bees', 'sticky', 'drum', 'sk', 'warm', 'magnet', 'rocket', 'mirror', 'wet', 'peas', 'hold'], KEEP = { slip: 1, stain: 1, hold: 1, peas: 1 };
+  const FL = ['tum', 'spin', 'dashT', 'boost', 'pad', 'hot', 'big', 'shield', 'sleep', 'chicks', 'flat', 'mudT', 'splash', 'safe', 'spinT', 'slip', 'stain', 'leap', 'veil', 'pull', 'tug', 'bees', 'sticky', 'drum', 'sk', 'warm', 'magnet', 'rocket', 'mirror', 'wet', 'peas', 'hold', 'dr'], KEEP = { slip: 1, stain: 1, hold: 1, peas: 1, dr: 1 };
   /* one runner as a list of whole numbers. t = the clock of the race */
   TT.packRun = (r, t) => { const a = [r.g, round(t * 1000), round(r.s * 100), round(r.x * 100), round(r.y * 100), round((r.s - r.ps) * 6000), round((r.x - r.px) * 6000), round(r.vy * 100), round(r.st * 100), Math.max(0, ON.indexOf(r.on)) | (r.air ? 8 : 0) | (r.trick ? 16 : 0) | (r.ramp ? 32 : 0), r.snacks]; FL.forEach((k, i) => { if (r[k] > .005) a.push(i, round(Math.min(r[k], 600) * 50)); }); return a; };
   /* takes in such a list. Older news than what is known already is dropped */

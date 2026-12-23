@@ -46,6 +46,8 @@
   TT.wearFor = (kind, n) => !!W[n] && (!W[n][2] || W[n][2] === kind);
   /* the set that is worn completely, or '' */
   TT.setOf = (kind, w) => { for (const [id, , , ps] of S[kind] || []) if (Object.keys(ps).every(p => w && w[p] === kind + '_' + ps[p][0])) return id; return ''; };
-  /* ribbons and bits that are left behind when running: name -> price */
-  TT.TRAILS = { hearts: 120, stars: 150, petals: 150, bubbles: 180, leaves: 120, snow: 180, notes: 200, rainbow: 500 };
+  /* what is left behind when running: name -> how many paw coins open it */
+  TT.TRAILS = { hearts: 3, petals: 7, leaves: 12, stars: 17, bubbles: 23, snow: 30, notes: 38, rainbow: 48 };
+  /* how close an animal is to its player: points needed for level 1 to 5 */
+  TT.BOND = [0, 4, 11, 22, 40];
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -33,6 +33,15 @@ float tShadow(vec3 w){
   return mix(1.0, s * .25, edge * uShP.w);
 #endif
 }
+/* the same with a single look: enough for hair, where many layers lie over each other */
+float tShadow1(vec3 w){
+#ifdef NOSHADOW
+  return 1.0;
+#else
+  if (uShP.z < .5) return 1.0;
+  vec3 c = (uShM * vec4(w, 1.0)).xyz; vec2 e = abs(c.xy - .5) * 2.0; float edge = smoothstep(1.0, .86, max(e.x, e.y)); if (edge <= 0.0 || c.z > 1.0) return 1.0; return mix(1.0, texture(uShT, vec3(c.xy, c.z - uShP.y)), edge * uShP.w);
+#endif
+}
 vec3 tAmb(vec3 N, float ao){ return mix(uGround, uSky, N.y * .5 + .5) * mix(.32, 1.0, ao); }
 vec3 tLight(vec3 alb, vec3 N, float ao, float wrap, float sh){ float k = clamp((dot(N, uSun) + wrap) / (1.0 + wrap), 0.0, 1.0); return alb * (tAmb(N, ao) + uSunC * k * sh * mix(.6, 1.0, ao)); }` + tone + `
 vec3 tFog(vec3 c, vec3 w){ vec3 q = w - cameraPosition; float d = length(q), f = 1.0 - exp(-pow(max(d - uFogP.y, 0.0) * uFogP.x, 1.5)); return mix(c, mix(uFogC, uFogS, pow(clamp(dot(q / d, uSun), 0.0, 1.0), uFogP.z)), f * uFogP.w); }
@@ -54,10 +63,12 @@ vec4 tOut(vec3 c, vec3 w, float a){ return vec4(tTone(tFog(c, w) * uExpo), a); }
   TT.nightOf = W => { if (!W.night) return W; const o = Object.assign({}, W); for (const k in W.night) { const v = W.night[k]; o[k] = v && typeof v === 'object' && !Array.isArray(v) && W[k] && typeof W[k] === 'object' ? Object.assign({}, W[k], v) : v; } return o; };
   /* the drawing surface. The canvas has no see-through channel of its own: hair and leaves write a coverage value there, and the page would shine through them */
   TT.makeRenderer = function (cv, o) {
-    o = o || {}; const at = { alpha: false, antialias: o.aa !== false, depth: true, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!o.keep }, gl = cv.getContext('webgl2', at); if (!gl) return null;
+    o = o || {}; const at = { alpha: false, antialias: o.aa !== false, depth: true, stencil: false, premultipliedAlpha: true, powerPreference: o.calm ? 'default' : 'high-performance', preserveDrawingBuffer: !!o.keep }, gl = cv.getContext('webgl2', at); if (!gl) return null;
     TT.MSAA = gl.getParameter(gl.SAMPLES) > 1; // smooth see-through edges need several samples per point
     const r = new THREE.WebGLRenderer({ canvas: cv, context: gl, antialias: at.antialias, alpha: false, stencil: false, preserveDrawingBuffer: at.preserveDrawingBuffer }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.autoClear = false; r.info.autoReset = false; TT.R = r; return r;
   };
+  /* sends only the first n numbers of a list that changes with every picture to the graphics chip */
+  TT.send = (b, n) => { if (!n) return; b.clearUpdateRanges(); b.addUpdateRange(0, n); b.needsUpdate = true; };
   TT.clamp = (x, a, b) => x < a ? a : x > b ? b : x; TT.lerp = (a, b, t) => a + (b - a) * t; TT.sstep = (a, b, x) => { x = TT.clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   TT.damp = (a, b, k, dt) => b + (a - b) * Math.exp(-k * dt);
 })();

@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   const { clamp, lerp } = TT, T = TT.T, St = TT.Store, In = TT.In, UI = TT.UI, h = TT.h, I = TT.icon, C = 2 * Math.PI * 41;
+  /* starts a small animation from the beginning. Taking the class away and putting it back in the next picture is much cheaper than asking the browser to lay out the page in between */
+  const again = (e, c) => { e.classList.remove(c); requestAnimationFrame(() => e.classList.add(c)); };
   class Hud {
     constructor(sc) {
       this.sc = sc; const R = sc.race.R, me = this.me = sc.me; this.q = []; this.at = {}; this.heads = sc.mode === 'endless' ? [] : R.slice().reverse().map(r => { const e = UI.face(r.kind, r.coat, r === me ? 'me' : ''); e.r = r; return e; });
@@ -27,7 +29,7 @@
     set(k, v, f) { if (this.at[k] === v) return; this.at[k] = v; f(v); }
     frame(race, dt) {
       const r = this.me, L = race.T.len, sc = this.sc; this.f = (this.f || 0) + 1; if (this.f % 3 === 0) { const t = r.finish || Math.max(0, race.t); this.set('t', Math.floor(t * 10), v => { const s = v / 10, m = Math.floor(s / 60), q = s - m * 60; this.tm.textContent = m + ':' + (q < 10 ? '0' : '') + q.toFixed(1); }); }
-      if (this.bib && race.t > .6 && !r.finish) this.set('p', r.place, v => { const b = this.bib.querySelector('b'); b.textContent = v; this.bib.dataset.p = v; this.bib.classList.remove('flip'); void this.bib.offsetWidth; this.bib.classList.add('flip'); });
+      if (this.bib && race.t > .6 && !r.finish) this.set('p', r.place, v => { const b = this.bib.querySelector('b'); b.textContent = v; this.bib.dataset.p = v; again(this.bib, 'flip'); });
       if (this.f % 4 === 0) { const mq = r.s / L, near = clamp((mq - .80) / .17, 0, 1); /* the runners are only metres apart: the gaps are drawn much wider than they are, so that the heads can be told apart; near the line they are true */ for (const e of this.heads) { const d = e.r.s - r.s, q = clamp(lerp(mq + (d < 0 ? -1 : 1) * (1 - Math.exp(-Math.abs(d) / 11)) * .32, e.r.s / L, near), 0, 1); this.set('h' + e.r.id, Math.round(q * 400), v => { e.style.setProperty('--at', v / 4 + '%'); }); } this.goals(race, r, sc); if (sc.mode === 'endless') this.set('d', Math.floor(Math.max(0, r.s)), v => { this.el.querySelector('.dist b').textContent = v; }); }
       this.set('e', Math.round(r.energy * 50), v => { const k = v / 50 / 3; this.ring.setAttribute('stroke-dasharray', (k * C).toFixed(1) + ' ' + C.toFixed(1)); this.dash.classList.toggle('can', v >= 50); this.dash.classList.toggle('full', v >= 149); }); if (this.sk) { this.set('sp', r.sk > 0 ? -Math.round(r.sk / (r.skD || 1) * 50) : Math.round(r.pow * 50), v => { this.ring2.setAttribute('stroke-dasharray', (Math.abs(v) / 50 * C).toFixed(1) + ' ' + C.toFixed(1)); this.sk.classList.toggle('can', v >= 50); this.sk.classList.toggle('run', v < 0); }); } if (this.sp) this.speedo(race, r); this.set('dn', r.dashT > 0 ? 1 : 0, v => this.dash.classList.toggle('run', !!v));
       const it = r.spinT > 0 ? TT.ITEMS[Math.floor(race.t * 11) * 5 % TT.ITEMS.length] : r.item; this.set('i', it || '', v => { if (v) { const n = UI.ico(v); this.si.replaceWith(n); this.si = n; } this.slot.classList.toggle('on', !!v); }); this.set('is', r.spinT > 0 ? 1 : r.item ? 2 : 0, v => { this.slot.classList.toggle('spin', v === 1); this.slot.classList.toggle('got', v === 2); });
@@ -43,7 +45,7 @@
     hapOff() { this.hb.classList.remove('on'); this.hbT = setTimeout(() => this.el.classList.remove('haps'), 260); }
     /* the speedometer: the number, five gears, and how far it is to the next one */
     speedo(race, r) {
-      if (this.f % 4 === 0) this.set('v', r.finish ? -1 : TT.kmh(r.v), v => { if (v >= 0) this.spb.textContent = v; }); this.set('g5', r.gear, (v) => { const up = v > (this.g5 || 0); this.g5 = v; this.sp.dataset.g = v; this.sp.querySelectorAll('.gs i').forEach((e, i) => e.classList.toggle('on', i <= v)); this.sp.classList.remove('up', 'down'); void this.sp.offsetWidth; if (race.t > .5) this.sp.classList.add(up ? 'up' : 'down'); });
+      if (this.f % 4 === 0) this.set('v', r.finish ? -1 : TT.kmh(r.v), v => { if (v >= 0) this.spb.textContent = v; }); this.set('g5', r.gear, (v) => { const up = v > (this.g5 || 0); this.g5 = v; this.sp.dataset.g = v; this.sp.querySelectorAll('.gs i').forEach((e, i) => e.classList.toggle('on', i <= v)); this.sp.classList.remove('up', 'down'); if (race.t > .5) again(this.sp, up ? 'up' : 'down'); });
       if (this.f % 3 === 0) this.set('gm', r.gear > 3 ? 0 : Math.round(r.gm * 20), v => { const L = this.sp.querySelectorAll('.gs u'); L.forEach((e, i) => { e.style.transform = `scaleY(${i === r.gear + 1 ? v / 20 : 0})`; }); }); this.set('dr', r.dr >= 1.5 ? 2 : r.dr >= .6 ? 1 : 0, v => { this.sp.dataset.d = v; });
     }
     lose(n) { this.hearts.children[n].classList.add('off'); }

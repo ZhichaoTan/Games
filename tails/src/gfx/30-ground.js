@@ -55,6 +55,8 @@ void main(){
       k = 0; for (let r = 0; r < rows - 1; r++) for (let q = 0; q < cols - 1; q++) { const v = r * cols + q; I[k++] = v; I[k++] = v + 1; I[k++] = v + cols; I[k++] = v + 1; I[k++] = v + cols + 1; I[k++] = v + cols; }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('tc', new THREE.BufferAttribute(C, 4)); g.setIndex(new THREE.BufferAttribute(I, 1)); const m = new THREE.Mesh(g, this.mat); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; this.group.add(m); return this.parts[i] = m;
     }
+    /* makes one piece that will be needed later. false = there is nothing left to do */
+    next(s) { const T = this.T, i0 = Math.max(0, Math.floor((s - 16 - T.s0) / CH)), i1 = Math.min(this.parts.length - 1, T.len > 5000 ? i0 + 22 : 1e9); for (let i = i0; i <= i1; i++) if (!this.parts[i]) { this.build(i); return true; } return false; }
     /* shows the pieces between two places on the track */
     show(a, b) { const T = this.T, i0 = Math.max(0, Math.floor((a - T.s0) / CH)), i1 = Math.min(this.parts.length - 1, Math.floor((b - T.s0) / CH)); for (let i = 0; i < this.parts.length; i++) { const on = i >= i0 && i <= i1; if (on && !this.parts[i]) this.build(i); if (this.parts[i]) this.parts[i].visible = on; } }
     dispose() { for (const m of this.parts) if (m) m.geometry.dispose(); this.mat.dispose(); }

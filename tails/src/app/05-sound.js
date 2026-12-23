@@ -2,7 +2,8 @@
    Each sound is drawn once into a buffer while the game is idle after the first tap; play() only starts it. See the end of the file for what the game can call.
    Pitches in Hz, times in seconds, levels as heard: every sound is brought to a set loudness, so numbers in the tables can be compared. */
 var TT = window.TT || (window.TT = {});
-(function () {
+/* The same code runs twice: here, and in a helper thread that only draws the sounds (see hire), so that the pictures never wait for one */
+TT.sndCode = function (window) {
   'use strict';
   const M = Math, { sin, cos, tan, exp, pow, abs, min, max, floor, sqrt, log10, PI } = M, SR = 32000, T2 = PI * 2, N = 32, mix = (a, b, k) => a + (b - a) * k, lim = (x, a, b) => x < a ? a : x > b ? b : x;
 
@@ -487,18 +488,26 @@ var TT = window.TT || (window.TT = {});
     rooms = [0, .13, .3].map(k => k ? gain(vol.sfx, hp, gain(k, rv)) : gain(vol.sfx, hp)); mus = gain(vol.music, hp, gain(.12, rv)); duckG = gain(1, mus); return true;
   }
   /* drawing the sounds while the game is idle, a few thousandths of a second at a time */
-  const ORDER = () => { const u = 'tap back open swipe pop toggle error star tick buy unlock count go'.split(' '), k = [...u, ...Object.keys(S).filter(n => !u.includes(n))], q = []; for (const n of k) for (let i = 0; i < S[n][2]; i++) q.push(n + '#' + i); return q; };
-  let jobs = null; const part = k => { const i = k.lastIndexOf('#'); return [k.slice(0, i), +k.slice(i + 1)]; }, keep = (k, o) => { const b = ac.createBuffer(1, o.length, SR); b.getChannelData(0).set(o); BUF[k] = b; return b; }, first = l => { const m = l.filter(k => !BUF[k] && !(cur && cur.k === k)); if (m.length && jobs) { jobs = [...m, ...jobs.filter(k => !m.includes(k))]; pump(); } return !l.some(k => !BUF[k]); };
+  const ORDER = () => { const u = 'tap back open swipe pop toggle error star tick buy unlock count go'.split(' '), k = [...u, ...Object.keys(S).filter(n => !u.includes(n) && n.slice(0, 2) !== 'v:')], q = []; for (const n of k) for (let i = 0; i < S[n][2]; i++) q.push(n + '#' + i); return q; };
+  let jobs = null, wk = null, out = 0; const SENT = {}, WAIT = {}, part = k => { const i = k.lastIndexOf('#'); return [k.slice(0, i), +k.slice(i + 1)]; }, keep = (k, o) => { const b = ac.createBuffer(1, o.length, SR); b.getChannelData(0).set(o); BUF[k] = b; return b; }, first = l => { const m = l.filter(k => !BUF[k] && !(cur && cur.k === k)); if (m.length && jobs) { jobs = [...m, ...jobs.filter(k => !m.includes(k))]; pump(); } return !l.some(k => !BUF[k]); };
   const whole = k => { const [n, i] = part(k), g = make(S[n], i, i + 7); let r; do r = g.next(); while (!r.done); return r.value; };
+  /* the voices of these animals will be needed soon; the others are drawn when somebody asks for them */
+  const cast = L => { const q = []; for (const a of L) for (const n of Object.keys(S)) if (n.startsWith('v:' + a + ':')) q.push(n + '#0'); if (jobs) { jobs.push(...q.filter(k => !BUF[k] && !SENT[k] && !jobs.includes(k))); pump(); } else early = L; };
+  let early = null;
   const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 300 }) : setTimeout(() => f({ timeRemaining: () => 9 }), 25);
-  function pump() { if (!busy && jobs && (jobs.length || cur)) { busy = true; idle(draw); } }
+  /* the helper thread. Two sounds are ordered at a time, so that one that is wanted now never has to wait long. Without threads the old way: a few thousandths of a second in every pause */
+  function hire() {
+    if (wk !== null || clock || !window.Worker || !window.Blob || !window.document) return; try { const code = 'self.TT={};(' + TT.sndCode + ')(self);const D=TT.Snd.dev;onmessage=e=>{let o;try{o=D.whole(e.data)}catch(x){o=new Float32Array(64)}postMessage([e.data,o],[o.buffer])}'; wk = new window.Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+      wk.onmessage = e => { const [k, o] = e.data, w = WAIT[k]; out--; if (!BUF[k]) keep(k, o); if (w) { delete WAIT[k]; if (performance.now() - w[0] < 240) w[1](); } pump(); }; wk.onerror = () => { wk = false; out = 0; for (const k in SENT) if (!BUF[k]) jobs.push(k); pump(); }; } catch (e) { wk = false; }
+  }
+  function pump() { if (!jobs) return; hire(); if (wk) { while (!hid && out < 2 && jobs.length) { const k = jobs.shift(); if (BUF[k] || SENT[k]) continue; SENT[k] = 1; out++; wk.postMessage(k); } return; } if (!busy && (jobs.length || cur)) { busy = true; idle(draw); } }
   function draw(dl) {
     busy = false; if (hid) return; const t = performance.now(); try { do { if (!cur) { while (jobs.length && BUF[jobs[0]]) jobs.shift(); if (!jobs.length) return; const k = jobs.shift(), [n, i] = part(k); cur = { k, g: make(S[n], i, i + 7) }; } const r = cur.g.next(); if (r.done) { if (!BUF[cur.k]) keep(cur.k, r.value); cur = null; } } while (performance.now() - t < 7 && dl.timeRemaining() > 3); } catch (e) { cur = null; } pump();
   }
   /* starts one sound. At most 24 at a time: the faintest makes room */
   let vs = []; const last = {}, throat = {};
   function shot(id, i, t, v, pan, r, room) {
-    const k = id + '#' + i, b = BUF[k] || (S[id][0] < 1.3 ? keep(k, whole(k)) : first([k]) && BUF[k]); if (!b) return null; const l = v * pow(10, S[id][1] / 20), left = h => h.l * lim((h.e - t) / h.d, 0, 1); vs = vs.filter(h => h.e > t); if (vs.length > 23) { const q = vs.reduce((a, h) => left(h) < left(a) ? h : a); if (left(q) > l) return null; hush(q, t); vs.splice(vs.indexOf(q), 1); }
+    const k = id + '#' + i, b = BUF[k] || (!wk && S[id][0] < 1.3 ? keep(k, whole(k)) : first([k]) && BUF[k]); if (!b) { if (wk) WAIT[k] = [performance.now(), () => shot(id, i, now(), v, pan, r, room)]; return null; } const l = v * pow(10, S[id][1] / 20), left = h => h.l * lim((h.e - t) / h.d, 0, 1); vs = vs.filter(h => h.e > t); if (vs.length > 23) { const q = vs.reduce((a, h) => left(h) < left(a) ? h : a); if (left(q) > l) return null; hush(q, t); vs.splice(vs.indexOf(q), 1); }
     const s = ac.createBufferSource(), g = gain(v, pan ? side(pan, rooms[room]) : rooms[room]), d = b.duration / r; s.buffer = b; s.playbackRate.value = r; s.connect(g); s.start(t); const h = { s, g, e: t + d, d, l }; vs.push(h); return h;
   }
   const hush = (h, t) => { to(h.g.gain, 0, .012, t); h.s.stop(t + .09); };
@@ -553,7 +562,7 @@ var TT = window.TT || (window.TT = {});
   const watch = () => { if (clock) return; tick(); if (ac && ac.currentTime !== seen[1]) seen = [performance.now(), ac.currentTime]; };
   const hide = on => { on = !!on; if (hid === on) return; hid = on; clearInterval(timer); const l = [...rooms, mus]; if (on) { l.forEach(g => { g.gain.cancelScheduledValues(0); g.gain.value = 0; }); quiet(ac.suspend && ac.suspend()); } else { l.forEach(g => to(g.gain, g !== mus ? vol.sfx : paused ? 0 : vol.music, .08)); seen = [performance.now(), -1]; wake(); timer = setInterval(watch, 90); pump(); } };
   const unlock = () => {
-    if (!ac) { if (!build()) return; jobs = ORDER(); ['tap#0', 'tap#1'].forEach(k => keep(k, whole(k))); const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 32, SR); s.connect(ac.destination); s.start(0); seen = [performance.now(), -1]; timer = setInterval(watch, 90); pump(); if (want) score(TUNE[want]) && first(TUNE[want].use);
+    if (!ac) { if (!build()) return; jobs = ORDER(); ['tap#0', 'tap#1'].forEach(k => keep(k, whole(k))); const s = ac.createBufferSource(); s.buffer = ac.createBuffer(1, 32, SR); s.connect(ac.destination); s.start(0); seen = [performance.now(), -1]; timer = setInterval(watch, 90); if (early) cast(early); pump(); if (want) score(TUNE[want]) && first(TUNE[want].use);
       if (window.document && document.addEventListener) { document.addEventListener('visibilitychange', safe(() => hide(document.hidden))); ['touchend', 'pointerup', 'click', 'keydown'].forEach(n => document.addEventListener(n, safe(wake), { capture: true, passive: true })); window.addEventListener('pageshow', safe(() => hide(false))); } }
     if (hid && !document.hidden) hide(false); wake();
   };
@@ -561,6 +570,7 @@ var TT = window.TT || (window.TT = {});
      unlock() inside a touch, as often as you like | setVol('sfx' or 'music', v) or setVol(sfx, music); 0 = off | play(name, { v, pan, p, at }) | step(surface, v, pan, weight) | loop(name, level, pitch), may come with every picture, 0 ends it
      voice(kind, mood, { v, pan, p }) | music(name or null, { fade }), remembered until it can begin | mood(0..1) | duck(how much, seconds) | pause(on) for the game's own pause; a hidden page or a locked screen is noticed here without a call */
   const Snd = TT.Snd = { vol, dev: { SR, S, TUNE, BUF, whole, loud, score, abc, build, clock: f => { clock = f; }, tick, drawAll: () => { while (jobs && jobs.length) { const k = jobs.shift(); if (!BUF[k]) keep(k, whole(k)); } }, left: () => jobs ? jobs.length : -1, voices: () => vs.length } };
-  Object.assign(Snd, { unlock: safe(unlock), setVol: safe(setVol), play: safe(play), step: safe(step), loop: safe(loop), voice: safe(voice), music: safe(music), mood: k => { heat = lim(+k || 0, 0, 1); }, duck: safe(duck), pause: safe(pause) });
+  Object.assign(Snd, { unlock: safe(unlock), setVol: safe(setVol), play: safe(play), step: safe(step), loop: safe(loop), voice: safe(voice), music: safe(music), mood: k => { heat = lim(+k || 0, 0, 1); }, duck: safe(duck), pause: safe(pause), cast: safe(cast) });
   Snd.names = { play: [...Object.keys(S).filter(n => !/:|\d$/.test(n) || /^(place|tick)\d/.test(n)).filter(n => !/^..$/.test(n) || n === 'go'), ...Object.keys(ALIAS)], loop: Object.keys(LOOP), step: Object.keys(STEP), voice: [Object.keys(SAY), ['happy', 'jump', 'hurt', 'win', 'sleepy', 'hello', 'tap']], music: [...Object.keys(TUNE), ...Object.keys(MA)] };
-})();
+};
+TT.sndCode(window);

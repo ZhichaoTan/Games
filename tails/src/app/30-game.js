@@ -4,18 +4,27 @@
   const { clamp, lerp, damp } = TT, St = TT.Store, In = TT.In, UI = TT.UI, h = TT.h, F = TT.Files;
   const G = TT.G = { V: null, scene: null, last: 0, t: 0, worlds: {}, still: false };
   /* ---- quality. Starts from a guess, steps down when pictures come too slowly. A phone that is held at 30 pictures a second (power saving) is left alone */
-  const Q = G.Q = { n: 0, sum: 0, bad: 0, off: 0, was: -1, base: 0 };
-  Q.guess = () => { const g = G.V.r.getContext(), d = g.getExtension('WEBGL_debug_renderer_info'), n = d ? String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''; Q.gpu = n; if (/swiftshader|llvmpipe|software/i.test(n)) return 0; if (!In.touch) return /Intel(?!.*(Iris|Arc))/i.test(n) ? 2 : 3; if (/Mali-(4|T)|Mali-G(31|51|52|57)|Adreno.*? [3-5]\d\d|PowerVR/i.test(n)) return 1; return (/Apple/i.test(n) && window.devicePixelRatio >= 3) || /Adreno.*? (7[3-9]\d|8\d\d)|Mali-G(7[1-9]\d|9\d\d)|Immortalis|Xclipse 9[4-9]0/i.test(n) ? 3 : 2; };
+  const Q = G.Q = { n: 0, sum: 0, bad: 0, lag: 0, off: 0, was: -1, base: 0, half: 0 };
+  Q.guess = () => { const g = G.V.r.getContext(), d = g.getExtension('WEBGL_debug_renderer_info'), n = d ? String(g.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''; Q.gpu = n; if (/swiftshader|llvmpipe|software/i.test(n)) return 0; if (!In.touch) return /Intel(?!.*(Iris|Arc))/i.test(n) ? 2 : 3; if (/Mali-(4|T)|Mali-G(31|51|52|57)|Adreno.*? [3-5]\d\d|PowerVR/i.test(n)) return 1; return 2; /* a phone could often draw the best picture, but it gets hot after a few minutes */ };
   Q.set = q => { G.V.quality(q); Q.n = Q.sum = Q.bad = 0; };
   Q.start = () => { const o = St.s.opts; Q.set(o.q >= 0 ? o.q : St.s.autoQ === undefined ? Q.guess() : St.s.autoQ); Q.off = o.q >= 0 ? 1 : 0; };
-  Q.feed = ms => { if (Q.off || ms > 160) return; Q.sum += ms; if (++Q.n < 50) return; const m = Q.sum / Q.n; Q.n = Q.sum = 0; Q.ms = m; if (Q.was >= 0) { const w = Q.was; Q.was = -1; if (m > Q.base * .94) { if (Math.abs(m - 33.3) < 2.2) { Q.set(w); Q.off = 1; return; } } } Q.bad = m > 21.5 ? Q.bad + 1 : 0; if (Q.bad >= 2 && G.V.qi > 0) { Q.was = G.V.qi; Q.base = m; Q.set(G.V.qi - 1); if (Math.abs(m - 33.3) > 2.2) { St.s.autoQ = G.V.qi; St.save(); } } };
+  /* ms = time since the last picture, base = what it should be. Steps down when it is too slow on the whole, or uneven */
+  Q.feed = (ms, base) => {
+    if (Q.off || ms > 160) return; if (base !== Q.b0) { Q.b0 = base; Q.n = Q.sum = Q.lag = 0; } Q.sum += ms; if (ms > base * 1.55) Q.lag++; if (++Q.n < 60) return; const m = Q.sum / Q.n, lag = Q.lag / Q.n; Q.n = Q.sum = Q.lag = 0; Q.ms = m;
+    /* a simpler picture did not help, and it is exactly 30 a second: the phone itself holds it there to save power */
+    if (Q.was >= 0) { const w = Q.was; Q.was = -1; if (m > Q.base * .94 && Math.abs(m - 33.3) < 2.2) { Q.set(w); Q.half = 1; return; } }
+    Q.bad = m > base * 1.29 || lag > .22 ? Q.bad + 1 : 0; if (Q.bad < 2) return; if (G.V.qi > 0) { Q.was = G.V.qi; Q.base = m; Q.set(G.V.qi - 1); if (Math.abs(m - 33.3) > 2.2) { St.s.autoQ = G.V.qi; St.save(); } } else Q.half = 1; /* the simplest picture is still too much: an even 30 looks better than an uneven 45 */
+  };
+  /* how often a picture is drawn: 60 times a second in a race; 30 where nobody steers (lobby, rooms, results), except shortly after a touch; 30 everywhere when power is saved. A screen that shows 120 a second must not make the phone work twice as hard */
+  let touched = -1e4; for (const n of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(n, () => { touched = performance.now(); }, { passive: true, capture: true });
+  const half = now => St.s.opts.eco || Q.half || (((!G.scene.race && !G.scene.flat) || G.scene.shown) && now - touched > 1800);
   /* ---- the loop */
   G.loop = now => {
-    requestAnimationFrame(G.loop); const raw = now - G.last; G.last = now; if (document.hidden || !G.scene || G.still) return; const dt = clamp(raw / 1000, .001, .066); G.t += dt; if (raw < 400 && !G.scene.flat) Q.feed(raw); In.step(dt, St.s.opts.sense); G.scene.frame(dt);
+    requestAnimationFrame(G.loop); if (document.hidden || !G.scene || G.still) { G.last = now; return; } const h2 = half(now), raw = now - G.last; if (raw < (h2 ? 27 : 10.8)) return; G.last = now; const dt = clamp(raw / 1000, .001, .066); G.t += dt; if (raw < 400 && !G.scene.flat) Q.feed(raw, h2 ? 33.3 : 16.7); In.step(dt, St.s.opts.sense); G.scene.frame(dt);
   };
   G.fit = () => { const w = innerWidth, hh = G.cv.clientHeight || innerHeight; if (!G.V || (w === G.w && hh === G.h)) return; G.w = w; G.h = hh; G.V.size(w, hh, window.devicePixelRatio || 1); document.documentElement.classList.toggle('wide', w > hh); if (G.scene && G.scene.fit) G.scene.fit(); };
   G.start = cv => {
-    G.cv = cv; const V = G.V = new TT.View(cv, { w: innerWidth, h: cv.clientHeight || innerHeight, q: 1, dpr: window.devicePixelRatio || 1 }); Q.start(); G.fit(); addEventListener('resize', G.fit); if (window.visualViewport) visualViewport.addEventListener('resize', G.fit); setInterval(G.fit, 700);
+    G.cv = cv; const V = G.V = new TT.View(cv, { w: innerWidth, h: cv.clientHeight || innerHeight, q: 1, dpr: window.devicePixelRatio || 1, calm: In.touch }); Q.start(); G.fit(); addEventListener('resize', G.fit); if (window.visualViewport) visualViewport.addEventListener('resize', G.fit); setInterval(G.fit, 700);
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G.still = true; St.now(); setTimeout(() => location.reload(), 600); }); In.bind(document.body); requestAnimationFrame(t => { G.last = t; G.loop(t); }); return V;
   };
   /* ---- the curtain: a round opening that closes on the animal and opens again */

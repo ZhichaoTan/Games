@@ -44,7 +44,12 @@ void main(){
 #else
   col *= mix(1.0, .50, plush);
 #endif
-  float sh = tShadow(vW + N * .05), nl = dot(N, L); vec3 wr = mix(vec3(.38, .24, .20), vec3(.36, .30, .27), plush), k = clamp((nl + wr) / (1.0 + wr), 0.0, 1.0); k = k * mix(k, vec3(1.0), .35) * 1.06;
+#ifdef SHELL
+  float sh = tShadow1(vW + N * .05);
+#else
+  float sh = tShadow(vW + N * .05);
+#endif
+  float nl = dot(N, L); vec3 wr = mix(vec3(.38, .24, .20), vec3(.36, .30, .27), plush), k = clamp((nl + wr) / (1.0 + wr), 0.0, 1.0); k = k * mix(k, vec3(1.0), .35) * 1.06;
   float nv = clamp(dot(N, V), 0.0, 1.0); vec3 c = col * (tAmb(N, ao) * vec3(1.20, 1.12, 1.0) + uSunC * (k * sh * mix(.6, 1.0, ao) + uFill * nv * mix(.4, 1.0, ao))); float fres = pow(1.0 - nv, 3.0), back = pow(clamp(dot(-V, L) * .5 + .5, 0.0, 1.0), 2.0); vec3 HH = normalize(L + V);
 #ifdef SHELL
   vec3 T = normalize(vT); float th = dot(T, HH), sn = sqrt(max(0.0, 1.0 - th * th)), lit = clamp(nl * 1.4 + .3, 0.0, 1.0);

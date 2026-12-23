@@ -1,7 +1,7 @@
 /* The lobby: your animal in front of the start gate. It runs in, looks at you, sits down, can be petted. */
 (function () {
   'use strict';
-  const { clamp, lerp, damp, sstep } = TT, T = TT.T, St = TT.Store, In = TT.In, UI = TT.UI, G = TT.G, h = TT.h, I = TT.icon, R = Math.random, PI = Math.PI, KINDS = ['pig', 'shiba', 'corgi', 'cat', 'bunny', 'fox', 'lamb', 'duckling', 'redpanda', 'hedgehog', 'capybara', 'panda', 'otter', 'penguin', 'deer', 'tiger'], S0 = -6.6;
+  const { clamp, lerp, damp, sstep } = TT, T = TT.T, St = TT.Store, In = TT.In, UI = TT.UI, G = TT.G, h = TT.h, I = TT.icon, R = Math.random, PI = Math.PI, KINDS = ['pig', 'shiba', 'corgi', 'cat', 'croc', 'bunny', 'fox', 'lamb', 'duckling', 'redpanda', 'hedgehog', 'capybara', 'panda', 'otter', 'penguin', 'deer', 'tiger'], S0 = -6.6;
   TT.KINDLIST = KINDS;
   class Lobby {
     constructor() { this.R = []; this.zoom = 0; this.zk = 0; this.lx = 0; this.ly = 0; this.pt = [0, 0]; }

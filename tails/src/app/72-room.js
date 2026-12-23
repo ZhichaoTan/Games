@@ -50,7 +50,7 @@
     leave() { super.leave(); this.tags = {}; }
   }
   /* how high the name sits over each head */
-  TT.TALL = { pig: 1.12, shiba: 1.24, corgi: 1.12, cat: 1.14, bunny: 1.46, lamb: 1.20, redpanda: 1.12, capybara: 1.04, fox: 1.22, duckling: 1.14, hedgehog: .92, panda: 1.24, otter: 1.10, penguin: 1.26, deer: 1.42, tiger: 1.24 };
+  TT.TALL = { pig: 1.12, shiba: 1.24, corgi: 1.12, cat: 1.14, bunny: 1.46, lamb: 1.20, redpanda: 1.12, capybara: 1.04, fox: 1.22, duckling: 1.14, hedgehog: .92, croc: 1.0, panda: 1.24, otter: 1.10, penguin: 1.26, deer: 1.42, tiger: 1.24 };
   N.onsay = () => { if (G.scene && G.scene.isRoom) G.scene.fill(); };
   TT.toRoom = async () => { while (TT.starting) await TT.wait(60); if (!N.on || !N.room) return TT.toLobby(); TT.starting = 1; try { const old = G.scene; if (old) old.net = null; UI.stack.slice().forEach(e => UI.shut(e)); await G.behind(async () => { if (old && !old.gone) old.leave(); G.scene = null; const L = new Room(); await L.load(); G.scene = L; }, T('loadT')); } finally { TT.starting = 0; } if (!N.on) TT.toLobby(); };
   /* the page that asks: open a room or go into one */

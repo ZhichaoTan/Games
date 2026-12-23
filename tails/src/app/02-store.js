@@ -1,7 +1,7 @@
 /* What is remembered between visits: animals, coats, clothes, results, settings. Everything sits in one entry, with a copy of it as text for another phone. */
 (function () {
   'use strict';
-  const KEY = 'mh_tl_save', FREE = ['pig', 'shiba', 'corgi', 'cat'];
+  const KEY = 'mh_tl_save', FREE = ['pig', 'shiba', 'corgi', 'cat', 'croc'];
   /* what brings the others: rosettes won */
   TT.FRIENDS = { bunny: 3, fox: 5, lamb: 7, duckling: 9, redpanda: 12, hedgehog: 15, capybara: 18, panda: 21, otter: 25, penguin: 29, deer: 33, tiger: 38 };
   TT.COATP = { a: 0, b: 120, c: 200 };

@@ -1,0 +1,3 @@
+/* node tails/dev/flatsim.js [runs] [sloppy]   somebody plays the straight track; how far they get and what stops them */
+const TT = require('../tests/load.js'), N = +process.argv[2] || 12, K = +process.argv[3] || 0;
+for (const sp of [0, 1, 2]) { const D = [], H = {}, U = {}; let T = 0; for (let i = 0; i < N; i++) { const G = new TT.Flat({ seed: i + 1, speed: sp }), B = new TT.FlatBot(K); while (!G.dead && G.s < 2500) { B.run(G, 1 / 60); G.step(1 / 60); for (const e of G.ev) { if (e.t === 'hit' || e.t === 'fall') H[e.k] = (H[e.k] || 0) + 1; U[e.t] = (U[e.t] || 0) + 1; } G.ev.length = 0; } D.push(Math.round(G.s)); T += G.t; } D.sort((a, b) => a - b); console.log('speed', sp, 'metres', D.join(' '), 'seconds', (T / N).toFixed(0), JSON.stringify(H), JSON.stringify(U)); }

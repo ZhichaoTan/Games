@@ -13,7 +13,7 @@
   /* gates over the road, on straight pieces with nothing hard near by. need = parts of the usual speed */
   TT.speedGates = (T, seed) => {
     const r = TT.rng((seed || 1) * 11 + 5), L = [], free = s => abs(T.val(T.kap, s)) < .012 && !T.things.some(o => abs(o.s - s) < 5.5 + o.hl && TT.KINDS[o.kind].cls !== 'pick' && TT.KINDS[o.kind].area !== 'boost' && TT.KINDS[o.kind].area !== 'mud'), n = T.len > 2000 ? Math.floor(T.len / 230) : 3;
-    for (let i = 0; i < n; i++) { const mid = T.len > 2000 ? 150 + i * 230 : T.len * [.25, .47, .69][i]; let b = -1; for (let d = 0; d < 45 && b < 0; d += 1.5) for (const q of [mid + d, mid - d]) if (b < 0 && q > 40 && q < T.len - 40 && free(q)) b = q; if (b < 0) for (let d = 0; d < 45 && b < 0; d += 1.5) for (const q of [mid + d, mid - d]) if (b < 0 && !T.things.some(o => abs(o.s - q) < 3 + o.hl && ['ramp', 'gap', 'fling'].includes(TT.KINDS[o.kind].cls))) b = q; if (b > 0) L.push({ s: b, need: +(1.10 + .05 * min(2, i) + r.r(-.02, .02)).toFixed(3), i }); } return L.sort((a, b) => a.s - b.s);
+    for (let i = 0; i < n; i++) { const mid = T.len > 2000 ? 150 + i * 230 : T.len * [.25, .47, .69][i]; let b = -1; for (let d = 0; d < 45 && b < 0; d += 1.5) for (const q of [mid + d, mid - d]) if (b < 0 && q > 40 && q < T.len - 40 && free(q)) b = q; if (b < 0) for (let d = 0; d < 45 && b < 0; d += 1.5) for (const q of [mid + d, mid - d]) if (b < 0 && !T.things.some(o => abs(o.s - q) < 3 + o.hl && ['ramp', 'gap', 'fling'].includes(TT.KINDS[o.kind].cls))) b = q; if (b > 0) L.push({ s: b, need: +(1.28 + .09 * min(2, i) + r.r(-.03, .03)).toFixed(3), i }); } return L.sort((a, b) => a.s - b.s);
   };
   Object.assign(P, {
     /* once, when the race is made */
@@ -37,7 +37,7 @@
       /* hills: slow on the way up, and a run-up that lasts for a while on the way down */
       r.mo = damp(r.mo, clamp(-F.slope * 1.7, -.17, .26), F.slope < -.02 ? 1.6 : 1.1, dt); let q = 1 + r.mo;
       /* gates */
-      for (const o of this.gates) if (r.ps < o.s && r.s >= o.s && r.gateN !== o.i) { r.gateN = o.i; const need = o.need * C.V * this.pace, good = r.v >= need; if (good) { this.gain(r, 1); boost(r, .9, 1.38); this.shift(r, 1); } else this.gain(r, .25); this.e('gate', r, { n: good ? 1 : 0, i: o.i, v: TT.kmh(r.v), need: TT.kmh(need) }); }
+      const was = r.gs === undefined ? r.s : r.gs; r.gs = r.s; for (const o of this.gates) if (was < o.s && r.s >= o.s && r.s - was < 4 && r.gateN !== o.i) { r.gateN = o.i; const need = o.need * C.V * this.pace, good = r.v >= need; if (good) { this.gain(r, 1); boost(r, .8, 1.34); this.shift(r, 1); } else this.gain(r, .25); this.e('gate', r, { n: good ? 1 : 0, i: o.i, v: TT.kmh(r.v), need: TT.kmh(need) }); }
       if (this.mode !== 'endless' && r.s > L * .8) { q *= 1.07; this.gain(r, dt * .11); if (!r.last) { r.last = 1; this.e('last', r); } }
       const h = this.hap; if (h) { if (h.k === 'wind') q *= 1.16; else if (h.k === 'treats') this.gain(r, dt * .10); else if (h.k === 'rush') q *= 1.05; }
       return q * TT.GEAR[r.gear];

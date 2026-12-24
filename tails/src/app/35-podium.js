@@ -8,10 +8,25 @@
   /* when each of the three takes off, how long it flies, how high: the first lands with the last note of the fanfare */
   const GO = [[1.06, .54, .95], [.42, .40, .55], [.02, .38, .50]], LAND = 1.6, CONF = [[1.25, .30, .22], [1.3, .85, .20], [.35, .95, .40], [.25, .65, 1.25], [1.2, .45, .85], [1.15, 1.12, 1.0]];
   const turnTo = (a, b) => ((b - a) % (2 * PI) + 3 * PI) % (2 * PI) - PI, snd = (n, o) => { if (TT.Snd) TT.Snd.play(n, o || {}); }, voice = (k, w, v) => { if (TT.Snd) TT.Snd.voice(k, w, { v }); };
-  class Podium {
+  /* what this ceremony and the flat one (47-flatpodium.js) share: the layer that takes the tap, the card with the results, things that happen once */
+  class Stand {
+    constructor(sc, o, show) { this.sc = sc; this.o = o; this.open = show; this.u = 0; this.done = 0; this.said = {}; }
+    once(n, t, f) { if (!this.said[n] && this.u >= t) { this.said[n] = 1; f(); } }
+    /* a tap or a key goes on to the card; the tap that does it presses nothing on the card */
+    layer() { this.el = h('div#pod', { on: { pointerdown: e => { e.preventDefault(); this.down = 1; if (this.u > .35) this.card(); }, pointerup: () => { this.down = 0; }, pointercancel: () => { this.down = 0; } } }); TT.UI.$('#ui').append(this.el); this.key = e => { if (!e.repeat && this.u > .35) this.card(); }; addEventListener('keydown', this.key); }
+    /* the card comes by itself when its time is there; a moment later it can be pressed */
+    clock() { if (this.u >= this.at) this.card(); if (this.done && this.el && !this.down && this.u > this.done + .4) this.unlayer(); }
+    card() { if (this.done) return; this.done = this.u; removeEventListener('keydown', this.key); const sc = this.sc; if (sc.gone) return; this.open(); const b = sc.box; if (b && b.el) b.el.classList.add('pods'); if (sc.net && sc.relist && b && b.update) b.update(sc.relist()); }
+    unlayer() { if (this.el) { this.el.remove(); this.el = null; } }
+    leave() { removeEventListener('keydown', this.key); this.unlayer(); this.done = this.done || 1; }
+    /* how far down the card begins on the screen */
+    up(card) { const e = card.offsetParent; return e && e !== document.body ? e.getBoundingClientRect().top : 0; }
+  }
+  Object.assign(TT, { Stand }); Object.assign(Stand, { GO, LAND, calm, snd, voice });
+  class Podium extends Stand {
     static fits(sc, o) { return !!(sc.mode === 'race' && WAYS[sc.rule || ''] && !o.boss && o.list && o.list.length > 1 && !calm.matches && G.V.things.has('podium')); }
     constructor(sc, o, show) {
-      const V = G.V, T = this.T = V.T, race = sc.race; this.sc = sc; this.o = o; this.open = show; this.u = 0; this.done = 0; this.said = {}; this.k = 0;
+      super(sc, o, show); const V = G.V, T = this.T = V.T, race = sc.race; this.k = 0;
       /* where: on the road that runs on behind the line, which is flat and straight; turned to the sun as far as it looks natural */
       this.s = Math.min(T.len + AHEAD, T.s1 - 30); this.rank0 = this.rank(o.list); this.mine = this.rank0.indexOf(race.R[0]); const F = T.frame(this.s, {}), L = V.W.light.sun, sun = Math.atan2(L[0], L[2]), a0 = turnTo(F.yaw, sun), back = abs(a0) > 1.75, a = back ? turnTo(F.yaw + PI, sun) : a0, room = Math.min(1.1, F.hw - 2.7), most = Math.asin(clamp((F.hw - .6 + room) / (this.mine < 0 ? 12.2 : 9.8), 0, .52)), A = clamp(a * .62, -most, most), sd = Math.sign(A) || 1;
       this.phi = (back ? PI : 0) + A * .7; this.az = A * .3; this.x0 = (back ? -1 : 1) * sd * room * Math.min(1, abs(A) / .2); this.yaw = F.yaw + this.phi; this.sun = turnTo(this.yaw + this.az, sun); this.P = T.pos(this.s, this.x0, 0, {}); this.M = TT.turnM(this.yaw, 0, 0, new Float32Array(9)); this.M2 = new Float32Array(9); if (!back) this.behind(); this.dbg = 'sun ' + a0.toFixed(2) + (back ? ' back' : '') + ' turned ' + A.toFixed(2) + ' of ' + most.toFixed(2) + ' x ' + this.x0.toFixed(2);
@@ -23,8 +38,7 @@
       V.puffs.clear(); if (V.chips) V.chips.clear ? V.chips.clear() : V.chips.L.length = 0; V.eats.length = 0; V.hold = 0; V.c.shake = 0; for (const m of V.ovU.uMud.value) m.w = 0; V.ovU.uHot.value = V.ovU.uSleep.value = 0; for (const p of V.trails.P) p.L.length = 0; if (V.gateG) V.gateG.visible = false;
       sc.happen = e => { if (sc.net) sc.net.event(sc, e); }; for (const q of T.things) if (abs(q.s - this.s) < 34 && q.s > T.len - 12) q.shape = null;
       this.eye = (c, V2, dt) => this.cam(c, V2, dt); this.C = null; V.flash(1, 1, .98, 1); snd('podium', { v: .95 }); snd('flash', { v: .8, at: LAND + .1 - .88 });
-      /* a tap or a key goes on to the card; the tap that does it presses nothing on the card */
-      this.el = h('div#pod', { on: { pointerdown: e => { e.preventDefault(); this.down = 1; if (this.u > .35) this.card(); }, pointerup: () => { this.down = 0; }, pointercancel: () => { this.down = 0; } } }); TT.UI.$('#ui').append(this.el); this.key = e => { if (!e.repeat && this.u > .35) this.card(); }; addEventListener('keydown', this.key);
+      this.layer();
     }
     /* the first three first; in a team race those of the team that has won */
     rank(L) { const t = this.o.team; if (!t) return L.slice(0, 3); const w = t.won ? t.me : 1 - t.me; return L.filter(r => r.team === w).slice(0, 3); }
@@ -52,9 +66,8 @@
     wd(x, y, z, o) { const c = cos(this.yaw), s = sin(this.yaw), P = this.P; o = o || {}; o.x = P.x + x * c + z * s; o.y = P.y + y; o.z = P.z - x * s + z * c; return o; }
     /* with friends the last ones still run: when the first three change, they change places */
     again(dt) { this.n2 = (this.n2 || 0) + dt; if (this.n2 < .4 || this.fixed) return; this.n2 = 0; const L = this.sc.relist(), t = this.rank(L), was = this.Q.filter(q => q.step >= 0).sort((a, b) => a.step - b.step); if (L.every(r => r.finish || r.out)) this.fixed = 1; if (this.u < LAND + .1 && t.some((r, i) => !was[i] || was[i].id !== r.id)) { this.fixed = 0; return; } if (t.length !== was.length || t.some((r, i) => was[i].id !== r.id)) this.place(t); }
-    once(n, t, f) { if (!this.said[n] && this.u >= t) { this.said[n] = 1; f(); } }
     draw(dt) {
-      const V = G.V, u = this.u += dt; if (u < .3) V.ovU.uFlash.value.w = Math.pow(clamp(1 - u / .26, 0, 1), 1.6); if (this.sc.net) this.again(dt); this.party(u, dt); for (const q of this.Q) this.act(q, dt); if (u >= this.at) this.card(); if (this.done && this.el && !this.down && u > this.done + .4) this.unlayer();
+      const V = G.V, u = this.u += dt; if (u < .3) V.ovU.uFlash.value.w = Math.pow(clamp(1 - u / .26, 0, 1), 1.6); if (this.sc.net) this.again(dt); this.party(u, dt); for (const q of this.Q) this.act(q, dt); this.clock();
       const T1 = V.T; V.T = this.T2; V.frame(null, 1, dt, { runners: this.RR, camera: this.eye, camS: this.s - 16 }); V.T = T1;
     }
     /* confetti, light, voices */
@@ -86,7 +99,6 @@
       const g = this.goal, C = this.C || (this.C = Object.assign({}, g, { d: g.d * .93 })), k = 4.2; for (const n of ['x', 'y', 'd', 'cx', 'cy']) C[n] = damp(C[n], g[n], k, dt); const b = [sin(az) * cos(el), sin(el), cos(az) * cos(el)], p = this.wd(C.x + b[0] * C.d, C.y + b[1] * C.d, b[2] * C.d), t = this.wd(C.x, C.y, 0);
       c.position.set(p.x, p.y, p.z); c.up.set(0, 1, 0); c.lookAt(t.x, t.y, t.z); c.fov = fov; V.off[0] = C.cx; V.off[1] = C.cy; const P = this.P; V.things.put('podium', P.x, P.y, P.z, this.M, 1); this.wd(CUP[0], STEP[0][1] - .012, CUP[1], t); TT.turnM(this.yaw - .35, 0, 0, this.M2); V.things.put('cup1', t.x, t.y, t.z, this.M2, CUP[2]);
     }
-    up(card) { const e = card.offsetParent; return e && e !== document.body ? e.getBoundingClientRect().top : 0; }
     fit(r, az, el, fov, asp) {
       const th = Math.tan(fov * PI / 360), L = [], add = (x, z, w, y, hh) => { for (const a of [-w, w]) for (const b of [-.45, .5]) L.push([x + a, y, z + b], [x + a, y + hh, z + b]); }; add(-1.155, .15, .62, 0, .5); add(1.155, .15, .62, 0, .36);
       for (const q of this.Q) { const H = q.hop, x = H ? H.x : q.x, y = H ? H.y : q.y, z = H ? H.z : q.z; if (q.step >= 0 || q.me) add(x, z, .44, y, (TT.TALL[q.r.kind] || 1.2) + (q.step === 0 ? .20 : .08)); } if (asp > 1 && !this.done) L.push([-1.6, 2.6, -.6], [1.6, 2.6, -.6]);
@@ -96,10 +108,7 @@
       { let b0 = 9; for (const p of L) b0 = Math.min(b0, at(p, 1)); y += clamp((b0 + Math.min(at([-1.6, 2.6, -.6], 1), b0 + 2 * hy)) / 2, 0, 1) * d * th; }
       return { x, y, d, cx: (r[0] + r[2]) / 2, cy: (r[1] + r[3]) / 2 };
     }
-    /* the card with the results */
-    card() { if (this.done) return; this.done = this.u; removeEventListener('keydown', this.key); if (this.sc.gone) return; this.open(); const b = this.sc.box; if (b && b.el) b.el.classList.add('pods'); if (this.sc.net && b && b.update) b.update(this.sc.relist()); }
-    unlayer() { if (this.el) { this.el.remove(); this.el = null; } }
-    leave() { removeEventListener('keydown', this.key); this.unlayer(); this.done = this.done || 1; const V = G.V; if (V.gateG) V.gateG.visible = true; for (const q of this.kept || []) delete q.show; }
+    leave() { super.leave(); const V = G.V; if (V.gateG) V.gateG.visible = true; for (const q of this.kept || []) delete q.show; }
     /* for the tools: where everybody is on the screen */
     say() { const V = G.V, H = V.h; const e = this.T, cp = V.cam.position, F = e.frame(this.s, {}); return this.dbg + ' left ' + this.sun.toFixed(2) + ' camera x ' + (-(cp.x - e.pos(this.s, 0, 0, {}).x) * cos(F.yaw) + (cp.z - e.pos(this.s, 0, 0, {}).z) * sin(F.yaw)).toFixed(1) + ' of ' + F.hw.toFixed(1) + ' d ' + this.C.d.toFixed(1) + ' | ' + this.Q.map(q => { const A = q.A, a = V.where(A.wx, A.wy + (TT.TALL[q.r.kind] || 1.2), A.wz), t = [a.x, a.y].map(Math.round).join(); return q.r.kind + (q.me ? '(me)' : '') + ' ' + (q.step + 1) + ' ' + t; }).join('  '); }
   }

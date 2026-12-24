@@ -1,5 +1,5 @@
 /* photos of the animals: the page with the view finder, the finished print, the kept prints */
-#ui.phon > *:not(#photo):not(#note):not(.phv) { visibility: hidden !important; pointer-events: none !important; }
+#ui.phon > *:not(#photo):not(#note):not(.phv):not(#flat), #ui.phon > #flat > *:not(canvas) { visibility: hidden !important; pointer-events: none !important; } #ui.phon > #flat { pointer-events: none !important; }
 #photo { position: absolute; inset: 0; z-index: 18; padding: var(--st) var(--sr) var(--sb) var(--sl); user-select: none; -webkit-user-select: none; }
 .phtouch { position: absolute; inset: 0; touch-action: none; cursor: grab; } .phtouch:active { cursor: grabbing; }
 .phwin { position: absolute; pointer-events: none; border-radius: 5px; box-shadow: 0 0 0 2px rgba(255, 250, 238, .92), 0 0 0 200vmax rgba(36, 19, 8, .50); } .phwin::after { content: ''; position: absolute; inset: 0; border-radius: 5px; box-shadow: 0 8px 26px 4px rgba(24, 10, 2, .42); z-index: -1; }
@@ -43,3 +43,4 @@
 .phnone { padding: 34px 20px 38px; border-radius: 16px; text-align: center; color: #fff0d2; background: linear-gradient(180deg, #a9784c, #8c5d36); box-shadow: 0 0 0 1.5px rgba(90, 50, 20, .55), 0 2px 10px rgba(50, 22, 6, .45) inset; } .phnone i { display: grid; place-items: center; width: 74px; height: 74px; margin: 0 auto 12px; border-radius: 10px; border: 2px dashed rgba(255, 240, 210, .6); } .phnone svg { width: 36px; height: 36px; } .phnone p { font-weight: 600; }
 /* the ways in: the lobby, the pause page, the results */
 .camb { position: absolute; right: 10px; top: calc(50% + 46px); z-index: 2; color: var(--red); }
+.phpb i { color: var(--red); } #res > .phrb { position: fixed; z-index: 1; right: calc(var(--sr) + 10px); top: calc(var(--st) + 10px); width: 44px; max-width: none; color: var(--red); transform: translateY(-60px); } #res.on > .phrb { transform: none; transition-delay: .6s; } #res.on > .phrb:active { transform: translateY(3px); transition-delay: 0s; } .wide #res > .phrb { right: auto; left: calc(var(--sl) + 10px); }

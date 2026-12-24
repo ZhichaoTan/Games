@@ -23,7 +23,7 @@
     (async () => {
       await wait(360); if (dead) return; if (o.medal) { TT.snd('rosette'); TT.buzz([20, 40, 60]); } await wait(420); if (dead) return; if (o.snacks + o.bonus) { count(sn, o.snacks + o.bonus, 900, gone); for (let i = 0; i < 7; i++) setTimeout(() => { if (!dead) TT.snd('count', { v: .25, p: i }); }, i * 120); } if (end) { count(el.querySelector('.dist2 b'), o.dist, 1200, gone); }
       if (o.record) { await wait(700); if (dead) return; TT.snd('record'); el.querySelector('.rcard').append(h('div.stamp', T('newbest'))); }
-      const line2 = (ic, t, n) => { TT.snd('task'); const e = h('div.xl', ic, h('b', t), n ? h('u', '+' + n) : null); extra.append(e); requestAnimationFrame(() => e.classList.add('on')); }; if (o.daily) { await wait(500); if (dead) return; line2(h('i', { html: I.list }), T('today'), o.daily); } for (const t of o.tasks || []) { await wait(450); if (dead) return; line2(h('i', { html: I.check }), T('tk_' + t.k, t.to), t.r); }
+      const line2 = (ic, t, n, s) => { TT.snd(s || 'task'); const e = h('div.xl' + (s ? '.' + s : ''), ic, h('b', t), n ? h('u', '+' + n) : null); extra.append(e); requestAnimationFrame(() => e.classList.add('on')); }; if (o.daily) { await wait(500); if (dead) return; line2(h('i', { html: I.list }), T('today'), o.daily); } for (const t of o.tasks || []) { await wait(450); if (dead) return; line2(h('i', { html: I.check }), T('tk_' + t.k, t.to), t.r); } await TT.badgeNews(o, line2, gone); if (dead) return;
       if (o.bond) { await wait(700); if (dead) return; await bondUp(me.kind, o.bond); if (dead) return; }
       for (const k of o.friends) { await wait(900); if (dead) return; await friend(k, gone); } if (o.cup) { await wait(700); if (dead) return; cup(o.cup, Math.round(sc.level)); }
     })();

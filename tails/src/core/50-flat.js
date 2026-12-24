@@ -9,10 +9,10 @@
   TT.FLATK = { wall: 'a wall', rock: 'a round thing', slider: 'moves from side to side', arm: 'turns', ball: 'rolls towards you', pit: 'a hole', log: 'across the lane, hop', gate: 'on and off', jaws: 'opens and shuts', low: 'a low block', belt: 'pushes to one side', pad: 'faster' };
   class Flat {
     constructor(o) {
-      o = o || {}; this.seed = o.seed || 1; this.r = TT.rng(this.seed * 7 + 3); this.sp = o.speed === undefined ? 1 : o.speed; this.t = 0; this.s = 0; this.v = this.base = F.V0[this.sp]; this.p = { x: 0, px: 0, vx: 0, h: 0, vh: 0, air: 0, safe: 0 }; this.inp = { steer: 0, jump: 0 }; this.hearts = F.HEARTS; this.star = 0; this.on = { shield: 0, magnet: 0, slow: 0, tiny: 0, x2: 0, star: 0 }; this.snacks = 0; this.combo = 0; this.comboT = 0; this.near = 0; this.top = this.v; this.L = []; this.ev = []; this.id = 0; this.at = 15; this.lane = 0; this.last = ''; this.rows = 0; this.upAt = 90; this.dead = 0; this.zone = 0; this.slow = 0; while (this.at < 30) this.row();
+      o = o || {}; this.seed = o.seed || 1; this.r = TT.rng(this.seed * 7 + 3); this.sp = o.speed === undefined ? 1 : o.speed; this.t = 0; this.s = 0; this.v = this.base = F.V0[this.sp]; this.p = { x: 0, px: 0, vx: 0, h: 0, vh: 0, air: 0, safe: 0 }; this.inp = { steer: 0, jump: 0 }; this.hearts = F.HEARTS; this.star = 0; this.on = { shield: 0, magnet: 0, slow: 0, tiny: 0, x2: 0, star: 0 }; this.snacks = 0; this.combo = 0; this.comboT = 0; this.near = 0; this.top = this.v; this.L = []; this.ev = []; this.id = 0; this.at = 15; this.lane = 0; this.last = ''; this.rows = 0; this.upAt = 90; this.dead = 0; this.zone = this.z0 = o.zone || 0; this.goal = o.goal || 0; this.cnt = {}; this.slow = 0; while (this.at < 30) this.row();
     }
-    e(t, o) { this.ev.push(Object.assign({ t }, o)); }
-    add(k, s, x, o) { const q = Object.assign({ id: ++this.id, k, s, x, hw: .5, hl: .3, a: 0, ph: 0, z: Math.floor(s / F.ZONE) % F.ZONES }, o); q.s0 = s; q.x0 = x; this.L.push(q); return q; }
+    e(t, o) { this.ev.push(Object.assign({ t }, o)); this.cnt[t] = (this.cnt[t] || 0) + 1; }
+    add(k, s, x, o) { const q = Object.assign({ id: ++this.id, k, s, x, hw: .5, hl: .3, a: 0, ph: 0, z: (Math.floor(s / F.ZONE) + this.z0) % F.ZONES }, o); q.s0 = s; q.x0 = x; if (!(this.goal && s > this.goal - 2.5)) this.L.push(q); return q; }
     /* how hard it is here, 0 .. 1 */
     hard(s) { return clamp((s - 30) / 1500, 0, 1); }
     /* the usual speed after s metres */
@@ -66,7 +66,7 @@
         if (a < 0 && !lift) { if (on.star > 0) { q.gone = 1; this.star2 = (this.star2 || 0) + 1; this.e('smash', { k: q.k, x: this.pose(q, this.t, {}).x, s: q.s, z: q.z }); } else if (!(p.safe > 0)) this.hit(q, 'hit'); }
         else if (!q.near && ds < -.1 && s0 >= q.s - 1.5 && a > 0 && a < .30 && q.k !== 'log' && !lift && !(p.safe > 0)) { q.near = 1; this.near++; this.bar(1); this.e('near', { x: q.x, n: this.near }); }
       } this.L.length = w;
-      while (this.at < this.s + 34) this.row(); const z = Math.floor(this.s / F.ZONE); if (z !== this.zone) { this.zone = z; this.e('zone', { n: z }); }
+      while (this.at < this.s + 34) this.row(); if (this.goal && this.s >= this.goal && !this.dead) { this.dead = this.won = 1; this.e('goal'); } const z = Math.floor(this.s / F.ZONE) + this.z0; if (z !== this.zone) { this.zone = z; this.e('zone', { n: z }); }
     }
     bar(n) { if (this.on.star > 0) return; this.star = min(F.NEED, this.star + n); if (this.star >= F.NEED) { this.star = 0; this.on.star = F.STAR; this.e('star'); } }
     eat(q) { this.combo++; this.comboT = 1.6; const n = this.on.x2 > 0 ? 2 : 1; this.snacks += n; this.bar(1); this.e('snack', { x: q.x, s: q.s, n: this.combo, m: n }); }

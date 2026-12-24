@@ -550,7 +550,7 @@ void main(){
   /* the flat lane: its picture is moved and made larger behind the view finder. The winners' stand of the lane (47-flatpodium.js) is painted in the size that fits here */
   class Flat {
     constructor(sc) { this.sc = sc; this.pod = sc.pod || null; this.stop = sc.paused; this.p = { x: 0, y: 0, z: 1 }; this.to = null; }
-    start() { const sc = this.sc; this.bg = sc.el.style.background; sc.el.style.background = '#4a3426'; sc.cv.style.transformOrigin = '0 0'; sc.leave = () => { this.end(); sc.leave(); }; const pod = this.pod; if (pod) { this.C = pod.C && Object.assign({}, pod.C); pod.view = () => { const v = this.v, W = sc.W, H = sc.H, z = this.low(), a = v.w / z, b = v.h / z, low = pod.mine < 0 ? 1.35 : .8, top = 3.95, u = Math.min(a / 7.1, b * .95 / (top + low)); return pod.C = { u, x: W / 2, y: H / 2 + (top - low) / 2 * u + Math.max(0, b - (top + low) * u) * .08, W, H }; }; } this.rf = requestAnimationFrame(this.go = () => { if (this.over) return; this.rf = requestAnimationFrame(this.go); this.step(); }); }
+    start() { const sc = this.sc; this.bg = sc.el.style.background; sc.el.style.background = '#4a3426'; sc.cv.style.transformOrigin = '0 0'; sc.leave = () => { this.end(); sc.leave(); }; const pod = this.pod; if (pod) { this.C = pod.C && Object.assign({}, pod.C); pod.view = () => { const v = this.v, W = sc.W, H = sc.H, z = this.low(), a = v.w / z, b = v.h / z, low = pod.mine < 0 ? 1.35 : .8, top = 3.95, u = Math.min(a / 7.1, b * .95 / (top + low)); return pod.C = { u, x: W / 2, y: H / 2 + (top - low) / 2 * u + Math.max(0, b - (top + low) * u) * .08, W, H }; }; sc.draw(); } this.rf = requestAnimationFrame(this.go = () => { if (this.over) return; this.rf = requestAnimationFrame(this.go); this.step(); }); }
     see(v, wide) { const first = !this.v, was = this.wide; this.v = v; this.wide = wide; if (first || was !== wide) this.back(1); this.limit(this.to); this.put(); }
     low() { const v = this.v, sc = this.sc; return Math.max(v.w / sc.W, v.h / sc.H); }
     back(now) { const sc = this.sc, v = this.v, W = sc.W, H = sc.H; if (this.pod) { this.to = { x: W / 2, y: H / 2, z: this.low() }; if (now) Object.assign(this.p, this.to); return; } const u = sc.u || W / 8, por = !sc.wide, z = Math.max(1.12, v.w / W, v.h / H), x = W * (sc.rise > .5 && !por ? .27 : .5) + (sc.g.p.x || 0) * u, y = H * (sc.rise > .5 ? por ? .205 : .66 : por ? .80 : .81); this.to = { x, y: y - (sc.rise > .5 ? 0 : v.h * .17 / z), z }; this.limit(this.to); if (now) Object.assign(this.p, this.to); }
@@ -568,6 +568,14 @@ void main(){
   const hold = sc => { if (P.page || TT.starting || sc.gone) return; const H = sc.flat ? new Flat(sc) : new Held(sc), p = H.page = new P.Page(sc.flat ? 'flat' : 'race', H); p.fit(); H.start(); p.paint(); p.begin(); };
   /* for the pause page */
   TT.photoPause = sc => { const b = h('button.btn.pale.wide.phpb', { tap: () => { if (P.page) return; UI.shut(b.closest('.veil')); hold(sc); } }, h('i', { html: I.cam }), h('b', T('photo'))); return b; };
-  /* for the results */
-  TT.photoBtn = sc => h('button.ib.phrb', { 'aria-label': T('photo'), html: I.cam, tap: () => hold(sc) });
+  /* for the results: in the upper corner of the screen, on the picture. When the card grows up to there, the button goes into the row of buttons below it */
+  TT.photoBtn = sc => {
+    const b = h('button.ib.phrb', { 'aria-label': T('photo'), html: I.cam, tap: () => hold(sc) });
+    requestAnimationFrame(() => {
+      const R = b.parentElement, card = R && R.querySelector('.rcard'), row = R && R.querySelector('.rbtn .two'); if (!card || !row || !window.ResizeObserver) return; let y = 0;
+      const put = () => { if (!b.isConnected) return ro.disconnect(); const was = b.parentElement === row; if (!was) y = b.offsetTop + b.offsetHeight; const now = innerWidth < innerHeight && card.offsetTop < y + 6; if (now === was) return; row.style.gridTemplateColumns = now ? `repeat(${row.children.length}, minmax(0, 1fr)) 52px` : ''; (now ? row : R).append(b); };
+      const ro = new ResizeObserver(put); ro.observe(card); ro.observe(R); put();
+    });
+    return b;
+  };
 })();

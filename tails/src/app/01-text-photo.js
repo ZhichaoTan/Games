@@ -8,7 +8,7 @@
     po_jump: ['跳起来', 'Jump'], po_run: ['奔跑', 'Run'], po_up: ['看天空', 'Look up'], po_dream: ['闭眼', 'Eyes shut'], po_sleep: ['睡觉', 'Sleep'], po_back: ['回头看', 'Look back'],
     fr_none: ['不用相框', 'No frame'], fr_card: ['白边', 'White'], fr_film: ['胶片', 'Film'], fr_stamp: ['邮票', 'Stamp'], fr_wood: ['木框', 'Wood'], fr_flags: ['小旗', 'Flags'], fr_winter: ['冬天', 'Winter'], fr_flowers: ['花朵', 'Flowers'], fr_cloth: ['格子布', 'Cloth'], fr_page: ['相册页', 'Scrapbook'],
     phNight: ['晚上', 'Night'], phLine: ['名字和日期', 'Names and date'], phShut: ['拍下来', 'Take the photo'], phOnly: ['只改{0}', 'Only {0}'],
-    phHint: ['拖动转镜头，双指拉近', 'Drag to turn, pinch to zoom'], phHintM: ['拖动转镜头，滚轮拉近', 'Drag to turn, scroll to zoom'], phHint2: ['点一只动物，可以只改它的姿势', 'Tap an animal to change only its pose'],
+    phHint: ['拖动转镜头，双指拉近', 'Drag to turn, pinch to zoom'], phHintM: ['拖动转镜头，滚轮拉近', 'Drag to turn, scroll to zoom'], phHintF: ['拖动画面，双指拉近', 'Drag to move, pinch to zoom'], phHintG: ['拖动画面，滚轮拉近', 'Drag to move, scroll to zoom'], phHint2: ['点一只动物，可以只改它的姿势', 'Tap an animal to change only its pose'],
     phMax: ['最多四只动物一起拍', 'Up to four animals in one photo'], phOne: ['照片里至少要有一只动物', 'Keep at least one animal in the photo'], phLock: ['这个相框还没有开放', 'This frame is not open yet'],
     phLoad: ['正在布置场景', 'Setting the scene'], phNet: ['网络断了一下，请再点一次', 'The connection dropped. Please tap again.'], phFail: ['没有拍成，请再试一次', 'That did not work. Please try again.'],
     phNew: ['拍好了', 'Here it is'], phSave: ['保存或分享', 'Save or share'], phAgain: ['再拍一张', 'Take another'], phDel: ['删除', 'Delete'], phSure: ['再点一次就删除', 'Tap again to delete'], phHold: ['按住照片也可以保存。', 'You can also hold the photo to save it.'], phSaving: ['正在保存照片', 'Saving the photo'],

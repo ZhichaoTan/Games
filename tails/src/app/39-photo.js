@@ -455,7 +455,7 @@ void main(){
     /* the last print looks out of the button for the album */
     async newest(src) { const e = this.alb.children[1]; if (!src) { const q = await box.last(); if (this.dead) return; src = q && q.mini; } if (src === this.src) return; const first = this.src === undefined; this.src = src; if (src) e.replaceChildren(h('img', { src, alt: '' })); else e.innerHTML = I.cam; if (!first && src) { this.alb.classList.remove('new'); void this.alb.offsetWidth; this.alb.classList.add('new'); } }
     album() { this.hold = 1; UI.sheet({ cls: 'phv.phkept', title: T('phAlbum'), body: TT.photosView(), onshut: () => { this.hold = 0; } }); }
-    begin() { this.live = 1; this.mark(); if (this.tab === 'pose') this.cards(); else this.thumbs(); if (!set.h) { set.h = 1; P.keep(); setTimeout(() => { if (!this.dead) this.say(T(TT.In.touch ? 'phHint' : 'phHintM'), 5200); }, 700); } }
+    begin() { this.live = 1; this.mark(); if (this.tab === 'pose') this.cards(); else this.thumbs(); const F = this.kind === 'flat', q = F ? 'hf' : 'h'; if (!set[q]) { set[q] = 1; P.keep(); setTimeout(() => { if (!this.dead) this.say(T(TT.In.touch ? F ? 'phHintF' : 'phHint' : F ? 'phHintG' : 'phHintM'), 5200); }, 700); } }
     close() { if (this.busy || TT.starting || this.dead) return; this.host.close(this); }
     gone() { if (this.dead) return; this.dead = 1; removeEventListener('keydown', this.key, true); removeEventListener('resize', this.rs); clearTimeout(this.ht); if (P.page === this) P.page = null; UI.$('#ui').classList.remove('phon'); this.el.remove(); }
   }
@@ -485,8 +485,8 @@ void main(){
     constructor(sc) { this.sc = sc; this.stop = sc.paused; }
     start() {
       const V = G.V, sc = this.sc, A = this.A = V.actors[V.me], L = this.lens = new P.Lens(this.v), sun = Math.atan2(V.W.light.sun[0], V.W.light.sun[2]), to = A.root.rotation.y, turned = Math.abs(sin((to - A.yaw) / 2)) > .3; this.q = G.Q.off; G.Q.off = 1; this.shake = V.c.shake; V.c.shake = 0; this.fd = V.actors.map(a => a.fd); this.far = 45;
-      L.lim = { yaw: 1e9, lo: -.04, hi: 1.25, zin: .42, zout: 2.1 }; L.soft = .55; L.head = to + PI; let y = .5; if (!turned && sc.side && !sc.pod) y = sc.side(); else { const d = Math.atan2(sin(sun - to), cos(sun - to)); y = d < 0 ? -.45 : .45; } Object.assign(L.home, { yaw: y, pit: .13, zoom: 1 }); L.back(); Object.assign(L.at, L.home, { zoom: 1.3 }); this.size = P.sizeOf(A.r ? A.r.kind : sc.me.kind, A.an);
-      L.floor = (x, z) => { const T = V.T, o = this.o || (this.o = {}), f = A.yaw, dx = x - A.wx, dz = z - A.wz; return TT.sidePos(T, V.W, clamp(A.s + dx * sin(f) + dz * cos(f), T.s0 + .5, T.s1 - .5), A.x - dx * cos(f) + dz * sin(f), o).y; }; L.before = () => this.aim(); L.see = 1; L.take(() => A.s - this.far); this.sides(1);
+      L.lim = { yaw: 1e9, lo: -.04, hi: 1.25, zin: .42, zout: 2.1 }; L.soft = .55; L.head = to + PI; let y = .5; if (!turned && sc.side && !sc.pod) y = sc.side(); else { const d = Math.atan2(sin(sun - to), cos(sun - to)); y = d < 0 ? -.45 : .45; } Object.assign(L.home, { yaw: y, pit: .13, zoom: 1 }); L.back(); Object.assign(L.at, L.home, { zoom: 1.3 }); const kind = a => { const i = V.actors.indexOf(a), r = sc.race && sc.race.R[i]; return r ? r.kind : ''; }; this.size = P.sizeOf(sc.me.kind, A.an);
+      L.floor = (x, z) => { const T = V.T, o = this.o || (this.o = {}), f = A.yaw, dx = x - A.wx, dz = z - A.wz; return TT.sidePos(T, V.W, clamp(A.s + dx * sin(f) + dz * cos(f), T.s0 + .5, T.s1 - .5), A.x - dx * cos(f) + dz * sin(f), o).y; }; L.before = () => this.aim(); L.see = 1; this.way = new Map(); for (const a of V.actors) if (a !== A && kind(a)) { const g = { k: 1, q: P.sizeOf(kind(a), a.an) }; this.way.set(a, g); a.veil = (k, dt) => { if (this.now) a.fd = g.k > .5 ? 1 : 0; TT.Actor.prototype.veil.call(a, k * g.k, this.now ? 0 : dt || L.dt || 0); }; } L.take(() => A.s - this.far); this.sides(1); const th = V.things; if (th) th.put = (n, x, y, z, ...r) => { if (!this.before(x, y, z)) TT.Things.prototype.put.call(th, n, x, y, z, ...r); };
       if (this.stop) { for (const a of V.actors) a.an.rig.blinkT = -1; const no = () => {}; V.puffs.add = no; V.chips.add = no; V.trails.feed = no; sc.frame = dt => { if (this.page.hold && !this.once) return; this.once = 0; L.dt = dt; sc.draw(0, 1); this.page.tick(); }; } sc.leave = () => { this.end(); sc.leave(); };
     }
     /* everything round the player in full, also what lies behind: a race only cares for what is ahead */
@@ -498,15 +498,23 @@ void main(){
     /* the player's animal in the middle; the closer, the more it is about the face. Others who stand in the way get out of the picture */
     aim() {
       const L = this.lens, A = this.A, q = this.size, k = A.S || 1.14, n = clamp((1 - L.at.zoom) / .5, 0, 1), top = q.top * k, v = L.big || L.view || { w: 3, h: 4 }, asp = v.w / v.h, t = L.at.yaw, H = Math.max(top / .52, ((q.w * 2 * Math.abs(cos(t)) + (q.front - q.back) * Math.max(.45, Math.abs(sin(t)))) * k + .45) / asp); L.need = [H * asp, H]; L.rad = Math.max(q.front - q.back, q.w * 2) * k * .5; const f = L.f, y = A.root.rotation.y, u = lerp((q.front + q.back) * .5, q.front * .62, n) * k; f.x = A.wx + sin(y) * u; f.z = A.wz + cos(y) * u; f.y = A.wy + lerp(top * .54, top * .80, n);
-      const V = G.V, a = L.head + L.at.yaw, d = Math.max(L.dist() * L.at.zoom, L.rad + 1), cx = -sin(a), cz = -cos(a); for (const B of V.actors) if (B !== A) { const x = B.wx - f.x, z = B.wz - f.z, w = x * cx + z * cz, o = Math.abs(x * cz - z * cx); B.fd = 1 - sstep(.5, 1.0, w) * (1 - sstep(d + .3, d + 1.2, w)) * (1 - sstep(.75, 1.25, o)); }
+      const V = G.V, a = L.head + L.at.yaw, d = Math.max(L.dist() * L.at.zoom, L.rad + 1), cx = -sin(a), cz = -cos(a), cy = f.y + sin(L.at.pit) * d, half = (q, k, t) => (q.w * Math.abs(cos(t)) + (q.front - q.back) * .5 * Math.abs(sin(t))) * k, sw = half(q, k, t); this.e = { x: f.x, z: f.z, y: A.wy, cx, cz, cy, d, sw, top, r: L.rad };
+      for (const B of V.actors) if (B !== A && this.way.has(B)) {
+        const g = this.way.get(B), e = g.q, K = B.S || 1.14, by = B.root.rotation.y, m = (e.front + e.back) * .5 * K, x = B.wx + sin(by) * m - f.x, z = B.wz + cos(by) * m - f.z, w = x * cx + z * cz, l = d - w; if (l < .3 && l > -.8 || this.mix(A, q, B, e) < .8) { g.k = 0; continue; } if (l < 0 || w < 0) { g.k = 1; continue; }
+        const n = d / l, o = (x * cz - z * cx) * n, bw = half(e, K, a - by) * n, wide = clamp((Math.min(sw, o + bw) - Math.max(-sw, o - bw)) / (2 * sw), 0, 1), high = clamp((cy + (B.wy + e.top * K - cy) * n - A.wy) / top, 0, 1); g.k = (1 - sstep(.09, .2, wide * high) * sstep(.05, .4, w)) * sstep(1, 1.5, l);
+      }
     }
+    /* a snack or a box right before the lens, or before the animal */
+    before(x, y, z) { const e = this.e; if (!e) return false; x -= e.x; z -= e.z; const l = e.d - x * e.cx - z * e.cz; if (l < -.6 || l > e.d - e.r * .5) return false; if (l < Math.max(1.5, e.d * .55)) return true; const n = e.d / l, o = Math.abs(x * e.cz - z * e.cx) * n, h = e.cy + (y - e.cy) * n - e.y; return o < e.sw + .15 && h > e.top * .12 && h < e.top * 1.15; }
+    /* how far two bodies are from each other, 1 = side by side */
+    mix(a, q, b, e) { const k = a.S || 1.14, K = b.S || 1.14, y = a.root.rotation.y, t = b.root.rotation.y; let m = 9; for (let i = 0; i < 9; i++) { const u = lerp(q.back + q.w, q.front - q.w, (i % 3) / 2) * k, v = lerp(e.back + e.w, e.front - e.w, Math.floor(i / 3) / 2) * K; m = Math.min(m, Math.hypot(a.wx + sin(y) * u - b.wx - sin(t) * v, a.wz + cos(y) * u - b.wz - cos(t) * v)); } return m / (q.w * k + e.w * K); }
     see(v) { this.v = v; if (this.lens) this.lens.view = v; }
     turn(x, y) { this.lens.turn(x * 3.2, y * 1.4); } zoom(k) { this.lens.zoom(k); } back() { this.lens.back(); }
     shoot(w, h, light) { const sc = this.sc, L = this.lens, d = L.dt; L.dt = 0; try { return L.shot(w, h, () => sc.draw(0, 1), light); } finally { L.dt = d; } }
-    take(w, h) { for (const a of G.V.actors) a.an.rig.blinkT = -1; return this.shoot(w, h); } small(w, h) { return this.shoot(w, h, 1); }
+    take(w, h) { for (const a of G.V.actors) a.an.rig.blinkT = -1; this.now = 1; try { return this.shoot(w, h); } finally { this.now = 0; } } small(w, h) { return this.shoot(w, h, 1); }
     who() { return [this.sc.me.kind]; } at() { return this.sc.world ? T(this.sc.world) : ''; }
     end() {
-      if (this.over) return; this.over = 1; const V = G.V, sc = this.sc; delete sc.leave; delete sc.frame; this.page.gone(); this.lens.give(); this.sides(0); V.c.shake = this.shake; G.Q.off = this.q; V.actors.forEach((a, i) => { a.fd = this.fd[i]; }); if (this.stop) { delete V.puffs.add; delete V.chips.add; delete V.trails.feed; }
+      if (this.over) return; this.over = 1; const V = G.V, sc = this.sc; delete sc.leave; delete sc.frame; this.page.gone(); this.lens.give(); this.sides(0); if (V.things) delete V.things.put; V.c.shake = this.shake; G.Q.off = this.q; V.actors.forEach((a, i) => { delete a.veil; a.fd = this.fd[i]; }); if (this.stop) { delete V.puffs.add; delete V.chips.add; delete V.trails.feed; }
     }
     close() { this.end(); const sc = this.sc; if (sc.gone) return; sc.draw(0, 1); if (this.stop) sc.menu(); }
   }

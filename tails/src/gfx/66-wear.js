@@ -33,9 +33,11 @@
   /* the matrix of a bone in the animal's own space (from the rows the skin uses) */
   const bone = (P, i, m) => { const d = i * 12; m.set(P[d], P[d + 1], P[d + 2], P[d + 3], P[d + 4], P[d + 5], P[d + 6], P[d + 7], P[d + 8], P[d + 9], P[d + 10], P[d + 11], 0, 0, 0, 1); return m; };
   TT.wearFit = (kind, k) => {
-    const f = FIT[kind], o = new THREE.Object3D(), p = TT.WEAR_PLACE[k], q = p === 'hat' ? f.hat : p === 'neck' ? f.neck : p === 'face' ? f.eyes : f.back, z = Object.assign([1, 0, 0], FINE[k], (f.fine || {})[k]), r = q[2] * z[0];
+    const f = FIT[kind], o = new THREE.Object3D(), p = TT.WEAR_PLACE[k] || 'hat', q = p === 'hat' ? f.hat : p === 'neck' ? f.neck : p === 'face' ? f.eyes : f.back, z = Object.assign([1, 0, 0], FINE[k], (f.fine || {})[k]), r = q[2] * z[0];
     o.position.set(0, q[0] + z[1] * q[2], q[1] + z[2] * q[2]); o.rotation.x = p === 'hat' ? -q[3] : p === 'neck' ? q[3] : p === 'face' ? -.07 : (q[3] || 0); o.scale.setScalar(r); o.updateMatrix(); o.bone = p === 'hat' || p === 'face' ? 'head' : p === 'neck' ? 'neck' : 'spine'; return o;
   };
+  /* where something is that hangs on a bone: m = its place in the resting animal. The answer is used again by the next call */
+  TT.onBone = (a, b, m) => M.multiplyMatrices(a.an.matrixWorld, bone(a.an.rig.P, a.an.rig.B[b], Mb)).multiply(m);
   /* wear: { hat, neck, face, back } = names of pieces, or null */
   TT.dressUp = (a, kind, wear) => { const L = []; for (const p of ['hat', 'neck', 'face', 'back']) { const k = wear && wear[p]; if (k && TT.WEAR_PLACE[k]) { const f = TT.wearFit(kind, k); L.push({ k, m: f.matrix.clone(), b: a.an.rig.B[f.bone] }); } } a.wear = L; };
   /* called for every picture, after the pose: puts the pieces into the list of things to draw */

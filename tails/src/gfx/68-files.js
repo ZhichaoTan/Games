@@ -19,7 +19,7 @@
     /* the clothes that only one kind of animal has. All of them end up in one wardrobe that every scene draws from */
     wear: k => F.ver['wear_' + k + '.bin'] === undefined && Object.keys(F.ver).length ? Promise.resolve() : once('wear ' + k, async () => { const q = await F.kit('wear_' + k); Object.assign(TT.WARD.m, q.m); return q; }),
     ground: n => once('gr ' + n, async () => { const [road, land] = await Promise.all(['road', 'land'].map(k => F.pic(n + '-' + k + '.webp', { repeat: true, aniso: 8 }))); return { road, land, roadN: TT.slopeTex(road), landN: TT.slopeTex(land) }; }),
-    async world(n) { const [kit, common, fun, tex] = await Promise.all([F.kit(n), F.kit('common'), F.kit('fun'), F.ground(n), F.base()]); return { W: TT.WORLDS[n], kit, common, fun, tex }; },
+    async world(n) { const [kit, common, fun, gear, tex] = await Promise.all([F.kit(n), F.kit('common'), F.kit('fun'), F.kit('gear'), F.ground(n), F.base()]); return { W: TT.WORLDS[n], kit, common, fun, gear, tex }; },
     has: k => !!H[k],
   };
 })();

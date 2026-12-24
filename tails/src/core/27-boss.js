@@ -19,9 +19,9 @@
     },
     /* you run into it */
     ram(a, b) {
-      const G = a.giant ? a : b, m = a.giant ? b : a; if (m.pup || m.finish || G.finish || m.tum > 0 || m.leap > 0) return; const ds = m.s - G.s, dx = m.x - G.x; if (abs(ds) > 1.3 || abs(dx) > 1.05 || m.y > 1.7) return; const sd = Math.sign(dx || 1);
+      const G = a.giant ? a : b, m = a.giant ? b : a; if (m.pup || m.finish || G.finish || m.tum > 0 || m.leap > 0) return; const ds = m.s - G.s, dx = m.x - G.x; if (abs(ds) > 1.65 || abs(dx) > 1.15 || m.y > 1.9) return; const sd = Math.sign(dx || 1);
       if (m.dashT > 0 || m.hot > 0 || m.big > 0 || m.rocket > 0 || m.pad > 0 || (m.sk > 0 && RAM.includes(m.K))) { if (this.t >= G.hitT) { this.e('ram', m, { s: G.s, x: G.x }); this.struck(G, 'hit'); m.dashT = 0; m.v *= .6; m.safe = max(m.safe, 1); m.vx = sd * 3; G.v = max(G.v, m.v + 9); G.vy = 5; G.y = max(G.y, .02); G.air = 1; } }
-      else if (!(m.ramT > this.t)) { m.ramT = this.t + .8; m.vx = sd * 6; m.v *= .72; this.e('bump', m, { b: G.id, p: 3 }); } m.x += (sd * 1.08 - dx) * .3;
+      else if (!(m.ramT > this.t)) { m.ramT = this.t + .8; m.vx = sd * 6; m.v *= .72; this.e('bump', m, { b: G.id, p: 3 }); } m.x += (sd * 1.18 - dx) * .3;
     },
     giantRun(r, dt) {
       const t = this.t, T = this.T, me = this.R.find(q => !q.giant); for (const k of TT.TICK) if (r[k] > 0) r[k] = max(0, r[k] - dt); r.stun = max(0, r.stun - dt); const hw = r.hw = T.val(T.hw, r.s), rnd = r.rnd;

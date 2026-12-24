@@ -24,6 +24,7 @@
   P.fresh = function (A) { return A.vis && A.dist < 40; };
   /* e = the event, race = the rules it came from */
   P.event = function (e, race) {
+    if (this.event3 && this.event3(e, race)) return;
     const T = this.T, me = this.me, r = e.r >= 0 ? race.R[e.r] : null, A = r ? this.actors[r.id] : null, mine = !!r && r.id === me, things = T.things, o = e.o !== undefined ? things[e.o] : null; if (r && !A) return;
     const cs = this.actors[me] ? this.actors[me].s : 0, at = r ? r.s : e.s === undefined ? cs : e.s; if (Math.abs(at - cs) > 62 && e.t !== 'finish' && e.t !== 'gotcha') return; const S = A ? A.S || 1.14 : 1, foot = A ? T.pos(r.s, r.x, r.y, {}) : null, mid = foot ? { x: foot.x, y: foot.y + .5 * S, z: foot.z } : null, hd = A ? A.hd || 0 : 0, fx = sin(hd), fz = cos(hd), spot = e.s !== undefined ? T.pos(e.s, e.x || 0, .05, {}) : foot, near = mine ? 1 : clamp(1.4 - Math.abs(at - cs) / 22, 0, .5);
     switch (e.t) {
@@ -106,7 +107,7 @@
       case 'last': if (mine) { this.flat(foot, .4, 4, GOLD, .5); this.sparks(mid, 14, { v: 4.4 }); } break;
       case 'flip': this.flat(foot, .3, 3.6, [2.2, .8, .15], .5); this.sparks(mid, 16, { c: [2.4, 1.1, .2], v: 5, k: 1.1 }); this.dust(foot, 10, { k: 1.2, a: .5 }); break;
       case 'chomp': { const p = { x: mid.x + fx * 1.1, y: mid.y - .1, z: mid.z + fz * 1.1 }; this.ring(p, 1.5, .3, [1.6, 1.6, 1.3], .22); this.sparks(p, 8, { v: 3.6, c: WHITE }); this.dust(p, 9, { k: 1, a: .5 }); if (mine) { this.shake(.4); this.hold = Math.max(this.hold || 0, .03); } break; }
-      case 'hap': { const c = { wind: [.7, .9, 1], treats: [1, .85, .4], strays: [1, .55, .2], moon: [.5, .55, 1], gifts: [1, .7, .85], rush: [1, .45, .15], flip: [1, .7, .3] }[e.k] || [1, 1, 1]; this.flash(c[0], c[1], c[2], .3); this.shake(.25); break; }
+      case 'hap': { const c = { wind: [.7, .9, 1], treats: [1, .85, .4], strays: [1, .55, .2], moon: [.5, .55, 1], gifts: [1, .7, .85], rush: [1, .45, .15], flip: [1, .7, .3], rain: [.55, .72, 1], golden: [1, .84, .3] }[e.k] || [1, 1, 1]; this.flash(c[0], c[1], c[2], .3); this.shake(.25); break; }
       case 'pad': this.flat(foot, .4, 2.6, [2.2, 1.4, .3], .36); this.sparks(foot, mine ? 9 : 4, { v: 3.4, up: 1.2 }); if (mine) { this.shake(.2); this.flash(1, .82, .4, .10); } break;
       case 'bump': { const b = race.R[e.b], q = b ? T.pos((r.s + b.s) / 2, (r.x + b.x) / 2, .5, {}) : mid; this.dust(q, 5, { c: [.95, .9, .8], k: .8, a: .5 }); this.sparks(q, 5, { v: 2.6, k: .9 }); if (mine || e.b === me) this.shake(clamp(e.p * .10, .2, .7)); break; }
       case 'flat': this.dust(foot, 14, { k: 1.5, a: .5 }); this.flat(foot, .4, 3.4, WHITE, .4); if (mine) { this.shake(1); this.flash(1, 1, 1, .2); } break;
@@ -115,7 +116,7 @@
   };
   /* the moment a skill begins: every kind has its own */
   P.skillStart = function (e, r, A, mine, near, foot, mid, fx, fz, S) {
-    const k = e.k, C = { wallow: [1.0, .62, .30], gale: [.7, 1.4, 1.8], lane: GOLD, lives: GOLD, moon: [.8, .95, 2.0], fleece: [1.5, 1.45, 1.35], steam: [1.5, 1.4, 1.35], boo: [2.0, .5, .3], steal: [1.1, .55, 2.0], glide: [1.9, 1.5, .5], spikes: GOLD, rollup: [1.1, 1.5, .7], surf: [.5, 1.3, 1.9], icepath: [.8, 1.6, 2.1], leaps: [1.1, 1.8, .5], roar: [2.2, .95, .25], chomp: [.7, 1.7, .5] }[k] || GOLD;
+    const k = e.k, C = { wallow: [1.0, .62, .30], gale: [.7, 1.4, 1.8], lane: GOLD, lives: GOLD, moon: [.8, .95, 2.0], fleece: [1.5, 1.45, 1.35], steam: [1.5, 1.4, 1.35], boo: [2.0, .5, .3], steal: [1.1, .55, 2.0], glide: [1.9, 1.5, .5], spikes: GOLD, rollup: [1.1, 1.5, .7], surf: [.5, 1.3, 1.9], icepath: [.8, 1.6, 2.1], leaps: [1.1, 1.8, .5], roar: [2.2, .95, .25], chomp: [.7, 1.7, .5], shower: [.5, 1.2, 1.9], hitch: [.9, 1.7, .6], kick: [2.2, .9, .3], dodge: [2.1, 1.1, .3], herd: [1.5, 1.45, 1.3], wheel: [.8, 1.5, 1.9], halo: [2.0, 1.7, .8], tailing: [.5, 1.5, 2.1], fever: [2.0, .6, 1.6], storm: [.5, .8, 2.0], mimic: [1.5, .6, 2.0], treasure: GOLD }[k] || GOLD;
     this.flat(foot, .4, 4.0, C, .55); this.ring(mid, .3, 2.6, C, .40); this.sparks(mid, mine ? 18 : 9, { c: C, v: 4.4, k: 1.15, g: 1 }); if (mine) { this.shake(.35); this.flash(clamp(C[0] * .55, 0, 1), clamp(C[1] * .55, 0, 1), clamp(C[2] * .55, 0, 1), .26); }
     if (k === 'boo' || k === 'roar') { const big = k === 'roar'; for (let i = 0; i < 4; i++) { const d = .8 + i * (big ? 2.4 : 1.6), p = { x: mid.x + fx * d, y: mid.y + .15, z: mid.z + fz * d }; this.ring(p, .5 + i * .3, 2.4 + i * (big ? 1.3 : .8), C, .5, { wait: i * .07, a: .8 }); } if (big) this.dust(foot, 22, { dir: Math.atan2(fx, fz), k: 1.6, v: 3.4, a: .5 }); this.shake(.8 * Math.max(near, mine ? 1 : 0)); }
     else if (k === 'steam') { this.dust(mid, 34, { c: [.97, .98, 1], k: 2.0, v: 2.6, a: .7, up: 1.6 }); this.flat(foot, 1, 17, [1.2, 1.2, 1.15], .9, { a: .5 }); }

@@ -39,7 +39,7 @@
     /* every step while a skill or a long item is on */
     tickSkill(r, dt, hw) {
       if (this.skills && this.t > 0 && !r.finish) this.charge(r, dt / 23 * (1 + (r.place - 1) * .07));
-      if ((this.sw.party || (this.giant && r.s > 5)) && this.items && !r.item && !(r.spinT > 0) && !r.finish && (r.partyT = (r.partyT === undefined ? 2 + r.id * .4 : r.partyT) - dt) <= 0) { r.partyT = this.giant ? 5.5 : 4.5; r.spinT = .9; }
+      if ((this.sw.party || (this.giant && this.level < .5 && r.s > 5)) && this.items && !r.item && !(r.spinT > 0) && !r.finish && (r.partyT = (r.partyT === undefined ? 2 + r.id * .4 : r.partyT) - dt) <= 0) { r.partyT = this.giant ? 9 : 4.5; r.spinT = .9; }
       if (this.sw.giant && !r.finish && (r.giantT = (r.giantT === undefined ? this.r.r(4, 14) : r.giantT) - dt) <= 0) { r.giantT = this.r.r(9, 17); r.big = max(r.big, 4); r.sleep = 0; }
       if (r.sk > 0) { const k = r.K; if (k === 'chomp') { if (this.tick % 3 === 0) this.chomp(r); } else if (k === 'wallow' || k === 'icepath') { r.dropT -= dt; if (r.dropT <= 0 && !r.air) { r.dropT = k === 'wallow' ? .5 : .32; this.put(r, k === 'wallow' ? 'puddle' : 'icepatch', r.s - 1.6, r.x); } } else if (k === 'gale') { let n = 0; for (const q of this.R) if (q !== r && q.s < r.s) n++; if (r.pass !== undefined && n > r.pass && r.sk < 5) { r.sk += .7; r.skD = max(r.skD, r.sk); boost(r, r.sk, 1.37); this.e('pass', r); } r.pass = n; } } else r.pass = undefined;
       if (r.peas > 0 && (r.peaT = (r.peaT || 0) - dt) <= 0) { r.peaT = .16; r.peas--; this.put(r, 'pea', r.s + .8, r.x, max(r.v, 11) + 17); }

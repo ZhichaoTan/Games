@@ -1,0 +1,11 @@
+/* ---- with friends on the flat lane: names over the heads, friends on the bar; in the room how one moves */
+.fnam { position: absolute; left: var(--sl); right: var(--sr); top: var(--st); bottom: var(--sb); pointer-events: none; }
+.fnam .ntag { background: rgba(46, 26, 50, .66); max-width: 9.5em; overflow: hidden; text-overflow: ellipsis; }
+.fnam .ntag[data-far] { padding-right: 23px; background: rgba(46, 26, 50, .5); } .fnam .ntag[data-far]::after { content: ''; position: absolute; right: 8px; top: 50%; margin-top: -4px; border: 5px solid transparent; border-top-width: 0; border-bottom: 8px solid #ffe08a; } .fnam .ntag[data-far=dn]::after { transform: scaleY(-1); }
+.way .pic.pal { z-index: 1; } .way .pic.pal::before { box-shadow: 0 0 0 2.5px #ffd84a, 0 2px 4px rgba(0, 0, 0, .35); }
+.rtrk .wpic.any { display: grid; place-items: center; background: linear-gradient(180deg, #ffd860, #f7ac2c); color: #fffaf0; } .rtrk .wpic.any svg { width: 34px; height: 34px; }
+.rlook { display: flex; align-items: center; gap: 8px; } .rlook[hidden] { display: none; } .rlook small { flex: none; color: var(--ink2); font-size: 13px; font-weight: 600; } .rlook button { flex: 1; display: grid; place-items: center; height: 46px; border-radius: 13px; background: linear-gradient(90deg, #a8d46e 0 9%, #f3dfb2 9% 91%, #a8d46e 91%); box-shadow: 0 0 0 1.5px rgba(150, 104, 50, .3); } .rlook canvas { width: 44px; height: 44px; display: block; } .rlook [aria-pressed=true] { box-shadow: 0 0 0 3.5px var(--red), 0 3px 6px var(--sh); }
+/* English words are longer: the way to run gets its two lines whole, the words about the computer runners take two lines as well */
+:lang(en) .rlv { gap: 9px; } :lang(en) .rlv .chk { flex: none; width: 126px; font-size: 13px; } :lang(en) .rhow { padding-right: 8px; }
+@media (max-height: 610px) and (orientation: portrait) { .rset.fl { gap: 6px; padding: 7px 13px 8px; } .rset.fl .wpic { width: 66px; } .rlook button { height: 37px; } .rlook canvas { width: 36px; height: 36px; } }
+@media (orientation: landscape) and (max-height: 430px) { .rset.fl { gap: 5px; padding: 6px 12px 7px; } .rset.fl .wpic { width: 58px; } .rlook button { height: 34px; border-radius: 11px; } .rlook canvas { width: 32px; height: 32px; } }

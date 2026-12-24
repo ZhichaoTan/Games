@@ -77,3 +77,56 @@ def rod():
     tip = pr[-1]; ln_ = clean(tube(line([tip, tip + A([.0, -.55, -.05]), tip + A([.02, -1.02, -.02])], 5), .012, (.97, .97, .94), 3, sharp=89)); fl = clean(lathe([(0, -.21), (.03, -.20), (.12, -.10), (.150, 0), (.12, .10), (.035, .17), (.030, .30), (0, .31)], (1, 1, 1), 10, sharp=80, gloss=.9)); fl = panel(fl, lambda i, m: np.where((m[:, 1] > 0)[:, None], V(.93, .13, .11), WH)).move(*(tip + A([.02, -1.20, -.02]))); dn = glow(join(ln_, fl), .16); dn.swayby(lambda v: .30 * np.clip((tip[1] - v[:, 1]) / 1.3, 0, 1)); o.append(dn)
     return wear(glow(join(*o, *straps((0,), (.24, -.20), LT1, .070, 26)), .07))
 PROPS = dict(capybara_towel=towel, capybara_yuzuring=yuzuring, capybara_tub=tub, capybara_buckethat=buckethat, capybara_fishline=fishline, capybara_rod=rod)
+# ---------- the fruit seller: half a melon as a hat, a garland of fruit, a crate with an awning
+import wear_kangaroo as _K
+from wear_calf import rays as _rays
+from wear_lamb import _dangle
+from wear_redpanda import _knit
+_UPC = A([0, .887, -.462])
+_onc = _K.body([[.93, .94, .96, .98, 1.01, 1.05, 1.10, 1.17, 1.24], [1.00, 1.01, 1.02, 1.03, 1.06, 1.09, 1.14, 1.20, 1.29], [1.04, 1.04, 1.04, 1.04, 1.06, 1.09, 1.13, 1.19, 1.29], [1.05, 1.05, 1.05, 1.05, 1.05, 1.07, 1.09, 1.13, 1.19], [1.04, 1.04, 1.04, 1.04, 1.05, 1.07, 1.08, 1.11, 1.13], [1.03, 1.03, 1.03, 1.04, 1.05, 1.06, 1.08, 1.11, 1.13], [1.11, 1.11, 1.11, 1.10, 1.10, 1.10, 1.11, 1.12, 1.14], [1.24, 1.23, 1.19, 1.16, 1.15, 1.14, 1.14, 1.14, 1.16], [1.43, 1.38, 1.29, 1.21, 1.16, 1.15, 1.14, 1.15, 1.20]], .03)
+_G0, _G1, _FL0, _FL1 = V(.06, .27, .09), V(.50, .74, .22), V(.80, .07, .10), V(.97, .20, .20)
+def melonhat():
+    n = 36; el = np.radians([0, 16, 33, 50, 67, 83]); q = R(5); jit = q.uniform(-.09, .09, 99)
+    g = _knit([(cos(e) * .955, .88 + sin(e) * .80) for e in el] + [(.0, 1.69)], n, [((1, 1, 1), (1, 1, 1))] * 6); th = lambda m: (np.arctan2(m[:, 2], m[:, 0]) / (2 * pi) * 9) % 1
+    g = clean(panel(g, lambda f, m: np.where((np.abs(th(m) - .5 + .10 * sin(m[:, 1] * 19)) < .235 + jit[f % 99] * .8)[:, None], _G0, np.where((np.abs(np.abs(th(m) - .5) - .5) < .10)[:, None], _G1 * V(1.24, 1.10, 1.5), _G1)))); g.gloss += .60
+    a = np.arange(n + 1) / n * 2 * pi; rw = [(.962, .89), (.955, .815), (.915, .80), (.880, .615)]; rim = clean(_K.cells([np.stack([cos(a) * r, a * 0 + y, sin(a) * r], 1) for r, y in rw], A([[.93, .97, .78], list(_FL0 * 1.05), list(_FL1)])[:, None], None, True, mat='plain', gloss=.35, sharp=60)); rim.glow += .06; o = [g, rim]
+    for i in range(18):                                                                   # seeds in the red edge
+        f = (i + .5) / 18 * 2 * pi; y = .73 - .05 * (i % 2); e = A([cos(f), .06, sin(f)]); s_ = dot(.040, (.10, .05, .05), (0, 0, 0), (0, 0, 1), 5, .8, .4); s_.v = s_.v * V(.75, 1.35, 1); s_.nn = None; o.append(clean(s_).turn(0, 90 - np.degrees(f), 0).move(cos(f) * (.905 + (y - .73) * .16), y, sin(f) * (.905 + (y - .73) * .16)))
+    o.append(clean(pipe([(0, 1.66, 0), (.02, 1.80, -.02), (.10, 1.93, -.05), (.24, 1.94, -.06), (.28, 1.83, -.03), (.20, 1.77, .02), (.13, 1.83, .05)], [.085, .058, .050, .046, .042, .038, .026], 4, 11, V(.34, .50, .14), V(.62, .70, .28), sharp=89, gloss=.2))); o.append(clean(lathe([(.17, 1.66), (.10, 1.70), (.05, 1.72)], V(.40, .56, .16), 7, sharp=80)))
+    o.append(blade([(.02, 1.72, .0), (-.14, 1.84, -.03), (-.33, 1.86, -.05), (-.50, 1.74, -.04)], .15, V(.18, .44, .12), V(.50, .74, .26), n=5, fold=.25, wave=.16, leaf=.5, gloss=.25))
+    def notch(v): az = np.degrees(np.abs(np.arctan2(v[:, 0], v[:, 2]))); k = np.exp(-(np.abs(az - 127) / 21) ** 2.6); return np.stack([v[:, 0] * .93, v[:, 1] + .36 * k * smooth(1.45, .88, v[:, 1]), v[:, 2] * 1.0 + .04], 1)
+    m = join(*o); m.warp(notch); m.nn = None; return wear(glow(m, .07).turn(6.5, 0, -4).move(0, .03, -.02))
+def _lemon(r, k=7): m = clean(lathe([(0, -1.50 * r), (.30 * r, -1.30 * r), (.84 * r, -.68 * r), (1.0 * r, .05 * r), (.78 * r, .78 * r), (.26 * r, 1.26 * r), (0, 1.48 * r)], (1, .84, .14), k, sharp=180, gloss=.45)); return glow(m.paint(lambda v, n: mix(np.zeros_like(v) + V(.96, .62, .04), V(1.0, .90, .24), smooth(-.8, .5, n[:, 2]))), .10)
+def _berry(r, k=7):
+    """a strawberry that hangs from (0, 0, 0)"""
+    pr = [(0, -2.35), (.42, -2.02), (.86, -1.30), (1.0, -.62), (.74, -.16), (0, -.05)]; m = clean(lathe([(a * r, b * r) for a, b in pr], (1, 1, 1), k, sharp=180, gloss=.7)).paint(lambda v, n: mix(np.zeros_like(v) + V(.74, .02, .06), V(.98, .13, .13), smooth(-.7, .6, n[:, 2]))); o = [glow(m, .10)]
+    for y, d0, c in ((-.62, (-62, -8, 46), 1), (-1.15, (-36, 20, 74), .90), (-1.68, (-58, 0, 50), .64)):
+        for d in d0: f = np.radians(d); e = A([sin(f), -.25, cos(f)]); o.append(clean(dot(r * .105, (1.0, .84, .36), (sin(f) * r * c * 1.0, y * r, cos(f) * r * c), e, 3, rise=.35)))
+    return join(*o, petals((0, -.03 * r, 0), (0, 1, 0), r * 1.35, 6, -16, .30, V(.16, .40, .10), V(.46, .74, .22), fold=.1, bend=.1))
+def _grapes(r, c0=V(.30, .10, .42), c1=V(.62, .30, .74), seed=0):
+    """a bunch of grapes that hangs from (0, 0, 0)"""
+    P = [(-1.5, -1.0, .1), (.1, -.8, .7), (1.5, -1.1, .1), (-.85, -2.3, .6), (.85, -2.4, .55), (0, -2.0, 1.3), (.0, -3.7, .6)]; m = heap([(x * r, y * r, z * r, r, 0) for x, y, z in P], c1, 0, sharp=180, gloss=.85); m.nn = None; m.solid(); q = m.v[m.f].mean(1); k = np.argmin(np.linalg.norm(m.v[:, None] - A(P)[None] * r, axis=2), 1); m.nn = unit(m.v - A(P)[k] * r).astype(F); return glow(m.paint(lambda v, n: mix(np.zeros_like(v) + c0, c1, smooth(-.7, .6, n[:, 2] * .6 + n[:, 1] * .4))), .10)
+def fruits():
+    D = A([0, 45, 90, 135, 180]); at = lambda d, o=0.0: A([sin(np.radians(d)) * (np.interp(abs(d), D, [.98, 1.03, 1.09, 1.20, 1.30]) + o), np.interp(abs(d), D, [-.30, -.23, -.12, -.03, .0]), cos(np.radians(d)) * (np.interp(abs(d), D, [.98, 1.03, 1.09, 1.20, 1.30]) + o)]); o = [clean(tube(np.stack([at(x) for x in np.linspace(-180, 180, 21)]), .040, V(.36, .50, .18), 3, caps=False, sharp=89))]; put = lambda m, d, out=.10: o.append(_dangle(m, at(d), np.radians(d), out, _UPC))
+    put(_berry(.215), 0, .16); [put(_berry(.175), d, .14) for d in (70, -70)]
+    for d in (25, -25, 101, -101): put(_lemon(.170 if abs(d) < 90 else .160).turn(0, 0, 58 * np.sign(d)).move(.0, -.17, 0), d, .15)
+    for d in (47, -47): put(_grapes(.100).move(0, .04, 0), d, .08)
+    q = R(3); d = np.concatenate([[8, -8, 15, -15, 36, -36, 58, -58, 84, -84, 116, -116, 128, -128, 158, -158, 172, -172], [-120, 122]]); n = len(d); B = np.stack([at(x, .03) for x in d]); e = np.stack([sin(np.radians(d)), d * 0, cos(np.radians(d))], 1); t = np.stack([cos(np.radians(d)), d * 0, -sin(np.radians(d))], 1); up = np.where(np.arange(n) % 2 == 0, 1, -1) * np.where(np.abs(d) < 40, -1, 1); lv = _rays(B, e * .75 + t * q.uniform(-.8, .8, (n, 1)) + _UPC * (up * .9)[:, None], _UPC * .35 + e, q.uniform(.30, .40, n), .120, V(.14, .40, .10), V(.52, .78, .26), fold=.25, bend=-.12, seed=2, leaf=.5, gloss=.25); o.append(clean(lv)); return wear(glow(join(*o), .06))
+def _pineapple(r=.27, h=.74):
+    pr = [(.62, 0), (.90, .12), (1.0, .32), (1.0, .55), (.88, .78), (.60, .96), (.18, 1.0)]; b = clean(_knit([(x * r, y * h) for x, y in pr], 9, [(V(.98, .62, .10), V(.70, .34, .06)) if i % 2 else (V(1.0, .72, .16), V(.62, .30, .07)) for i in range(6)])); b.gloss += .25; n = 13; a = np.arange(n) * 2.4; k = np.arange(n) / (n - 1); e = np.stack([cos(a), a * 0, sin(a)], 1); up = A([[0, 1.0, 0]]); L = _rays(e * r * .16 + up * (h * .96), e * (1.05 - .95 * k)[:, None] + up * (.45 + .8 * k)[:, None], up - e * .2, .44 - .06 * k, .070, V(.10, .34, .14), V(.40, .68, .30), fold=.45, bend=-.22, seed=4, leaf=.3, w=(1.0, .72), at=(.25, .62)); return glow(join(b, clean(L)), .06)
+def crate():
+    W0, W1, RD, WH_ = V(.62, .40, .20), V(.90, .66, .38), V(.90, .14, .16), V(.99, .96, .90); o = []; X, Zz, Y_ = .98, .60, -.20; q = R(7)
+    for i, y in enumerate((Y_, Y_ + .235, Y_ + .47)):                                                    # slats, corner posts
+        t = lambda: np.clip(W1 * q.uniform(.86, 1.04), 0, 1); o += [box(2 * X, .185, .055, t(), 0, 'wood', (0, y, s_ * Zz)) for s_ in (-1, 1)] + [box(.055, .185, 2 * Zz - .06, t(), 0, 'wood', (s_ * X, y + .01, 0)) for s_ in (-1, 1)]
+    for s_ in (-1, 1): o += [box(.15, .74, .055, W0 * 1.06, 0, 'wood', (s_ * (X - .08), Y_ - .02, z * (Zz + .052))) for z in (-1, 1)]
+    for s_ in (-1, 1): o += [clean(dot(.026, V(.45, .42, .40), (s_ * (X - .08), Y_ + .09 + .235 * i, -Zz - .082), (0, 0, -1), 4, .8, .4)) for i in range(3)]
+    o.append(clean(box(2 * X - .06, .02, 2 * Zz - .06, V(.16, .30, .10), 0, 'plain', (0, .33, 0))))
+    f0 = np.radians([-28, 12, 48, 90]); ob = clean(lathe([(max(0, cos(f)), sin(f)) for f in f0], (1, 1, 1), 8, sharp=180, gloss=.4)).paint(lambda v, n: mix(np.zeros_like(v) + V(.93, .40, .03), V(1.0, .62, .13), smooth(-.4, .9, n[:, 1]))); ob.nn = unit(ob.v).astype(F)
+    for x, y, z, r, a in ((-.70, .47, -.36, .225, 9), (-.26, .46, -.38, .220, -12), (-.48, .66, -.14, .225, 14), (-.72, .46, .10, .22, 0), (-.34, .47, .32, .22, 5)): o.append(glow(ob.copy().scale(r).turn(a, 0, a).move(x, y, z), .12)); u = unit(A([sin(np.radians(-a)), 1, sin(np.radians(a))])); o.append(clean(dot(.034, V(.28, .46, .12), A([x, y, z]) + u * r * .99, u, 5, rise=.6)))
+    o.append(_pineapple(.27, .68).turn(-10, 0, -4).move(.04, .28, -.27)); bn = []                                                 # a hand of bananas
+    for i in range(4): t = (i - 1.5) / 1.5; bn.append(clean(pipe([(0, .06, 0), (.10 + .02 * i, .20, -.05), (.30, .22 - .02 * abs(t), -.10), (.50, .10, -.10), (.60, -.06, -.08)], [.040, .085, .105, .090, .028], 4, 6, V(1.0, .82, .14), sharp=60, gloss=.35).paint(lambda v, n: mix(mix(np.zeros_like(v) + V(.96, .66, .05), V(1.0, .88, .24), smooth(-.5, .6, n[:, 1])), V(.36, .24, .08), np.maximum(smooth(.555, .60, v[:, 0]), smooth(.05, .02, v[:, 0]))))).turn(0, 78 - 26 * i, 0).turn(0, 0, 0))
+    o.append(glow(join(*bn), .10).turn(0, 28, 0).scale(1.18).move(.44, .47, .10))
+    n = 18; xs = np.linspace(-1.17, 1.17, n + 1); sg = np.arange(n) // 2 % 2; zy = [(.60, 1.38), (.41, 1.34), (.23, 1.26), (.08, 1.15), (.05, 1.00)]; sc = np.where(np.arange(n + 1) % 2, -.10, .0); AW = np.stack([np.stack([xs, xs * 0 + y - .04 * (1 - (xs / 1.17) ** 2) * (0 < i < 3) + (sc if i == 4 else 0), xs * 0 + z], 1) for i, (z, y) in enumerate(zy)]); aw = _K.cells(AW, np.where((sg == 0)[None, :, None], RD, WH_) * np.where(np.arange(4) == 3, .92, 1)[:, None, None], None, False, uvk=1.6, sharp=50); aw.leaf += .35; o.append(glow(aw, .10).swayby(lambda v: .05 * smooth(.09, .06, v[:, 2]) * smooth(1.07, .90, v[:, 1])))
+    for s_ in (-1, 1): o += [clean(tube([(s_ * 1.045, .02, z), (s_ * 1.075, y, z)], .042, W1 * .95, 5, caps=False, sharp=89)) for z, y in ((.53, 1.36), (.14, 1.18))]
+    m = join(*o).move(0, 0, -.10); P = _K.saddle(_onc, 62, .62, -.86, V(.12, .42, .36), V(.16, .52, .44), V(.99, .90, .66), .035, 6, 2, .10); S_ = [_K.strap(_onc, [(-112, z), (-72, z + .02), (72, z + .02), (112, z)], .085, _K.LT0, _K.LT1, 12, .075) for z in (.28, -.52)]; return wear(glow(join(m, P, *S_), .06))
+PROPS.update(capybara_melon=melonhat, capybara_fruits=fruits, capybara_crate=crate)

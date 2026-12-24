@@ -197,3 +197,97 @@ def prop():
         f = np.linspace(-.1, pi + .1, 13); o.append(clean(band(np.stack([cos(f) * .448, .50 + sin(f) * .448, f * 0 + z], 1), (0, 0, 1), .070, V(.40, .21, .10), V(.68, .39, .19), .006, n=3, gloss=.35)))
     o.append(clean(rcube(.80, .20, .82, .08, 1, V(.52, .28, .13), gloss=.35)).move(0, -.08, .06)); m = join(*o); m.glow += .07; return wear(m)
 PROPS = dict(pig_toque=toque, pig_kerchief=kerchief, pig_pans=pans, pig_helm=helm, pig_silk=silk, pig_prop=prop)
+# ---------- the third set: the lucky pig. Its helpers also serve the third sets of wear_shiba, wear_corgi, wear_cat and wear_bunny
+from wear_calf import Body, face, strap, hang, rays, star5
+from wear_fox import cells, turned, gemstone, ball_
+_PN, _PB = Body('pig', .556, .312, .212, 1.02), Body('pig', .722, -.03, .205)
+def gilt(m, c=GOLD, dark=.66, amt=.0, glow=.12): m = clean(m).paint(metal(c, dark)); m = polish(m, amt) if amt else m; m.glow += glow; return m
+def loop3(pr, c, n=18, **k):
+    """a cord round a hat: three-sided, pr = (radius, height, how thick)"""
+    r, y, w = pr; return lathe([(r, y - w), (r + w * 1.5, y), (r, y + w)], c, n, sharp=89, **k)
+def glint(r, m, d, c=(0, 0, 0), h=.012):
+    """a small four-pointed sparkle on the skin of m, seen from c along d"""
+    m.solid(); d = unit(A(d, float)); i = np.argmax(unit(m.v - A(c)) @ d); p, nn = m.v[i], unit(m.nn[i]); T = S.frame(nn); a = np.arange(8) / 8 * 2 * pi; q = np.where(np.arange(8) % 2, .20, 1.0) * r * np.where(np.arange(8) % 4 == 0, .72, 1); v = np.concatenate([np.stack([cos(a) * q, sin(a) * q, a * 0], 1), [[0, 0, r * .10]]]) @ T.T + p + nn * h; return Mesh(v, [(i, (i + 1) % 8, 8) for i in range(8)], (1, .99, .90), nn=np.zeros((9, 3)) + nn, gloss=.9, glow=.80)
+def holed(r, two=False, h=.15, k=12, c=(.99, .71, .20)):
+    """an old coin with a square hole, looks to +Z (two = its back as well)"""
+    a = pi / 4 + np.arange(k) / k * 2 * pi; q = np.stack([cos(a), sin(a)], 1) * r; sq = q / np.abs(q / r).max(1)[:, None]; c = V(*c); D, M_, H_ = c * V(.66, .50, .36), c * V(.88, .76, .56), np.minimum(c * 1.10 + V(0, .08, .14), 1); f = [(q, 0), (q * .94, h * r), (sq * .46, h * r * .55), (sq * .28, h * r)]; C = [D, H_, M_, H_]
+    if two: f = [(sq * .36, -h * r), (q, -h * r), (q, h * r), (sq * .36, h * r)]; C = [D * .85, H_, H_, D * .85]
+    m = clean(rings(f, C, gloss=.95, sharp=45)).solid(); m.glow += .14; return m
+def onpot(m, prof, az, s0, h=.0):
+    """lays a flat relief that looks to +Z on a turned pot: prof = its outline from bottom to top, az = degrees from the front, s0 = way along the outline of its middle"""
+    m.solid(); q = line(A(prof, float), 60); s = np.concatenate([[0], np.cumsum(np.linalg.norm(q[1:] - q[:-1], axis=1))]); T = unit(np.gradient(q, axis=0)); g = lambda x, a: np.interp(x, s, a); x = s0 + m.v[:, 1]; r, y, nr, ny = g(x, q[:, 0]), g(x, q[:, 1]), g(x, T[:, 1]), -g(x, T[:, 0]); f = rad(az) + m.v[:, 0] / np.maximum(r, .25); H = m.v[:, 2] + h; R_ = r + nr * H; m.v = np.stack([sin(f) * R_, y + ny * H, cos(f) * R_], 1).astype(F); m.nn = unit(np.stack([sin(f) * nr, ny, cos(f) * nr], 1)).astype(F); return m
+def ribb(p, w, c, z=0.0, k=2):
+    """a flat ribbon along the line p (n, 2) in the XY plane, looks to +Z"""
+    p = A(p, float); T = unit(np.gradient(p, axis=0)); N = np.stack([-T[:, 1], T[:, 0]], 1); w = (np.zeros(len(p)) + w)[:, None]; P = np.stack([np.concatenate([p + N * w * x, np.zeros((len(p), 1)) + z + (.35 * w * (1 - abs(x)) if k > 2 else 0 * w)], 1) for x in np.linspace(-1, 1, k)], 1); m = clean(sheet(P, c, gloss=.7, sharp=80)).solid()
+    if m.nn[:, 2].mean() < 0: m.f = m.f[:, ::-1]; m.nn = -m.nn
+    return m
+def braid(p, r, cols, turns, **k):
+    """a closed cord of strands wound round each other: as many sides as colours, each strand keeps its own clear colour"""
+    p = A(p, float); m, n = len(p), len(cols); T = np.gradient(p, axis=0); T[0] = T[-1] = p[1] - p[-2]; T = unit(T); X = unit((p - p[:-1].mean(0)) - T * np.sum((p - p[:-1].mean(0)) * T, 1, keepdims=True)); Y = np.cross(T, X); a = np.arange(n + 1) / n * 2 * pi + np.arange(m)[:, None] / (m - 1) * 2 * pi * turns; k.setdefault('sharp', 62)
+    return clean(_tubeout(cells(p[:, None] + (X[:, None] * cos(a)[..., None] + Y[:, None] * sin(a)[..., None]) * r, np.zeros((m - 1, 1, 1)) + A([list(c) for c in cols], float)[None], None, mat='plain', **k), p))
+def cloudlet(s_, c=GOLD1, w=.050, n=8, tn=1.15):
+    """a lucky cloud: three curls on a long wisp, s_ = size"""
+    def curl_(x, y, r, a0, d): t = np.linspace(0, 1, n); R_ = r * (1 - .80 * t); a = rad(a0) + d * 2 * pi * tn * t; return np.stack([x + cos(a) * R_, y + sin(a) * R_], 1)
+    o = [ribb(curl_(-.30, .04, .25, 270, -1) * s_, w * s_, c), ribb(curl_(.32, .04, .25, 270, 1) * s_, w * s_, c), ribb(curl_(.0, .30, .28, 200, -1) * s_, w * s_, c, .006), ribb(line([(-.84, -.10), (-.62, -.25), (-.30, -.22), (.30, -.22), (.62, -.25), (.84, -.10)], 9) * s_, w * s_ * A([.3, .8, 1, 1, 1, 1, 1, .8, .3]), c, .003)]; return join(*o)
+def casque(r, c, ear, low, color, dots=120, m_=32, hn=12, **kw):
+    """a round helmet: radius r round c, open below the line low(azimuth in degrees), with an oval hole for each ear: ear = (its direction, the direction of its long side, half angles along and across) for the left one. Gives the shell, the line of its border and the lines of both holes (points)"""
+    from scipy.spatial import ConvexHull
+    c = A(c, float); az = np.arange(1441) / 4 - 180; L = ball_(az, low(az), 1.0); d = np.concatenate([[0], np.cumsum(np.linalg.norm(L[1:] - L[:-1], axis=1))]); L = unit(np.stack([np.interp(np.linspace(0, d[-1], m_ + 1), d, L[:, i]) for i in range(3)], 1)); t = np.arange(hn + 1) / hn * 2 * pi; H, E = [], []
+    for s_ in (1, -1): e, x = unit(A(ear[0], float)) * [s_, 1, 1], A(ear[1], float) * [s_, 1, 1]; x = unit(x - e * (x @ e)); y = np.cross(e, x); E.append((e, x, y)); H.append(unit(e + x * np.tan(rad(ear[2] * cos(t)))[:, None] + y * np.tan(rad(ear[3] * sin(t)))[:, None]))
+    def inside(q):
+        g = np.degrees(np.arcsin(np.clip(q[:, 1], -1, 1))) > low(np.degrees(np.arctan2(q[:, 0], q[:, 2])))
+        for e, x, y in E: g &= (q @ e < 0) | ((np.degrees(np.arctan2(q @ x, q @ e)) / ear[2]) ** 2 + (np.degrees(np.arctan2(q @ y, q @ e)) / ear[3]) ** 2 > .93)
+        return g
+    i = np.arange(dots) + .5; ph = np.arccos(1 - 2 * i / dots); th = pi * (1 + 5 ** .5) * i; F_ = np.stack([cos(th) * sin(ph), cos(ph), sin(th) * sin(ph)], 1); B = np.concatenate([L[:-1]] + [h[:-1] for h in H]); F_ = F_[np.min(np.linalg.norm(F_[:, None] - B[None], axis=2), 1) > .15]; q = np.concatenate([B, F_]); f = ConvexHull(q).simplices; n = np.cross(q[f[:, 1]] - q[f[:, 0]], q[f[:, 2]] - q[f[:, 0]]); f = np.where((np.sum(n * q[f].mean(1), 1) > 0)[:, None], f, f[:, ::-1]); f = f[inside(unit(q[f].mean(1)))]
+    m = Mesh(c + q * r, f, (1, 1, 1), nn=q, **kw); m.c = np.clip(color(m.v, m.nn), 0, 1).astype(F); return clean(m), c + L * r, [c + h * r for h in H]
+def tilted(r, y0, k):
+    """the border of a helmet cut by a sloping plane y = y0 + k * z: low(azimuth) for casque"""
+    def low(az):
+        z = cos(rad(np.asarray(az, float))); e = z * 0 + .2
+        for _ in range(12): e = np.arcsin(np.clip((y0 + k * r * cos(e) * z) / r, -.99, .99))
+        return np.degrees(e)
+    return low
+def box6(w, h, d, c, c1=None, **k):
+    """a plain box standing on the origin, 12 triangles; c1 = colour of its top"""
+    x, z = w / 2, d / 2; v = A([(-x, 0, z), (x, 0, z), (x, h, z), (-x, h, z), (-x, 0, -z), (x, 0, -z), (x, h, -z), (-x, h, -z)], float); f = [(0, 1, 2), (0, 2, 3), (5, 4, 7), (5, 7, 6), (1, 5, 6), (1, 6, 2), (4, 0, 3), (4, 3, 7), (3, 2, 6), (3, 6, 7), (4, 5, 1), (4, 1, 0)]; k.setdefault('sharp', 30); m = clean(Mesh(v, f, c, **k))
+    if c1 is not None: m.paint(lambda v, n: mix(np.broadcast_to(A(c, float), v.shape), A(c1, float), np.clip(v[:, 1] / h, 0, 1)))
+    return m.solid()
+def socle(kind, x, y0, z0, z1, c, n=7, **k):
+    """fills the room between the flat bottom of a load (half width x, height y0, from z0 to z1) and the round back under it"""
+    f = np.linspace(-1, 1, n); X = f * x; o = []
+    for z in (z0, z1): r = skin(kind, 'back', .3, ('tail', 'ear', 'head', 'farm', 'fleg'))(np.stack([X, X * 0 - 1, X * 0 + z], 1), np.stack([X * 0, X * 0 + 1, X * 0], 1)); o.append(np.stack([X, np.minimum(np.nan_to_num(r, nan=.6) - 1 - .03, y0 - .02), X * 0 + z], 1))
+    up = [np.stack([X * 1.0, X * 0 + y0, X * 0 + z], 1) for z in (z0, z1)]; ring_ = lambda a, b: np.concatenate([a, b[::-1], a[:1]]); m = clean(sheet(np.stack([ring_(*o), ring_(*up)]), c, sharp=50, **k)).solid(); return face(m, (0, y0 - .1, (z0 + z1) / 2))
+def ingot():
+    RD0, RD1, JA = V(.46, .015, .05), V(.88, .07, .10), V(.10, .62, .42); n = 18; o = []
+    b = clean(lathe([(.60, .69), (.665, .72), (.705, .84), (.70, .98), (.635, 1.09), (.50, 1.12), (0, 1.02)], RD1, n, sharp=80, gloss=.2)); b.paint(lambda v, nn: mix(np.broadcast_to(RD0, v.shape), RD1, smooth(-.5, .75, nn[:, 1] + .45 * cos(np.arctan2(v[:, 0], v[:, 2]) * 9)))); o.append(b); o += [gilt(loop3(q, GOLD, n, gloss=.95)) for q in ((.672, .735, .036), (.668, 1.065, .034))]
+    m_ = 22; a = np.arange(m_ + 1) / m_ * 2 * pi; c, s_ = cos(a), sin(a); k = np.abs(c) ** 2.3; L = [(0, 0, 0, 0), (.42, .30, 0, 0), (.60, .39, .07, .02), (.86, .50, .26, .10), (1.03, .55, .45, .31), (1.10, .55, .56, .47), (1.07, .50, .62, .52), (.95, .44, .57, .42), (.68, .40, .46, .13), (.50, .385, .44, 0), (.475, .365, .62, 0), (.34, .26, .83, 0), (0, 0, .91, 0)]
+    g = grid(np.stack([np.stack([c * x, y + h * k, s_ * z], 1) for x, z, y, h in L]) * 1.08, GOLD, about=(0, .40, 0), sharp=62, gloss=1.0); g = gilt(g, GOLD, .62, .20, .10); o += [glint(r, g, d, q) for r, d, q in ((.20, (-.45, .75, .60), (0, .62, 0)), (.15, (1, .30, .42), (.7, .60, 0)), (.20, (.50, .72, -.62), (0, .62, 0)), (.15, (-1, .25, -.5), (-.7, .60, 0)))]; [x.move(0, 1.045, -.02) for x in o[3:]]; o.append(g.move(0, 1.045, -.02))
+    for f in (0, 180): e = A([sin(rad(f)), .06, cos(rad(f))]); q = e * .712 + UP * .86; o += [gilt(dot(.165, GOLD, q, e, 9, .95, .22), glow=.14), clean(dot(.112, JA, q + e * .025, e, 9, 1.0, .55))]; o[-1].glow += .18
+    for f in (38, 76, 104, 142, 218, 256, 284, 322): e = A([sin(rad(f)), .05, cos(rad(f))]); o.append(gilt(dot(.055, GOLD, e * .708 + UP * .88, e, 5, .95, .8)))
+    m = join(*o); m.glow += .05; return wear(m.turn(-4, 0, -5))
+def knot():
+    RD0, RD1, JA = V(.60, .02, .05), V(.95, .10, .11), V(.10, .62, .42); n = 30; a = np.linspace(0, 360, n + 1); p = around('pig', a[None], np.full((1, n + 1), -.03), .062, 3)[0]; p[-1] = p[0]; o = [braid(p, .104, [RD1, V(.70, .02, .06), RD1, V(.70, .02, .06), GOLD1], 7, gloss=.35)]
+    for f, r in ((31, .30), (-31, .30), (61, .255), (-61, .255), (180, .27)):                # they hang from the cord and lie on the pig
+        y = -.03 - .06 - r; c, q = (around('pig', A([[float(f)]]), A([[x]]), .07, 0)[0, 0] for x in (y, y + .15)); up = unit(q - c); e = A([sin(rad(f)), 0, cos(rad(f))]); nn = unit(e - up * (e @ up)); m = holed(r, k=10 if r > .28 else 8); T = np.stack([np.cross(up, nn), up, nn], 1); m.v = (m.v @ T.T + c).astype(F); m.nn = (m.nn @ T.T).astype(F); o.append(m); lp = c + up * (r * .62) + nn * .03; o.append(clean(tube([c + up * r * .30 + nn * .055, c + up * (r * .75) + nn * .075, c + up * (r + .10) + nn * .03], .032, RD1, 3, caps=False)))
+    k = 4; g = []; s_ = .30 / k * 2; at = lambda i, j: A([(i - j) * s_ * .7071, (i + j - k) * s_ * .7071])      # the woven diamond: strands go over and under
+    for i in range(k):
+        for j in range(k):
+            q = A([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]); m_ = q.mean(0); w = (i + j) % 2; lo = [(*x, .045) for x in m_ + (q - m_) * .97]; e0, e1 = (q[0] + q[3]) / 2, (q[1] + q[2]) / 2
+            if w: e0, e1 = (q[0] + q[1]) / 2, (q[2] + q[3]) / 2
+            t0, t1 = (*(m_ + (e0 - m_) * .72), .10), (*(m_ + (e1 - m_) * .72), .10); f = [(0, 1, 5), (0, 5, 4), (1, 2, 5), (2, 3, 4), (2, 4, 5), (3, 0, 4)] if not w else [(1, 2, 5), (1, 5, 4), (0, 1, 4), (2, 3, 5), (3, 0, 4), (3, 4, 5)]; g.append(face(clean(Mesh(lo + [t0, t1], f, RD1 * V(.96, .9, .9) if w else RD1 * V(.74, .5, .6), sharp=50, gloss=.06)), (*m_, -.3)))
+    d = .30 * 1.4142; o_ = lambda x, y, r, a0, z=.06: ribb(np.stack([x + cos(rad(np.linspace(a0 - 128, a0 + 128, 7))) * r, y + sin(rad(np.linspace(a0 - 128, a0 + 128, 7))) * r], 1), .030, RD1, z, 3)
+    for sx in (-1, 1): g += [o_(sx * d * u, sy * d * (1 - u) * 1.0, .085, np.degrees(np.arctan2(sy, sx)) + (0 if u < .9 else -45 * sy * sx * 0)) for u, sy in ((.30, 1), (.70, 1), (.30, -1), (.70, -1))] + [o_(sx * (d + .055), 0, .105, 0 if sx > 0 else 180)]
+    g += [gilt(blob(.062, GOLD, (0, d + .05, .05), 0, sharp=180, gloss=.95)), clean(blob((.085, .070, .085), JA, (0, -d - .07, .05), 0, sharp=180, gloss=1.0)), tassel((0, -d - .12, .05), (0, -1, 0), .34, .105, RD0, RD1, 6)]; g[-2].glow += .16; h = _PN.out(p[0]); kn = join(*g).move(0, -d - .09, .05).scale(.82); kn.swayby(lambda v: .05 * np.clip(-v[:, 1] - .3, 0, 1)); o.append(hang(kn, _PN, h[1], h[2])); m = join(*o); m.glow += .06; return wear(m)
+def fubag():
+    RD0, RD1, GO, GG = V(.52, .015, .05), V(.90, .07, .09), V(1.0, .82, .38), V(1.0, .74, .24); pr = [(0, 0), (.46, .0), (.76, .12), (.94, .38), (.96, .66), (.82, .96), (.52, 1.18), (.29, 1.30), (.28, 1.39)]; n = 16; a = np.arange(n + 1) / n * 2 * pi; P = []
+    for i, (r, y) in enumerate(pr): P.append(np.stack([sin(a) * r * (1 + (.0, 0, 0, 0, 0, .025, .06, .14, .14)[i] * cos(8 * a)), y + a * 0, cos(a) * r * (1 + (.0, 0, 0, 0, 0, .025, .06, .14, .14)[i] * cos(8 * a))], 1))
+    bg = sheet(np.stack(P), RD1, 'cloth', 2.7, sharp=85, gloss=.38); bg = outward(bg, (0, .6, 0)); bg.paint(lambda v, nn: mix(np.broadcast_to(RD0, v.shape), RD1, smooth(-.55, .55, nn[:, 1] + .25 * nn[:, 2] * -1))); o = [bg]; rf = []
+    for r, y, k in ((.28, 1.39, .14), (.44, 1.56, .12), (.60, 1.69, .14), (.67, 1.75, .15), (.62, 1.76, .15), (.36, 1.54, .10)): rf.append(np.stack([sin(a) * r * (1 + k * cos(8 * a)), y + k * .55 * cos(8 * a + pi) * (y > 1.6), cos(a) * r * (1 + k * cos(8 * a))], 1))
+    rf = clean(sheet(np.stack(rf), A([RD0, RD1, RD1, GG, GG, RD0 * .8])[:, None] * np.ones((1, n + 1, 1)), sharp=70, gloss=.4)); o.append(face(rf, (0, 1.95, 0))); o[-1].f = o[-1].f[:, ::-1]; o[-1].nn = -o[-1].nn
+    for az, k, s0, q in ((180, .92, 1.16, 13), (68, .72, 1.26, 8), (-68, .72, 1.26, 8)): c = onpot(cloudlet(k, n=q), pr, az, s0, .022); c.gloss[:] = .8; c.glow += .16; o.append(c)
+    cd = twine(np.stack([sin(a[::1]) * .36, 1.34 + a * 0, cos(a[::1]) * .36], 1), .085, [GO, GOLD * V(.86, .72, .6)], turns=6, n=3, dark=.66, depth=.1); cd.gloss += .6; cd.glow += .10; o.append(cd)
+    for s_ in (-1, 1):                                                                       # the bow of the cord with its tassels, on the side of the runners behind
+        L = line([(s_ * .03, 1.33, -.45), (s_ * .28, 1.54, -.56), (s_ * .58, 1.44, -.62), (s_ * .50, 1.22, -.66), (s_ * .06, 1.29, -.48)], 9); q = clean(tube(L, .055, GO, 3, caps=False, gloss=.6, sharp=89)); q.glow += .1; o.append(q); e = A([s_ * .66, .93, -.70]); t = clean(tube(line([(s_ * .02, 1.30, -.46), (s_ * .34, 1.17, -.56), tuple(e)], 5), .042, GO, 3, caps=False, gloss=.6, sharp=89)); ts = tassel(e, (s_ * .28, -.95, -.16), .42, .115, V(.80, .42, .08), GO, 4, V(.98, .93, .80)); o += [t, ts]
+    for x, y, z, r, tx, ty, tz in ((.06, 1.92, .02, .40, -6, 8, 12), (-.36, 1.72, -.12, .30, 14, 34, 40), (.38, 1.70, .10, .30, -12, -42, -30)): o.append(holed(r, True, .13).turn(0, 0, tz).turn(tx, ty, 0).move(x, y, z))
+    m = join(*o).scale(.90).turn(-5, 0, 4).move(0, .0, -.32); m = join(m, strap(_PB, .52, -.09, 0, .034, GO, RD1, .020, 22, 5, gloss=.4)); m.glow += .06; return wear(m)
+PROPS.update(pig_ingot=ingot, pig_knot=knot, pig_fubag=fubag)

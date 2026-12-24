@@ -76,8 +76,6 @@
       ['king', '小国王', 'Little king', { hat: ['tallcrown', '貂毛王冠', 'Crown with ermine'], neck: ['order', '勋章链', 'Royal chain'], back: ['mantle', '红丝绒披风', 'Red velvet mantle'] }],
       ['sushi', '小寿司', 'Little sushi', { hat: ['roe', '鱼子帽', 'Salmon roe hat'], neck: ['noriring', '海苔领', 'Seaweed collar'], back: ['prawn', '大虾寿司', 'Prawn topping'] }]],
   };
-  /* a third set only where its models exist */
-  TT.SET3 = ['croc', 'elephant', 'koala', 'kangaroo', 'squirrel', 'calf', 'hamster']; for (const k in S) if (!TT.SET3.includes(k)) S[k].length = 2;
   const P = [{ hat: 90, neck: 80, face: 120, back: 160 }, { hat: 180, neck: 150, face: 200, back: 260 }, { hat: 220, neck: 180, face: 240, back: 300 }]; TT.WEARNAME = {};
   for (const k in S) S[k].forEach(([id, , , ps], i) => { for (const p in ps) { const n = k + '_' + ps[p][0]; W[n] = [p, P[i][p], k, id]; TT.WEARNAME[n] = [ps[p][1], ps[p][2]]; } });
   TT.WEAR_PLACE = {}; for (const k in W) { TT.WEAR_PLACE[k] = W[k][0]; if (W[k].length < 3) W[k].push('', ''); }

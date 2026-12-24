@@ -13,7 +13,7 @@
     phLoad: ['正在布置场景', 'Setting the scene'], phNet: ['网络断了一下，请再点一次', 'The connection dropped. Please tap again.'], phFail: ['没有拍成，请再试一次', 'That did not work. Please try again.'],
     phNew: ['拍好了', 'Here it is'], phSave: ['保存或分享', 'Save or share'], phAgain: ['再拍一张', 'Take another'], phDel: ['删除', 'Delete'], phSure: ['再点一次就删除', 'Tap again to delete'], phHold: ['按住照片也可以保存。', 'You can also hold the photo to save it.'], phSaving: ['正在保存照片', 'Saving the photo'],
     phAlbum: ['我的照片', 'My photos'], phEmpty: ['还没有照片，去拍第一张吧。', 'No photos yet. Go and take the first one.'], phCount: ['{0} 张照片，最多留 {1} 张', '{0} photos, up to {1} are kept'],
-    phFull: ['最多留 {0} 张，最早的一张已经删掉了', 'Only {0} photos are kept, so the oldest one is gone'], phNoBox: ['这个浏览器留不住照片，请马上保存。', 'This browser cannot keep photos. Please save it now.'],
+    phFull: ['最多留 {0} 张，最早的一张已经删掉了', 'Only {0} photos are kept, so the oldest one is gone'], phNoBox: ['这个浏览器留不住照片，请马上保存。', 'This browser cannot keep photos. Save it now.'], phNoAll: ['这个浏览器留不住照片，拍完请马上保存。', 'This browser cannot keep photos. Please save each one right after you take it.'],
     phAsk: ['要删掉这张照片吗？', 'Delete this photo?'], phAskD: ['删掉以后就找不回来了。', 'It cannot be brought back.'], phKeep: ['留着', 'Keep it'], phBad: ['这张照片打不开了', 'This photo cannot be opened'],
   });
 })();

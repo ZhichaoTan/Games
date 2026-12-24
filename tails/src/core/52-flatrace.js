@@ -63,4 +63,6 @@
   P0.list = function () {
     const me = { me: 1, s: this.s, fin: this.fin, n: this.snacks, out: this.rule === 'out' && !this.won ? this.outs + 1 : 0 }, A = [me, ...this.foes]; for (const r of A) r.est = r.fin || this.t + max(0, (this.goal || this.s) - r.s) / max(4, this.base * .95); const key = this.rule === 'snack' ? r => -r.n : this.rule === 'out' ? r => r.out ? 1e6 - r.out * 1e3 : -r.s : r => r.fin || 1e4 + r.est; return A.sort((a, b) => key(a) - key(b) || (a.me ? -1 : 1));
   };
+  /* a stage of the map as options for the lane */
+  TT.flatStage = st => { const goal = st.goals.find(q => q.k === 'dist').n, sw = {}; for (const w of st.sw) sw[w] = 1; return { speed: st.sp, stay: 1, goal, giant: st.goals.some(q => q.k === 'boss') ? goal * .5 : 0, rule: st.rule, sw }; };
 })(typeof window !== 'undefined' ? window : globalThis);

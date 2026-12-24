@@ -86,7 +86,7 @@
       if (s > this.newsAt && this.giantAt - s > 70 && (!this.goal || this.goal - s > 60)) { const L = TT.FLATNEWS.filter(k => k !== this.news), M = L.concat(L.filter(k => NEWS[k].includes(z)), L.filter(k => NEWS[k].includes(z))); this.add('news', s + len, 0, { n: this.news = M[Math.floor(r() * M.length)], hw: 0, hl: 0 }); this.newsAt = s + r.r(190, 270); }
     }
     /* a bonus: a different one every time, a heart now and then when one is missing */
-    up(s, x) { const r = this.r, L = F.UPS.filter(k => k !== 'heart' && k !== this.lastU && (s > 200 || !['wings', 'freeze', 'pal', 'ghost', 'peas', 'grow', 'drum'].includes(k))); let u = L[Math.floor(r() * L.length)]; if (this.hearts < F.HEARTS && r() < .45) u = 'heart'; else this.lastU = u; this.upAt = s + r.r(95, 150) * (this.P === 'luck' ? .68 : 1); return this.add('up', s, x, { hw: .42, hl: .42, u }); }
+    up(s, x) { if (this.sw.plain) return null; const r = this.r, L = F.UPS.filter(k => k !== 'heart' && k !== this.lastU && (s > 200 || !['wings', 'freeze', 'pal', 'ghost', 'peas', 'grow', 'drum'].includes(k))); let u = L[Math.floor(r() * L.length)]; if (this.hearts < F.HEARTS && r() < .45) u = 'heart'; else this.lastU = u; this.upAt = s + r.r(95, 150) * (this.P === 'luck' ? .68 : 1); return this.add('up', s, x, { hw: .42, hl: .42, u }); }
     /* where a thing is right now: x, s, half width, half length, angle, and whether it can hurt */
     pose(q, t, o) {
       o = o || {}; o.x = q.x; o.s = q.s; o.hw = q.hw; o.hl = q.hl; o.a = 0; o.on = 1;

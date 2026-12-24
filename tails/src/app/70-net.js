@@ -3,7 +3,7 @@
    Whoever is hit decides about it: nothing is ever taken away from a player because of somebody else's slow line. */
 (function () {
   'use strict';
-  const { clamp } = TT, T = TT.T, St = TT.Store, UI = TT.UI, G = TT.G, MAX = 6, PRE = 'yejutl-v6-', LEAD = 5.6, POINTS = [10, 7, 5, 3, 2, 1], now = () => performance.now(), Q = new URLSearchParams(location.search);
+  const { clamp } = TT, T = TT.T, St = TT.Store, UI = TT.UI, G = TT.G, MAX = 6, PRE = 'yejutl-v7-', LEAD = 5.6, POINTS = [10, 7, 5, 3, 2, 1], now = () => performance.now(), Q = new URLSearchParams(location.search);
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }, wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const rid = n => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let o = ''; for (let i = 0; i < n; i++) o += a[Math.floor(Math.random() * a.length)]; return o; };
   let token = rd('mh_token', null); if (!token) { token = rid(16); wr('mh_token', token); } if (Q.get('tk')) token = Q.get('tk');

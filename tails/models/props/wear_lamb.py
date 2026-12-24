@@ -73,3 +73,47 @@ def lollies():
     n = 20; J = panel(clean(lathe([(0, -.06), (.44, -.06), (.50, .0), (.56, .42)], (1, 1, 1), n, sharp=60, gloss=.35)), lambda f, m: np.where((np.floor((np.arctan2(m[:, 2], m[:, 0]) / (2 * pi) + 1) * 10) % 2 == 0)[:, None], PK, V(*WH))); rim = clean(lathe([(.55, .36), (.64, .40), (.61, .50), (.52, .47)], V(1.0, .82, .40), n, sharp=80, gloss=.7)); rim.glow += .10; o += [J, rim, *[glow(clean(blob(.20, SPR[c], (x, .42, z), 1, sharp=89, gloss=.8)), .15) for x, z, c in ((.30, -.20, 1), (-.02, -.34, 4), (-.32, -.16, 5), (.05, .28, 2))]]
     m = join(*o, *straps((0,), (0,), (.16, .66, .70), .10, 22)); return wear(glow(m, .06))
 PROPS = dict(lamb_nightcap=nightcap, lamb_sleepmask=sleepmask, lamb_pillow=pillow, lamb_cupcake=cupcake, lamb_candies=candies, lamb_lollies=lollies)
+# ---------- the little angel: a halo on a golden wire, a string of enamel stars, wings of white feathers
+import wear_kangaroo as _K
+from wear_calf import star5 as _star5
+_on = _K.body([[.77, .78, .78, .78, .84, .87, .92, 1.02, 1.13], [.90, .91, .91, .92, .96, .99, 1.04, 1.11, 1.21], [.95, .96, .96, .98, 1.01, 1.04, 1.08, 1.14, 1.26], [.96, .97, .97, .97, 1.00, 1.03, 1.07, 1.12, 1.24], [.94, .94, .95, .96, .98, 1.01, 1.04, 1.07, 1.13], [.90, .91, .91, .93, .95, .98, 1.00, 1.03, 1.05], [.97, .97, .98, .97, .97, .99, 1.00, 1.04, 1.06], [1.12, 1.13, 1.08, 1.05, 1.02, 1.01, 1.03, 1.06, 1.13], [1.38, 1.33, 1.21, 1.11, 1.06, 1.03, 1.04, 1.09, 1.19]], .03)
+_SAT, _SKY = V(.985, .985, 1.0), V(.60, .78, .98)
+def _gold(m, k=.12): return glow(clean(m).paint(metal(GOLD, .78)), k)
+def halo():
+    t = np.radians(np.linspace(-77, 77, 15)); e = np.stack([sin(t), cos(t), t * 0], 1); p = e * 1.03 + A([0, .06, -.06]); w = .17 * (1 - .42 * smooth(.5, 1, np.abs(t) / t[-1]))[:, None]; Z = A([0, 0, 1.0])                                  # a padded satin band with golden borders
+    P = np.stack([p + e * h + Z * w * x for x, h in ((-1, -.03), (-.70, .058), (0, .088), (.70, .058), (1, -.03))], 1); hb = clean(_K.cells(P, A([list(GOLD), list(_SAT), list(_SAT), list(GOLD)])[None], None, True, mat='plain', gloss=.55, sharp=80)); hb.glow += .05
+    n = 30; a = np.arange(n + 1) / n * 2 * pi; g = clean(tube(np.stack([cos(a) * .66, a * 0, sin(a) * .66], 1), .092, n=7, caps=False, gloss=.5, sharp=89)).paint(lambda v, nn: mix(np.zeros_like(v) + V(1.0, .72, .24), V(1.0, .97, .74), smooth(-.8, .5, nn[:, 1]))); g.glow += .74; g.turn(-15, 0, 0).turn(0, 0, 5).move(0, 1.86, -.12)
+    s_ = np.linspace(0, 1, 19); sp = np.stack([cos(s_ * 5 * pi) * .070, 1.13 + s_ * .24, -.10 + sin(s_ * 5 * pi) * .070], 1); wr = np.concatenate([sp, line([sp[-1], (0, 1.42, -.42), (0, 1.55, -.68), (0, 1.70, -.76)], 7)[1:]]); o = [hb, g, _gold(tube(wr, .030, n=4, caps=False, gloss=.95, sharp=89))]
+    for q in (-1, 1):                                                                     # two little stars on wires
+        f = np.radians(37 * q); d = A([sin(f), cos(f), 0]); b = d * 1.10 + A([0, .06, -.06]); o += [_gold(tube(line([b, b + d * .13 + A([0, 0, .03]), b + d * .20 + A([.03 * q, .10, 0])], 4), .024, n=3, caps=False, gloss=.95)), glow(_star5(.19, .062, V(1.0, .80, .34)), .30).turn(0, 0, -22 * q).move(*(b + d * .30 + A([.05 * q, .16, 0])))]
+    return wear(glow(join(*o).swayby(lambda v: .06 * smooth(1.2, 1.9, v[:, 1]) + .02 * smooth(1.15, 1.3, v[:, 1])), .05))
+_UP = A([0, .858, -.514])                                                                  # up in the world, seen from the lamb's leaning neck
+def _dangle(m, p, a, out=0.0, up=_UP):
+    """hangs a thing that looks to +Z (its Y = up) at p of a necklace, straight down whatever the neck does; a = where round the neck, up = up in the world (wear_redpanda.py, wear_capybara.py and wear_tiger.py use it too)"""
+    e = A([sin(a), 0, cos(a)]); N = unit(e - up * (e @ up)); X = np.cross(up, N); T = np.stack([X, up, N], 1); m.solid(); m.v = (m.v @ T.T + A(p) + N * out).astype(F); m.nn = (m.nn @ T.T).astype(F); return m
+def _enamel(r, c):
+    """a star of enamel in a golden frame"""
+    q = lambda k: starline(10, .60, .012, 2 * r * k); c = V(*c); return clean(rings([(q(1), -.10 * r), (q(1), .16 * r), (q(.80), .24 * r), (q(.74), .14 * r)], [GOLD * .72, GOLD1, GOLD, c * .94], (.26 * r, np.minimum(c * 1.06 + .03, 1)), gloss=.95, sharp=50))
+def starstring():
+    PA = [(1.0, .58, .72), (.52, .80, 1.0), (1.0, .84, .42), (.56, .88, .66), (.76, .64, 1.0), (1.0, .68, .48)]; n = 32; a = np.linspace(-pi, pi, n + 1); k = lambda a: np.clip(1 - np.abs(a) / 1.5, 0, 1) ** 1.2; at = lambda a: np.stack([sin(a) * (1.0 + .015 * (1 - cos(a)) + .07 * k(a)), -.02 - .22 * k(a), cos(a) * (1.0 + .015 * (1 - cos(a)) + .07 * k(a))], -1); o = [clean(tube(at(a), .042, V(.99, .90, .72), 3, caps=False, sharp=89, gloss=.3))]
+    for i, d in enumerate((33, -33, 65, -65, 98, -98, 137, -137)): f = np.radians(d); r = .255 if i < 2 else .230 if i < 6 else .200; m = glow(_enamel(r, PA[(0, 1, 2, 3, 4, 5, 1, 0)[i]]), .16).turn(0, 0, (8, -8, -6, 6, 5, -5, 0, 0)[i]).move(0, -r - .035, .02); o += [_dangle(m, at(f), f), _gold(lathe([(0, -.062), (.062, 0), (0, .062)], GOLD, 5, sharp=180, gloss=.95)).move(*at(f))]
+    mo = glow(moonshape(.37).turn(0, 0, -30).scale(1, 1, 1.7).paint(lambda v, nn: mix(np.zeros_like(v) + V(1.0, .70, .24), V(1.0, .93, .62), smooth(.35, .95, nn[:, 2]))), .30); mo.gloss += .5; o += [_dangle(mo.move(-.06, -.38, .02), at(0.0), 0.0), _gold(lathe([(0, -.07), (.07, 0), (0, .07)], GOLD, 5, sharp=180, gloss=.95)).move(*at(0.0))]
+    for d in (16.5, -16.5, 49, -49, 82, -82, 117, -117, 159, -159): f = np.radians(d); o.append(glow(clean(lathe([(0, -.074), (.074, 0), (0, .074)], (1.0, .98, .97), 5, sharp=180, gloss=.9)).move(*at(f)), .10))
+    return wear(glow(join(*o), .06))
+def _plumes(B, D, U, L, W, c0, c1, curve=.10, bend=.12, fold=.22, seed=0, fine=True):
+    """feathers with a round end: B = where they start, D = which way they grow, U = the side they show; curve = how far the end turns aside"""
+    q = R(seed); B, D = A(B, float), unit(A(D, float)); n = len(B); X = unit(np.cross(D, np.zeros((n, 3)) + A(U, float))); N = np.cross(X, D); L, W = ((np.zeros(n) + x)[:, None] for x in (L, W)); L = L * q.uniform(.96, 1.04, (n, 1)); pt = lambda t, x: B + D * L * t + X * (W * x + L * curve * t * t) + N * (L * bend * t * t - W * fold * abs(x)); rows = ((.30, .78), (.70, 1.0), (.94, .70)) if fine else ((.40, .92), (.88, .80))
+    v = np.stack([pt(0, 0)] + [pt(t - .05 * abs(j), w * j) for t, w in rows for j in (1, 0, -1)] + [pt(1, 0)], 1).reshape(-1, 3); m = 3 * len(rows) + 2; f = [(0, 1, 2), (0, 2, 3)]
+    for r in range(len(rows) - 1): b = 1 + 3 * r; f += [(b, b + 3, b + 4), (b, b + 4, b + 1), (b + 1, b + 4, b + 5), (b + 1, b + 5, b + 2)]
+    b = 3 * len(rows) - 2; f += [(b, m - 1, b + 1), (b + 1, m - 1, b + 2)]; i = np.arange(n)[:, None] * m; f = np.concatenate([i + A(x) for x in f]); g = lambda t, k: mix(np.zeros((n, 3)) + V(*c0), V(*c1), np.array(smooth(-.05, .62, t))) * k; t_ = q.uniform(.97, 1.02, (n, 1)); c = np.stack([g(0, .95)] + [g(t, (.99, .92, .96)[j]) for t, w in rows for j in range(3)] + [g(1, 1.0)], 1) * t_[:, None]; return clean(Mesh(v, f, np.clip(c, 0, 1).reshape(-1, 3), leaf=.55, sharp=70))
+def featherwings():
+    B0, B1, W0, W1 = V(.42, .63, .96), V(.62, .79, 1.0), V(.92, .96, 1.0), V(1.0, .998, .99); arm = line([(.10, -.02), (.26, .56), (.70, 1.12), (1.36, 1.34)], 41); fi, le = np.radians(26), np.radians(-8); wings = []
+    def sp(u, v, z): return np.stack([u * cos(fi), v, -u * sin(fi) + z], -1) @ rot(-8, 0, 0).T.astype(float) + A([0, .0, -.02])
+    X, Y, Z = sp(1, 0, 0) - sp(0, 0, 0), sp(0, 1, 0) - sp(0, 0, 0), None; Z = np.cross(Y, X)                                             # X out, Y up, Z = to the one who looks from behind
+    for k, (n, t0, t1, a0, a1, L0, L1, w0, w1, h, c0, c1, cu, fine) in enumerate(((10, .10, 1.0, -84, 34, .74, 1.22, .180, .215, .0, B0, W1, -.10, True), (8, .08, .94, -76, 34, .52, .86, .185, .205, .070, B1, W1, -.08, True), (7, .06, .90, -64, 36, .34, .50, .175, .185, .135, W0 * V(.86, .92, 1), W1, -.06, False), (7, .14, .96, -78, 30, .50, .74, .185, .205, -.060, B1, W1, -.08, False))):
+        t = np.linspace(0, 1, n); q = arm[np.round((t0 + (t1 - t0) * t) * 40).astype(int)]; an = np.radians(a0 + (a1 - a0) * t ** .92); L = L0 + (L1 - L0) * sin(t * 1.9) / sin(1.9 * .83); B = sp(q[:, 0], q[:, 1], 0) + Z * h; D = X * cos(an)[:, None] + Y * sin(an)[:, None]; m = _plumes(B, D, -Z if k == 3 else Z, np.clip(L, .2, 9), w0 + (w1 - w0) * t, c0, c1, -cu if k == 3 else cu, -.05 if k == 3 else .05, seed=k, fine=fine); wings.append(m)
+    q = arm[::6]; wings.append(clean(pipe(np.concatenate([sp(q[:, 0], q[:, 1], 0) + Z * .03, [sp(1.46, 1.37, 0) + Z * .03]]), [.10, .125, .13, .13, .125, .115, .10, .055], 6, 8, W0, W1, lobes=lambda f, t: 1 + .10 * cos(t * 34), sharp=89))); wings[-1].leaf += .3
+    L = join(*wings).scale(1.10).swayby(lambda v: .16 * np.clip((np.abs(v[:, 0]) - .3) / 1.8, 0, 1) ** 1.6); o = [L, mirror(L)]; L.glow += .15; o[1].glow += .15
+    for s_ in (-1, 1): o += [_K.strap(_on, [(s_ * x, z) for x, z in q], .082, _SKY * .82, _SKY * 1.05, 8, .035, gloss=.6) for q in (((-6, -.06), (30, .28), (64, .52), (104, .50)), ((-6, .10), (34, -.22), (70, -.42), (108, -.40)))]
+    o.append(glow(_star5(.27, .10, V(1.0, .78, .30)), .22).turn(62, 0, 0).move(0, .02, -.02)); return wear(glow(join(*o), .07))
+PROPS.update(lamb_halo=halo, lamb_starstring=starstring, lamb_featherwings=featherwings)

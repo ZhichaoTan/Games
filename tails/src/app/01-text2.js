@@ -5,7 +5,7 @@
   Object.assign(T.D, {
     cupsD: ['跑完一条路，开放下一条', 'Finish a track to open the next one'], cups: ['杯赛', 'Cups'],
     special2: ['探险赛道', 'Adventure track'], specialL2: ['先跑完这个杯赛的第 3 条路', 'Finish track 3 of this cup first'],
-    finish: ['终点', 'FINISH'], lv5: ['神话', 'Myth'], sp4: ['光速', 'Light speed'], lvA: ['自动', 'Auto'], lvAD: ['赢多了，对手会变快。输多了，对手会变慢。', 'Win and the others get faster. Lose and they slow down.'], lvNow: ['现在大约是“{0}”', 'About “{0}” right now'],
+    finish: ['终点', 'FINISH'], lv5: ['神话', 'Myth'], sp4: ['光速', 'Warp'], lvA: ['自动', 'Auto'], lvAD: ['赢多了，对手会变快。输多了，对手会变慢。', 'Win and the others get faster. Lose and they slow down.'], lvNow: ['现在大约是“{0}”', 'About “{0}” right now'],
     /* items */
     itemGold: ['撞开金色礼物盒，或者拿着道具再撞一个礼物盒，道具就变成金色。金色道具更厉害。', 'A golden gift box, or a second gift while you hold an item, makes the item golden. Golden items do more.'], goldT: ['金色道具', 'Golden items'],
     item_board: ['滑板', 'Skateboard'], itemD_board: ['跑得更快。撞到东西只丢滑板，不会摔。', 'Go faster. A crash only costs you the board.'], item_mush: ['晕晕菇', 'Dizzy mushroom'], itemD_mush: ['身边的对手都会头晕，走不直。', 'Everybody close by gets dizzy and cannot run straight.'],

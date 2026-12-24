@@ -44,6 +44,6 @@
     'board', 'mush', 'pepper', 'bounce', 'rainbow', 'mole', 'clock', 'shrink', 'snack_elephant', 'snack_koala', 'snack_kangaroo', 'snack_squirrel', 'snack_calf', 'snack_hamster', 'goldbox', 'potato', 'flagred', 'flagblue', 'bosscrown'];
   /* the animals' own clothes are on a sheet of their own (assets/wearicons.webp), which is only fetched in the wardrobe */
   TT.WEARICONS = Object.keys(TT.WEARNAME); { const q = document.documentElement.style; q.setProperty('--ir', Math.ceil(TT.ICONS.length / 8)); q.setProperty('--wr', Math.ceil(TT.WEARICONS.length / 8)); q.setProperty('--fn', Object.keys(TT.ANIMALS).length); }
-  TT.WL = ['farm', 'beach', 'snow', 'town', 'forest'];
+  TT.WL = ['farm', 'beach', 'snow', 'town', 'forest', 'bamboo', 'candy', 'moon'];
   addEventListener('keydown', e => { if (e.key === 'Escape' && UI.stack.length) { const el = UI.stack[UI.stack.length - 1]; if (el.querySelector('.sback')) { UI.shut(el); e.stopImmediatePropagation(); } } }, true);
 })();

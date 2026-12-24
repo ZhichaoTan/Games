@@ -19,11 +19,11 @@ void main(){
 uniform sampler3D uHair; uniform vec3 uDeep, uShal, uFoam; varying vec3 vW, vQ; varying vec2 vF;
 float hgt(vec2 p){ return texture(uHair, vec3(p.x * .16, (p.y - uTime * 3.6) * .055, uTime * .05)).r * .60 + texture(uHair, vec3(p.x * .37 + .3, (p.y - uTime * 5.4) * .15, .4 + uTime * .08)).g * .40; }
 void main(){
-  vec2 p = vec2(vQ.z, vQ.y); float d = length(vW - cameraPosition), far = smoothstep(12.0, 60.0, d), e = .15, h = hgt(p), hx = h - hgt(p + vec2(e, 0.0)), hz = h - hgt(p + vec2(0.0, e)), k = 1.7 * (1.0 - far * .7); vec2 rt = vec2(-vF.y, vF.x), g = (rt * hx + vF * hz) * k; vec3 N = normalize(vec3(g.x, 1.0, g.y)), V = normalize(cameraPosition - vW), R = reflect(-V, N); R.y = abs(R.y);
+  vec2 p = vec2(vQ.z, vQ.y); float d = length(vW - cameraPosition), far = smoothstep(12.0, 60.0, d), e = .15, h = hgt(p), hx = h - hgt(p + vec2(e, 0.0)), hz = h - hgt(p + vec2(0.0, e)), k = 1.25 * (1.0 - far * .7); vec2 rt = vec2(-vF.y, vF.x), g = (rt * hx + vF * hz) * k; vec3 N = normalize(vec3(g.x, 1.0, g.y)), V = normalize(cameraPosition - vW), R = reflect(-V, N); R.y = abs(R.y);
   float sh = tShadow(vW), fr = .03 + .85 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0), b = vQ.x; vec3 body = mix(uDeep * 1.25, uShal * 1.1, clamp(smoothstep(.35, 1.0, b) * .9 + (h - .5) * 1.1, 0.0, 1.0)), c = tLight(body, N, 1.0, .5, mix(.5, 1.0, sh)), sky = mix(uFogC, uSky * 1.15, smoothstep(0.0, .55, R.y)); c = mix(c, sky, fr * .75);
-  vec3 H = normalize(V + uSun); float sp = pow(max(dot(N, H), 0.0), 160.0) * 4.0 + pow(max(dot(N, H), 0.0), 28.0) * .22; c += uSunC * sp * sh;
-  float s1 = texture(uHair, vec3(p.x * .55, (p.y - uTime * 6.2) * .045, .2)).r, s2 = texture(uHair, vec3(p.x * .82, (p.y - uTime * 7.0) * .070, .6)).g, line = smoothstep(.57, .69, s1 * .62 + s2 * .42) * (.40 + .60 * smoothstep(.46, .66, s2)), n2 = texture(uHair, vec3(p.x * .8, (p.y - uTime * 2.4) * .35, .8)).r, bank = smoothstep(.74, .97, b + (n2 - .5) * .42 + sin(uTime * 2.2 + p.y * 1.1) * .03);
-  float f = clamp(max(bank, line * .72), 0.0, 1.0); c = mix(c, tLight(uFoam, N, 1.0, .6, sh), f * .88); gl_FragColor = tOut(c, vW, 1.0);
+  vec3 H = normalize(V + uSun); float sp = pow(max(dot(N, H), 0.0), 220.0) * 1.7 + pow(max(dot(N, H), 0.0), 28.0) * .13; c += uSunC * sp * sh * (1.0 - .55 * smoothstep(.45, .8, uSun.y * .0 + dot(normalize(vF), normalize(uSun.xz))));
+  float s1 = texture(uHair, vec3(p.x * .55, (p.y - uTime * 6.2) * .045, .2)).r, s2 = texture(uHair, vec3(p.x * .82, (p.y - uTime * 7.0) * .070, .6)).g, line = smoothstep(.61, .73, s1 * .62 + s2 * .42) * (.25 + .75 * smoothstep(.50, .70, s2)), n2 = texture(uHair, vec3(p.x * .8, (p.y - uTime * 2.4) * .35, .8)).r, bank = smoothstep(.74, .97, b + (n2 - .5) * .42 + sin(uTime * 2.2 + p.y * 1.1) * .03);
+  float f = clamp(max(bank, line * .44), 0.0, 1.0); c = mix(c, tLight(uFoam, N, 1.0, .6, sh), f * .88); gl_FragColor = tOut(c, vW, 1.0);
 }`;
   class Water {
     /* W.water: { deep, shal, foam, flow: [x, z, white caps, foam at the bank] }; W.sea: { y, sd: -1 | 1 | 0 (both), from, to } : open water along the road */

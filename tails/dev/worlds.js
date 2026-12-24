@@ -1,4 +1,4 @@
-/* node tails/dev/worlds.js <out.png> <view> [view ...]   small pictures of the places for the choosing pages (assets/worlds.webp is made of four, see dev/worlds.py). Server on 8080.
+/* node tails/dev/worlds.js <out.png> <view> [view ...]   small pictures of the places for the choosing pages (assets/worlds.webp is made of eight, see dev/worlds.py). Server on 8080.
    view = track:s:x:height:look ahead:look up:fov[:x to look at], for example farm1:120:2.5:2.6:14:1.4:52. Several views become one sheet. W, H = size of one, D = points per pixel, PACK=1 puts animals on the road, NEAR steps ahead, and takes the obstacles away */
 const { chromium } = require('playwright'), E = process.env, [,, out, ...views] = process.argv, W = +E.W || 240, H = +E.H || 150, cols = +E.COLS || 4;
 (async () => {

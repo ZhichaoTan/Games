@@ -117,14 +117,14 @@
     rules3(dt) {
       const t = this.t, R = this.R; if (this.rule === 'team' && t > 2) for (const a of R) if (!a.pup && !a.finish && a.tum <= 0 && !(a.fiveT > t)) for (const b of R) if (b !== a && b.team === a.team && !b.finish && b.tum <= 0 && abs(a.s - b.s) < 1.8 && abs(a.x - b.x) < 1.6 && abs(a.y - b.y) < 1) { a.fiveT = t + 5; a.fives = (a.fives || 0) + 1; boost(a, .95, 1.33); this.gain(a, .3); this.charge(a, .06); this.push(a, .15); this.e('highfive', a, { by: b.id }); break; }
       const h = this.hot; if (!h || !this.auth || t < 0) return; const r = R[h.by], U = R.filter(q => !q.finish);
-      if (r) { if (r.finish || r.out) { h.by = -1; h.next = t + 1; } else if (t >= h.at) { h.by = -1; h.next = t + 2.4; this.e('potatopop', r, { s: r.s, x: r.x }); if (!r.pup) this.popped(r); } else if (t > h.t && r.splash <= 0) { for (const q of U) if (q !== r && q.tum <= 0 && !(q.splash > 0) && !(q.veil > 0) && abs(q.s - r.s) < 1.4 && abs(q.x - r.x) < 1.1 && abs(q.y - r.y) < 1.1) { r.passed = (r.passed || 0) + 1; this.potatoTo(q, max(1.6, h.at - t)); break; } } }
+      if (r) { if (r.finish || r.out) { h.by = -1; h.next = t + 1; } else if (t >= h.at) { h.by = -1; h.next = t + 2.4; this.e('potatopop', r, { s: r.s, x: r.x }); this.popped(r); } else if (t > h.t && r.splash <= 0) { for (const q of U) if (q !== r && q.tum <= 0 && !(q.splash > 0) && !(q.veil > 0) && abs(q.s - r.s) < 1.4 && abs(q.x - r.x) < 1.1 && abs(q.y - r.y) < 1.1) { r.passed = (r.passed || 0) + 1; this.potatoTo(q, max(1.6, h.at - t)); break; } } }
       else if (t >= h.next && U.length > 1) { const L = U.slice().sort((a, b) => b.s - a.s), q = L[Math.floor(this.r() * min(3, L.length))]; if (L[0].s < this.T.len - 60) { h.d = this.r.r(7.5, 10.5); this.potatoTo(q, h.d); } else h.next = 1e9; }
     },
     potatoTo(q, left) { const h = this.hot; h.by = q.id; h.t = this.t + .85; h.at = this.t + left; this.e('potato', q, { n: left }); },
-    popped(r) { r.burn++; r.safe = 0; r.veil = 0; if (r.zip) return; if (this.knock(r, 'crash', { kind: 'potato', vx: side(r, 0) * 2 })) { r.v *= .5; r.vy = 5.6; } },
+    popped(r) { r.burn++; if (r.pup) return; r.safe = 0; r.veil = 0; if (r.zip) return; if (this.knock(r, 'crash', { kind: 'potato', vx: side(r, 0) * 2 })) { r.v *= .5; r.vy = 5.6; } },
     /* news from another phone. true = it was one of these */
     hear3(t, r, o, late) {
-      if (t === 'potato') { const h = this.hot; if (h && r) { h.by = r.id; h.at = this.t + clamp(+o.n || 5, .5, 12) - late; h.t = this.t + .8; h.d = max(h.d, +o.n || 0); } } else if (t === 'potatopop') { if (this.hot) { this.hot.by = -1; if (r && !r.pup) this.popped(r); } } else if (t === 'moleup') this.moleUp(r, r.s, r.x); else return false; return true;
+      if (t === 'potato') { const h = this.hot; if (h && r) { h.by = r.id; h.at = this.t + clamp(+o.n || 5, .5, 12) - late; h.t = this.t + .8; h.d = max(h.d, +o.n || 0); } } else if (t === 'potatopop') { if (this.hot) { this.hot.by = -1; if (r) this.popped(r); } } else if (t === 'moleup') this.moleUp(r, r.s, r.x); else return false; return true;
     },
   });
 })(typeof window !== 'undefined' ? window : globalThis);

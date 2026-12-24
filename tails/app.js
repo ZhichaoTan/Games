@@ -811,14 +811,14 @@
     rules3(dt) {
       const t = this.t, R = this.R; if (this.rule === 'team' && t > 2) for (const a of R) if (!a.pup && !a.finish && a.tum <= 0 && !(a.fiveT > t)) for (const b of R) if (b !== a && b.team === a.team && !b.finish && b.tum <= 0 && abs(a.s - b.s) < 1.8 && abs(a.x - b.x) < 1.6 && abs(a.y - b.y) < 1) { a.fiveT = t + 5; a.fives = (a.fives || 0) + 1; boost(a, .95, 1.33); this.gain(a, .3); this.charge(a, .06); this.push(a, .15); this.e('highfive', a, { by: b.id }); break; }
       const h = this.hot; if (!h || !this.auth || t < 0) return; const r = R[h.by], U = R.filter(q => !q.finish);
-      if (r) { if (r.finish || r.out) { h.by = -1; h.next = t + 1; } else if (t >= h.at) { h.by = -1; h.next = t + 2.4; this.e('potatopop', r, { s: r.s, x: r.x }); if (!r.pup) this.popped(r); } else if (t > h.t && r.splash <= 0) { for (const q of U) if (q !== r && q.tum <= 0 && !(q.splash > 0) && !(q.veil > 0) && abs(q.s - r.s) < 1.4 && abs(q.x - r.x) < 1.1 && abs(q.y - r.y) < 1.1) { r.passed = (r.passed || 0) + 1; this.potatoTo(q, max(1.6, h.at - t)); break; } } }
+      if (r) { if (r.finish || r.out) { h.by = -1; h.next = t + 1; } else if (t >= h.at) { h.by = -1; h.next = t + 2.4; this.e('potatopop', r, { s: r.s, x: r.x }); this.popped(r); } else if (t > h.t && r.splash <= 0) { for (const q of U) if (q !== r && q.tum <= 0 && !(q.splash > 0) && !(q.veil > 0) && abs(q.s - r.s) < 1.4 && abs(q.x - r.x) < 1.1 && abs(q.y - r.y) < 1.1) { r.passed = (r.passed || 0) + 1; this.potatoTo(q, max(1.6, h.at - t)); break; } } }
       else if (t >= h.next && U.length > 1) { const L = U.slice().sort((a, b) => b.s - a.s), q = L[Math.floor(this.r() * min(3, L.length))]; if (L[0].s < this.T.len - 60) { h.d = this.r.r(7.5, 10.5); this.potatoTo(q, h.d); } else h.next = 1e9; }
     },
     potatoTo(q, left) { const h = this.hot; h.by = q.id; h.t = this.t + .85; h.at = this.t + left; this.e('potato', q, { n: left }); },
-    popped(r) { r.burn++; r.safe = 0; r.veil = 0; if (r.zip) return; if (this.knock(r, 'crash', { kind: 'potato', vx: side(r, 0) * 2 })) { r.v *= .5; r.vy = 5.6; } },
+    popped(r) { r.burn++; if (r.pup) return; r.safe = 0; r.veil = 0; if (r.zip) return; if (this.knock(r, 'crash', { kind: 'potato', vx: side(r, 0) * 2 })) { r.v *= .5; r.vy = 5.6; } },
     /* news from another phone. true = it was one of these */
     hear3(t, r, o, late) {
-      if (t === 'potato') { const h = this.hot; if (h && r) { h.by = r.id; h.at = this.t + clamp(+o.n || 5, .5, 12) - late; h.t = this.t + .8; h.d = max(h.d, +o.n || 0); } } else if (t === 'potatopop') { if (this.hot) { this.hot.by = -1; if (r && !r.pup) this.popped(r); } } else if (t === 'moleup') this.moleUp(r, r.s, r.x); else return false; return true;
+      if (t === 'potato') { const h = this.hot; if (h && r) { h.by = r.id; h.at = this.t + clamp(+o.n || 5, .5, 12) - late; h.t = this.t + .8; h.d = max(h.d, +o.n || 0); } } else if (t === 'potatopop') { if (this.hot) { this.hot.by = -1; if (r) this.popped(r); } } else if (t === 'moleup') this.moleUp(r, r.s, r.x); else return false; return true;
     },
   });
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -4625,16 +4625,18 @@ TT.MAPXY = {
   'use strict';
   const { clamp, lerp, damp, sstep } = TT, T = TT.T, St = TT.Store, In = TT.In, UI = TT.UI, G = TT.G, h = TT.h, I = TT.icon, R = Math.random, PI = Math.PI, KINDS = ['pig', 'shiba', 'corgi', 'cat', 'croc', 'elephant', 'koala', 'hamster', 'kangaroo', 'squirrel', 'calf', 'bunny', 'fox', 'lamb', 'duckling', 'redpanda', 'hedgehog', 'capybara', 'panda', 'otter', 'penguin', 'deer', 'tiger'], S0 = -6.6;
   TT.KINDLIST = KINDS;
+  /* the file with the clothes of one animal, when it wears some of them */
+  const clothes = k => Object.values(St.wear(k)).some(w => TT.WEAR[w] && TT.WEAR[w][2]) ? Promise.race([TT.Files.wear(k).catch(() => {}), TT.wait(3000)]) : null;
   class Lobby {
     constructor() { this.R = []; this.zoom = 0; this.zk = 0; this.lx = 0; this.ly = 0; this.pt = [0, 0]; }
     async load() {
-      const V = G.V, k = St.s.animal, [A, an] = await Promise.all([G.world('farm'), TT.Files.animal(k, St.coat(k))]), L = A.W.light.sun; this.T = TT.stage('farm', Math.atan2(L[0], L[2]) + .85 - PI); V.world(A, this.T, {}); V.cast([]); this.R = []; this.enter(an, 0); V.me = 0; V.c.first = true; V.off[0] = V.off[1] = 0; In.on = false; this.ui(); this.fit(); for (let i = 0; i < 2; i++) this.frame(1 / 60);
+      const V = G.V, k = St.s.animal, [A, an] = await Promise.all([G.world('farm'), TT.Files.animal(k, St.coat(k)), clothes(k)]), L = A.W.light.sun; this.T = TT.stage('farm', Math.atan2(L[0], L[2]) + .85 - PI); V.world(A, this.T, {}); V.cast([]); this.R = []; this.enter(an, 0); V.me = 0; V.c.first = true; V.off[0] = V.off[1] = 0; In.on = false; this.ui(); this.fit(); for (let i = 0; i < 2; i++) this.frame(1 / 60);
       if (TT.Snd) TT.Snd.music('lobby', { fade: 1 });
     }
     /* a new animal comes in. from: -1 left, 1 right, 0 stands there already */
     enter(an, from) { if (TT.Snd) TT.Snd.cast([an.kind]); const V = G.V, r = new TT.Runner({ kind: an.kind, coat: an.coat, s: S0, x: 0 }); r.show = { turn: PI, v: 0, look: [0, 0] }; r.st8 = from ? 'in' : 'stand'; r.t = 0; r.x = r.px = from ? from * 5.2 : 0; r.next = 2 + R() * 3; r.id = 0; const a = V.join(Object.assign({}, an, { shells: 24 })); a.r = r; r.actor = a; this.R.push(r); if (TT.dressUp) TT.dressUp(a, r.kind, this.tryOn && this.tryOn.kind === r.kind ? this.tryOn.wear : St.wear(r.kind)); this.cur = r; if (from) { r.st8 = 'in'; r.dir = from; } return r; }
     async pick(kind, coat) {
-      const c = coat || St.coat(kind), old = this.cur; if (old && old.kind === kind && old.coat === c) return; const n = this.want = kind + c; let an; UI.$('#home') && UI.$('#home').classList.toggle('wait', !TT.Files.has('coat ' + kind + c)); try { an = await TT.Files.animal(kind, c); } catch (e) { UI.note(T('loadErr')); return; } finally { UI.$('#home') && UI.$('#home').classList.remove('wait'); } if (this.want !== n || this.gone) return;
+      const c = coat || St.coat(kind), old = this.cur; if (old && old.kind === kind && old.coat === c) return; const n = this.want = kind + c; let an; UI.$('#home') && UI.$('#home').classList.toggle('wait', !TT.Files.has('coat ' + kind + c)); try { [an] = await Promise.all([TT.Files.animal(kind, c), clothes(kind)]); } catch (e) { UI.note(T('loadErr')); return; } finally { UI.$('#home') && UI.$('#home').classList.remove('wait'); } if (this.want !== n || this.gone) return;
       if (old && old.kind === kind) { const i = G.V.part(old.actor); this.R.splice(this.R.indexOf(old), 1); const r = this.enter(an, 0); r.st8 = 'happy'; r.t = 0; const a = G.V.actors[0]; if (a && G.V.puffs) for (let q = 0; q < 14; q++) G.V.sparks({ x: r.actor.wx || a.wx, y: .5 + R() * .4, z: a.wz }, 1, { v: 2.4 }); return; }
       const d = KINDS.indexOf(kind) > KINDS.indexOf(old ? old.kind : kind) ? 1 : -1; for (const r of this.R) { r.st8 = 'out'; r.dir = -d; r.t = 0; } this.enter(an, d); if (TT.Snd) TT.Snd.play('swipe', { v: .6 });
     }

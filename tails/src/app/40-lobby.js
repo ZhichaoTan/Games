@@ -3,16 +3,18 @@
   'use strict';
   const { clamp, lerp, damp, sstep } = TT, T = TT.T, St = TT.Store, In = TT.In, UI = TT.UI, G = TT.G, h = TT.h, I = TT.icon, R = Math.random, PI = Math.PI, KINDS = ['pig', 'shiba', 'corgi', 'cat', 'croc', 'elephant', 'koala', 'hamster', 'kangaroo', 'squirrel', 'calf', 'bunny', 'fox', 'lamb', 'duckling', 'redpanda', 'hedgehog', 'capybara', 'panda', 'otter', 'penguin', 'deer', 'tiger'], S0 = -6.6;
   TT.KINDLIST = KINDS;
+  /* the file with the clothes of one animal, when it wears some of them */
+  const clothes = k => Object.values(St.wear(k)).some(w => TT.WEAR[w] && TT.WEAR[w][2]) ? Promise.race([TT.Files.wear(k).catch(() => {}), TT.wait(3000)]) : null;
   class Lobby {
     constructor() { this.R = []; this.zoom = 0; this.zk = 0; this.lx = 0; this.ly = 0; this.pt = [0, 0]; }
     async load() {
-      const V = G.V, k = St.s.animal, [A, an] = await Promise.all([G.world('farm'), TT.Files.animal(k, St.coat(k))]), L = A.W.light.sun; this.T = TT.stage('farm', Math.atan2(L[0], L[2]) + .85 - PI); V.world(A, this.T, {}); V.cast([]); this.R = []; this.enter(an, 0); V.me = 0; V.c.first = true; V.off[0] = V.off[1] = 0; In.on = false; this.ui(); this.fit(); for (let i = 0; i < 2; i++) this.frame(1 / 60);
+      const V = G.V, k = St.s.animal, [A, an] = await Promise.all([G.world('farm'), TT.Files.animal(k, St.coat(k)), clothes(k)]), L = A.W.light.sun; this.T = TT.stage('farm', Math.atan2(L[0], L[2]) + .85 - PI); V.world(A, this.T, {}); V.cast([]); this.R = []; this.enter(an, 0); V.me = 0; V.c.first = true; V.off[0] = V.off[1] = 0; In.on = false; this.ui(); this.fit(); for (let i = 0; i < 2; i++) this.frame(1 / 60);
       if (TT.Snd) TT.Snd.music('lobby', { fade: 1 });
     }
     /* a new animal comes in. from: -1 left, 1 right, 0 stands there already */
     enter(an, from) { if (TT.Snd) TT.Snd.cast([an.kind]); const V = G.V, r = new TT.Runner({ kind: an.kind, coat: an.coat, s: S0, x: 0 }); r.show = { turn: PI, v: 0, look: [0, 0] }; r.st8 = from ? 'in' : 'stand'; r.t = 0; r.x = r.px = from ? from * 5.2 : 0; r.next = 2 + R() * 3; r.id = 0; const a = V.join(Object.assign({}, an, { shells: 24 })); a.r = r; r.actor = a; this.R.push(r); if (TT.dressUp) TT.dressUp(a, r.kind, this.tryOn && this.tryOn.kind === r.kind ? this.tryOn.wear : St.wear(r.kind)); this.cur = r; if (from) { r.st8 = 'in'; r.dir = from; } return r; }
     async pick(kind, coat) {
-      const c = coat || St.coat(kind), old = this.cur; if (old && old.kind === kind && old.coat === c) return; const n = this.want = kind + c; let an; UI.$('#home') && UI.$('#home').classList.toggle('wait', !TT.Files.has('coat ' + kind + c)); try { an = await TT.Files.animal(kind, c); } catch (e) { UI.note(T('loadErr')); return; } finally { UI.$('#home') && UI.$('#home').classList.remove('wait'); } if (this.want !== n || this.gone) return;
+      const c = coat || St.coat(kind), old = this.cur; if (old && old.kind === kind && old.coat === c) return; const n = this.want = kind + c; let an; UI.$('#home') && UI.$('#home').classList.toggle('wait', !TT.Files.has('coat ' + kind + c)); try { [an] = await Promise.all([TT.Files.animal(kind, c), clothes(kind)]); } catch (e) { UI.note(T('loadErr')); return; } finally { UI.$('#home') && UI.$('#home').classList.remove('wait'); } if (this.want !== n || this.gone) return;
       if (old && old.kind === kind) { const i = G.V.part(old.actor); this.R.splice(this.R.indexOf(old), 1); const r = this.enter(an, 0); r.st8 = 'happy'; r.t = 0; const a = G.V.actors[0]; if (a && G.V.puffs) for (let q = 0; q < 14; q++) G.V.sparks({ x: r.actor.wx || a.wx, y: .5 + R() * .4, z: a.wz }, 1, { v: 2.4 }); return; }
       const d = KINDS.indexOf(kind) > KINDS.indexOf(old ? old.kind : kind) ? 1 : -1; for (const r of this.R) { r.st8 = 'out'; r.dir = -d; r.t = 0; } this.enter(an, d); if (TT.Snd) TT.Snd.play('swipe', { v: .6 });
     }

@@ -1,0 +1,6 @@
+/* node tails/dev/map.js <place> [query]   takes the picture of one place for the map of stages, see dev/map.html. Prints where the stages lie. Server on 8080. OUT = folder. dev/map.py turns the pictures into assets and writes src/app/37-mapxy.js */
+const { chromium } = require('playwright'), fs = require('fs'), [,, w, q] = process.argv, out = process.env.OUT || '/home/claude/work/shots/map', W = +process.env.W || 780, H = +process.env.H || 1290;
+(async () => {
+  fs.mkdirSync(out, { recursive: true }); const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: W, height: H } }); p.on('pageerror', e => console.log('PAGEERR', e.stack.slice(0, 500))); p.on('console', m => { if (!/GL Driver|GPU stall/.test(m.text())) console.log(m.text().slice(0, 600)); });
+  await p.goto(`http://127.0.0.1:8080/tails/dev/map.html?w=${w}&W=${W}&H=${H}&${q || ''}`); await p.waitForFunction('window.READY', null, { timeout: 170000 }); const r = await p.evaluate(() => ({ xy: window.XY, edge: window.EDGE })); await p.screenshot({ path: `${out}/${w}.png`, timeout: 60000 }); fs.writeFileSync(`${out}/${w}.json`, JSON.stringify(r)); console.log(w, JSON.stringify(r)); await b.close();
+})();

@@ -32,7 +32,7 @@
   P0.others = function (dt) {
     const p = this.p, B = this.BL || this, run = this.rule === 'race' || this.rule === 'out', slow = lerp(.5, 1, B.rate), E = W - .46, L = B.L, sw = this.sw;
     for (const r of this.foes) {
-      if (r.pup) { this.follow(r, dt); this.meet(r); continue; } r.hurt = max(0, r.hurt - dt); r.safe = max(0, r.safe - dt); r.boost = max(0, r.boost - dt); if (r.out) { r.gone = (r.gone || 0) + dt; r.v = damp(r.v, 0, 2.5, dt); r.s += r.v * dt; continue; } const gap = r.s - B.s, seen = B !== this || gap > -4.3 && gap < 31, home = this.goal && r.s > this.goal;
+      if (r.pup && !r.own) { this.follow(r, dt); this.meet(r); continue; } r.hurt = max(0, r.hurt - dt); r.safe = max(0, r.safe - dt); r.boost = max(0, r.boost - dt); if (r.out) { r.gone = (r.gone || 0) + dt; r.v = damp(r.v, 0, 2.5, dt); r.s += r.v * dt; continue; } const gap = r.s - B.s, seen = B !== this || gap > -4.3 && gap < 31, home = this.goal && r.s > this.goal;
       /* their skill now and then: they run faster for a while and nothing stops them */
       if (r.sk > 0) { r.sk -= dt; r.skT += dt; if (r.sk <= 0) { r.sk = 0; r.safe = max(r.safe, .6); } } else if (r.K && !sw.plain && !home && this.t > 3 && (r.pow += dt / 24 * (sw.power ? 3 : 1)) >= 1 && !r.hurt && !r.air) { r.pow = 0; r.skK = r.K === 'mimic' || r.K === 'treasure' ? 'fever' : r.K; r.sk = max(1.6, min(3.2, S[r.skK].d)); r.skT = 0; this.e('rskill', { i: r.i, k: r.skK, x: r.x, s: r.s }); }
       /* how fast: those far ahead wait a little, those far behind hurry */

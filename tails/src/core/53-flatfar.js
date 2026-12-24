@@ -13,7 +13,7 @@
   /* besides what the other parts use: net, g (my number at the start), seat, auth (this phone keeps the room); in foes: g, seat (-1 = computer), bot, pup.
      round = seconds between two knockouts: longer when there are only a few runners, so that it lasts 40 seconds at least */
   const b0 = P0.begin; P0.begin = function (o) {
-    b0.call(this, o); if (!o.net) return; const n = (o.foes || []).length + 1, at = TT.flatGrid(o.g || 0, n); Object.assign(this, { mg: o.g || 0, seat: o.seat || 0, auth: o.auth ? 1 : 0, mail: [], broken: new Set(), gones: [], gt: 0, mout: 0, sent: 0, order: null, round: max(F.OUT, 36 / max(1, n - 1)), lastG: '', luckAt: 130, s: at[1] }); this.outAt = this.outT = this.round + 6; this.p.x = this.p.px = at[0];
+    b0.call(this, o); if (!o.net) return; const n = (o.foes || []).length + 1, at = TT.flatGrid(o.g || 0, n); Object.assign(this, { mg: o.g || 0, seat: o.seat || 0, auth: o.auth ? 1 : 0, mail: [], broken: new Set(), gones: [], gt: 0, mout: 0, sent: 0, heard: 0, order: null, round: max(F.OUT, 36 / max(1, n - 1)), lastG: '', luckAt: 130, s: at[1] }); this.outAt = this.outT = this.round + 6; this.p.x = this.p.px = at[0];
     this.foes.forEach((r, i) => { const q = o.foes[i], a = TT.flatGrid(q.g, n); Object.assign(r, { g: q.g, seat: q.seat, bot: q.bot ? 1 : 0, pup: q.pup ? 1 : 0, s: a[1], x: a[0], tx: a[0], xt: 0, ask: 0, size: 1, smash: 0, fly: 0, eat: 6.6 * share(this.lv) * [1.15, .8, 1, .6, .9][i % 5], net: { t: 0, s: a[1], x: a[0], h: 0, v: this.base, vx: 0 } }); });
   };
   P0.who = function (g) { return g === this.mg ? this : this.foes.find(r => r.g === g); };
@@ -37,7 +37,7 @@
   P0.packs = function () { const L = [this.pack()]; for (const r of this.foes) if (!r.pup) L.push(this.pack(r)); return L; };
   /* takes in one such list. now = the clock that all phones share, seat = who has sent it (only the phone that keeps the room knows). What cannot be, or is older than what is known already, is dropped */
   P0.read = function (a, now, seat) {
-    if (!Array.isArray(a) || a.length < 11 || a.length > 60 || !a.every(num)) return false; const r = this.who(a[0]); if (!r || r === this || seat !== undefined && r.seat !== seat || seat === undefined && !r.pup) return false; const t = a[1] / 1000, p = r.net; if (t > now + 1.5 || t < -1 || r.pup && p && t <= p.t) return false;
+    if (!Array.isArray(a) || a.length < 11 || a.length > 60 || !a.every(num)) return false; const r = this.who(a[0]); if (!r || r === this || seat !== undefined && r.seat !== seat || seat === undefined && !r.pup) return false; const t = a[1] / 1000, p = r.net; if (t > now + 1.5 || t < -1 || r.pup && p && t <= p.t) return false; this.heard = this.t;
     /* somebody whose line was gone is back */ if (!r.pup) { r.pup = 1; r.bot = 0; r.xt = 0; } const late = clamp(now - t, 0, .5), hurt = r.hurt, sk = r.sk, n = r.net = { t, s: clamp(a[2] / 100, 0, 1e4), x: clamp(a[3] / 100, -W, W), h: clamp(a[4] / 100, 0, 4), v: clamp(a[5] / 100, 0, 60), vx: clamp(a[6] / 100, -25, 25) }; if (r.out) return true;
     r.fly = a[7] & 1; r.smash = a[7] & 2 ? 1 : 0; if (!r.fin) r.n = clamp(a[8], 0, 9999); r.size = clamp(a[9] / 100, .4, 2.6); for (const k of FL) r[k] = 0; for (let i = 11; i + 1 < a.length; i += 2) { const k = FL[a[i]], v = max(0, a[i + 1] / 100); if (k) r[k] = KEEP[k] ? v : max(0, v - late); }
     const k = SK[a[10] - 1]; if (!k) r.sk = 0; else if (r.sk > 0) { if (!(sk > 0) || r.skK !== k) { r.skK = k; r.skT = late; this.e('rskill', { i: r.i, k, x: n.x, s: n.s }); if (k === 'lane') for (const G of [this, this.BL]) if (G) for (let i = 0; i < 4; i++) G.add('pad', n.s + 3 + i * 4.8, clamp(n.x, -2.4, 2.4), { hw: .85, hl: .75 }); } }
@@ -63,7 +63,7 @@
   /* I bring somebody out of step (by = or another one from afar does it to a computer runner). A friend is only asked: that phone decides */
   const t0 = P0.trip; P0.trip = function (r, how, x, k, by) {
     if (!this.net) return t0.call(this, r, how, x, k); if (r.pup) { if (!(r.ask > this.t) && !(r.safe > 0) && !r.out && !r.fin) { r.ask = this.t + 1.2; this.post('trip', { to: r.g, how: how || 'lane', x: whole((x === undefined ? this.p.x : x) * 100) / 100 }); } return false; }
-    if (!t0.call(this, r, how, x, k)) return false; if (by) { this.ev[this.ev.length - 1].by = by.i; this.post('struck', { by: by.g, how }, r); } return true;
+    const n = r.n; if (!t0.call(this, r, how, x, k)) return false; if (r.fin) r.n = n; if (by) { this.ev[this.ev.length - 1].by = by.i; this.post('struck', { by: by.g, how }, r); } return true;
   };
   /* ---- news of what has happened. true = the others should hear it too. seat = who has sent it, as in read */
   P0.hear = function (m, seat) {
@@ -86,13 +86,16 @@
   };
   /* ---- the lane of the computer runners: the same one, but it reaches from the last to the first of them, and nothing that a player does to the time changes it. Its s = where the middle one of the players is: they stay near it */
   P0.lane2 = function (dt) {
-    const L = this.foes.filter(r => !r.pup && !r.out); if (!L.length) return; let B = this.BL; if (!B) { B = this.BL = new Flat(Object.assign({}, this.o0, { foes: [], perk: '', skill: '' })); B.broken = this.broken; for (const q of B.L) if (B.broken.has(q.no)) q.gone = 1; } let a = 1e9, b = -1e9; for (const r of L) { a = min(a, r.s); b = max(b, r.s); }
+    const L = this.foes.filter(r => (!r.pup || r.own) && !r.out); if (!L.length) return; let B = this.BL; if (!B) { B = this.BL = new Flat(Object.assign({}, this.o0, { foes: [], perk: '', skill: '' })); B.broken = this.broken; for (const q of B.L) if (B.broken.has(q.no)) q.gone = 1; } let a = 1e9, b = -1e9; for (const r of L) { a = min(a, r.s); b = max(b, r.s); }
     B.t = B.c = this.t; B.rate = 1; const H = this.foes.filter(r => !r.bot && !r.out && !r.fin); if (!this.dead) H.push(this); const m = (H.length ? H : L).sort((x, y) => y.s - x.s)[((H.length || L.length) - 1) >> 1]; B.s = m.s; B.base = this.pace(m.s); B.v = H.length ? m.v : B.base; if (this.rule === 'snack' && this.t > F.TIME) B.v = B.base * max(.12, exp((F.TIME - this.t) * 1.6));
     let w = 0; for (const q of B.L) { if (q.vy) { if (!q.far && L.some(r => q.s - r.s < 13)) q.far = 1; if (q.far) q.s += q.vy * dt; } if (q.k === 'drop' && q.t0 === undefined && L.some(r => q.s - r.s < q.from)) q.t0 = B.c; if (q.gone || q.s + max(q.hl, q.k === 'arm' ? q.hw : 0) < a - 4.5) continue; B.L[w++] = q; } B.L.length = w; while (B.at < b + 34) B.row();
   };
-  const o0 = P0.others; P0.others = function (dt) { if (this.net) this.lane2(dt); o0.call(this, dt); };
+  /* when the phone that keeps the room is silent for a while (somebody rings, the line is bad), all news stay away. Then this phone lets the others run on by itself, rather a bit too slowly, so that they need not go back when the news come in again; only the runner of that phone stands still, as it really does */
+  const o0 = P0.others; P0.others = function (dt) {
+    if (this.net) { const hush = !this.auth && this.t - this.heard > 1.6; for (const r of this.foes) { const own = hush && r.pup && r.seat ? 1 : 0; if (own && !r.own) Object.assign(r, { wait: 0, tx: r.x, mire: 1, smash: 0, fly: 0, size: 1 }); if (own && this.t - this.heard < 12) r.mire = min(r.mire, .86); r.own = own; } this.lane2(dt); } o0.call(this, dt);
+  };
   /* ---- time. All phones have the same clock; when this one was asleep, it goes on where the others are. The computer's runners have run on meanwhile */
-  P0.skip = function (t) { const d = t - this.t; if (!(d > 0)) return; this.t = t; this.c += d; while (this.outAt <= t) this.outAt += this.round; for (const r of this.foes) if (!r.pup && !r.out && !r.fin) r.s += this.pace(r.s) * .85 * d; };
+  P0.skip = function (t) { const d = t - this.t; if (!(d > 0)) return; this.t = this.heard = t; this.c += d; while (this.outAt <= t) this.outAt += this.round; for (const r of this.foes) if (!r.pup && !r.out && !r.fin) r.s += this.pace(r.s) * .85 * d; };
   /* who is far behind the first of the friends gets a little faster; in the race for snacks everybody is drawn a little to the middle, so that friends see each other */
   P0.pull = function () { const L = this.foes.filter(r => !r.bot && !r.out && !r.fin); if (!L.length) return 1; if (this.rule === 'snack') return 1 + clamp((L.reduce((a, r) => a + r.s, this.s) / (L.length + 1) - this.s) * .01, -.05, .08); return 1 + clamp((L.reduce((a, r) => max(a, r.s), 0) - this.s - 4) * .004, 0, .08); };
   const f0 = P0.fx; P0.fx = function (dt) { f0.call(this, dt); if (this.net) this.M.v *= this.pull(); };
@@ -105,7 +108,7 @@
   /* once for every step after my own runner is through */
   P0.rest = function (dt) { this.t += dt; this.c += dt; if (this.rule === 'snack') this.left = max(0, F.TIME - this.t); this.others(dt); this.judge(); this.through(); };
   /* ---- somebody has gone: the computer goes on with that runner */
-  P0.adopt = function (r) { if (!r || r === this || !r.pup) return false; for (const k of FL) if (k !== 'hurt') r[k] = 0; Object.assign(r, { pup: 0, bot: 1, net: null, size: 1, smash: 0, fly: 0, h: 0, wait: 0, mire: 1, tx: r.x, safe: 1, sent: r.fin ? 1 : 0 }); return true; };
+  P0.adopt = function (r) { if (!r || r === this || !r.pup) return false; for (const k of FL) if (k !== 'hurt') r[k] = 0; Object.assign(r, { pup: 0, own: 0, bot: 1, net: null, size: 1, smash: 0, fly: 0, h: 0, wait: 0, mire: 1, tx: r.x, safe: 1, sent: r.fin ? 1 : 0 }); return true; };
   P0.adoptAll = function () { this.auth = 1; while (this.outAt <= this.t + 1) this.outAt += this.round; for (const r of this.foes) this.adopt(r); };
   /* ---- places. Who has the same as another one: the smaller number at the start is in front, on every phone */
   const r0 = P0.rank; P0.rank = function () {

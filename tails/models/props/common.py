@@ -564,8 +564,76 @@ def honey():
     rim = clean(tube(np.stack([cos(g_ := np.linspace(0, 2 * pi, 27)) * .200, .474 + .006 * sin(g_ * 5), sin(g_) * .200], 1), .026, H1, 8, caps=False, gloss=1.0, sharp=89)); o.append(rim)
     dp = [clean(pipe([(0, 0, 0), (0, .36, 0)], [.017, .020], 7, 4, (.66, .42, .20), (.86, .62, .34), gloss=.3))] + [clean(lathe([(0, y - .017), (.050 * k, y - .012), (.056 * k, y), (.050 * k, y + .012), (0, y + .017)], (.78, .52, .26), 14, sharp=70, gloss=.4)) for y, k in ((-.02, .8), (.018, 1), (.056, 1), (.094, .82))]
     d = join(*dp).turn(0, 0, -24).move(.045, .455, -.02); o.append(d); m = join(*o); m.glow += .10 + .10 * (m.gloss > .97); return item(m, 1)
+# ---------- the winners' stand: three steps of painted wood, its front looks to +Z. From the front: 2 on the left (-X), 1 in the middle, 3 on the right
+STEPS = [(0.0, .68, 1.16, .705), (-1.155, .50, 1.15, .655), (1.155, .36, 1.15, .655)]     # middle, height (with the carpet), width, front
+STAIN = [(V(.70, .13, .13), V(.90, .27, .23)), (V(.07, .33, .44), V(.14, .50, .60)), (V(.66, .33, .10), V(.88, .54, .22))]; FRAME, RAW = V(.965, .925, .845), V(.70, .50, .32)
+def only(m, keep):
+    """drops the triangles nobody sees: keep(middle, normal of each triangle) -> mask"""
+    a, b, c = (m.v[m.f[:, i]] for i in range(3)); m.f = m.f[keep((a + b + c) / 3, unit(np.cross(b - a, c - a)))]; return m
+def painted(w, h, d, at, bevel=.022, tone=1.0, **k):
+    """a painted bar: the raw wood shows on its worn edges"""
+    m = box(w, h, d, FRAME * tone, bevel, 'wood', at, sharp=24, **k); return m.paint(lambda v, n: mix(np.broadcast_to(FRAME * tone, v.shape), RAW * 1.12, (np.abs(n).max(1) < .93) * (.30 + .55 * smooth(.40, .66, vnoise(v * 5.3 + 7)))))
+def planks(x0, x1, y0, y1, z, n, c, g=.011, ry=0, seed=0, rows=2):
+    """boards side by side, each in its own tone of the same paint, a groove between them; ry turns the wall round the middle line of the block"""
+    q = R(seed); xs, zs, cs = [], [], []
+    for i in range(n): a, b = x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n; t = q.uniform(.88, 1.10); xs += [a, a + g, b - g, b]; zs += [-g, 0, 0, -g]; cs += [.55, t, t, .55]
+    ys = np.linspace(y1, y0, rows); P = np.stack([np.stack([A(xs), A(xs) * 0 + y, A(zs) + z], 1) for y in ys]); C = A(cs)[None, :, None] * c * np.linspace(1.04, .84, rows)[:, None, None]; m = sheet(P, np.clip(C, 0, 1), 'wood', 1.0, sharp=30); return m.turn(0, ry, 0)
+def stroke(p, w, h, c0, c1, n=2):
+    """one chunky stroke of a wooden number: along the line p in the XY plane, w = half its width, raised by h to +Z, its edges cut"""
+    p = line(p, n) if n > 2 else A(p, float); T = unit(np.gradient(p, axis=0)); N = np.stack([-T[:, 1], T[:, 0]], 1); X = A([-1, -1, -.70, .70, 1, 1]); Z = A([0, .62, 1, 1, .62, 0]) * h; Q = np.concatenate([p[:, None] + N[:, None] * X[None, :, None] * w, np.zeros((len(p), 6, 1)) + Z[None, :, None]], 2)
+    e = lambda q, t: np.concatenate([q[:, :2] + t * w * .16, np.minimum(q[:, 2:], h * .5) * 0], 1); Q = np.concatenate([e(Q[0], -T[0])[None], Q, e(Q[-1], T[-1])[None]]); C = np.stack([c0 * .80, c0, c1, c1, c0, c0 * .80])[None] * np.ones((len(Q), 1, 1)); C[[0, -1]] = c0 * .85; return clean(sheet(Q, C, sharp=38, gloss=.55))
+def number(k, h, rise, c0, c1):
+    W = .118; s = lambda p, n=2, w=W, z=1.0: stroke(A(p, float) * h, w * h, rise * z, c0, c1, n)
+    if k == 1: return [s([(.035, .0), (.035, .985)]), s([(.06, .93), (-.235, .70)], 2, .100, .97), s([(-.215, W), (.285, W)], 2, W, 1.03)]
+    if k == 2: return [s([(-.265, .68), (-.20, .83), (-.01, .885), (.19, .82), (.235, .65), (.13, .45), (-.06, .29), (-.26, .13)], 9), s([(-.30, W), (.305, W)], 2, W, 1.03)]
+    return [s([(-.255, .775), (-.09, .885), (.12, .865), (.205, .725), (.12, .575), (-.07, .53)], 7), s([(-.07, .535), (.15, .485), (.245, .315), (.15, .15), (-.05, .115), (-.275, .235)], 7, W, 1.03)]
+def bunch(at, s=1.0, ry=0, big_=True):
+    """flowers at the foot of the stand"""
+    q = R(int(at[0] * 10) + 40); n = 9 if big_ else 6; a = np.linspace(-1.45, 1.45, n) + q.normal(size=n) * .12; d = np.stack([sin(a), .55 + .5 * cos(a * 1.3), cos(a) * .75], 1); lv = leaflets(np.zeros((n, 3)) + A([0, .03, 0]) + d * A([.06, .03, .06]), d, A([0, .5, 1.0]) + d * .2, q.uniform(.20, .27, n), .058, (.17, .40, .12), (.50, .72, .28), bend=.10, seed=3, leaf=.9); o = [lv]
+    ro = lambda c, nn, r, t: join(round_(c, nn, r, 5, 10, .60, A((.84, .27, .34)) * t, np.minimum(A((1.0, .66, .64)) * t, 1)), round_(c, nn, r * .66, 4, 48, .62, A((.74, .16, .25)) * t, np.minimum(A((.96, .46, .47)) * t, 1), .10, -.09, .6), dot(r * .24, A((.70, .14, .22)) * t, A(c) + unit(A(nn, float)) * r * .22, nn, 5, rise=.8)); da = lambda c, nn, r: join(petals(c, nn, r, 8, 10, .25, (.88, .86, .80), (.99, .985, .96), fold=.05, bend=.06), dot(r * .36, (1.0, .70, .12), A(c) + unit(A(nn, float)) * r * .06, nn, 6, rise=.55))
+    if big_: o += [ro((-.075, .150, .10), (-.35, .55, 1), .135, 1.0), ro((.115, .085, .13), (.45, .35, 1), .115, A((1.02, 1.16, 1.0))), da((.070, .225, .055), (.25, .8, .9), .098), petals((-.185, .060, .10), (-.7, .4, 1), .080, 5, 14, .46, (.24, .36, .80), (.56, .70, 1.0), phase=1, fold=.1), dot(.026, (1.0, .88, .42), (-.193, .066, .113), (-.7, .4, 1), 5, rise=.6)]
+    else: o += [ro((.015, .105, .08), (.1, .5, 1), .110, A((1.02, 1.16, 1.0))), da((-.105, .055, .10), (-.5, .35, 1), .085)]
+    m = join(*o); m.v = m.v * F(s); return m.turn(0, ry, 0).move(*at)
+def podium():
+    o, late = [], []; q = R(8); o.append(only(painted(3.62, .28, 1.50, (0, -.225, .0), .03, .60, grain='x'), lambda p, n: n[:, 1] > -.5))
+    for i, (x, H, w, zf) in enumerate(STEPS):
+        c0, c1 = STAIN[i]; zb = -.655; T = H - .016; hem = [.062, .058, .050][i]; front = lambda p, n: (n[:, 2] > -.4) & (n[:, 1] > -.4)
+        for s_ in (-1, 1): o.append(only(painted(.105, T - .09, .105, (x + s_ * (w / 2 - .0525), .045, zf - .0525), tone=q.uniform(.96, 1.02), grain='y'), front))
+        o.append(only(painted(w - .19, .062 if i == 2 else .078, .07, (x, .045, zf - .045), .018, grain='x'), front)); o.append(planks(x - w / 2 + .10, x + w / 2 - .10, .06, T - .04, zf - .045, 4, c1 * .96, seed=i, rows=3))
+        # the walls at the sides: only what stands free
+        for s_, y0 in (((-1, .47), (1, .33)) if i == 0 else ((-1 if i == 1 else 1, .05),)):
+            o.append(planks(-zf if s_ > 0 else zb, -zb if s_ > 0 else zf, y0, T - .04, 0, 3, c1 * .90, ry=90 * s_, seed=5 + i).move(x + s_ * (w / 2 - .02), 0, 0))
+            if i: o.append(only(painted(.105, T - .09, .105, (x + s_ * (w / 2 - .0525), .045, zb + .0525), grain='y'), lambda p, n, s_=s_: (n[:, 0] * s_ > -.4) & (n[:, 1] > -.4)))
+        o.append(planks(-x - w / 2, -x + w / 2, .05, T - .04, -zb, 1, c0, ry=180, seed=9))
+        o.append(only(painted(w + .036, .058, zf - zb + .085, (x, T - .058, (zf + zb) / 2 + .008), .019, 1.02, grain='x'), lambda p, n: n[:, 1] > -.5))
+        # the carpet: a border of gold thread, over the edge, scallops in two colours below a cord
+        cw = w / 2 - .055; zz = A([zb + .01, -.22, .24, zf + .012, zf + .044, zf + .054]); yy = A([0, 0, 0, 0, -.010, -.034]) + H; tex = c1 * V(.94, .86, .86)
+        def strip(xs, c): P = np.stack([np.stack([A(xs) + x, np.zeros(len(xs)) + y - A([.014 if abs(abs(v) - cw) < 1e-6 else 0 for v in xs]), np.zeros(len(xs)) + z], 1) for z, y in zip(zz, yy)]); return sheet(P, c, 'cloth', 2.4, sharp=60)
+        o += [strip([-cw + .052, -.16, .16, cw - .052], tex), strip([-cw, -cw + .010, -cw + .052], GOLD1 * V(.98, .92, .80)), strip([cw - .052, cw - .010, cw], GOLD1 * V(.98, .92, .80))]
+        k = 9; e = 2 * cw / k; vs, fs, cs = [], [], []
+        for j in range(k):
+            b = len(vs); u = np.linspace(0, pi, 5); xs = x - cw + e * (j + .5) - cos(u) * e * .5; ys = T - .034 - sin(u) ** .8 * hem; col = FRAME * 1.01 if j % 2 else c1 * V(.98, .92, .92); vs += [(a, y, zf + .053 + .007 * s2) for a, y, s2 in zip(xs, ys, sin(u))]; cs += [col] * 5; fs += [(b, b + r, b + r + 1) for r in (1, 2, 3)]
+        va = Mesh(A(vs), fs, A(cs), 'cloth', A(vs)[:, :2] * 2.4); va.leaf += .3; o.append(va); cd = clean(tube([(x - cw - .004, T - .031, zf + .058), (x + cw + .004, T - .031, zf + .058)], .0125, GOLD, 5, gloss=.9)).paint(metal(GOLD, .78)); cd.glow += .10; late.append(cd)
+        # the number, and what stands beside it
+        h = [.425, .290, .190][i]; y = [.128, .108, .092][i]; D0, D1 = [(GOLD * .86, GOLD1), (V(.74, .80, .86), V(.97, .985, 1.0)), (V(.86, .74, .58), V(.995, .955, .87))][i]; nb = join(*number(i + 1, h, [.062, .056, .050][i], D0, D1)).move(x, y, zf - .047); nb.glow += .15; late.append(nb)
+        if i == 0:
+            L = [(sx, k) for sx in (-1, 1) for k in range(6)]; sx = A([s for s, _ in L], float); an = np.radians(-90 + sx * (26 + A([k for _, k in L]) * 21)); P = np.stack([cos(an) * .262, sin(an) * .225 + y + .212, an * 0 + zf - .036], 1); Tn = np.stack([-sin(an) * sx, cos(an) * sx, an * 0], 1); Q = np.stack([cos(an), sin(an), an * 0], 1)
+            for j, d in enumerate((.75, -.65)): lf = leaflets(P, Tn + Q * d, np.zeros((12, 3)) + A([0, 0, 1]), .100, .027, GOLD * .84, GOLD1, fold=.25, bend=.16, leaf=0, seed=j); lf.gloss += .9; lf.glow += .12; late.append(clean(lf))
+        else:
+            for s_ in (-1, 1): r = .145 if i == 1 else .120; late.append(join(*[dot(a_ * r * 1.05, D1 * .97, (x + s_ * .295 + px * r, y + h * .5 + py * r, zf - .043), (0, 0, 1), 6 if n_ == 0 else 5, rise=.32) for n_, ((px, py), a_, _, _) in enumerate(PAD)]))
+    # places where the paint has come off
+    for x, y, z, r, nn in ((-.545, .115, .706, .030, 2), (.560, .420, .706, .021, 2), (-1.66, .27, .656, .026, 2), (1.70, .135, .656, .030, 2), (-.30, .092, .702, .022, 2), (1.28, .078, .652, .018, 2), (-.93, .1, .652, .02, 2)): a = np.arange(6) / 6 * 2 * pi; k = q.uniform(.55, 1.25, 6); late.append(Mesh(np.stack([x + cos(a) * r * k * .8, y + sin(a) * r * k * 1.3, a * 0 + z], 1), [(0, j, j + 1) for j in range(1, 5)], RAW * q.uniform(.92, 1.1), 'wood', np.stack([cos(a) * r, sin(a) * r], 1)))
+    # two poles with a flag, brass on top
+    for s_, cc in ((-1, STAIN[0][1]), (1, STAIN[0][1])):
+        x = s_ * 1.60; po = lathe([(.040, .0), (.036, 1.0), (.031, 2.36)], FRAME, 8, 'wood', sharp=80); o.append(po.move(x, .0, -.60)); bl = clean(lathe([(.031, 2.35), (.062, 2.372), (.034, 2.40), (.072, 2.46), (.050, 2.522), (0, 2.545)], GOLD, 8, sharp=80, gloss=.95)).paint(metal(GOLD, .76)); bl.glow += .13; late.append(bl.move(x, 0, -.60))
+        t = np.linspace(0, 1, 6); P, C = [], []
+        for v_ in (0, .5, 1.0): lx = .70 * t * (1 - .20 * (v_ == .5) * (t > .99)); wv = .055 * sin(t * 6.0 + v_ * .8) * smooth(0, .3, t); P.append(np.stack([x - s_ * (.03 + lx), 2.31 - .38 * v_ - .05 * t + .03 * t * (v_ == 1), -.60 + wv], 1)); C.append(np.clip(cc[None] * (1.0 + 1.6 * wv)[:, None], 0, 1))
+        f = sheet(np.stack(P), np.stack(C), 'cloth', 2.4, flip=s_ > 0, sharp=80); f.leaf += .5; f.glow += .05
+        pw = join(*[dot(a_ * .24, FRAME, (x - s_ * .315 + px * .24, 2.095 + py * .24, -.60 + .055 * sin((.285 + (px * .24) * -s_) / .70 * 6.0 + .4) + .012), (0, 0, 1), 9 if n_ == 0 else 6, rise=.10) for n_, ((px, py), a_, _, _) in enumerate(PAD)]); fl = join(f, pw); fl.swayby(lambda v, x=x: .16 * np.clip(np.abs(v[:, 0] - x) / .7, 0, 1) ** 1.5); late.append(fl)
+    fw = [bunch((-1.74, -.0, .70), 1.12, -14), bunch((1.74, -.0, .70), 1.12, 14), bunch((-.60, .035, .735), 1.0, -6, False), bunch((.60, .035, .735), 1.0, 6, False)]
+    m = bake_ao(join(*o, *fw), 40, 1.6, True, .06); return dict(mesh=join(m, *late), meta=dict(noao=True, nolod=1))
 PROPS = dict(snack_pig=apple, snack_shiba=bonecookie, snack_corgi=drumstick, snack_cat=fish, snack_bunny=carrot_, snack_lamb=clover, snack_capybara=yuzu_, snack_redpanda=bamboo, big=big, box=giftbox, chili=chili, mudball=mudball, soap=soap, pumpkin=pumpkin, grow=grow, nap=nap, chick=chick_, chick2=lambda: chick_(True),
     spring=spring, ghost=ghost, lasso=lasso, hat=hat, bee=bee, drum=drum, milk=milk, honey=honey, coil=lambda: item(coil(), h=.24), rope=rope, loop=loop,
-    cup1=lambda: cup(0), cup2=lambda: cup(1), cup3=lambda: cup(2), star=goldstar, crown=crown, heart=heart,
+    cup1=lambda: cup(0), cup2=lambda: cup(1), cup3=lambda: cup(2), star=goldstar, crown=crown, heart=heart, podium=podium,
     strawhat=strawhat, santa=santa, party=party, wreath=wreath, yuzu=yuzuhat, crownhat=crownhat, bow=bow, scarf=scarf, bell=bell, bandana=bandana, shades=shades, pack=pack, cape=cape,
     bit_wood=bit_wood, bit_stone=bit_stone, bit_straw=bit_straw, bit_leaf=bit_leaf, bit_clay=bit_clay, bit_snow=bit_snow, bit_cloth=bit_cloth, bit_shell=bit_shell, feather=feather, petal=petal)

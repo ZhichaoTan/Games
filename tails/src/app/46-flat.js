@@ -120,9 +120,9 @@
       if (f % 4 === 0) { const L = this.goal || 1, mq = this.goal ? clamp(g.s / L, 0, 1) : .5, near = this.goal ? clamp((mq - .8) / .17, 0, 1) : 0; for (const e of this.heads) { const r = e.r === this.me ? g : e.r, k = r.s - g.s, q = clamp(lerp(mq + (k < 0 ? -1 : 1) * (1 - Math.exp(-abs(k) / 11)) * .32, this.goal ? r.s / L : mq, near), 0, 1); this.set('h' + (e.r.i === undefined ? 'me' : e.r.i), r.out ? -1 : Math.round(q * 400), v => { if (v < 0) e.classList.add('gone'); else e.style.setProperty('--at', v / 4 + '%'); }); } }
       if (way === 'out' && f % 4 === 0) { const s = max(0, Math.ceil(g.outT)), n = g.foes.filter(r => !r.out).length + 1, hot = g.rank() === n && s <= 6 ? 2 : s <= 3 ? 1 : 0; this.set('g', s + ':' + hot, () => { this.pi.textContent = T('outIn', s); this.pill.dataset.h = hot; this.pill.classList.toggle('on', run); if (run && hot === 2 && TT.Snd) TT.Snd.play('tick2'); }); }
     }
-    /* ---- the picture */
-    draw() {
-      if (this.pod) { this.pod.draw(); return; } const X = this.X, W = this.W, H = this.H, d = this.d, g = this.g, por = !this.wide, gz = this.gz * (1 - this.rise), co = this.crowd ? .7 : 0, ch = this.way === 'chase' ? 1 : 0, u = this.u = (1 + .22 * this.rise) * (por ? min(W / lerp(lerp(7.3, 8.7, this.zk) + co, 9.3, gz), H / lerp(lerp(10.5, 12.5, this.zk) + co, 14.2, gz)) : H / lerp(lerp(10, 12, this.zk) + co, 14, gz)), up = this.rise * this.rise * (3 - 2 * this.rise), yc = H * lerp((por ? .80 : .81) - ch * .10, por ? .205 : .66, up), cx = W * lerp(.5, por ? .5 : .27, up), S = g.s, t = this.t, sx = this.shake ? sin(t * 71) * this.shake * 6 : 0, sy = this.shake ? cos(t * 57) * this.shake * 6 : 0, here = g.place(S);
+    /* ---- the picture. o = { u, x, y }: only the ground, for the winners' stand (47-flatpodium.js), which says how large and where */
+    draw(o) {
+      if (this.pod && !o) { this.pod.draw(); return; } const X = this.X, W = this.W, H = this.H, d = this.d, g = this.g, por = !this.wide, gz = this.gz * (1 - this.rise), co = this.crowd ? .7 : 0, ch = this.way === 'chase' ? 1 : 0, u = this.u = o ? o.u : (1 + .22 * this.rise) * (por ? min(W / lerp(lerp(7.3, 8.7, this.zk) + co, 9.3, gz), H / lerp(lerp(10.5, 12.5, this.zk) + co, 14.2, gz)) : H / lerp(lerp(10, 12, this.zk) + co, 14, gz)), up = this.rise * this.rise * (3 - 2 * this.rise), yc = o ? o.y : H * lerp((por ? .80 : .81) - ch * .10, por ? .205 : .66, up), cx = o ? o.x : W * lerp(.5, por ? .5 : .27, up), S = g.s, t = this.t, sx = this.shake ? sin(t * 71) * this.shake * 6 : 0, sy = this.shake ? cos(t * 57) * this.shake * 6 : 0, here = g.place(S);
       X.setTransform(d, 0, 0, d, 0, 0); X.fillStyle = Z[here].g[0]; X.fillRect(0, 0, W, H); X.translate(cx + sx, yc + sy); X.rotate(-this.tl * .018); X.lineCap = X.lineJoin = 'round'; const y = s => -(s - S) * u, s0 = S - (H - yc) / u - 1, s1 = S + yc / u + 1, half = max(cx, W - cx) / u + .8;
       /* the ground, place by place */
       for (let z = Math.floor(s0 / F.ZONE); z <= Math.floor(s1 / F.ZONE); z++) {
@@ -138,7 +138,7 @@
         /* where a place begins: a band of squares */
         if (z > 0) { const w = .5 * u; for (let r = 0; r < 2; r++) for (let i = 0; i < 14; i++) { X.fillStyle = (i + r) % 2 ? '#ffffff' : '#34263f'; X.fillRect(-LW * u + i * LW * 2 * u / 14, y(z * F.ZONE) - (r + 1) * w * .8, LW * 2 * u / 14 + .5, w * .8); } } X.restore();
       }
-      if (this.goal && this.goal < s1 && this.goal > s0 - 2) this.line(X, u, y(this.goal), t);
+      if (this.goal && this.goal < s1 && this.goal > s0 - 2) this.line(X, u, y(this.goal), t); if (o) return;
       /* lines of speed */
       const fast = clamp((g.v - 8.5) / 7, 0, 1) * (this.ph === 'run' ? 1 : 0); if (fast > .02) { X.strokeStyle = 'rgba(255, 255, 255, ' + (.42 * fast).toFixed(2) + ')'; X.lineWidth = max(1.5, .045 * u); X.beginPath(); for (let i = 0; i < 9; i++) { const c = 22, q = ((hash(i) * c - S * 1.35) % c + c) % c, x = (hash(i + 40) * 2 - 1) * (LW - .1), yy = -(q - 5) * u; X.moveTo(x * u, yy); X.lineTo(x * u, yy + (1 + g.v * .10) * u); } X.stroke(); }
       const V = this.V || (this.V = { top: [] }), L = g.L, back = FA.BACK, long = TT.Flat.LONG; Object.assign(V, { X, u, y, c: g.c, t, g, kind: this.kind, up: yc, H: H - yc }); for (const q of L) if (back[q.k] && q.s - q.hl < s1) FA.thing(V, q); if (g.B && g.B.on && this.gs) FA.giant(V, g.B, this.gs);

@@ -66,7 +66,7 @@
       const L = g.list(); this.Q = [null, ...g.foes].map((r, i) => { const s = r || sc, q = { r, id: i, me: !r, kind: s.kind, coat: s.coat, look: s.look, wear: s.wear, x: 0, y: 0, up: 0, step: -1, hop: null, joy: R() * 1.6, t: R() * 9, arm: 0, wv: 0, wv1: 0, ws: 1, sq: 0, sv: 0, lk: [0, 0], look2: [0, 0], lt: 0, spin: 0, C: paws(s.kind, s.coat), M: FA.eye() }; return q; });
       const T = this.three(L); this.mine = T.indexOf(this.Q[0]); this.place(T, 1); this.at = this.mine >= 0 ? 2.45 : 1.25; snd('podium', { v: .95 }); snd('flash', { v: .8, at: LAND + .1 - .88 }); this.layer();
     }
-    three(L) { return L.slice(0, 3).map(r => this.Q[r.me ? 0 : r.i + 1]).filter(q => q); }
+    three(L) { return L.slice(0, 3).map(r => this.Q.find(q => r.me ? q.me : q.r === r)).filter(q => q); }
     /* gives everybody a place; whoever has another one than before hops there */
     place(three, first) {
       let n = 0; three.forEach((q, k) => this.go(q, k, STEP[k][0], STEP[k][4] - STEP[k][2] - .40, first)); for (const q of this.Q) if (!three.includes(q)) { const p = q.me ? MINE : SPOT[(three.includes(this.Q[0]) ? [0, 1, 2, 3, 4, 5, 6, 7] : [0, 3, 2, 4, 5, 6, 7])[n++ % 7]]; this.go(q, -1, p[0], p[1], first); }

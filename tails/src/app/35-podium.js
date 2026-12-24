@@ -54,7 +54,7 @@
     /* the camera looks back along the track, the view is made for looking ahead: once, everything that lies behind the line is put out, near things in full, far ones light */
     behind() {
       const V = G.V, s = this.s, far = V.q.far, P = V.props; V.ground.show(s - far - 16, s + 40); V.water.show(s - far - 16, s + 40); if (P.halos) P.halos.show(s, far, 30);
-      for (const n in P.sets) { const L = P.sets[n]; let a = 0, b = 0; for (let i = L.S.length - 1; i >= 0; i--) { const d = s + 12 - L.S[i]; if (d < -24) continue; if (d > far + 14 || d > L.max) break; const B = d < L.near ? L.n : L.f, k = d < L.near ? a++ : b++; if (k < B.cap) B.a.set(L.A.subarray(i * 16, i * 16 + 16), k * 16); } L.n.count(Math.min(a, L.n.cap)); L.f.count(Math.min(b, L.f.cap)); }
+      for (const n in P.sets) { const L = P.sets[n]; let a = 0, b = 0; for (let i = L.S.length - 1; i >= 0; i--) { const d = s + 12 - L.S[i]; if (d < -7) continue; if (d > far + 14 || d > L.max) break; const B = d < L.near ? L.n : L.f, k = d < L.near ? a++ : b++; if (k < B.cap) B.a.set(L.A.subarray(i * 16, i * 16 + 16), k * 16); } L.n.count(Math.min(a, L.n.cap)); L.f.count(Math.min(b, L.f.cap)); }
       V.ground.show = V.water.show = P.show = () => {}; this.kept = [V.ground, V.water, P];
     }
     /* takes everything off an animal that the race has put on it, except its clothes */

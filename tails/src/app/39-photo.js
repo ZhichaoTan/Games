@@ -20,7 +20,7 @@ void main(){
   /* fur has fine gaps. C = all of it, sharp; B and S = the same without the animals, soft and sharp; M = 1 where no animal is: in the gaps the soft picture takes the place of the sharp one */
   const QJ = 'uniform sampler2D uC, uB, uS, uM; uniform float uW; varying vec2 vU; void main(){ vec3 c = texture2D(uC, vU).rgb + texture2D(uM, vU).r * (texture2D(uB, vU).rgb - texture2D(uS, vU).rgb); vec2 q = vU * 2.0 - 1.0; gl_FragColor = vec4(max(c, 0.0) * (1.0 - uW * smoothstep(.55, 2.0, dot(q, q))), 1.0); }';
   class Lens {
-    constructor(view) { this.V = G.V; this.f = { x: 0, y: .6, z: 0 }; this.at = { yaw: 0, pit: .08, zoom: 1 }; this.to = { yaw: 0, pit: .08, zoom: 1 }; this.home = { yaw: 0, pit: .08, zoom: 1 }; this.lim = { yaw: 1.9, lo: -.10, hi: .85, zin: .5, zout: 1.7 }; this.head = 0; this.need = [1.3, 1.9]; this.rad = .7; this.view = view; }
+    constructor(view) { this.V = G.V; this.also = 0; this.more = null; this.f = { x: 0, y: .6, z: 0 }; this.at = { yaw: 0, pit: .08, zoom: 1 }; this.to = { yaw: 0, pit: .08, zoom: 1 }; this.home = { yaw: 0, pit: .08, zoom: 1 }; this.lim = { yaw: 1.9, lo: -.10, hi: .85, zin: .5, zout: 1.7 }; this.head = 0; this.need = [1.3, 1.9]; this.rad = .7; this.view = view; }
     /* half of the picture sideways and up, one step away */
     tan() { const v = this.big || this.view, a = v.w / v.h; return a < 1 ? [LONG * a, LONG] : [LONG, LONG / a]; }
     dist() { const [x, y] = this.tan(); return Math.max(this.need[0] / 2 / x, this.need[1] / 2 / y); }
@@ -30,7 +30,7 @@ void main(){
     /* takes over the view: whoever draws from now on draws through this lens */
     take(camS) {
       const V = this.V, F = TT.View.prototype.frame; this.was = { vig: V.ovU.uVig.value, aspect: V.cam.aspect, sun: V.sun.right };
-      const eye = (c, v, dt) => this.look(c, dt); V.frame = (race, a, dt, o) => F.call(V, race, a, dt, Object.assign({}, o, { camera: eye, clear: 0 }, camS === undefined ? null : { camS: typeof camS === 'function' ? camS() : camS })); V.render = () => this.render(); V.ovU.uVig.value = 0;
+      let first = null; const eye = (c, v, dt) => { if (this.also && first) first(c, v, dt); this.look(c, dt); }; V.frame = (race, a, dt, o) => (first = o && o.camera, F.call(V, race, a, dt, Object.assign({}, o, { camera: eye, clear: 0 }, camS === undefined ? null : { camS: typeof camS === 'function' ? camS() : camS }))); V.render = () => this.render(); V.ovU.uVig.value = 0;
     }
     give() { const V = this.V, L = V.sun, w = this.was; if (!w) return; this.was = null; delete V.frame; delete V.render; V.off[0] = V.off[1] = 0; V.cam.aspect = V.asp; V.ovU.uVig.value = w.vig; L.left = L.bottom = -w.sun; L.right = L.top = w.sun; for (const k in this.mats) this.mats[k].dispose(); this.mats = null; if (this.quad) { this.quad.geometry.dispose(); this.quad = null; } }
     /* the camera for this picture */
@@ -47,10 +47,13 @@ void main(){
     render() {
       const V = this.V, r = V.r, b = this.big, U = TT.U; V.over.visible = V.rim.visible = false; if (this.see) { const f = this.f, c = V.cam.position, x = f.x - c.x, y = f.y - c.y, z = f.z - c.z, l = Math.hypot(x, y, z) || 1; TT.VEIL.value.set(x / l, y / l, z / l, clamp(l - this.rad - .6, 1.7, 7)); } r.info.reset(); const rt = b && b.sh || V.rt; if (rt) { this.shade(rt, rt.width); U.uShT.value = rt.depthTexture; U.uShP.value.set(1 / rt.width, .0004, 1, 1); }
       const all = () => { r.clear(true, true, false); r.render(V.scene, V.cam); }; if (!b) return all(); const wide = b.h * .0105 * (this.soft === undefined ? 1 : this.soft), D = V.cam.getWorldDirection(this.v || (this.v = new THREE.Vector3())), p = V.cam.position;
-      const A = b.keep ? V.actors.filter(a => a.root.visible && Math.abs((a.wx - p.x) * D.x + (a.wy + .4 - p.y) * D.y + (a.wz - p.z) * D.z - this.d) < this.rad + .7) : [], to = (t, f) => { r.setRenderTarget(t); f(); }; if (!A.length) { to(b.rt, all); return this.blur(b.rt, b.out, wide, b.keep ? 64 : 32, .30, 1); }
-      for (const a of A) a.root.visible = false; to(b.rt, all); this.blur(b.rt, b.soft, wide, 64, 0); this.pass('copy', QC, { uC: b.rt.texture }, b.keep);
-      const c = r.getClearColor(new THREE.Color()), al = r.getClearAlpha(), own = []; for (const a of A) { a.root.visible = true; a.root.traverse(o => { const m = o.material; if (!m || !o.visible) return; if (m.transparent || Array.isArray(m)) { o.visible = false; own.push(() => { o.visible = true; }); } else if (m.blending === THREE.NormalBlending) { m.blending = THREE.CustomBlending; m.blendSrc = m.blendDst = THREE.ZeroFactor; own.push(() => { m.blending = THREE.NormalBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; }); } }); }
-      to(b.rt, () => { r.setClearColor(0xffffff, 1); r.clear(true, true, false); for (const a of A) r.render(a.root, V.cam); r.setClearColor(c, al); }); for (const f of own) f(); this.pass('copy', QC, { uC: b.rt.texture }, b.mask);
+      const A = b.keep ? V.actors.filter(a => a.root.visible && Math.abs((a.wx - p.x) * D.x + (a.wy + .4 - p.y) * D.y + (a.wz - p.z) * D.z - this.d) < this.rad + .7) : [], S = A.map(a => a.root), to = (t, f) => { r.setRenderTarget(t); f(); };
+      /* what belongs to the animals: their clothes, and the stand they are on (more = names of shapes) */
+      if (A.length && V.things) { const K = new Set(this.more || []), wears = (a, k) => (a.wear || []).some(w => w.k === k); for (const a of A) for (const w of a.wear || []) if (V.actors.every(q => A.includes(q) || !wears(q, w.k))) K.add(w.k); for (const k of K) { const e = V.things.B[k]; if (e && e.mesh.visible) S.push(e.mesh); } }
+      if (!S.length) { to(b.rt, all); return this.blur(b.rt, b.out, wide, b.keep ? 64 : 32, .30, 1); }
+      for (const e of S) e.visible = false; to(b.rt, all); this.blur(b.rt, b.soft, wide, 64, 0); this.pass('copy', QC, { uC: b.rt.texture }, b.keep);
+      const c = r.getClearColor(new THREE.Color()), al = r.getClearAlpha(), own = []; for (const e of S) { e.visible = true; e.traverse(o => { const m = o.material; if (!m || !o.visible) return; if (m.transparent || Array.isArray(m)) { o.visible = false; own.push(() => { o.visible = true; }); } else if (m.blending === THREE.NormalBlending) { m.blending = THREE.CustomBlending; m.blendSrc = m.blendDst = THREE.ZeroFactor; own.push(() => { m.blending = THREE.NormalBlending; m.blendSrc = THREE.SrcAlphaFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; }); } }); }
+      to(b.rt, () => { r.setClearColor(0xffffff, 1); r.clear(true, true, false); for (const e of S) r.render(e, V.cam); r.setClearColor(c, al); }); for (const f of own) f(); this.pass('copy', QC, { uC: b.rt.texture }, b.mask);
       to(b.rt, all); this.pass('join', QJ, { uC: b.rt.texture, uB: b.soft.texture, uS: b.keep.texture, uM: b.mask.texture, uW: .30 }, b.out, 1);
     }
     blur(rt, out, wide, taps, dark, flip) { const c = this.V.cam; this.pass('blur' + taps, QF, { uC: rt.texture, uD: rt.depthTexture, uP: new THREE.Vector4(c.near, c.far, 1 / rt.width, 1 / rt.height), uF: new THREE.Vector4(this.d - this.rad - .35, this.d + this.rad + .5, wide, dark) }, out, flip, { TAPS: taps }); }
@@ -323,6 +326,8 @@ void main(){
       if (L.on) { say(x, L.names, w / 2, y - 24, 66, w - 480, '#fffaf0'); say(x, L.date, w / 2, y + 36, 35, w - 480, 'rgba(255,248,232,.88)'); }
     } },
   ];
+  /* 3 to 8 in the order of the album pages: races, moves, ways to play, flat lane, collection, moments */
+  P.FRAMES = ['none', 'card', 'film', 'flags', 'cloth', 'stamp', 'wood', 'flowers', 'winter', 'page'].map(id => P.FRAMES.find(f => f.id === id));
   P.SIZE = wide => wide ? [1440, 1080] : [1080, 1440];
   /* paints frame f for a canvas that is w wide. photo = the picture for the hole; without it the hole stays open */
   P.paint = (cv, f, wide, L, photo) => {
@@ -374,7 +379,8 @@ void main(){
     let seen = 0; box.ears.push(() => { if (seen && !el.isConnected) return false; draw(); return true; }); draw().then(() => { seen = 1; }); return el;
   };
   /* the album opens some frames later; until it says so, all are open */
-  TT.photoOpen = TT.photoOpen || (() => true);
+  /* which frames are open: the first three always, 3 to 8 come with the six pages of the badge album (39-album.js), the last one is open too */
+  TT.photoOpen = i => !TT.Album || !!TT.Album.frame(i);
 })();
 
 /* ---- the page: view finder, shutter, and what can be chosen */
@@ -398,9 +404,9 @@ void main(){
   };
 
   class Page {
-    /* host = what stands in front of the lens: see(view), turn, zoom, back, take(w, h), small(w, h), who(), at() */
+    /* host = what stands in front of the lens: see(view), turn, zoom, back, take(w, h), small(w, h), who() or title(), at() */
     constructor(kind, host) {
-      this.kind = kind; this.host = host; this.f = P.FRAMES[set.f] && TT.photoOpen(set.f) ? set.f : 0; this.tab = kind === 'studio' ? 'pose' : 'frame'; this.S = {}; this.pics = {}; this.busy = 0; P.page = this; const st = kind === 'studio', tb = k => st ? h('button.pht', { 'aria-pressed': 'false', 'data-k': k, tap: () => this.open(k) }, h('i', { html: IC[k] }), h('b', T('ph_' + k))) : null;
+      this.kind = kind; this.host = host; this.f = P.FRAMES[set.f] && TT.photoOpen(set.f) ? set.f : 1; this.tab = kind === 'studio' ? 'pose' : 'frame'; this.S = {}; this.pics = {}; this.busy = 0; P.page = this; const st = kind === 'studio', tb = k => st ? h('button.pht', { 'aria-pressed': 'false', 'data-k': k, tap: () => this.open(k) }, h('i', { html: IC[k] }), h('b', T('ph_' + k))) : null;
       this.fr = h('canvas.phfr'); this.hint = h('div.phhint', { role: 'status' }); this.win = h('div.phwin', this.fr, h('i.a'), h('i.b'), h('i.c'), h('i.d'), this.hint); this.touch = h('div.phtouch'); this.tag = h('button.phtag', { hidden: true, tap: () => this.pick(-1) }, h('span'), h('i', { html: I.x }));
       this.word = h('button.ib.phw', { 'aria-pressed': String(!!set.l), tap: () => { set.l = set.l ? 0 : 1; P.keep(); this.word.setAttribute('aria-pressed', String(!!set.l)); this.paint(); this.thumbs(); } }, h('i', { html: IC.word }), h('span', T('phLine'))); this.alb = h('button.phalb', { 'aria-label': T('phAlbum'), tap: () => this.album() }, h('i'), h('i', { html: I.cam }));
       this.top = h('div.phtop', h('button.ib', { 'aria-label': T('back'), html: I.back, tap: () => this.close() }), h('span'), this.word, this.alb); this.shut = h('button.phshut', { 'aria-label': T('phShut'), html: I.paw, on: { click: () => this.snap() } }); this.list = h('div.phlist'); this.bar = h('div.phbar', tb('pose'), tb('place'), this.shut, tb('pals'), tb('frame')); this.pan = h('div.phpan', this.bar); this.flash = h('div.phflash');
@@ -411,7 +417,7 @@ void main(){
       const W = innerWidth, H = G.cv.clientHeight || innerHeight, wide = this.wide = W > H, s = getComputedStyle(this.el), n = k => parseFloat(s[k]) || 0, t = n('paddingTop'), l = n('paddingLeft'), a = wide ? 4 / 3 : 3 / 4; if (wide) this.el.style.setProperty('--pw', clamp(W - n('paddingRight') - l - (H - t - n('paddingBottom') - 20) * a - 24, 262, 372) + 'px');
       const p = this.pan.getBoundingClientRect(), b = this.top.getBoundingClientRect().bottom, A = wide ? { x: l + 10, y: t + 10, w: p.left - l - 20, h: H - t - n('paddingBottom') - 20 } : { x: l + 10, y: b + 9, w: W - l - n('paddingRight') - 20, h: p.top - b - 20 }, w = Math.min(A.w, A.h * a), hh = w / a, R = this.R = { x: A.x + (A.w - w) / 2, y: A.y + (A.h - hh) / 2, w, h: hh }; Object.assign(this.win.style, { left: R.x + 'px', top: R.y + 'px', width: w + 'px', height: hh + 'px' }); if (this.was !== undefined && this.was !== wide) for (const k in this.S) if (k === 'frame') { this.S[k].remove(); delete this.S[k]; if (this.tab === k) this.open(k, 1); } this.was = wide; this.paint();
     }
-    line(t) { t = t || Date.now(); return { on: !!set.l, names: P.names(this.host.who()), date: P.date(t), short: P.short(t), place: this.host.at(), brand: T('title') }; }
+    line(t) { t = t || Date.now(); return { on: !!set.l, names: this.host.title ? this.host.title() : P.names(this.host.who()), date: P.date(t), short: P.short(t), place: this.host.at(), brand: T('title') }; }
     paint() { const R = this.R, d = Math.min(2, window.devicePixelRatio || 1), c = this.fr, [W, H] = P.SIZE(this.wide), q = P.FRAMES[this.f].hole(W, H), k = R.w / W; c.width = Math.round(R.w * d); c.height = Math.round(R.h * d); P.paint(c, this.f, this.wide, this.line()); this.win.classList.toggle('framed', this.f > 0); this.view = { x: R.x + q.x * k, y: R.y + q.y * k, w: q.w * k, h: q.h * k }; this.win.style.setProperty('--hb', (H - q.y - q.h) * k + 'px'); this.host.see(this.view, this.wide); }
     say(t, ms) { this.hint.textContent = t; this.hint.classList.add('on'); clearTimeout(this.ht); this.ht = setTimeout(() => this.hint.classList.remove('on'), ms || 3600); }
     /* ---- the row with pictures to choose from */
@@ -420,7 +426,7 @@ void main(){
       this.tab = k; for (const b of this.bar.querySelectorAll('.pht')) b.setAttribute('aria-pressed', String(b.dataset.k === k)); for (const n in this.S) this.S[n].hidden = n !== k; let el = this.S[k]; const H = this.host;
       if (!el) {
         const L = k === 'pose' ? [this.chip('mix', T('po_mix'), h('i', { html: I.pals }), () => this.pose('mix')), ...P.POSES.map(p => this.chip(p, T('po_' + p), h('canvas'), () => this.pose(p)))] : k === 'place' ? [this.chip('night', T('phNight'), h('i', { html: IC.moon }), () => this.place(H.world, !H.night)), h('i.phsep'), ...TT.WL.filter(w => TT.hasWorld(w)).map(w => this.chip(w, T(w), h('i.wpic', { style: { '--w': String(TT.WL.indexOf(w)) } }), () => this.place(w, set.n && TT.WORLDS[w] && TT.WORLDS[w].night), 'pl'))]
-          : k === 'pals' ? TT.KINDLIST.filter(q => St.has(q)).sort((a, b) => H.has(b) - H.has(a)).map(q => this.chip(q, T.nick(q), [UI.face(q, St.coat(q)), h('i.ok', { html: I.check })], b => this.pal(q, b), 'pal')) : P.FRAMES.map((q, i) => this.chip(String(i), T('fr_' + q.id), [h('canvas'), TT.photoOpen(i) ? null : h('i.lk', { html: I.lock })], () => this.frame(i), 'fr'));
+          : k === 'pals' ? TT.KINDLIST.filter(q => St.has(q)).sort((a, b) => H.has(b) - H.has(a)).map(q => this.chip(q, T.nick(q), [UI.face(q, St.coat(q)), h('i.ok', { html: I.check })], b => this.pal(q, b), 'pal')) : P.FRAMES.map((q, i) => i).sort((a, b) => TT.photoOpen(b) - TT.photoOpen(a) || a - b).map(i => this.chip(String(i), T('fr_' + P.FRAMES[i].id), [h('canvas'), TT.photoOpen(i) ? null : h('i.lk', { html: I.lock })], () => this.frame(i), 'fr'));
         el = this.S[k] = h('div.phst', { role: 'group' }, L); this.pan.insertBefore(el, this.bar);
       }
       this.mark(); const on = el.querySelector('[aria-pressed=true]'); if (on) { const a = on.offsetLeft - el.clientWidth / 2 + on.offsetWidth / 2; el.scrollLeft = a; if (this.wide) el.scrollTop = on.offsetTop - el.clientHeight / 2; } if (k === 'pose') this.cards(); if (k === 'frame' && !quiet) this.thumbs(); if (!quiet && k === 'pose' && H.R.length > 1 && !this.told) { this.told = 1; this.say(T('phHint2'), 4200); }
@@ -436,7 +442,7 @@ void main(){
       const H = this.host; if (H.has(k)) { if (H.R.length < 2) return UI.note(T('phOne')); H.drop(k); this.pick(-1); TT.snd('pop'); } else { if (H.R.length + (this.more || 0) >= 4) return UI.note(T('phMax')); if (b.classList.contains('wait')) return; b.classList.add('wait'); this.more = (this.more || 0) + 1; try { await H.add(k); if (this.dead) return; H.arrange(); TT.snd('pop'); if (TT.Snd) TT.Snd.voice(k, 'hello', {}); } catch (e) { UI.note(T('phNet')); } finally { this.more--; b.classList.remove('wait'); } }
       P.mates = H.R.map(r => r.kind); this.mark(); this.paint();
     }
-    frame(i) { if (!TT.photoOpen(i)) return UI.note(T('phLock')); this.f = i; set.f = i; P.keep(); this.mark(); this.paint(); }
+    frame(i) { if (!TT.photoOpen(i)) return UI.note(T('phLock', T('bp_' + TT.BADGES[i - 3].k)), 4200); this.f = i; set.f = i; P.keep(); this.mark(); this.paint(); }
     pick(i) { const H = this.host; if (!H.R) return; H.sel = H.R.length > 1 ? i : -1; const r = H.R[H.sel]; this.tag.hidden = !r; if (r) { this.tag.firstChild.textContent = T('phOnly', T.nick(r.kind)); if (this.tab !== 'pose') this.open('pose', 1); } this.mark(); this.cards(); }
     /* with every picture: the sign over the chosen animal */
     tick() { const H = this.host, r = H.R && H.R[H.sel]; if (r) { const a = r.actor, o = G.V.where(a.wx, a.wy + r.size.top * 1.2 + (r.show.y || 0), a.wz), w = this.tag.offsetWidth, R = this.R; this.tag.style.transform = `translate(${clamp(o.x - w / 2, R.x + 4, R.x + R.w - w - 4).toFixed(1)}px,${clamp(o.y - 40, R.y + 4, R.y + R.h - 40).toFixed(1)}px)`; } }
@@ -486,15 +492,20 @@ void main(){
 /* ---- photos from the middle of a race, of the end of one, and of the flat lane */
 (function () {
   'use strict';
-  const { clamp, lerp, sstep } = TT, T = TT.T, h = TT.h, UI = TT.UI, I = TT.icon, G = TT.G, P = TT.Photo, PI = Math.PI, sin = Math.sin, cos = Math.cos;
+  const { clamp, lerp, damp, sstep, rr } = TT, T = TT.T, h = TT.h, UI = TT.UI, I = TT.icon, G = TT.G, P = TT.Photo, PI = Math.PI, sin = Math.sin, cos = Math.cos, CONF = [[1.25, .30, .22], [1.3, .85, .20], [.35, .95, .40], [.25, .65, 1.25], [1.2, .45, .85], [1.15, 1.12, 1.0]];
+  /* what stands on the photo: the name, and after a race the place */
+  const title = (kind, o) => T.nick(kind) + (o && o.place && !o.team && !o.boss ? ' · ' + T('place' + o.place) : '');
   /* a race that stands still, or its gentle end: only the camera is ours, and all of it is given back */
   class Held {
     constructor(sc) { this.sc = sc; this.stop = sc.paused; }
     start() {
-      const V = G.V, sc = this.sc, A = this.A = V.actors[V.me], L = this.lens = new P.Lens(this.v), sun = Math.atan2(V.W.light.sun[0], V.W.light.sun[2]), to = A.root.rotation.y, turned = Math.abs(sin((to - A.yaw) / 2)) > .3; this.q = G.Q.off; G.Q.off = 1; this.shake = V.c.shake; V.c.shake = 0; this.fd = V.actors.map(a => a.fd); this.far = 45;
-      L.lim = { yaw: 1e9, lo: -.04, hi: 1.25, zin: .42, zout: 2.1 }; L.soft = .55; L.head = to + PI; let y = .5; if (!turned && sc.side && !sc.pod) y = sc.side(); else { const d = Math.atan2(sin(sun - to), cos(sun - to)); y = d < 0 ? -.45 : .45; } Object.assign(L.home, { yaw: y, pit: .13, zoom: 1 }); L.back(); Object.assign(L.at, L.home, { zoom: 1.3 }); const kind = a => { const i = V.actors.indexOf(a), r = sc.race && sc.race.R[i]; return r ? r.kind : ''; }; this.size = P.sizeOf(sc.me.kind, A.an);
-      L.floor = (x, z) => { const T = V.T, o = this.o || (this.o = {}), f = A.yaw, dx = x - A.wx, dz = z - A.wz; return TT.sidePos(T, V.W, clamp(A.s + dx * sin(f) + dz * cos(f), T.s0 + .5, T.s1 - .5), A.x - dx * cos(f) + dz * sin(f), o).y; }; L.before = dt => this.aim(dt); L.see = 1; this.way = new Map(); for (const a of V.actors) if (a !== A && kind(a)) { const g = { k: 1, q: P.sizeOf(kind(a), a.an) }; this.way.set(a, g); a.veil = (k, dt) => { if (this.now) a.fd = g.k > .5 ? 1 : 0; TT.Actor.prototype.veil.call(a, k * g.k, this.now ? 0 : dt || L.dt || 0); }; } L.take(() => A.s - this.far); this.sides(1); const th = V.things; if (th) th.put = (n, x, y, z, ...r) => { if (!this.before(x, y, z)) TT.Things.prototype.put.call(th, n, x, y, z, ...r); };
-      if (this.stop) { for (const a of V.actors) a.an.rig.blinkT = -1; const no = () => {}; V.puffs.add = no; V.chips.add = no; V.trails.feed = no; sc.frame = dt => { if (this.page.hold && !this.once) return; this.once = 0; L.dt = dt; sc.draw(0, 1); this.page.tick(); }; } sc.leave = () => { this.end(); sc.leave(); };
+      const V = G.V, sc = this.sc, A = this.A = V.actors[V.me], L = this.lens = new P.Lens(this.v), sun = Math.atan2(V.W.light.sun[0], V.W.light.sun[2]), to = A.root.rotation.y, turned = Math.abs(sin((to - A.yaw) / 2)) > .3; this.q = G.Q.off; G.Q.off = 1; this.shake = V.c.shake; V.c.shake = 0; this.fd = V.actors.map(a => a.fd); this.far = 45; this.size = P.sizeOf(sc.me.kind, A.an); L.see = 1;
+      L.floor = (x, z) => { const T = V.T, o = this.o || (this.o = {}), f = A.yaw, dx = x - A.wx, dz = z - A.wz; return TT.sidePos(T, V.W, clamp(A.s + dx * sin(f) + dz * cos(f), T.s0 + .5, T.s1 - .5), A.x - dx * cos(f) + dz * sin(f), o).y; }; sc.leave = () => { this.end(); sc.leave(); };
+      /* the winners' stand (35-podium.js) goes on by itself, only the camera is ours */
+      const pod = this.pod = sc.pod && sc.pod.wd ? sc.pod : null; if (pod) { L.lim = { yaw: .95, lo: 0, hi: .7, zin: .30, zout: 1.5 }; L.soft = .7; L.head = pod.yaw + PI; Object.assign(L.home, { yaw: pod.az, pit: .10, zoom: 1 }); L.back(); Object.assign(L.at, L.home, { zoom: 1.2 }); L.also = 1; L.more = ['podium', 'cup1']; L.before = dt => this.all(dt); L.take(); return; }
+      L.lim = { yaw: 1e9, lo: -.04, hi: 1.25, zin: .42, zout: 2.1 }; L.soft = .55; L.head = to + PI; let y = .5; if (!turned && sc.side) y = sc.side(); else { const d = Math.atan2(sin(sun - to), cos(sun - to)); y = d < 0 ? -.45 : .45; } Object.assign(L.home, { yaw: y, pit: .13, zoom: 1 }); L.back(); Object.assign(L.at, L.home, { zoom: 1.3 }); const kind = a => { const i = V.actors.indexOf(a), r = sc.race && sc.race.R[i]; return r ? r.kind : ''; };
+      L.before = dt => this.aim(dt); this.way = new Map(); for (const a of V.actors) if (a !== A && kind(a)) { const g = { k: 1, q: P.sizeOf(kind(a), a.an) }; this.way.set(a, g); a.veil = (k, dt) => { if (this.now) a.fd = g.k > .5 ? 1 : 0; TT.Actor.prototype.veil.call(a, k * g.k, this.now ? 0 : dt || L.dt || 0); }; } L.take(() => A.s - this.far); this.sides(1); const th = V.things; if (th) th.put = (n, x, y, z, ...r) => { if (!this.before(x, y, z)) TT.Things.prototype.put.call(th, n, x, y, z, ...r); };
+      if (this.stop) { for (const a of V.actors) a.an.rig.blinkT = -1; const no = () => {}; V.puffs.add = no; V.chips.add = no; V.trails.feed = no; sc.frame = dt => { if (this.page.hold && !this.once) return; this.once = 0; L.dt = dt; sc.draw(0, 1); this.page.tick(); }; }
     }
     /* everything round the player in full, also what lies behind: a race only cares for what is ahead */
     sides(on) {
@@ -511,35 +522,47 @@ void main(){
         const n = d / l, o = (x * cz - z * cx) * n, bw = half(e, K, a - bt) * n, wide = clamp((Math.min(sw, o + bw) - Math.max(-sw, o - bw)) / (2 * sw), 0, 1), high = clamp((cy + (B.wy + e.top * K - cy) * n - by) / top, 0, 1); g.k = (1 - sstep(.09, .2, wide * high) * sstep(.05, .4, w)) * sstep(1, 1.5, l);
       }
     }
+    /* the stand with everybody on it, and the player's animal; the closer, the more it is only about the player's animal */
+    all(dt) {
+      const L = this.lens, V = G.V, pod = this.pod, A = this.A, t = L.at.yaw, c = cos(t), s = sin(t), D = L.d || 9, one = this.X === undefined, X0 = this.X || 0, Y0 = one ? 1 : this.Y, B = [9, -9, 9, -9, 9, -9], add = (x, y, z) => { const e = x * s + z * c, k = D / Math.max(2, D - e); [(x * c - z * s - X0) * k, (y - Y0) * k, e].forEach((v, i) => { B[i * 2] = Math.min(B[i * 2], v); B[i * 2 + 1] = Math.max(B[i * 2 + 1], v); }); };
+      for (const x of [-1.76, 1.76]) for (const z of [-.7, .74]) add(x, 0, z); for (const q of pod.Q) if (q.step >= 0 || q.me) { const e = q.hop || q, h = (TT.TALL[q.r.kind] || 1.2) + (q.step === 0 ? .34 : .18); for (const x of [-.46, .46]) for (const z of [-.42, .42]) { add(e.x + x, e.y, e.z + z); add(e.x + x, e.y + h, e.z + z); } }
+      const m = (a, b) => one ? b : damp(a, b, 9, dt || 0), N = L.need; this.X = m(X0, X0 + (B[0] + B[1]) / 2); this.Y = m(Y0, Y0 + (B[2] + B[3]) / 2); L.need = [m(N[0], (B[1] - B[0]) * 1.08 + .1), m(N[1], (B[3] - B[2]) * 1.14 + .1)];
+      const R = A.root.position, by = this.by = one ? R.y : Math.min(R.y, this.by + (dt || 0) * .12), n = sstep(0, 1, clamp((1 - L.at.zoom) / .55, 0, 1)), q = this.size, k = A.S || 1.14, y = A.root.rotation.y, u = q.front * .35 * k, room = Math.max(0, 2 * L.tan()[1] * L.dist() - L.need[1]), p = pod.wd(this.X * c, this.Y + room * .10, -this.X * s), f = L.f;
+      f.x = lerp(p.x, R.x + sin(y) * u, n); f.y = lerp(p.y, by + q.top * k * .64, n); f.z = lerp(p.z, R.z + cos(y) * u, n); L.rad = lerp(Math.max(.9, B[5], -B[4]), .8 * k, n);
+      /* the confetti of the ceremony ends after a while; for photos a little of it keeps falling */
+      if (dt && pod.u > 8.5 && V.chips) { this.k = (this.k || 0) + dt * 5 * V.q.fx; while (this.k > 1) { this.k--; const x = rr(-2.7, 2.7), z = rr(-1.2, 1.5), a = pod.wd(x, 3.6, z), b = pod.wd(x, 0, z); let y0 = b.y; if (Math.abs(z) < .7) for (const e of pod.Q) if (e.step >= 0 && !e.hop && Math.abs(x - e.x) < .57) y0 += e.y; V.chips.add('bit_cloth', { x: a.x, y: a.y, z: a.z, vx: rr(-.3, .3), vz: rr(-.3, .3), vy: -.6, g: 3, flut: rr(.8, 1.25), sc: rr(.6, 1.05), life: 5.2, y0, tint: CONF[Math.floor(Math.random() * CONF.length)] }); } }
+    }
     /* a snack or a box right before the lens, or before the animal */
     before(x, y, z) { const e = this.e; if (!e) return false; x -= e.x; z -= e.z; const l = e.d - x * e.cx - z * e.cz; if (l < -.6 || l > e.d - e.r * .5) return false; if (l < Math.max(1.5, e.d * .55)) return true; const n = e.d / l, o = Math.abs(x * e.cz - z * e.cx) * n, h = e.cy + (y - e.cy) * n - e.y; return o < e.sw + .15 && h > e.top * .12 && h < e.top * 1.15; }
     /* how far two bodies are from each other, 1 = side by side */
     mix(a, q, b, e) { const k = a.S || 1.14, K = b.S || 1.14, y = a.root.rotation.y, t = b.root.rotation.y; let m = 9; for (let i = 0; i < 9; i++) { const u = lerp(q.back + q.w, q.front - q.w, (i % 3) / 2) * k, v = lerp(e.back + e.w, e.front - e.w, Math.floor(i / 3) / 2) * K; m = Math.min(m, Math.hypot(a.wx + sin(y) * u - b.wx - sin(t) * v, a.wz + cos(y) * u - b.wz - cos(t) * v)); } return m / (q.w * k + e.w * K); }
     see(v) { this.v = v; if (this.lens) this.lens.view = v; }
-    turn(x, y) { this.lens.turn(x * 3.2, y * 1.4); } zoom(k) { this.lens.zoom(k); } back() { this.lens.back(); }
+    turn(x, y) { this.lens.turn(x * (this.pod ? 2 : 3.2), y * 1.4); } zoom(k) { this.lens.zoom(k); } back() { this.lens.back(); }
     shoot(w, h, light) { const sc = this.sc, L = this.lens, d = L.dt; L.dt = 0; try { return L.shot(w, h, () => sc.draw(0, 1), light); } finally { L.dt = d; } }
     take(w, h) { for (const a of G.V.actors) a.an.rig.blinkT = -1; this.now = 1; try { return this.shoot(w, h); } finally { this.now = 0; } } small(w, h) { return this.shoot(w, h, 1); }
-    who() { return [this.sc.me.kind]; } at() { return this.sc.world ? T(this.sc.world) : ''; }
+    title() { const sc = this.sc; return title(sc.me.kind, this.stop ? null : sc.pod ? sc.pod.o : sc.res); } at() { return this.sc.world ? T(this.sc.world) : ''; }
     end() {
-      if (this.over) return; this.over = 1; const V = G.V, sc = this.sc; delete sc.leave; delete sc.frame; this.page.gone(); this.lens.give(); this.sides(0); if (V.things) delete V.things.put; V.c.shake = this.shake; G.Q.off = this.q; V.actors.forEach((a, i) => { delete a.veil; a.fd = this.fd[i]; }); if (this.stop) { delete V.puffs.add; delete V.chips.add; delete V.trails.feed; }
+      if (this.over) return; this.over = 1; const V = G.V, sc = this.sc; delete sc.leave; delete sc.frame; this.page.gone(); this.lens.give(); if (!this.pod) { this.sides(0); if (V.things) delete V.things.put; } V.c.shake = this.shake; G.Q.off = this.q; V.actors.forEach((a, i) => { delete a.veil; a.fd = this.fd[i]; }); if (this.stop) { delete V.puffs.add; delete V.chips.add; delete V.trails.feed; }
     }
     close() { this.end(); const sc = this.sc; if (sc.gone) return; sc.draw(0, 1); if (this.stop) sc.menu(); }
   }
   /* the flat lane: its picture is moved and enlarged behind the view finder */
+  /* the flat lane: its picture is moved and made larger behind the view finder. The winners' stand of the lane (47-flatpodium.js) is painted in the size that fits here */
   class Flat {
-    constructor(sc) { this.sc = sc; this.stop = sc.paused; this.p = { x: 0, y: 0, z: 1 }; this.to = null; }
-    start() { const sc = this.sc; this.bg = sc.el.style.background; sc.el.style.background = '#4a3426'; sc.cv.style.transformOrigin = '0 0'; sc.leave = () => { this.end(); sc.leave(); }; this.rf = requestAnimationFrame(this.go = () => { if (this.over) return; this.rf = requestAnimationFrame(this.go); this.step(); }); }
+    constructor(sc) { this.sc = sc; this.pod = sc.pod || null; this.stop = sc.paused; this.p = { x: 0, y: 0, z: 1 }; this.to = null; }
+    start() { const sc = this.sc; this.bg = sc.el.style.background; sc.el.style.background = '#4a3426'; sc.cv.style.transformOrigin = '0 0'; sc.leave = () => { this.end(); sc.leave(); }; const pod = this.pod; if (pod) { this.C = pod.C && Object.assign({}, pod.C); pod.view = () => { const v = this.v, W = sc.W, H = sc.H, z = this.low(), a = v.w / z, b = v.h / z, low = pod.mine < 0 ? 1.35 : .8, top = 3.95, u = Math.min(a / 7.1, b * .95 / (top + low)); return pod.C = { u, x: W / 2, y: H / 2 + (top - low) / 2 * u + Math.max(0, b - (top + low) * u) * .08, W, H }; }; } this.rf = requestAnimationFrame(this.go = () => { if (this.over) return; this.rf = requestAnimationFrame(this.go); this.step(); }); }
     see(v, wide) { const first = !this.v, was = this.wide; this.v = v; this.wide = wide; if (first || was !== wide) this.back(1); this.limit(this.to); this.put(); }
-    back(now) { const sc = this.sc, v = this.v, W = sc.W, H = sc.H, u = sc.u || W / 8, por = !sc.wide, z = Math.max(1.12, v.w / W, v.h / H), x = sc.pod ? W / 2 : W * (sc.rise > .5 && !por ? .27 : .5) + (sc.g.p.x || 0) * u, y = sc.pod ? H * .42 : H * (sc.rise > .5 ? por ? .205 : .66 : por ? .80 : .81); this.to = { x, y: y - (sc.pod || sc.rise > .5 ? 0 : v.h * .17 / z), z }; this.limit(this.to); if (now) Object.assign(this.p, this.to); }
-    limit(q) { const v = this.v, W = this.sc.W, H = this.sc.H; q.z = clamp(q.z, Math.max(v.w / W, v.h / H), 3.4); q.x = clamp(q.x, v.w / 2 / q.z, W - v.w / 2 / q.z); q.y = clamp(q.y, v.h / 2 / q.z, H - v.h / 2 / q.z); }
+    low() { const v = this.v, sc = this.sc; return Math.max(v.w / sc.W, v.h / sc.H); }
+    back(now) { const sc = this.sc, v = this.v, W = sc.W, H = sc.H; if (this.pod) { this.to = { x: W / 2, y: H / 2, z: this.low() }; if (now) Object.assign(this.p, this.to); return; } const u = sc.u || W / 8, por = !sc.wide, z = Math.max(1.12, v.w / W, v.h / H), x = W * (sc.rise > .5 && !por ? .27 : .5) + (sc.g.p.x || 0) * u, y = H * (sc.rise > .5 ? por ? .205 : .66 : por ? .80 : .81); this.to = { x, y: y - (sc.rise > .5 ? 0 : v.h * .17 / z), z }; this.limit(this.to); if (now) Object.assign(this.p, this.to); }
+    limit(q) { const v = this.v, W = this.sc.W, H = this.sc.H; q.z = clamp(q.z, this.low(), 3.4); q.x = clamp(q.x, v.w / 2 / q.z, W - v.w / 2 / q.z); q.y = clamp(q.y, v.h / 2 / q.z, H - v.h / 2 / q.z); }
     turn(x, y) { const v = this.v; this.to.x -= x * v.w / this.to.z; this.to.y -= y * v.h / this.to.z; this.limit(this.to); } zoom(k) { this.to.z /= k; this.limit(this.to); }
-    step() { const n = performance.now(), dt = Math.min(.06, (n - (this.n || n)) / 1000), k = 1 - Math.exp(-14 * dt); this.n = n; for (const i in this.p) this.p[i] = lerp(this.p[i], this.to[i], k); this.put(); }
+    step() { const n = performance.now(), dt = Math.min(.06, (n - (this.n || n)) / 1000), k = 1 - Math.exp(-14 * dt); this.n = n; for (const i in this.p) this.p[i] = lerp(this.p[i], this.to[i], k); this.put(); const q = this.pod; if (q && q.u > 8.5 && q.K.length < 70 && Math.random() < dt * 5) q.K.push(q.chip(rr(-3.5, 3.5), -rr(5.2, 6.4), rr(-.3, .3), .8)); }
     put() { const p = this.p, v = this.v; this.sc.cv.style.transform = `translate(${(v.x + v.w / 2 - p.x * p.z).toFixed(2)}px,${(v.y + v.h / 2 - p.y * p.z).toFixed(2)}px) scale(${p.z.toFixed(4)})`; }
     /* painted once more, larger, only for the photo */
-    take(w, h) { const sc = this.sc, c = sc.cv, d = sc.d, W = c.width, H = c.height, p = this.p, v = this.v, a = v.w / p.z, b = v.h / p.z, D = sc.pod ? d : clamp(Math.min(w / a, Math.sqrt(9e6 / (sc.W * sc.H))), d, 5), o = document.createElement('canvas'), x = o.getContext('2d'); o.width = w; o.height = h; x.imageSmoothingQuality = 'high'; const cut = k => x.drawImage(c, (p.x - a / 2) * k, (p.y - b / 2) * k, a * k, b * k, 0, 0, w, h); if (D <= d * 1.05) { cut(d); return o; } try { sc.d = D; c.width = Math.round(sc.W * D); c.height = Math.round(sc.H * D); sc.draw(); cut(D); } finally { sc.d = d; c.width = W; c.height = H; sc.draw(); } return o; }
+    take(w, h) { const sc = this.sc, c = sc.cv, d = sc.d, W = c.width, H = c.height, p = this.p, v = this.v, a = v.w / p.z, b = v.h / p.z, D = clamp(Math.min(w / a, Math.sqrt(9e6 / (sc.W * sc.H))), d, 5), o = document.createElement('canvas'), x = o.getContext('2d'); o.width = w; o.height = h; x.imageSmoothingQuality = 'high'; const cut = k => x.drawImage(c, (p.x - a / 2) * k, (p.y - b / 2) * k, a * k, b * k, 0, 0, w, h); if (D <= d * 1.05) { cut(d); return o; } try { sc.d = D; c.width = Math.round(sc.W * D); c.height = Math.round(sc.H * D); sc.draw(); cut(D); } finally { sc.d = d; c.width = W; c.height = H; sc.draw(); } return o; }
     small(w, h) { const sc = this.sc, o = document.createElement('canvas'), p = this.p, v = this.v, a = v.w / p.z, b = v.h / p.z, d = sc.d; o.width = w; o.height = h; o.getContext('2d').drawImage(sc.cv, (p.x - a / 2) * d, (p.y - b / 2) * d, a * d, b * d, 0, 0, w, h); return o; }
-    who() { return [this.sc.kind]; } at() { return ''; }
-    end() { if (this.over) return; this.over = 1; cancelAnimationFrame(this.rf); const sc = this.sc; delete sc.leave; this.page.gone(); sc.cv.style.transform = sc.cv.style.transformOrigin = ''; sc.el.style.background = this.bg; }
+    title() { const sc = this.sc; return title(sc.kind, sc.pod ? sc.pod.o : null); } at() { return ''; }
+    end() { if (this.over) return; this.over = 1; cancelAnimationFrame(this.rf); const sc = this.sc; delete sc.leave; this.page.gone(); sc.cv.style.transform = sc.cv.style.transformOrigin = ''; sc.el.style.background = this.bg; if (this.pod) { delete this.pod.view; if (this.C) this.pod.C = this.C; } }
     close() { this.end(); if (!this.sc.gone && this.stop) this.sc.menu(); }
   }
   const hold = sc => { if (P.page || TT.starting || sc.gone) return; const H = sc.flat ? new Flat(sc) : new Held(sc), p = H.page = new P.Page(sc.flat ? 'flat' : 'race', H); p.fit(); H.start(); p.paint(); p.begin(); };

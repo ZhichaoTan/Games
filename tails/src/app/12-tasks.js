@@ -6,7 +6,7 @@
     /* always three different ones */
     fill() { const L = St.s.tasks, n = St.s.races; while (L.length < 3) { const K = Object.keys(TT.TASKS).filter(k => !L.some(t => t.k === k) && k !== Tk.was && (n > 6 || !['out', 'crown', 'fast', 'hoop', 'far', 'mix', 'coin', 'gold', 'ride', 'team', 'boss', 'fgiant'].includes(k))), k = K[Math.floor(R() * K.length)], q = TT.TASKS[k][n > 10 && R() < .5 ? 1 : 0]; L.push({ k, n: 0, to: q[0], r: q[1] }); } return L; },
     /* something happened that may count; v = how much, or a name for tasks that count different things */
-    add(k, v) { const t = St.s.tasks.find(q => q.k === k); if (!t || t.n >= t.to) return; if (typeof v === 'string') { t.set = t.set || []; if (t.set.includes(v)) return; t.set.push(v); t.n++; } else t.n = Math.min(t.to, t.n + (v === undefined ? 1 : v)); if (t.n >= t.to) (Tk.fresh = Tk.fresh || []).push(t); St.save(); },
+    add(k, v) { if (TT.Album) TT.Album.count(k, v); const t = St.s.tasks.find(q => q.k === k); if (!t || t.n >= t.to) return; if (typeof v === 'string') { t.set = t.set || []; if (t.set.includes(v)) return; t.set.push(v); t.n++; } else t.n = Math.min(t.to, t.n + (v === undefined ? 1 : v)); if (t.n >= t.to) (Tk.fresh = Tk.fresh || []).push(t); St.save(); },
     /* pays for what is done and puts new ones in place. Gives what was done */
     pay() { const D = St.s.tasks.filter(t => t.n >= t.to); for (const t of D) St.s.snacks += t.r; if (D.length) { St.s.tasks = St.s.tasks.filter(t => t.n < t.to); Tk.was = D[0].k; St.s.tasksDone = (St.s.tasksDone || 0) + D.length; Tk.fill(); St.save(); } return D; },
   };

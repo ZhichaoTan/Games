@@ -67,7 +67,7 @@
     r.n++; r.st = 'race'; const go = { t: 'go', n: r.n, id: r.track, view: r.view, place: r.place, level: r.level, speed: r.speed, rule: r.rule, sw: r.sw, seed: Math.floor(rnd() * 1e6), list: L }; tell(go); N.sync(); begin(go);
   };
   /* the race is over for everybody: points, next track or place. On the flat lane the order goes along, so that all lists are those for which the points were given */
-  N.over = f => { const r = N.room, L = f.ranking(), tw = f.sc && f.sc.race && f.sc.race.rule === 'team' ? f.sc.race.teamWon() : -1; L.forEach((q, i) => { const p = q.seat >= 0 && r.p[q.seat]; if (p) p.pts += (POINTS[i] || 0) + (tw >= 0 && q.r.team === tw ? 3 : 0); }); r.p.forEach((p, i) => { if (p && i && (p.away || !p.on)) r.p[i] = null; }); r.st = 'room'; N.step(1); const o = f.close ? L.map(q => q.r.g) : undefined; if (o) f.close(o); tell({ t: 'end', n: f.n, o }); N.sync(); if (N.onend) N.onend(); };
+  N.over = f => { const r = N.room, L = f.ranking(), tw = f.sc && f.sc.race && f.sc.race.rule === 'team' ? f.sc.race.teamWon() : -1; L.forEach((q, i) => { const p = q.seat >= 0 && r.p[q.seat]; if (p) p.pts += (POINTS[i] || 0) + (tw >= 0 && q.r.team === tw ? 3 : 0); }); r.p.forEach((p, i) => { if (p && i && (p.away || !p.on)) r.p[i] = null; }); r.st = 'room'; N.step(1); const o = f.close ? L.map(q => q.r.g) : undefined, e = o && L.map(q => q.r.fin || q.r.out || !(q.r.est > 0) ? 0 : Math.round(q.r.est * 100) / 100); if (o) f.close(o, e); tell({ t: 'end', n: f.n, o, e }); N.sync(); if (N.onend) N.onend(); };
   /* one track further or back; on the flat lane one place, with 'all of them' in between. After a race that goes through all places it stays like that */
   N.step = (d, hand) => { const r = N.room; if (r.view === 'flat') { const A = [''].concat(TT.FLATP), i = A.indexOf(r.place); if (hand) r.place = A[(i + d + A.length) % A.length]; else if (r.place) r.place = A[i % (A.length - 1) + 1]; return; } const A = TT.TRACKS.filter(t => TT.hasWorld(t.world)), i = A.findIndex(t => t.id === r.track); r.track = A[(i + d + A.length) % A.length].id; };
   /* ================= guest ================= */
@@ -88,7 +88,7 @@
   function hear(m) {
     if (!m || typeof m !== 'object' || N.host) return; const f = N.race;
     if (m.t === 'welcome' || m.t === 'room') { const r = m.room; if (!r || !Array.isArray(r.p) || !TT.track(r.track)) return; r.p = r.p.slice(0, MAX).map(p => p && Object.assign(clean(p), { on: p.on ? 1 : 0, pts: +p.pts || 0 })); Object.assign(r, how(r)); r.code = String(r.code).slice(0, 8); const had = N.room; N.room = r; if (m.t === 'welcome') { N.seat = clamp(m.seat | 0, 1, MAX - 1); if (!had) N.off = m.h - now(); hold(); } fresh(); }
-    else if (m.t === 'pong') N.pong(m); else if (m.t === 'go') { if (Array.isArray(m.list) && TT.track(m.id)) begin(m); } else if (m.t === 'end') { if (f && f.close && m.n === f.n) f.close(m.o); if (N.onend) N.onend(); }
+    else if (m.t === 'pong') N.pong(m); else if (m.t === 'go') { if (Array.isArray(m.list) && TT.track(m.id)) begin(m); } else if (m.t === 'end') { if (f && f.close && m.n === f.n) f.close(m.o, m.e); if (N.onend) N.onend(); }
     else if (f && m.n === f.n) { if (m.t === 't0') f.clock(+m.at); else if (m.t === 's') f.take(m, -1); else if (m.t === 'e') f.hear(m, -1); }
   }
   /* the host is gone: a race that is on goes on with computer runners, otherwise back to the lobby */
@@ -138,8 +138,8 @@
     before(sc, dt) {
       const g = this.g; for (const m of g.mail) tell(Object.assign({ t: 'e', n: this.n }, m)); g.mail.length = 0; if ((this.tk += dt) >= .062 && g.t > 0) { this.tk = 0; this.news(g.packs(), k => g.who(k)); }
       if (!N.host || this.ended || (this.ck = (this.ck || 0) + dt) < .2) return; this.ck = 0;
-      /* over when all players are through; those who are far behind get half a minute */
-      const H = g.foes.filter(r => !r.bot), F = H.filter(r => r.fin || r.out), t = g.t, me = g.won || g.mout, first = Math.min(me && g.fin || 1e9, ...F.map(r => r.fin || 1e9)); if (me && F.length === H.length) { if (this.d0 === undefined) this.d0 = t; if (t > this.d0 + 1.2) this.finish(); } else if (g.rule === 'race' ? t > first + 32 : t > (g.rule === 'snack' ? TT.FLAT.TIME + 4 : 150)) this.finish();
+      /* over when all players are through, and the computer runners too if they come soon; those who are far behind get half a minute */
+      const H = g.foes.filter(r => !r.bot), F = H.filter(r => r.fin || r.out), t = g.t, me = g.won || g.mout, first = Math.min(me && g.fin || 1e9, ...F.map(r => r.fin || 1e9)); if (me && F.length === H.length) { if (this.d0 === undefined) this.d0 = t; if (t > this.d0 + (g.foes.every(r => r.fin || r.out) ? 1.2 : 5)) this.finish(); } else if (g.rule === 'race' ? t > first + 32 : t > (g.rule === 'snack' ? TT.FLAT.TIME + 4 : 150)) this.finish();
     }
     finish() { this.ended = 1; N.over(this); }
     take(m, seat) { const g = this.g; if (!g || !Array.isArray(m.r)) return; const t = this.time(); for (const a of m.r.slice(0, MAX)) if (g.read(a, t, N.host ? seat : undefined) && N.host) this.raw[a[0]] = a; }
@@ -148,7 +148,7 @@
     event() {}
     label(sc) { sc.names(this.tags); }
     ranking() { return this.g.list().map(r => ({ seat: r.me ? N.seat : r.seat, r })); }
-    close(o) { const sc = this.sc; if (!this.g) return; this.g.close(o); if (sc.box && sc.box.update) sc.box.update(sc.relist()); }
+    close(o, e) { const sc = this.sc; if (!this.g) return; this.g.close(o, e); if (sc.box && sc.box.update) sc.box.update(sc.relist()); }
     adopt(seat) { if (this.g) for (const r of this.g.foes) if (r.seat === seat) this.g.adopt(r); }
     adoptAll() { if (this.g) this.g.adoptAll(); for (const e of this.tags) e.remove(); this.tags = []; }
   }

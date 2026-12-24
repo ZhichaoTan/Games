@@ -13,7 +13,7 @@
   /* besides what the other parts use: net, g (my number at the start), seat, auth (this phone keeps the room); in foes: g, seat (-1 = computer), bot, pup.
      round = seconds between two knockouts: longer when there are only a few runners, so that it lasts 40 seconds at least */
   const b0 = P0.begin; P0.begin = function (o) {
-    b0.call(this, o); if (!o.net) return; const n = (o.foes || []).length + 1, at = TT.flatGrid(o.g || 0, n); Object.assign(this, { mg: o.g || 0, seat: o.seat || 0, auth: o.auth ? 1 : 0, mail: [], broken: new Set(), gones: [], gt: 0, mout: 0, sent: 0, heard: 0, order: null, round: max(F.OUT, 36 / max(1, n - 1)), lastG: '', luckAt: 130, s: at[1] }); this.outAt = this.outT = this.round + 6; this.p.x = this.p.px = at[0];
+    b0.call(this, o); if (!o.net) return; const n = (o.foes || []).length + 1, at = TT.flatGrid(o.g || 0, n); Object.assign(this, { mg: o.g || 0, seat: o.seat || 0, auth: o.auth ? 1 : 0, mail: [], broken: new Set(), gones: [], gt: 0, mout: 0, sent: 0, heard: 0, order: null, late: {}, round: max(F.OUT, 36 / max(1, n - 1)), lastG: '', luckAt: 130, s: at[1] }); this.outAt = this.outT = this.round + 6; this.p.x = this.p.px = at[0];
     this.foes.forEach((r, i) => { const q = o.foes[i], a = TT.flatGrid(q.g, n); Object.assign(r, { g: q.g, seat: q.seat, bot: q.bot ? 1 : 0, pup: q.pup ? 1 : 0, s: a[1], x: a[0], tx: a[0], xt: 0, ask: 0, size: 1, smash: 0, fly: 0, eat: 6.6 * share(this.lv) * [1.15, .8, 1, .6, .9][i % 5], net: { t: 0, s: a[1], x: a[0], h: 0, v: this.base, vx: 0 } }); });
   };
   P0.who = function (g) { return g === this.mg ? this : this.foes.find(r => r.g === g); };
@@ -115,9 +115,11 @@
     if (!this.net) return r0.call(this); if (this.order) return this.order.indexOf(this.mg) + 1; let n = 1; const f = this.fin; for (const r of this.foes) { const q = r.fin || r.xt; if (this.rule === 'snack') { const d = Math.floor(r.n) - this.snacks; if (d > 0 || !d && r.g < this.mg) n++; } else if (this.rule === 'out') { if (this.mout ? !r.out || r.out > this.mout : !r.out && r.s > this.s) n++; } else if (q ? !f || q < f || q === f && r.g < this.mg : !f && r.s > this.s) n++; } return n;
   };
   const l0 = P0.list; P0.list = function () {
-    if (!this.net) return l0.call(this); const me = { me: 1, g: this.mg, s: this.s, fin: this.fin, n: this.snacks, out: this.mout }, A = [me, ...this.foes], O = this.order; for (const r of A) r.est = r.fin || r.xt || this.t + max(0, (this.goal || this.s) - r.s) / max(4, this.base * .95);
+    if (!this.net) return l0.call(this); const me = { me: 1, g: this.mg, s: this.s, fin: this.fin, n: this.snacks, out: this.mout }, A = [me, ...this.foes], O = this.order; for (const r of A) r.est = this.late[r.g] || r.fin || r.xt || this.t + max(0, (this.goal || this.s) - r.s) / max(4, this.base * .95);
     const key = this.rule === 'snack' ? r => -Math.floor(r.n) : this.rule === 'out' ? r => r.out ? 1e6 - r.out * 1e3 : -r.s : r => r.fin || r.xt || 1e4 + r.est; return A.sort((a, b) => O ? O.indexOf(a.g) - O.indexOf(b.g) : key(a) - key(b) || a.g - b.g);
   };
-  /* the race is over for everybody: the order for which the points were given */
-  P0.close = function (L) { if (Array.isArray(L) && L.length === this.foes.length + 1 && L.every(g => this.who(g)) && new Set(L).size === L.length) this.order = L.slice(); };
+  /* the race is over for everybody: the order for which the points were given. T = the guessed times of those who were still under way, 0 for the others: such a time stays as it is, so that it fits to the place */
+  P0.close = function (L, T) {
+    if (this.order || !Array.isArray(L) || L.length !== this.foes.length + 1 || !L.every(g => this.who(g)) || new Set(L).size !== L.length) return; this.order = L.slice(); if (Array.isArray(T) && T.length === L.length) L.forEach((g, i) => { if (num(T[i]) && T[i] > 0 && T[i] < 1e4) this.late[g] = T[i]; });
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

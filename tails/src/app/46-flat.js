@@ -210,7 +210,7 @@
       for (const e of tags) {
         const r = e.r, q = run ? D.find(q => q.r === r) : null, far = q || !run ? '' : up && up.r === r && r.s - g.s < 60 ? 'up' : dn && dn.r === r && g.s - r.s < 40 ? 'dn' : ''; if (!e.w) { e.w = e.offsetWidth; e.h = e.offsetHeight; } if (e.far !== far) { e.far = far; if (far) e.dataset.far = far; else delete e.dataset.far; e.dy = undefined; }
         if (q || far) {
-          const o = q || (far === 'up' ? up : dn), hw = e.w / 2, hy = e.h / 2; let x = clamp(o.x, hw + 6, w - hw - 6), y; if (far) y = far === 'up' ? y0 + hy : y1 - hy; else {
+          const o = q || (far === 'up' ? up : dn), hw = e.w / 2, hy = e.h / 2; let x = clamp(o.x, hw + 6, w - hw - (far === 'dn' && por && this.sk ? 86 : 6)), y; if (far) y = far === 'up' ? y0 + hy : y1 - hy; else {
             /* over it, under it, or one line further: where the fewest others are covered; a place once taken is kept for as long as it is about as good */
             let best = 0, low = 1e9; const V4 = [-o.b - hy - 1, o.b + hy + 1, -o.b - hy * 3 - 3, o.b + hy * 3 + 3]; V4.forEach((dy, i) => { const cy = o.y + dy; let n = [0, 90, 130, 260][i] - (e.at === i ? 70 : 0) + (cy - hy < y0 ? 900 : 0) + (cy + hy > y1 ? 900 : 0); for (const k of D) if (k !== o) n += max(0, min(x + hw, k.x + k.a) - max(x - hw, k.x - k.a)) * max(0, min(cy + hy, k.y + k.b) - max(cy - hy, k.y - k.b)); for (const k of P) n += 2 * max(0, min(x + hw, k.x + k.w) - max(x - hw, k.x - k.w)) * max(0, min(cy + hy, k.y + k.h) - max(cy - hy, k.y - k.h)); if (n < low) { low = n; best = i; } }); e.at = best; const dy = V4[best]; e.dy = e.dy === undefined || !e.on ? dy : e.dy + (dy - e.dy) * .2; y = clamp(o.y + e.dy, y0 + hy, y1 - hy); }
           P.push({ x, y, w: hw, h: hy }); e.style.transform = `translate(-50%,-50%) translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
@@ -240,7 +240,7 @@
       if (dead) for (let i = 0; i < 3; i++) { const q = this.t * 4 + i * 2.1; star(X, x + cos(q) * r * 1.25, -r * 1.05 + sin(q) * r * .32, r * .26, 5, .48, '#ffd84a', q); }
     }
     /* the list for the page of results: each runner keeps the same entry. With friends it changes until all are through */
-    relist() { const g = this.g, N = g.net; return g.list().map((r, i) => Object.assign(r.me ? this.me : r.row || (r.row = { kind: r.kind, coat: r.coat, name: r.name, seat: N ? r.seat : -1, team: -1 }), { finish: r.fin, est: r.est, out: r.out, rank: i + 1, snacks: r.me ? g.snacks : Math[N ? 'floor' : 'round'](r.n) })); }
+    relist() { const g = this.g, N = g.net; return g.list().map((r, i) => Object.assign(r.me ? this.me : r.row || (r.row = { kind: r.kind, coat: r.coat, name: r.name, seat: N ? r.seat : -1, team: -1 }), { finish: N && g.late[r.g] ? 0 : r.fin, est: r.est, out: r.out, rank: i + 1, snacks: r.me ? g.snacks : Math[N ? 'floor' : 'round'](r.n) })); }
     /* ---- the end, and the short menu */
     results() {
       const g = this.g, s = St.s, q = s.flat, K = this.kind, st = this.stage, dy = this.dy, way = this.way, add = TT.Tasks.add, had = TT.KINDLIST.filter(k => St.has(k)), D = Math.floor(g.s), boss = way === 'boss' && !st, o = { mode: this.mode, dist: boss ? g.beat : D, unit: boss ? T('fUnit') : ' m', title: boss ? T('fBeatT') : '', old: st || this.crowd ? 0 : dy ? this.best0 : s.far[this.fk] || 0, snacks: g.snacks, bonus: Math.floor(g.s / 40) + g.beat * 20, friends: [], facts: [[T('topV'), Math.round(g.top * 6) + ' km/h']] }; if (boss) o.facts.push([T('far'), D + ' m']); else if (g.beat && !st) o.facts.push([T('bossHow'), '×' + g.beat]); s.races++;

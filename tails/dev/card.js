@@ -6,7 +6,7 @@ const PACK = { list: [{ kind: 'corgi', coat: 'a' }, { kind: 'shiba', coat: 'a' }
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: +E.D || 2 })).newPage(); p.on('pageerror', e => console.log('PAGEERR', e.message));
   await p.addInitScript(() => { localStorage.setItem('mh_tl_save', JSON.stringify({ v: 1, animal: 'pig', taught: 1, opts: { ctl: 'touch', q: 0 } })); });
-  await p.goto('http://127.0.0.1:8080/tails/?all'); await p.waitForFunction("document.documentElement.classList.contains('up')", null, { timeout: 60000 });
+  await p.goto('http://127.0.0.1:' + (process.env.PORT || 8080) + '/tails/?all'); await p.waitForFunction("document.documentElement.classList.contains('up')", null, { timeout: 60000 });
   await p.evaluate(([sd, id, K]) => { TT.play({ mode: 'race', id, level: 1, seed: sd, list: K.list }); }, [+process.argv[2] || 3, id, PACK]);
   await p.waitForFunction('TT.G.scene && TT.G.scene.race && !document.querySelector("#iris.in")', null, { timeout: 60000 });
   await p.evaluate(([s0, N, K]) => { const G = TT.G, V = G.V, sc = G.scene, race = sc.race, T = sc.T; G.still = true; document.querySelector('#ui').style.display = 'none'; const i = document.querySelector('#iris'); if (i) i.remove(); V.quality(3); race.t = 5; sc.ph = 'race';

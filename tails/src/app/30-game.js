@@ -17,7 +17,7 @@
   };
   /* how often a picture is drawn: 60 times a second in a race; 30 where nobody steers (lobby, rooms, results), except shortly after a touch; 30 everywhere when power is saved. A screen that shows 120 a second must not make the phone work twice as hard */
   let touched = -1e4; for (const n of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(n, () => { touched = performance.now(); }, { passive: true, capture: true });
-  const half = now => St.s.opts.eco || Q.half || (((!G.scene.race && !G.scene.flat) || G.scene.shown) && now - touched > 1800);
+  const half = now => St.s.opts.eco || Q.half || (((!G.scene.race && !G.scene.flat) || (G.scene.shown && !(G.scene.pod && !G.scene.pod.done))) && now - touched > 1800);
   /* ---- the loop */
   G.loop = now => {
     requestAnimationFrame(G.loop); if (document.hidden || !G.scene || G.still) { G.last = now; return; } const h2 = half(now), raw = now - G.last; if (raw < (h2 ? 27 : 10.8)) return; G.last = now; const dt = clamp(raw / 1000, .001, .066); G.t += dt; if (raw < 400 && !G.scene.flat) Q.feed(raw, h2 ? 33.3 : 16.7); In.step(dt, St.s.opts.sense); G.scene.frame(dt);

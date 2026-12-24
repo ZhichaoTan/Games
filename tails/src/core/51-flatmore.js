@@ -22,7 +22,7 @@
   P0.charge = function (k) { if (!this.K || this.sk > 0 || this.pow >= 1) return; this.pow = min(1, this.pow + k * (this.sw.power ? 3.2 : 1)); if (this.pow >= 1) this.e('charged'); };
   /* everything that stands in the way between a and b metres ahead, w metres to both sides of x, goes away */
   P0.clear = function (a, b, x, w, how) {
-    let n = 0; for (const q of this.L) { if (q.gone || SOFT[q.k] || q.k === 'news') continue; const d = q.s - this.s; if (d + q.hl < a || d - q.hl > b) continue; const o = this.pose(q, this.c, T); if (w < 8 && q.k !== 'cross' && abs(o.x - x) > w + o.hw) continue; q.gone = 1; n++; this.e('smash', { k: q.k, x: o.hw > 1.5 ? x : o.x, s: q.s, z: q.z, how }); if (how === 'boo') this.add('snack', q.s, clamp(o.x, -2.8, 2.8), { hw: .3, hl: .3, sky: this.t }); } return n;
+    let n = 0; for (const q of this.L) { if (q.gone || SOFT[q.k] || q.k === 'news') continue; const d = q.s - this.s; if (d + q.hl < a || d - q.hl > b) continue; const o = this.pose(q, this.c, T); if (w < 8 && q.k !== 'cross' && abs(o.x - x) > w + o.hw) continue; q.gone = 1; n++; this.e('smash', { k: q.k, no: q.no, x: o.hw > 1.5 ? x : o.x, s: q.s, z: q.z, how }); if (how === 'boo') this.add('snack', q.s, clamp(o.x, -2.8, 2.8), { hw: .3, hl: .3, sky: this.t }); } return n;
   };
   P0.use = function () {
     if (!this.K || this.pow < 1 || this.sk > 0 || this.dead) return false; const p = this.p; let k = this.K; if (k === 'mimic') { const L = Object.keys(S).filter(q => q !== 'mimic' && q !== 'treasure'); k = this.B && this.B.sk && S[this.B.sk] ? this.B.sk : L[Math.floor(this.q() * L.length)]; }
@@ -44,8 +44,8 @@
     M.v = max(on.star > 0 ? 1.5 : 1, this.boost > 0 ? 1.32 : 1, on.chili > 0 ? 1.42 : 1, q.v || 1, this.nib > 0 ? 1.1 : 1); M.acc = P === 'start' ? 1.7 : 1; M.smash = on.star > 0 || on.chili > 0 || on.grow > 0 || q.smash ? 1 : 0; M.fly = on.wings > 0 || q.fly ? 1 : 0; M.low = q.low || 0; M.leaps = q.leaps || 0; M.ghost = on.ghost > 0 ? 1 : 0;
     M.mag = max(on.magnet > 0 || on.star > 0 ? 4.5 : 0, q.mag || 0, P === 'snack' ? 1.5 : 0); M.rate = on.freeze > 0 ? 0 : q.rate || 1; M.air = (P === 'jump' ? 1.15 : 1) * (sw.moon ? 1.5 : 1); M.big = (P === 'jump' ? 1.1 : 1) * (sw.moon ? 1.35 : 1); M.push = P === 'heavy' || P === 'calm' ? .2 : 1; M.grip = P === 'grip' ? 1.45 : 1; M.size = (P === 'small' ? .82 : 1) * (q.size || 1);
   };
-  /* a bonus without a bubble */
-  P0.gift = function () { const L = F.UPS.filter(k => k !== 'heart' && k !== this.lastU), u = this.hearts < F.HEARTS && this.q() < .3 ? 'heart' : L[Math.floor(this.q() * L.length)]; this.lastU = u; this.take({ u, x: this.p.x, s: this.s }); };
+  /* a bonus without a bubble. What came last is known to the bubbles too; with friends it is kept apart, because the bubbles are the same for everybody */
+  P0.gift = function () { const o = this.net ? 'lastG' : 'lastU', L = F.UPS.filter(k => k !== 'heart' && k !== this[o]), u = this.hearts < F.HEARTS && this.q() < .3 ? 'heart' : L[Math.floor(this.q() * L.length)]; this[o] = u; this.take({ u, x: this.p.x, s: this.s }); };
   P0.after = function (dt) {
     const on = this.on, sw = this.sw, p = this.p;
     if (this.P === 'wool') { if (on.shield) this.woolT = 45; else if ((this.woolT -= dt) <= 0) { on.shield = 1; this.e('up', { k: 'shield', x: p.x, s: this.s, own: 1 }); } } else if (this.P === 'milk') this.bar(dt * .3);
@@ -55,7 +55,7 @@
     if (this.rule === 'chase') {
       /* the pumpkin is a little slower than you at first and a little faster later on */
       const vp = this.base * lerp(.955, 1.045, clamp(this.t / 110, 0, 1)); this.gap = min(9.5, this.gap + (this.v - vp) * dt); if (this.gap < .8 && !this.M.fly && p.h < 1.2) { this.dead = 1; this.e('caught'); this.e('over'); }
-    } else if (this.rule === 'snack') { this.left -= dt; if (this.left <= 0) { this.left = 0; this.dead = this.won = 1; this.e('time'); } }
+    } else if (this.rule === 'snack') { this.left = this.net ? F.TIME - this.t : this.left - dt; if (this.left <= 0) { this.left = 0; this.dead = this.won = 1; this.e('time'); } }
   };
   /* what a blow costs: a heart, or what counts in this way to play */
   P0.lose = function (q, o, how) {

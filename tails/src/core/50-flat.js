@@ -19,9 +19,9 @@
   TT.FLATNEWS = Object.keys(NEWS);
   class Flat {
     /* o: seed, speed 0..4, zone (the first place), stay (all the way in that place), goal (metres, a stage), giant (metre where a giant waits in a stage),
-       and what 51-flatmore.js uses: rule, perk and skill of the animal, sw (the switches) */
+       what 51-flatmore.js uses: rule, perk and skill of the animal, sw (the switches), and net: a race with friends (53-flatfar.js), where the lane must be the same on every phone */
     constructor(o) {
-      o = o || {}; this.seed = o.seed || 1; this.r = TT.rng(this.seed * 7 + 3); this.q = TT.rng(this.seed * 13 + 5); this.sp = o.speed === undefined ? 1 : o.speed; this.t = this.c = 0; this.rate = 1; this.s = 0; this.v = this.base = F.V0[this.sp];
+      o = o || {}; this.o0 = o; this.net = o.net ? 1 : 0; this.no = this.lay = 0; this.seed = o.seed || 1; this.r = TT.rng(this.seed * 7 + 3); this.q = TT.rng(this.seed * 13 + 5); this.sp = o.speed === undefined ? 1 : o.speed; this.t = this.c = 0; this.rate = 1; this.s = 0; this.v = this.base = F.V0[this.sp];
       this.p = { x: 0, px: 0, vx: 0, h: 0, air: 0, a0: F.AIR, big: 1, safe: 0, glide: 0 }; this.inp = { steer: 0, jump: 0, skill: 0 }; this.sw = o.sw || {}; this.rule = o.rule || ''; this.M = { v: 1, acc: 1, smash: 0, fly: 0, low: 0, ghost: 0, mag: 0, rate: 1, air: 1, big: 1, push: 1, grip: 1, size: 1, leaps: 0, over: F.HIGH }; this.hearts = F.HEARTS; this.star = 0; this.on = { star: 0 }; for (const k in F.LONG) this.on[k] = 0;
       this.snacks = this.combo = this.comboT = this.near = this.id = this.lane = this.rows = this.dead = this.slow = this.boost = this.wind = this.dark = this.rk = this.zone = this.beat = 0; this.top = this.v; this.L = []; this.ev = []; this.cnt = {}; this.seen = {}; this.at = 15; this.last = this.last2 = this.news = ''; this.upAt = 90; this.goal = o.goal || 0; this.B = null; this.bn = 0; this.pal = { x: 0 };
       /* the places in an order of their own every time */
@@ -30,9 +30,9 @@
     }
     place(s) { return this.ord[Math.floor(max(0, s) / F.ZONE) % this.ord.length]; }
     /* what the second half fills in */
-    begin() {} fx() { const M = this.M, on = this.on; M.v = max(on.star > 0 ? 1.5 : 1, this.boost > 0 ? 1.32 : 1); M.smash = on.star > 0 ? 1 : 0; M.fly = on.wings > 0 ? 1 : 0; M.mag = on.magnet > 0 || on.star > 0 ? 4.5 : 0; M.rate = on.freeze > 0 ? 0 : 1; } after() {}
+    begin() {} mark(q) { q.no = ++this.no; } fx() { const M = this.M, on = this.on; M.v = max(on.star > 0 ? 1.5 : 1, this.boost > 0 ? 1.32 : 1); M.smash = on.star > 0 ? 1 : 0; M.fly = on.wings > 0 ? 1 : 0; M.mag = on.magnet > 0 || on.star > 0 ? 4.5 : 0; M.rate = on.freeze > 0 ? 0 : 1; } after() {}
     e(t, o) { this.ev.push(Object.assign({ t }, o)); this.cnt[t] = (this.cnt[t] || 0) + 1; }
-    add(k, s, x, o) { const q = Object.assign({ id: ++this.id, k, s, x, hw: .5, hl: .3, ph: 0, z: this.place(s) }, o); q.x0 = x; if (!(this.goal && s + (LONG[k] ? q.hl : 0) > this.goal - 2.5)) this.L.push(q); return q; }
+    add(k, s, x, o) { const q = Object.assign({ id: ++this.id, k, s, x, hw: .5, hl: .3, ph: 0, z: this.place(s) }, o); q.x0 = x; if (this.lay) this.mark(q); if (!(this.goal && s + (LONG[k] ? q.hl : 0) > this.goal - 2.5)) this.L.push(q); return q; }
     /* how often a giant must be hit */
     hps() { return 3; }
     /* how hard it is here, 0 .. 1 */
@@ -41,7 +41,7 @@
     pace(s) { const a = F.V0[this.sp], b = F.TOP[this.sp]; return b - (b - a) * Math.exp(-s / 620); }
     /* the next piece of the lane */
     row() {
-      const G = this, r = this.r, s = this.at; if (s >= this.giantAt) { this.B = { at: s, n: this.bn++, hp: this.hps(), max: this.hps(), x: 0, ph: r() * 6, s: 18, t: 0, next: 1.9, q: [], k: 0, hit: 0, on: 0 }; return; }
+      const G = this, r = this.r, s = this.at; if (s >= this.giantAt) { this.B = { at: s, n: this.bn++, hp: this.hps(), max: this.hps(), x: 0, ph: r() * 6, s: 18, t: 0, next: 1.9, q: [], k: 0, hit: 0, on: 0 }; return; } this.lay = 1;
       const d = this.hard(s), v = this.pace(s), z = this.place(s), all = []; for (const k in ROW) { const q = ROW[k]; if (s < q[0] || k === this.last || (s >= 110 && k === this.last2)) continue; all.push(k); for (let i = 1; i < q.length; i++) if (q[i] === z) all.push(k, k); }
       const k = this.rows < 2 ? ['rocks', 'wall'][this.rows] : all[Math.floor(r() * all.length)]; this.last2 = this.last; this.last = k; this.rows++; this.seen[k] = (this.seen[k] || 0) + 1;
       const gap = lerp(2.7, 1.75, d), rest = v * lerp(1.05, .74, d), any = r() < .5 ? -1 : 1, rock = (y, x, R) => G.add('rock', y, x, { hw: R, hl: R, round: 1 }), snack = (y, x) => G.add('snack', y, x, { hw: .3, hl: .3 });
@@ -83,10 +83,10 @@
       /* now and then a bonus, a faster strip, a heart when one is missing */
       if (s > this.upAt && !this.sw.plain) this.up(s + len + rest * .5, clamp(this.lane + r.r(-1.4, 1.4), -2.6, 2.6)); else if (r() < .13) this.add('pad', s + len + rest * .42, this.lane, { hw: .8, hl: .75 });
       this.at = s + len + rest + r.r(.6, 1.8);
-      if (s > this.newsAt && this.giantAt - s > 70 && (!this.goal || this.goal - s > 60)) { const L = TT.FLATNEWS.filter(k => k !== this.news), M = L.concat(L.filter(k => NEWS[k].includes(z)), L.filter(k => NEWS[k].includes(z))); this.add('news', s + len, 0, { n: this.news = M[Math.floor(r() * M.length)], hw: 0, hl: 0 }); this.newsAt = s + r.r(190, 270); }
+      if (s > this.newsAt && this.giantAt - s > 70 && (!this.goal || this.goal - s > 60)) { const L = TT.FLATNEWS.filter(k => k !== this.news), M = L.concat(L.filter(k => NEWS[k].includes(z)), L.filter(k => NEWS[k].includes(z))); this.add('news', s + len, 0, { n: this.news = M[Math.floor(r() * M.length)], hw: 0, hl: 0 }); this.newsAt = s + r.r(190, 270); } this.lay = 0;
     }
     /* a bonus: a different one every time, a heart now and then when one is missing */
-    up(s, x) { if (this.sw.plain) return null; const r = this.r, L = F.UPS.filter(k => k !== 'heart' && k !== this.lastU && (s > 200 || !['wings', 'freeze', 'pal', 'ghost', 'peas', 'grow', 'drum'].includes(k))); let u = L[Math.floor(r() * L.length)]; if (this.hearts < F.HEARTS && r() < .45) u = 'heart'; else this.lastU = u; this.upAt = s + r.r(95, 150) * (this.P === 'luck' ? .68 : 1); return this.add('up', s, x, { hw: .42, hl: .42, u }); }
+    up(s, x) { if (this.sw.plain) return null; const r = this.r, L = F.UPS.filter(k => k !== 'heart' && k !== this.lastU && (s > 200 || !['wings', 'freeze', 'pal', 'ghost', 'peas', 'grow', 'drum'].includes(k))); let u = L[Math.floor(r() * L.length)]; if (this.hearts < F.HEARTS && r() < .45) u = 'heart'; else this.lastU = u; this.upAt = s + r.r(95, 150) * (this.P === 'luck' && !this.net ? .68 : 1); return this.add('up', s, x, { hw: .42, hl: .42, u }); }
     /* where a thing is right now: x, s, half width, half length, angle, and whether it can hurt */
     pose(q, t, o) {
       o = o || {}; o.x = q.x; o.s = q.s; o.hw = q.hw; o.hl = q.hl; o.a = 0; o.on = 1;
@@ -135,7 +135,7 @@
         if (q.gone || q.s + max(q.hl, q.k === 'arm' ? q.hw : 0) < this.s - 4.5) continue; this.L[w++] = q; ds = q.s - this.s;
         if (q.k === 'drop') { if (q.t0 === undefined && ds < q.from) q.t0 = this.c; if (!q.land && q.t0 !== undefined && this.c >= q.t0 + q.fall) { q.land = 1; this.e('thud', { x: q.x, s: q.s, z: q.z }); } }
         if (abs(ds) > 3.2 + q.hl && !(q.k === 'snack' && M.mag > 2.8)) continue;
-        if (q.k === 'news') { if (ds < 0 && !q.hit) { q.hit = 1; this.start(q.n); } continue; }
+        if (q.k === 'news') { if (ds < 0 && !q.hit) { q.hit = 1; this.start(q.n, q); } continue; }
         if (q.k === 'snack' || q.k === 'up' || q.k === 'toss') {
           if (M.mag && q.k === 'snack' && abs(ds) < M.mag && (M.mag > 2 || abs(q.x - p.x) < 1.5)) { const d = hyp(p.x - q.x, ds) || 1, k2 = min(1, (13 + this.v) * dt / d); q.x += (p.x - q.x) * k2; q.s -= ds * k2; } const m = hyp(q.x - p.x, q.s - this.s);
           if (q.k === 'toss') { if (m < R + .55) { q.gone = 1; this.back(q); } } else if (m < R + (q.k === 'up' ? .5 : .42)) { q.gone = 1; if (q.k === 'up') this.take(q); else this.eat(q); } else if (on.pal > 0 && q.k === 'snack' && hyp(q.x - this.pal.x, ds) < .66) { q.gone = 1; this.eat(q, 1); } continue;
@@ -148,14 +148,14 @@
         if (a < 0 && !lift) { if (M.smash) this.crush(q); else if (!(p.safe > 0)) this.hit(q, 'hit'); }
         else if (!q.near && ds < -.1 && s0 >= q.s - 1.5 && a > 0 && a < .30 && !lift && !(p.safe > 0) && q.k !== 'log' && q.k !== 'barrel' && !LONG[q.k]) { q.near = 1; this.near++; this.bar(1); this.charge(.05); if (this.P === 'draft') this.boost = max(this.boost, .55); this.e('near', { x: q.x, n: this.near }); }
       } for (let i = n; i < this.L.length; i++) this.L[w++] = this.L[i]; this.L.length = w;
-      while (!this.B && this.at < this.s + 34) this.row(); if (this.goal && this.s >= this.goal && !this.dead) { this.dead = this.won = 1; this.fin = this.t; this.e('goal'); } const z = Math.floor(this.s / F.ZONE); if (z !== this.zone) { this.zone = z; if (this.ord.length > 1) this.e('zone', { n: z, z: this.place(this.s) }); }
+      while (!this.B && this.at < this.s + 34) this.row(); if (this.goal && this.s >= this.goal && !this.dead) { this.dead = this.won = 1; this.fin = this.net ? this.over(this) : this.t; this.e('goal'); } const z = Math.floor(this.s / F.ZONE); if (z !== this.zone) { this.zone = z; if (this.ord.length > 1) this.e('zone', { n: z, z: this.place(this.s) }); }
     }
     /* a thing breaks. How much a puddle holds back. The skill gets nearer */
-    crush(q) { q.gone = 1; this.e('smash', { k: q.k, x: this.pose(q, this.c, {}).x, s: q.s, z: q.z }); }
+    crush(q) { q.gone = 1; this.e('smash', { k: q.k, no: q.no, x: this.pose(q, this.c, {}).x, s: q.s, z: q.z }); }
     bog() { return .6; } charge() {}
     bump(v) { if (abs(v) > 4 && !(this.bumpT > this.t)) { this.bumpT = this.t + .4; this.e('bump', { x: this.p.x, v: abs(v) }); } }
     /* a small event on the way */
-    start(n) { const d = this.hard(this.s); if (n === 'rockets') { this.rk = 2 + Math.round(d * 2); this.rkT = .5; } else if (n === 'wind') { this.wind = this.q() < .5 ? -1 : 1; this.windT = 5; } else if (n === 'dark') this.dark = 6; else { this.on.rain = max(this.on.rain, 4); } this.e('news', { k: n }); }
+    start(n, q) { const d = this.hard(this.s); if (n === 'rockets') { this.rk = 2 + Math.round(d * 2); this.rkT = .5; } else if (n === 'wind') { this.wind = (this.net && q ? Math.floor(q.s * 10) % 2 : this.q() < .5) ? -1 : 1; this.windT = 5; } else if (n === 'dark') this.dark = 6; else { this.on.rain = max(this.on.rain, 4); } this.e('news', { k: n }); }
     /* a rocket from behind: it follows for a moment, stands still, and shoots past */
     fly(q, dt, dc) { q.tw += dc; if (q.tw < 1) { q.s = this.s - 3; if (q.tw < .62) q.x = damp(q.x, this.p.x, 9, dc); } else { if (!q.go) { q.go = 1; q.v = 2; this.e('whoosh', { x: q.x }); } q.v += 40 * dc; q.s += (this.v * (this.rate ? 1 : 0) + q.v * this.rate) * dt; if (q.s > this.s + 17) q.gone = 1; } }
     /* the giant: it runs ahead, throws things, and the golden ones can be sent back. Three of them and it gives up */
@@ -172,7 +172,7 @@
     eat(q, pal) { this.charge(.018); if (this.P === 'hoard') this.nib = .35; this.combo++; this.comboT = 1.6; const n = this.on.x2 > 0 ? 2 : 1; this.snacks += n; this.bar(this.P === 'snack' ? 1.25 : 1); this.e('snack', { x: q.x, s: q.s, n: this.combo, m: n, pal }); }
     take(q) { const u = q.u; if (u === 'heart') { if (this.hearts < F.HEARTS) this.hearts++; else this.snacks += 5; } else if (u === 'milk') this.bar(F.NEED * .6); else if (u === 'drum') this.clear(-1, 20, 0, 9, 'drum'); else { this.on[u] = F.LONG[u] * (this.P === 'pouch' && u !== 'shield' ? 1.35 : 1); if (u === 'pal') this.pal.x = clamp(-this.p.x, -2.6, 2.6); } this.e('up', { k: u, x: q.x, s: q.s }); }
     hit(q, how) {
-      const p = this.p, o = this.pose(q, this.c, {}), P = this.P; q.hit = 1; if (!STAY[q.k]) q.gone = 1; if (this.on.shield > 0) { this.on.shield = 0; p.safe = 1.1; this.e('pop', { x: p.x, k: q.k }); return; }
+      const p = this.p, o = this.pose(q, this.c, {}), P = this.P; q.hit = 1; if (!STAY[q.k]) { q.gone = 1; if (this.net) this.e('broke', { no: q.no }); } if (this.on.shield > 0) { this.on.shield = 0; p.safe = 1.1; this.e('pop', { x: p.x, k: q.k }); return; }
       if (q.k === 'rocket' && (P === 'spike' || P === 'tail')) { this.crush(q); return; } if (this.sk > 0 && this.skK === 'lives') { p.safe = .45; this.boost = max(this.boost, .7); this.e('nine', { x: p.x, s: q.s }); return; }
       const tough = P === 'tough', feet = P === 'feet'; p.safe = feet ? 2.4 : 1.9; this.slow = tough ? .3 : feet ? .3 : .8; this.v *= tough ? .6 : .35; if (!tough) this.combo = 0; this.star = max(0, this.star - (tough ? 2 : 6)); this.lose(q, o, how);
     }

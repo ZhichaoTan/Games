@@ -109,7 +109,7 @@
   P0.adoptAll = function () { this.auth = 1; while (this.outAt <= this.t + 1) this.outAt += this.round; for (const r of this.foes) this.adopt(r); };
   /* ---- places. Who has the same as another one: the smaller number at the start is in front, on every phone */
   const r0 = P0.rank; P0.rank = function () {
-    if (!this.net) return r0.call(this); let n = 1; const f = this.fin; for (const r of this.foes) { const q = r.fin || r.xt; if (this.rule === 'snack') { const d = Math.floor(r.n) - this.snacks; if (d > 0 || !d && r.g < this.mg) n++; } else if (this.rule === 'out') { if (this.mout ? !r.out || r.out > this.mout : !r.out && r.s > this.s) n++; } else if (q ? !f || q < f || q === f && r.g < this.mg : !f && r.s > this.s) n++; } return n;
+    if (!this.net) return r0.call(this); if (this.order) return this.order.indexOf(this.mg) + 1; let n = 1; const f = this.fin; for (const r of this.foes) { const q = r.fin || r.xt; if (this.rule === 'snack') { const d = Math.floor(r.n) - this.snacks; if (d > 0 || !d && r.g < this.mg) n++; } else if (this.rule === 'out') { if (this.mout ? !r.out || r.out > this.mout : !r.out && r.s > this.s) n++; } else if (q ? !f || q < f || q === f && r.g < this.mg : !f && r.s > this.s) n++; } return n;
   };
   const l0 = P0.list; P0.list = function () {
     if (!this.net) return l0.call(this); const me = { me: 1, g: this.mg, s: this.s, fin: this.fin, n: this.snacks, out: this.mout }, A = [me, ...this.foes], O = this.order; for (const r of A) r.est = r.fin || r.xt || this.t + max(0, (this.goal || this.s) - r.s) / max(4, this.base * .95);

@@ -3,21 +3,32 @@
 (function () {
   'use strict';
   const { clamp } = TT, PI = Math.PI, D = PI / 180, sin = Math.sin, cos = Math.cos;
-  const In = TT.In = { steer: 0, roll: 0, mode: '', jump: 0, dash: 0, item: 0, skill: 0, live: 0, on: false, seen: 0, touch: matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window, keys: {} };
+  const In = TT.In = { steer: 0, roll: 0, mode: '', jump: 0, dash: 0, item: 0, skill: 0, live: 0, on: false, seen: 0, touch: matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window || navigator.maxTouchPoints > 1, keys: {} };
+  /* an iPad calls itself a Mac, but a Mac has no touch screen */
+  In.pad = /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  if (In.pad) for (const k of ['sub', 'hold', 'mWake', 'cTilt', 'tiltT', 'tiltD', 'tiltAsk', 'flatD']) { const w = TT.T.D[k]; if (w) TT.T.D[k] = [w[0].replace(/手机/g, '平板'), w[1].replace(/phone/g, 'iPad')]; }
   /* ---- tilt. The pull of the earth in the phone's own space (x right, y up the screen, z out of the screen), turned with the screen */
-  let g = null, g0 = null, X0 = null, want = false, last = 0;
-  const ang = () => { const o = screen.orientation; return ((o && typeof o.angle === 'number' ? o.angle : window.orientation || 0) + 360) % 360; };
-  In.gravity = (b, c, a) => { const B = b * D, C = c * D; let x = cos(B) * sin(C), y = -sin(B), z = -cos(B) * cos(C); if (a === 90) [x, y] = [-y, x]; else if (a === 270) [x, y] = [y, -x]; else if (a === 180) [x, y] = [-x, -y]; return [x, y, z]; };
+  let g = null, g0 = null, X0 = null, want = false, last = 0, fix = 0;
+  /* how far the screen is turned against the sensor (0, 90, 180, 270). The old window.orientation comes first: it goes with the sensor everywhere.
+     screen.orientation.angle does not on Apple's devices: an iPad counts from its long side down (0 lying, 90 upright) while its sensor counts from the short side, and an iPhone counts the other way round */
+  const ang = () => { const o = screen.orientation, w = window.orientation; let a = 0; if (typeof w === 'number') a = w; else if (o && typeof o.angle === 'number') a = !In.needsAsk() ? o.angle : /^portrait/.test(o.type) === (o.angle % 180 === 90) ? 90 - o.angle : -o.angle; return (a + fix + 720) % 360; };
+  const rot = ([x, y, z], a) => a === 90 ? [-y, x, z] : a === 270 ? [y, -x, z] : a === 180 ? [-x, -y, z] : [x, y, z];
+  In.gravity = (b, c, a) => { const B = b * D, C = c * D; return rot([cos(B) * sin(C), -sin(B), -cos(B) * cos(C)], a); };
   const heard = e => { if (e.beta === null || e.gamma === null || e.beta === undefined) return; const n = In.gravity(e.beta, e.gamma, ang()), t = performance.now(); if (!g || t - last > 400) g = n; else { const k = 1 - Math.exp(-(t - last) / 22); for (let i = 0; i < 3; i++) g[i] += (n[i] - g[i]) * k; } last = t; In.seen++; };
   /* how the phone is held now counts as straight */
-  In.level = () => { if (!g) return false; const l = Math.hypot(...g) || 1; g0 = g.map(v => v / l); let x = [1 - g0[0] * g0[0], -g0[0] * g0[1], -g0[0] * g0[2]]; const q = Math.hypot(...x); if (q < .25) return false; X0 = x.map(v => v / q); return true; };
+  In.level = () => {
+    if (!g) return false; const l = Math.hypot(...g) || 1;
+    /* the earth clearly pulls to the side of the screen instead of down: then the device tells a wrong turn, and what is felt counts */
+    if (Math.hypot(g[0], g[1]) > .5 * l && Math.abs(g[0]) > 1.75 * Math.abs(g[1])) { const a = g[0] > 0 ? 270 : 90; fix = (fix + a) % 360; g = rot(g, a); }
+     g0 = g.map(v => v / l); let x = [1 - g0[0] * g0[0], -g0[0] * g0[1], -g0[0] * g0[2]]; const q = Math.hypot(...x); if (q < .25) return false; X0 = x.map(v => v / q); return true; };
   In.tilt = () => { if (!g || !X0) return 0; const l = Math.hypot(...g) || 1; return Math.asin(clamp((g[0] * X0[0] + g[1] * X0[1] + g[2] * X0[2]) / l, -1, 1)); };
   In.fresh = () => performance.now() - last < 700;
   In.listen = () => { if (want) return; want = true; addEventListener('deviceorientation', heard); };
   In.needsAsk = () => typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
   /* call inside a tap. Gives 'ok', 'denied' or 'none' (this device sends no tilt) */
-  In.ask = async () => { try { if (In.needsAsk()) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return 'denied'; } } catch (e) { return 'denied'; } if (typeof DeviceOrientationEvent === 'undefined') return 'none'; In.listen(); const n = In.seen; for (let i = 0; i < 24; i++) { await new Promise(z => setTimeout(z, 50)); if (In.seen > n + 1) return 'ok'; } return 'none'; };
-  addEventListener('orientationchange', () => { setTimeout(() => { if (In.on) In.level(); }, 350); }); if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => setTimeout(() => { if (In.on) In.level(); }, 350));
+  In.ask = async () => { try { if (In.needsAsk()) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') return 'denied'; } } catch (e) { return 'denied'; } if (typeof DeviceOrientationEvent === 'undefined') return 'none'; In.listen(); const n = In.seen; for (let i = 0; i < 60; i++) { await new Promise(z => setTimeout(z, 50)); if (In.seen > n + 1) return 'ok'; } return 'none'; };
+  const turned = () => { if (g) g = rot(g, (360 - fix) % 360); fix = 0; if (In.on) In.level(); };
+  addEventListener('orientationchange', () => { setTimeout(turned, 350); }); if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', () => setTimeout(turned, 350));
   /* ---- finger: the first touch steers like a stick around the place where it started, a short tap jumps */
   let drag = null, dragX = 0;
   In.bind = el => {

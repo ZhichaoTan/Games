@@ -5,11 +5,13 @@
   const pic = w => h('i.wpic.' + w, { style: { '--w': String(WL.indexOf(w)) } });
   /* ---- how to steer. Runs inside the tap that starts a race, because phones only ask for the motion sensor inside a tap */
   const mode = (m, keep) => { In.mode = m; if (keep) { St.s.opts.ctl = m; St.save(); } };
-  TT.askTilt = async () => { const r = await In.ask(); if (r === 'ok') { In.okd = 1; mode('tilt', 1); return true; } mode('touch', r === 'none'); UI.note(T(r === 'denied' ? 'tiltDenied' : 'tiltNo'), 5200); return false; };
+  TT.askTilt = async () => { const r = await In.ask(); if (r === 'ok') { In.okd = 1; mode('tilt', 1); return true; } mode('touch', r === 'none' && !In.needsAsk()); UI.note(T(r === 'denied' ? 'tiltDenied' : 'tiltNo'), 5200); return false; };
   const tiltSheet = () => new Promise(ok => {
-    const el = UI.sheet({ cls: 'tiltq', shut: false, title: T('tiltT'), body: [h('div.tart', { html: I.tilt }), h('p', T('tiltD')), h('p.sm', In.needsAsk() ? T('tiltAsk') : T('tiltLock')), h('button.btn.go', { tap: async e => { e.currentTarget.disabled = true; await TT.askTilt(); UI.shut(el); ok(true); } }, h('b', T(In.needsAsk() ? 'tiltGo' : 'start2'))), h('button.lnk', { tap: () => { mode('touch', 1); UI.shut(el); ok(true); } }, T('tiltTouch'))] });
+    const el = UI.sheet({ cls: 'tiltq', shut: false, title: T('tiltT'), body: [h('div.tart', { html: I.tilt }), h('p', T('tiltD')), In.needsAsk() ? h('p.sm', T('tiltAsk')) : null, h('p.sm', T('tiltLock')), h('button.btn.go', { tap: async e => { e.currentTarget.disabled = true; await TT.askTilt(); UI.shut(el); ok(true); } }, h('b', T(In.needsAsk() ? 'tiltGo' : 'start2'))), h('button.lnk', { tap: () => { mode('touch', 1); UI.shut(el); ok(true); } }, T('tiltTouch'))] });
   });
   TT.ready = async o => {
+    /* tilting did not work on an iPad before 27 December 2026, so whoever steers there by finger is asked once more */
+    if (In.pad && !St.s.opts.pad2) { if (St.s.opts.ctl === 'touch') St.s.opts.ctl = ''; St.s.opts.pad2 = 1; St.save(); }
     const c = St.s.opts.ctl; if (TT.Snd) TT.Snd.unlock(); if (!In.touch) In.mode = ''; else if (c === 'touch') In.mode = 'touch'; else if (c === 'tilt') { if (!In.okd || !In.fresh()) await TT.askTilt(); } else await tiltSheet();
     if (!St.s.taught && o.mode !== 'teach' && o.mode !== 'flat' && !o.net) { setTimeout(() => TT.teach(o), 0); return false; } return true;
   };

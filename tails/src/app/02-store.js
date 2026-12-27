@@ -40,7 +40,7 @@
     open(id) { const t = TT.track(id), L = TT.TRACKS.filter(q => q.world === t.world && !q.sp), i = t.sp ? t.sp + 1 : L.indexOf(t); return i === 0 || St.bestMedal(L[i - 1].id) > 0 || !!TT.cheat; },
     /* the best time of a track at a speed */
     bk(id, sp) { return sp === undefined || sp === 1 ? id : id + '@' + sp; },
-    paws(id) { let n = 0; if (id) { for (let v = S.paws[id] || 0; v; v &= v - 1) n++; return n; } for (const k in S.paws) n += St.paws(k); return n; },
+    paws(id) { let n = 0; for (const k of id ? [id] : Object.keys(S.paws)) for (let v = S.paws[k] || 0; v; v &= v - 1) n++; return n; },
     bond(k) { const v = S.bond[k] || 0; let l = 0; for (const b of TT.BOND) if (v >= b) l++; return l; }, trail(t) { return !!TT.cheat || !t || St.paws() >= TT.TRAILS[t]; },
     /* may a piece be bought: the second and third set of an animal wait for some friendship */
     wearBond(kind, w) { const q = TT.WEAR[w]; return q[2] ? [0, 3, 4][TT.SETS[kind].findIndex(s => s[0] === q[3])] || 0 : 0; }, canWear(kind, w) { return St.bond(kind) >= St.wearBond(kind, w) || !!TT.cheat; },

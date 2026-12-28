@@ -1,4 +1,4 @@
-/* Real fingers and keys at the exact times of the notes: node dance/dev/play/input.js [seconds] [real]   (real: with the real sound and its clock)
+/* Real fingers and keys at the exact times of the notes: node dance/dev/play/input.js [seconds] [real]   (ONLY=fall-touch: only those; real: with the real sound and its clock)
    Every event goes through the browser (CDP touch events with several fingers, key events). While it runs, the page is kept busy for 25 ms in every picture ("jam") to see that late handling does not make late judgements.
    Prints for each way of playing: judgements, the time between the finger and what the referee was told, and faults in the rules for touch. */
 const { chromium } = require('playwright'); const SEC = +process.argv[2] || 24, REAL = process.argv[3] === 'real' ? '&real=1&song=mart' : '';
@@ -6,7 +6,7 @@ const wait = ms => new Promise(r => setTimeout(r, Math.max(0, ms))), now = () =>
 const at = async t => { const d = t - now(); if (d > 3) await wait(d - 2.5); while (now() < t); };
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); let bad = 0;
-  for (const [mode, how, w, h, lv, jam] of [['classic', 'touch', 390, 664, 1, 0], ['classic', 'keys', 1440, 900, 2, 0], ['fall', 'touch', 390, 664, 2, 0], ['fall', 'touch', 844, 340, 1, 25], ['fall', 'keys', 1440, 900, 2, 25], ['bubble', 'touch', 390, 664, 1, 0], ['bubble', 'touch', 844, 340, 1, 25], ['bubble', 'mouse', 1440, 900, 1, 0]]) {
+  for (const [mode, how, w, h, lv, jam] of ([['classic', 'touch', 390, 664, 1, 0], ['classic', 'keys', 1440, 900, 2, 0], ['fall', 'touch', 390, 664, 2, 0], ['fall', 'touch', 844, 340, 1, 25], ['fall', 'keys', 1440, 900, 2, 25], ['bubble', 'touch', 390, 664, 1, 0], ['bubble', 'touch', 844, 340, 1, 25], ['bubble', 'mouse', 1440, 900, 1, 0]]).filter(x => !process.env.ONLY || (x[0] + '-' + x[1]).startsWith(process.env.ONLY))) {
     const touch = how === 'touch', c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch }), p = await c.newPage(), cdp = await c.newCDPSession(p); p.on('pageerror', e => { bad++; console.log('ERR', e.stack.slice(0, 400)); });
     await p.goto(`http://localhost:8080/dance/dev/play/?mode=${mode}&lv=${lv}&touch=${touch ? 1 : 0}${REAL}`); await p.waitForFunction('window.G'); if (REAL) await wait(1200);
     const plan = await p.evaluate(({ jam, SEC }) => {
@@ -23,7 +23,7 @@ const at = async t => { const d = t - now(); if (d > 3) await wait(d - 2.5); whi
     const KEYS = { classic: ['ArrowLeft', 'ArrowDown', 'ArrowUp', 'ArrowRight'], fall: ['d', 'f', 'j', 'k'] }, down = new Map(), ids = []; const send = (type) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...down.values()] }), jobs = [];
     for (const [t, a, e, i] of acts) { await at(t); if (how === 'keys') { const k = e.k === 'ok' ? 'Space' : KEYS[mode][e.k]; jobs.push(a === 'd' ? p.keyboard.down(k) : p.keyboard.up(k)); }
       else if (how === 'mouse') { if (a === 'd') { jobs.push(p.mouse.move(e.x, e.y)); jobs.push(p.mouse.down()); } else if (a === 'm') jobs.push(p.mouse.move(e.x, e.y)); else jobs.push(p.mouse.up()); }
-      else if (a === 'd') { let id = 0; while (ids.includes(id)) id++; ids.push(id); down.set(i, { x: e.x, y: e.y, id }); jobs.push(send('touchStart')); } else if (a === 'm') { const q = down.get(i); q.x = e.x; q.y = e.y; jobs.push(send('touchMove')); } else { const q = down.get(i); ids.splice(ids.indexOf(q.id), 1); down.delete(i); jobs.push(send('touchEnd')); } }
+      else if (a === 'd') { let id = 0; while (ids.includes(id)) id++; ids.push(id); down.set(i, { x: e.x, y: e.y, id }); jobs.push(send('touchStart')); } else if (a === 'm') { const q = down.get(i); q.x = e.x; q.y = e.y; jobs.push(send('touchMove')); } else { const q = down.get(i); ids.splice(ids.indexOf(q.id), 1); down.delete(i); jobs.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [q] })); } /* touchEnd names the finger that lifts */ }
     await Promise.all(jobs); await wait(300);
     const r = await p.evaluate(() => { const D = DEL.map(Math.abs).sort((a, b) => a - b), s = G.judge.state, e = ERRS.map(x => Math.abs(x[0]) * 1000), l = ERRS.map(x => x[1]).sort((a, b) => a - b); return { drift: ZERO() - Z0, c: CNT, wrong: s.wrong, best: s.best, n: e.length, err: Math.max(...e), lag: l[l.length >> 1], lagMax: l[l.length - 1], dm: D[D.length >> 1], dx: D[D.length - 1] }; });
     const got = Object.values(r.c).reduce((a, b) => a + b, 0), ok = r.c.perfect === got; if (!ok) bad++;

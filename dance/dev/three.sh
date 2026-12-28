@@ -1,0 +1,4 @@
+#!/bin/bash
+# bash dance/dev/three.sh <folder with node_modules/three@0.188 and esbuild>   makes src/vendor/three.min.js with only the parts of three.js that src/ (and the dev pages) name
+D="$(cd "$(dirname "$0")/.." && pwd)"; N=$(grep -rhoE '\bTHREE\.[A-Z]\w+' "$D/src/gfx" "$D/src/app" "$D/dev" --include=*.js --include=*.html | sed 's/THREE\.//' | sort -u | paste -sd,)
+cd "$1" && echo "export { $N, ColorManagement, MathUtils } from 'three';" | sed -E 's/(.*[ ,])(ColorManagement|MathUtils),(.*, \2.*)/\1\3/' > e.js && npx esbuild e.js --bundle --minify --format=iife --global-name=THREE --legal-comments=none --outfile=t.js && (echo "/*! three.js r188, https://threejs.org, MIT License (three-LICENSE.txt). Only the parts that dance/ names (dance/dev/three.sh) */"; cat t.js) > "$D/src/vendor/three.min.js"

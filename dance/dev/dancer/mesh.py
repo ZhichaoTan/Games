@@ -15,6 +15,7 @@ class Part:
         s.D = {k: d[u] for k, d in s.D.items()}
         if s.vcat is not None: s.vcat = s.vcat[u]
         if isinstance(s.outline, np.ndarray): s.outline = s.outline[u]
+        if getattr(s, 'lock', None) is not None: s.lock = s.lock[u]
         return s
     def copy(s, name=None):
         import copy; c = copy.copy(s)

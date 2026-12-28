@@ -4,7 +4,7 @@
   'use strict';
   const KEY = 'mh_dn_save', GR = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'], HEX = /^#[0-9a-f]{6}$/i, ID = /^[\w:#.-]{1,60}$/;
   const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } }, set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  const fresh = () => ({ v: 1, dancer: '', look: {}, own: {}, coins: 200, best: {}, stars: {}, off: 0, cal: 0, plays: 0, sel: { song: '', mode: 'classic', lv: 0, bots: 2, skill: 1, scene: '' }, opts: { music: .8, sfx: .8, q: -1, buzz: 1, keys: 1, speed: 1 }, seen: {} });
+  const fresh = () => ({ v: 1, dancer: '', look: {}, own: {}, coins: 200, best: {}, stars: {}, off: 0, cal: 0, plays: 0, sel: { song: '', mode: 'classic', lv: 0, bots: 2, skill: 1, scene: '' }, opts: { music: .8, sfx: .8, q: -1, buzz: 1, keys: 1, side: 1, speed: 1 }, seen: {} });
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, num = (v, d, a, b) => typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d, int = (v, d, a, b) => Math.round(num(v, d, a, b)), str = v => typeof v === 'string' && ID.test(v) ? v : '';
   const fit = (v, f, max = 4000) => { const q = {}; v = obj(v); let n = 0; for (const k of Object.keys(v)) { if (!ID.test(k) || k === '__proto__' || ++n > max) continue; const x = f(v[k], k); if (x !== undefined) q[k] = x; } return q; };
   /* anything of the wrong kind is left out */
@@ -13,7 +13,7 @@
     S.look = fit(o.look, l => { const q = {}; l = obj(l); for (const p of ['hair', 'top', 'bottom', 'shoes', 'eyes']) if (typeof l[p] === 'string' && HEX.test(l[p])) q[p] = l[p]; q.acc = (Array.isArray(l.acc) ? l.acc : []).filter(str).slice(0, 8); return q; });
     S.best = fit(o.best, b => { b = obj(b); return typeof b.score === 'number' && isFinite(b.score) && b.score >= 0 ? { score: Math.floor(b.score), grade: GR.includes(b.grade) ? b.grade : 'D', acc: num(b.acc, 0, 0, 1), best: int(b.best, 0, 0, 1e5), full: b.full ? 1 : 0, all: b.all ? 1 : 0 } : undefined; });
     S.sel = { song: str(se.song), mode: ['classic', 'fall', 'bubble'].includes(se.mode) ? se.mode : 'classic', lv: int(se.lv, 0, 0, 2), bots: int(se.bots, 2, 0, 5), skill: int(se.skill, 1, 0, 5), scene: str(se.scene) };
-    S.opts = { music: num(op.music, .8, 0, 1), sfx: num(op.sfx, .8, 0, 1), q: int(op.q, -1, -1, 2), buzz: op.buzz === 0 ? 0 : 1, keys: op.keys === 0 ? 0 : 1, speed: num(op.speed, 1, .5, 3) }; return S; };
+    S.opts = { music: num(op.music, .8, 0, 1), sfx: num(op.sfx, .8, 0, 1), q: int(op.q, -1, -1, 2), buzz: op.buzz === 0 ? 0 : 1, keys: op.keys === 0 ? 0 : 1, side: op.side === 0 ? 0 : 1, speed: num(op.speed, 1, .5, 3) }; return S; };
   const hash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h.toString(36); };
   let S = clean(get(KEY, null) || fresh()), tm = 0;
   const St = DN.Store = { get s() { return S; }, GR, clean, save() { clearTimeout(tm); tm = setTimeout(St.now, 60); }, now() { clearTimeout(tm); set(KEY, S); },

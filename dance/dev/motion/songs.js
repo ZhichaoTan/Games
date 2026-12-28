@@ -1,0 +1,3 @@
+/* made-up songs for the checks while the real ones are not there */
+const S = (id, bpm, l) => { let at = 0; return { id, bpm, secs: l.map(([kind, n, e]) => { const o = { at, n, kind, e }; at += n; return o; }), beats: l.reduce((a, x) => a + x[1], 0) }; };
+module.exports = [S('slow', 88, [['intro', 8, .3], ['verse', 32, .5], ['pre', 16, .6], ['chorus', 32, .9], ['outro', 8, .4]]), S('pop', 126, [['intro', 16, .4], ['verse', 32, .5], ['pre', 16, .7], ['chorus', 32, .9], ['verse', 16, .55], ['pre', 16, .7], ['chorus', 32, 1], ['break', 16, .8], ['chorus', 32, 1], ['outro', 16, .5]]), S('fast', 160, [['intro', 16, .5], ['verse', 32, .6], ['pre', 16, .7], ['chorus', 64, 1], ['break', 32, .9], ['chorus', 32, 1], ['outro', 16, .5]])];

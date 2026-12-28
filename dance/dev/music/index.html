@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>dance: music test</title>
+<style>body{background:#0c0a1e;color:#eee;font:14px system-ui;margin:12px}button{margin:2px;padding:8px 10px;background:#1a1440;color:#fff;border:1px solid #8a6bff;border-radius:6px}canvas{width:100%;height:150px;background:#000;display:block;margin:8px 0}pre{font-size:12px}</style>
+<div id="a"></div><div id="b"></div><div id="c"></div><canvas id="v" width="900" height="150"></canvas><pre id="o"></pre>
+<script src="../../src/core/00-base.js"></script><script src="../../src/core/10-songs.js"></script><script src="../../src/gfx/00-files.js"></script><script src="../../src/app/05-audio.js"></script>
+<script>
+DN.Files.base = '../../assets/'; const A = DN.Audio, $ = i => document.getElementById(i), b = (p, t, f) => { const e = document.createElement('button'); e.textContent = t; e.onclick = f; $(p).append(e); };
+for (const s of DN.SONGS) { b('a', s.name.en + ' ' + s.bpm, () => A.start(s.id, { lead: 2 })); }
+for (const s of DN.SONGS) b('b', 'chorus ' + s.id, () => A.preview(s.id));
+b('b', 'preview off', () => A.previewStop()); b('b', 'pause', () => A.pause()); b('b', 'resume', () => A.resume(2)); b('b', 'stop', () => A.stop()); b('b', 'lobby on', () => A.menu(true)); b('b', 'lobby off', () => A.menu(false)); b('b', 'click', () => A.clickTrack(100)); b('b', 'click off', () => A.clickStop());
+for (const k in A._.MAKE) b('c', k, () => A.sfx(k)); DN.on('songend', () => console.log('songend')); DN.on('songpause', e => console.log('songpause', e.why));
+const x = $('v').getContext('2d'); let ticks = 0; (function f() { requestAnimationFrame(f); const n = A.now(), l = A.level(); x.clearRect(0, 0, 900, 150); ['bass', 'mid', 'high', 'all'].forEach((k, i) => { x.fillStyle = ['#ff3d8b', '#ffe14a', '#25e0ff', '#fff'][i]; x.fillRect(i * 60, 150 - l[k] * 150, 50, l[k] * 150); });
+  if (n && n.song) { const G = n.song.grid, i0 = Math.floor(n.beat * 4); ['k', 's', 'h', 'm'].forEach((r, j) => { for (let i = -4; i < 28; i++) { const c = G[r][i0 + i]; if (c && c !== '.') { x.fillStyle = c === '-' ? '#555' : c === 'o' ? '#88a' : '#fff'; const px = 340 + (DN.gridBeat(n.song, i0 + i) - n.beat) * 72; x.fillRect(px, 10 + j * 34, 14, r === 'm' && c !== '-' ? 4 + (c.charCodeAt(0) - 97) : 22); } } }); x.fillStyle = '#ff3d8b'; x.fillRect(340, 0, 2, 150); }
+  $('o').textContent = `ctx ${A.state}  latency ${(A.latency * 1000).toFixed(1)} ms  time ${A.time().toFixed(3)}  beat ${n ? n.beat.toFixed(2) : '-'}  playing ${A.playing} ${n && n.song ? DN.secAt(n.song, n.beat).kind : ''}  clock error ${A._.P ? (A._.P.err * 1000).toFixed(1) : '-'} ms`; })();
+</script></html>

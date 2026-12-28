@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>play (dev)</title>
+<!-- The play screen alone. ?mode=classic|fall|bubble &lv=0..2 &song=<id> &bots=0..5 &skill=0..5 &auto=1 &lang=zh|en &touch=0|1 &stage=1-1 &mod=hidden|fast|rev|small|mirror &cal=1
+     &hold=1 (a script steps the time: STEP(seconds of song), PIC()) &gl=1 (the real dancers and stage) &real=1 (the real sound) -->
+</head><body><canvas id="cv"></canvas><div id="play"></div><div id="ui"></div>
+<script>
+const Q = new URLSearchParams(location.search), root = '../../'; window.DNLANG = Q.get('lang') || 'zh'; document.documentElement.lang = DNLANG === 'zh' ? 'zh-CN' : 'en';
+const list = async (d, e) => [...(await (await fetch(root + 'src/' + d + '/')).text()).matchAll(/href="([\w.-]+)"/g)].map(m => m[1]).filter(n => n.endsWith(e)).sort();
+const run = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => no(new Error(u)); document.body.append(s); });
+window.READY = (async () => {
+  let css = ''; for (const n of await list('css', '.css')) css += await (await fetch(root + 'src/css/' + n)).text() + '\n'; const st = document.createElement('style'); st.textContent = css.replace(/@@asset:([\w./-]+)@@/g, root + 'assets/$1'); document.head.append(st);
+  const gl = Q.get('gl') === '1'; if (gl) await run(root + 'src/vendor/three.min.js');
+  for (const n of await list('core', '.js')) await run(root + 'src/core/' + n); for (const n of await list('gfx', '.js')) if (gl || n.startsWith('00')) await run(root + 'src/gfx/' + n); DN.Files.base = root + 'assets/';
+  for (const n of await list('app', '.js')) if (!/^(99|7)/.test(n) && !(n.startsWith('05') && Q.get('real') !== '1')) await run(root + 'src/app/' + n); await run('standin.js'); await run('run.js');
+})();
+READY.catch(e => { console.error(e); document.title = 'ERR ' + e; });
+</script></body></html>

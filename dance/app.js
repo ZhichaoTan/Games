@@ -946,7 +946,14 @@
   }; FX.wrist = () => {};
 
   /* ---------- states: read, mix, mirror ---------- */
-  Rig.read = (cl, b, out) => { const n = cl.beats, x = (cl.loop ? ((b % n) + n) % n : clamp(b, 0, n)) * R, i = Math.min(Math.floor(x), cl.N - 1), k = x - i, j = cl.loop ? (i + 1) % cl.N : Math.min(i + 1, cl.N - 1), a = i * NS, c = j * NS, s = cl.s; Rig.lerp(out, s, a, s, c, k); return out; };
+/* a written move has R states a beat from beat 0 to n; a tape (cl.tape) has cl.R pictures a beat, beat 0 is picture cl.o, and it goes on before and after the piece that is danced. A tape is read with a smooth curve through four pictures, so that slow and fast tempo stay soft. */
+  Rig.read = (cl, b, out) => { if (cl.tape) return tape(cl, cl.o + b * cl.R, out); const n = cl.beats, x = (cl.loop ? ((b % n) + n) % n : clamp(b, 0, n)) * R, i = Math.min(Math.floor(x), cl.N - 1), k = x - i, j = cl.loop ? (i + 1) % cl.N : Math.min(i + 1, cl.N - 1), a = i * NS, c = j * NS, s = cl.s; Rig.lerp(out, s, a, s, c, k); return out; };
+  const tape = (cl, x, o) => {
+    x = clamp(x, 0, cl.N - 1); const s = cl.s, i = Math.min(Math.floor(x), cl.N - 2), k = x - i, b = i * NS, c = b + NS, a = i ? b - NS : b, d = i < cl.N - 2 ? c + NS : c, k2 = k * k, k3 = k2 * k, wa = -.5 * k3 + k2 - .5 * k, wb = 1.5 * k3 - 2.5 * k2 + 1, wc = -1.5 * k3 + 2 * k2 + .5 * k, wd = .5 * k3 - .5 * k2;
+    for (let j = 0; j < NS; j++) o[j] = s[a + j] * wa + s[b + j] * wb + s[c + j] * wc + s[d + j] * wd;
+    for (let f = FT; f < NS; f += FN) { const p = s[b + f + 11] > .5 && s[c + f + 11] > .5; for (let j = 0; j < 3; j++) if (p) o[f + j] = s[b + f + j]; o[f + 1] = Math.max(0, o[f + 1]); o[f + 7] = s[b + f + 7] + (s[c + f + 7] - s[b + f + 7]) * k; o[f + 11] = p ? 1 : 0; nq(o, f + 3); }
+    for (let q = 3; q < 59; q += 4) nq(o, q); return o; };
+  const nq = (o, i) => { const l = 1 / (Math.sqrt(o[i] * o[i] + o[i + 1] * o[i + 1] + o[i + 2] * o[i + 2] + o[i + 3] * o[i + 3]) || 1); o[i] *= l; o[i + 1] *= l; o[i + 2] *= l; o[i + 3] *= l; };
   const quat = (o, oi, a, ai, b, bi, k) => { const d = a[ai] * b[bi] + a[ai + 1] * b[bi + 1] + a[ai + 2] * b[bi + 2] + a[ai + 3] * b[bi + 3], s = d < 0 ? -k : k, r = 1 - k, x = a[ai] * r + b[bi] * s, y = a[ai + 1] * r + b[bi + 1] * s, z = a[ai + 2] * r + b[bi + 2] * s, w = a[ai + 3] * r + b[bi + 3] * s, l = 1 / (Math.sqrt(x * x + y * y + z * z + w * w) || 1); o[oi] = x * l; o[oi + 1] = y * l; o[oi + 2] = z * l; o[oi + 3] = w * l; };
   /* k of the way along the turn, evenly even if it is a big one; s = which way round (1 or -1) */
   Rig.slerp = (o, oi, a, ai, b, bi, k, s) => { let d = (a[ai] * b[bi] + a[ai + 1] * b[bi + 1] + a[ai + 2] * b[bi + 2] + a[ai + 3] * b[bi + 3]); if (!s) s = d < 0 ? -1 : 1; d = clamp(d * s, -1, 1); if (d > .97) { const r = 1 - k, kk = k * s, x = a[ai] * r + b[bi] * kk, y = a[ai + 1] * r + b[bi + 1] * kk, z = a[ai + 2] * r + b[bi + 2] * kk, w = a[ai + 3] * r + b[bi + 3] * kk, l = 1 / Math.hypot(x, y, z, w); o[oi] = x * l; o[oi + 1] = y * l; o[oi + 2] = z * l; o[oi + 3] = w * l; return; } const t = Math.acos(Math.max(d, -.9995)), n = Math.sin(t), u = Math.sin((1 - k) * t) / n, v = Math.sin(k * t) / n * s, x = a[ai] * u + b[bi] * v, y = a[ai + 1] * u + b[bi + 1] * v, z = a[ai + 2] * u + b[bi + 2] * v, w = a[ai + 3] * u + b[bi + 3] * v, l = 1 / (Math.hypot(x, y, z, w) || 1); o[oi] = x * l; o[oi + 1] = y * l; o[oi + 2] = z * l; o[oi + 3] = w * l; };
@@ -955,17 +962,17 @@
   const MQ = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 6, 7, 8, 9], tmp = new Float32Array(NS);
   Rig.mirror = S => { tmp.set(S); S[0] = -tmp[0]; for (let q = 0; q < NQ; q++) { const a = 3 + q * 4, b = 3 + MQ[q] * 4; S[a] = tmp[b]; S[a + 1] = -tmp[b + 1]; S[a + 2] = -tmp[b + 2]; S[a + 3] = tmp[b + 3]; } for (let s = 0; s < 2; s++) { const a = FT + s * FN, b = FT + (1 - s) * FN; S[a] = -tmp[b]; S[a + 1] = tmp[b + 1]; S[a + 2] = tmp[b + 2]; S[a + 3] = tmp[b + 3]; S[a + 4] = -tmp[b + 4]; S[a + 5] = -tmp[b + 5]; S[a + 6] = tmp[b + 6]; S[a + 7] = tmp[b + 7]; S[a + 8] = -tmp[b + 8]; S[a + 9] = tmp[b + 9]; S[a + 10] = tmp[b + 10]; S[a + 11] = tmp[b + 11]; } return S; };
 
-  /* ---------- captured clips in a file: 'DNM1', length of the list, list as JSON, then 92 bytes for each state ---------- */
+  /* ---------- captured tapes in a file: 'DNM2', length of the list, list as JSON [id, pictures, pictures a beat, picture of beat 0], then 92 bytes for each picture ---------- */
   const BYTES = 92, pq = (dv, o, a, i) => { let m = 0, l = 1 / (Math.hypot(a[i], a[i + 1], a[i + 2], a[i + 3]) || 1); for (let k = 1; k < 4; k++) if (Math.abs(a[i + k]) > Math.abs(a[i + m])) m = k; if (a[i + m] < 0) l = -l; let v = m; for (let k = 0; k < 4; k++) if (k !== m) v = v * 1024 + Math.round((a[i + k] * l * Math.SQRT2 * .5 + .5) * 1023); dv.setUint32(o, v >>> 0, true); };
   const uq = (dv, o, a, i) => { let v = dv.getUint32(o, true), s = 0; const m = Math.floor(v / 1073741824); for (let k = 3; k >= 0; k--) if (k !== m) { const x = ((v % 1024) / 1023 - .5) * Math.SQRT2; v = Math.floor(v / 1024); a[i + k] = x; s += x * x; } a[i + m] = Math.sqrt(Math.max(0, 1 - s)); };
   Rig.pack = clips => {
-    const head = new TextEncoder().encode(JSON.stringify(clips.map(c => [c.id, c.beats, c.loop ? 1 : 0, c.N]))), pad = (4 - (head.length % 4)) % 4, n = clips.reduce((a, c) => a + c.N, 0), buf = new ArrayBuffer(8 + head.length + pad + n * BYTES), dv = new DataView(buf), u8 = new Uint8Array(buf); dv.setUint32(0, 0x314d4e44, true); dv.setUint32(4, head.length + pad, true); u8.fill(32, 8, 8 + head.length + pad); u8.set(head, 8); let o = 8 + head.length + pad;
+    const head = new TextEncoder().encode(JSON.stringify(clips.map(c => [c.id, c.N, +c.R.toFixed(6), +c.o.toFixed(4)]))), pad = (4 - (head.length % 4)) % 4, n = clips.reduce((a, c) => a + c.N, 0), buf = new ArrayBuffer(8 + head.length + pad + n * BYTES), dv = new DataView(buf), u8 = new Uint8Array(buf); dv.setUint32(0, 0x324d4e44, true); dv.setUint32(4, head.length + pad, true); u8.fill(32, 8, 8 + head.length + pad); u8.set(head, 8); let o = 8 + head.length + pad;
     for (const c of clips) for (let i = 0; i < c.N; i++) { const b = i * NS, s = c.s, w = v => { dv.setInt16(o, clamp(Math.round(v * 16000), -32767, 32767), true); o += 2; }, e = v => { dv.setInt8(o, clamp(Math.round(v * 100), -127, 127)); o += 1; }; for (let k = 0; k < 3; k++) w(s[b + k]); for (let q = 0; q < NQ; q++) { pq(dv, o, s, b + 3 + q * 4); o += 4; } for (let f = 0; f < 2; f++) { const g = b + FT + f * FN; for (let k = 0; k < 3; k++) w(s[g + k]); pq(dv, o, s, g + 3); o += 4; for (const k of [7, 8, 9, 10, 11]) e(s[g + k]); } }
     return buf;
   };
   Rig.unpack = buf => {
-    const dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x314d4e44) throw new Error('moves'); const n = dv.getUint32(4, true), list = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), out = {}; let o = 8 + n;
-    for (const [id, beats, loop, N] of list) { const s = new Float32Array(N * NS); for (let i = 0; i < N; i++) { const b = i * NS, w = () => { o += 2; return dv.getInt16(o - 2, true) / 16000; }; for (let k = 0; k < 3; k++) s[b + k] = w(); for (let q = 0; q < NQ; q++) { uq(dv, o, s, b + 3 + q * 4); o += 4; } for (let f = 0; f < 2; f++) { const g = b + FT + f * FN; for (let k = 0; k < 3; k++) s[g + k] = w(); uq(dv, o, s, g + 3); o += 4; for (const k of [7, 8, 9, 10, 11]) { s[g + k] = dv.getInt8(o) / 100; o += 1; } } } out[id] = { id, beats, loop: !!loop, N, s, hands: [], faces: [] }; }
+    const dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x324d4e44) throw new Error('moves'); const n = dv.getUint32(4, true), list = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, n))), out = {}; let o = 8 + n;
+    for (const [id, N, R, off] of list) { const s = new Float32Array(N * NS); for (let i = 0; i < N; i++) { const b = i * NS, w = () => { o += 2; return dv.getInt16(o - 2, true) / 16000; }; for (let k = 0; k < 3; k++) s[b + k] = w(); for (let q = 0; q < NQ; q++) { uq(dv, o, s, b + 3 + q * 4); o += 4; } for (let f = 0; f < 2; f++) { const g = b + FT + f * FN; for (let k = 0; k < 3; k++) s[g + k] = w(); uq(dv, o, s, g + 3); o += 4; for (const k of [7, 8, 9, 10, 11]) { s[g + k] = dv.getInt8(o) / 100; o += 1; } } } for (const q of [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51, 55, FT + 3, FT + FN + 3]) for (let i = 1; i < N; i++) { const a = i * NS + q, b = a - NS; if (s[a] * s[b] + s[a + 1] * s[b + 1] + s[a + 2] * s[b + 2] + s[a + 3] * s[b + 3] < 0) for (let k = 0; k < 4; k++) s[a + k] = -s[a + k]; } out[id] = { id, tape: true, N, R, o: off, s }; }
     return out;
   };
 
@@ -991,7 +998,7 @@
   const REST = (skel, i) => { const c = skel._r || (skel._r = {}); return c[i] || (c[i] = Q.from([], [skel.off[i * 3], skel.off[i * 3 + 1], skel.off[i * 3 + 2]], [0, -1, 0])); };   // bone direction -> straight down
 })();
 /* ==== src/core/42-moves.js ==== */
-/* The dance moves, written as keys on beats: [beat, { what changes }]. What a key does not say stays as it was. Numbers: see DN.Rig (41-rig.js).
+/* Moves of our own, written as keys on beats: [beat, { what changes }]. What a key does not say stays as it was. Numbers: see DN.Rig (41-rig.js).
    L R = arms [side out, up, forward] in arm lengths from the shoulder (or from 'hip' 'head' 'chest' in metres), A = both; l r = feet [side out, forward, toes out, lift, heel], F = both; w = weight -1 right foot .. 1 left foot; h = hands.
    DN.MOVES[id] = { id, beats, e: energy 1..3, tag, use: 'v'erse 'p're 'c'horus 'b'reak 'i'ntro 'o'utro, ... } */
 (function () {
@@ -1018,7 +1025,7 @@
   const on = (a, o) => ({ ...(Array.isArray(a) ? { at: a } : a), ...o });
   DN.ARMS = A;
 
-  /* ==== grooves for the verse ==== */
+  /* ==== simple steps of our own: danced when the file with the taped dances cannot be had ==== */
   add('bounce', { beats: 4, e: 1, tag: 'groove', use: 'vio', d: .5, bounce: [.05, 1] }, mm(2, [
     [0, { F: [.15, 0, 14], w: .45, yaw: 10, cy: 6, cr: -5, roll: 4, y: -.03, L: { at: [.3, -.52, .42], e: [.9, -.3, -.7] }, R: { at: [.36, -.6, -.05], e: [.9, 0, -.8] }, h: 'relax', ny: 6, nr: 4, face: { fun: .4 } }],
     [1, { w: .55, cr: -8, L: { at: [.34, -.44, .46], e: [.9, -.2, -.7] }, nr: 7 }]]));
@@ -1032,297 +1039,143 @@
     [1, { R: { at: [.62, -.1, .55], p: 'down', w: -15 }, ny: -14 }],
     [2, { R: { at: [.74, .42, .3], p: 'front', w: 20 }, ny: -16, nr: 5 }],
     [3, { R: { at: [.35, .62, .3], e: [1, -.3, 0], p: 'front', w: -10 }, ny: -4, nr: -4 }]]));
-  add('shoulders', { e: 1, tag: 'pop groove', use: 'vi', bounce: [.03, 1], d: .3 }, mm(4, [
-    [0, { F: [.16, 0, 16], w: .3, y: -.05, sl: 20, sr: -6, cr: -7, cy: 8, A: A.low, h: 'relax', ny: 10, nr: 5 }],
-    [1, { sl: -6, sr: 20, cr: 7, cy: -8, w: -.3, ny: -4, nr: -5 }],
-    [2, { sl: 20, sr: -6, cr: -8, cy: 10, w: .4, R: { at: [-.32, -.05, .42], e: [.9, -.1, .3], p: 'down' }, h: ['relax', 'open'], ny: 14 }],
-    [2.5, { R: { at: [-.5, .16, .42], e: [.9, 0, .3], p: 'down', w: -20 }, sl: 8 }],
-    [3, { R: { at: [.45, -.35, .5] }, sl: 0, sr: 10, cr: 4, cy: -4, h: 'relax', ny: 0, face: { fun: .6 } }]]));
-  add('march', { beats: 4, e: 1, tag: 'step', use: 'vip', bounce: [.03, 1], d: .5, step: .6 }, mm(2, [
-    [0, { l: [.09, .05, 8], r: [.1, -.02, 10], w: .8, y: -.03, yaw: -7, cy: 12, L: { at: [.3, -.5, .1], e: [.6, -.2, -1] }, R: { at: [.08, -.3, .62], e: [.8, -.6, -.4] }, h: 'fist', ny: 0, roll: 3 }],
-    [.5, { r: [.09, .1, 6, .1, 24] }], [1, { r: [.09, .05, 8], l: [.1, -.02, 10], w: -.8, yaw: 7, cy: -12, roll: -3, R: { at: [.3, -.5, .1], e: [.6, -.2, -1] }, L: { at: [.08, -.3, .62], e: [.8, -.6, -.4] } }], [1.5, { l: [.09, .1, 6, .1, 24] }]]));
   add('heels', { e: 1, tag: 'step', use: 'vi', bounce: [.035, 1], d: .4 }, mm(4, [
     [0, { l: [.16, .2, 24, 0, -24], r: [.1, 0, 14], w: -.75, y: -.07, cp: 7, cy: -8, L: { at: [.62, -.45, .5], p: 'up' }, R: { at: [.5, -.5, .3], p: 'up' }, h: 'open', ny: 10, nr: 4 }],
     [1, { l: [.1, 0, 14], w: 0, y: -.03, cp: 0, cy: 0, A: A.cross, h: 'fist', ny: 0, nr: 0 }],
     [2, { r: [.16, .2, 24, 0, -24], w: .75, y: -.07, cp: 7, cy: 8, A: { at: [.6, -.46, .42], p: 'up' }, h: 'open', ny: -10, face: { joy: .5 } }],
     [3, { r: [.1, 0, 14], w: 0, y: -.03, cp: 0, cy: 0, L: A.clap, R: A.clap, ny: 0 }]]));
-  add('snap', { e: 1, tag: 'groove', use: 'vo', bounce: [.03, 1], d: .36 }, mm(4, [
-    [0, { l: [.12, .02, 12], r: [-.16, -.12, 34, 0, 30], w: .7, y: -.06, yaw: 12, cy: 6, cr: -6, L: { at: [.55, -.72, .1] }, R: { at: [.42, -.78, .2] }, h: 'relax', ny: 16, np: 6 }],
-    [1, { L: { at: [.42, -.34, .42], e: [.9, -.4, -.4] }, R: { at: [.35, -.36, .5], e: [.9, -.4, -.4] }, h: 'fist', y: -.02, sl: 8, sr: 8, np: -4 }],
-    [2, { r: [.2, 0, 16], w: -.5, yaw: -6, cy: -8, cr: 6, y: -.06, L: { at: [.3, -.8, .2] }, R: { at: [.78, -.5, .1] }, h: 'relax', ny: -12, np: 5 }],
-    [3, { l: [.14, 0, 14], w: 0, y: -.02, yaw: 0, cy: 0, cr: 0, A: { at: [.42, -.34, .42], e: [.9, -.4, -.4] }, h: 'fist', sl: 10, sr: 10, ny: 0, np: -4, face: { fun: .5 } }]]));
-  add('point', { e: 1, tag: 'pop', use: 'vp', bounce: [.03, 1], d: .32 }, mm(4, [
-    [0, { l: [.2, .05, 16], r: [.18, -.05, 22], w: .5, y: -.08, yaw: -14, cy: -12, cr: -5, R: { at: [-.05, -.12, .95], e: [1, -.4, 0], p: 'down' }, L: A.hip, h: ['relax', 'point'], ny: 0, nr: -7, face: { fun: .8 } }],
-    [1, { R: { at: [.1, -.3, .5], e: [.8, -.5, -.6] }, sr: 8, y: -.04, yaw: -4, cy: 0, nr: 0 }],
-    [2, { R: { at: [.66, .1, .7], p: 'down' }, yaw: 6, cy: 10, cr: 4, w: -.3, y: -.08, ny: -16, nr: 6 }],
-    [3, { R: up('head', [.1, .1, .1], [1, -.4, .1], { p: 'in' }), yaw: 0, cy: 0, w: 0, h: ['relax', 'peace'], ny: 0, nr: -9, y: -.04, face: { joy: .8, blinkR: 1 } }]]));
-  add('onehand', { e: 1, tag: 'wave sway', use: 'vo', flow: 1, bounce: [.025, 1] }, mm(4, [
-    [0, { F: [.15, 0, 14], w: -.5, y: -.05, cr: 6, L: { at: [.2, -.35, .6], p: 'down', w: 20 }, R: A.low, h: 'open', ny: 12 }],
-    [1, { w: 0, cr: 0, cy: 6, L: { at: [.65, .02, .62], p: 'down', w: 30 }, ny: 20 }],
-    [2, { w: .5, cr: -8, cy: 12, L: { at: [.88, .3, .25], p: 'down', w: -35 }, sl: 10, ny: 26, nr: 5 }],
-    [3, { w: .2, cr: -3, cy: 4, L: { at: [.6, -.3, .5], p: 'down', w: 15 }, sl: 0, ny: 8, nr: 0 }]]));
-  add('stroll', { e: 1, tag: 'step', use: 'vi', bounce: [.025, 1], d: .55, step: .7 }, [
-    [0, { l: [.05, .14, 6], r: [.1, 0, 12, 0, 20], w: .8, y: -.03, yaw: -6, roll: 5, cy: 8, L: { at: [.24, -.88, -.15] }, R: { at: [.18, -.75, .4] }, h: 'relax', ny: 4 }],
-    [1, { r: [.05, .3, 6], l: [.05, .14, 10, 0, 22], w: -.8, yaw: 6, roll: -5, cy: -8, R: { at: [.24, -.88, -.15] }, L: { at: [.18, -.75, .4] }, ny: -4 }],
-    [2, { l: [.12, .3, 10], w: .2, yaw: 0, roll: 0, cy: 0, y: -.06, A: { at: [.34, -.4, .5], e: [.8, -.4, -.6] }, h: 'open', sl: 8, sr: 8 }],
-    [3, { L: A.hip, R: { at: [.4, .2, .5], e: [.9, -.6, 0], p: 'back' }, w: .55, cr: -7, nr: 6, y: -.04, h: ['relax', 'point'], face: { fun: .6 } }],
-    [4, { r: [.1, .16, 8], l: [.1, .3, 8, 0, 8], w: -.8, yaw: 7, roll: -4, cr: 0, nr: 0, cy: -8, L: { at: [.18, -.75, .4] }, R: { at: [.24, -.88, -.15] }, h: 'relax', y: -.05 }],
-    [5, { l: [.08, 0, 8], w: .8, yaw: -7, roll: 4, cy: 8, R: { at: [.18, -.75, .4] }, L: { at: [.24, -.88, -.15] } }],
-    [6, { r: [.13, 0, 12], w: 0, yaw: 0, roll: 0, cy: 0, A: A.clap, h: 'open', y: -.07 }],
-    [7, { A: { at: [.62, -.35, .5], p: 'up' }, y: -.03, np: -5, face: { joy: .7 } }]]);
-
-  /* ==== before the chorus: something builds ==== */
-  add('rolls', { e: 2, tag: 'groove', use: 'p', bounce: [.035, 1], d: .5, snap: .2 }, (() => { const k = []; for (let i = 0; i < 16; i++) { const t = i / 2, lift = Math.min(1, t / 6), s = i % 2 ? 1 : -1, at = (h, f) => up('chest', [.0, -.09 + lift * .1 + h * .06, .26 + f * .06], [1, -.15, .1], { p: 'back' }); const o = { L: at(s, 1), R: at(-s, -1) }; if (i % 4 === 0) Object.assign(o, { F: [.17, 0, 15], w: i % 8 ? -.55 : .55, y: -.13 + lift * .1, cr: i % 8 ? 6 : -6, cy: i % 8 ? -8 : 8, h: 'fist', ny: 0, np: 4 - lift * 14, nr: i % 8 ? -5 : 5 }); if (i === 15) { o.L = A.V; o.R = A.V; o.h = 'open'; o.y = .01; o.np = -12; o.face = { joy: 1 }; } k.push([t, o]); } return k; })());
-  add('rise', { e: 2, tag: 'wave', use: 'pb', flow: 1 }, [
-    [0, { F: [.24, 0, 24], w: -.3, y: -.3, cp: 26, A: { at: [.2, -.8, .5], p: 'up' }, h: 'open', np: 14, ny: 0 }],
-    [2, { y: -.2, cp: 12, w: .3, A: { at: [.72, -.45, .45], p: 'up' }, np: 4 }],
-    [4, { y: -.1, cp: 0, w: -.2, A: { at: [.9, .1, .3], p: 'up' }, np: -4 }],
-    [6, { y: -.02, cp: -8, w: 0, A: A.V, sl: 6, sr: 6, np: -14, face: { a: .5, joy: .4 } }],
-    [7, { y: -.1, cp: 4, A: A.crown, sl: 0, sr: 0, np: 4, f: 0, face: { joy: .7 } }]]);
-  add('armwave', { e: 2, tag: 'wave pop', use: 'pvb', bounce: [.02, 1], d: .5, fx: [['arms', 0, 3.4, 1, 1], ['arms', 4, 3.4, 1, -1]] }, [
-    [0, { F: [.19, 0, 18], w: -.6, y: -.08, L: A.T, R: A.T, h: 'open', ny: -30, cr: 4, roll: -3 }], [1.7, { w: 0, ny: 0, cr: 0, roll: 0, f: 1 }], [3.4, { w: .6, ny: 30, cr: -4, roll: 3, f: 1 }],
-    [4, { y: -.1, face: { fun: .6 } }], [5.7, { w: 0, ny: 0, cr: 0, roll: 0, f: 1, y: -.08 }], [7.4, { w: -.6, ny: -30, cr: 4, roll: -3, f: 1 }]]);
-  add('bodywave', { e: 2, tag: 'wave', use: 'pvb', d: .5, bounce: [.012, 1], fx: [['wave', 0, 2.8, 1.7], ['wave', 4, 2.8, 1.7]] }, mm(4, [
-    [0, { l: [.17, .04, 16], r: [.17, -.04, 20], w: 0, y: -.07, yaw: 24, cy: 6, A: { at: [.34, -.78, .1] }, h: 'relax', ny: -4 }],
-    [1.5, { L: { at: [.3, -.7, .4] }, R: { at: [.3, -.7, .4] }, f: 1 }],
-    [2.6, { L: A.hipb, R: { at: [.3, -.62, .45] }, w: .4, cr: -6, f: 1 }],
-    [3, { r: [.1, .02, 16], L: up('head', [.09, .13, .05], [1, .2, .1], { p: 'in' }), R: A.low, w: .7, y: -.04, nr: -8, h: ['open', 'relax'], face: { fun: .7 } }]]));
-  add('clapup', { beats: 4, e: 2, tag: 'step', use: 'pco', bounce: [.05, 1], d: .36 }, mm(2, [
-    [0, { l: [.28, 0, 16], r: [.12, 0, 12], w: .7, y: -.08, A: { at: [.72, .42, .2], p: 'in' }, h: 'open', cr: -5, ny: 0 }],
-    [1, { r: [-.06, .02, 14, 0, 18], w: .75, y: -.02, A: A.clapup, cr: 3, np: -6, nr: 4, face: { joy: .9 } }]]));
-  add('shimmy', { e: 2, tag: 'latin', use: 'pc', bounce: [.03, 1], d: .4, fx: [['shimmy', 0, 1.8, 1], ['shimmy', 4, 1.8, 1]] }, mm(4, [
-    [0, { l: [.26, .06, 18], r: [.15, 0, 16], w: .6, y: -.12, cp: 12, A: { at: [.72, -.42, .35], p: 'front', w: -20 }, h: 'open', np: -8, nr: 5, face: { joy: .8 } }],
-    [2, { l: [.13, 0, 14], w: 0, y: -.03, cp: -4, cy: -10, yaw: -8, L: A.hip, R: { at: [.35, .86, .1], e: [1, -.2, 0], p: 'front' }, np: -4, nr: -6 }],
-    [3, { cy: 8, yaw: 10, w: -.6, roll: -6, y: -.05, R: A.nape, nr: 6 }]]));
-  add('stomp', { beats: 4, e: 2, tag: 'groove', use: 'pcb', d: .26, bounce: [.045, 1], step: .45 }, mm(2, [
-    [0, { l: [.3, .02, 22], r: [.2, 0, 18], w: .45, y: -.14, cr: -8, cp: 6, L: { at: [.42, .62, .2], e: [1, -.2, 0] }, R: { at: [.4, -.42, .3], e: [1, .1, -.3] }, h: 'fist', nr: 5, np: 4, face: { joy: .5, a: .4 } }],
-    [.5, { l: [.26, .06, 14, .13, 18], w: -.55, y: -.06 }], [1, { l: [.28, .02, 22], y: -.14, L: { at: [.44, .72, .16], e: [1, -.2, 0] }, w: .35 }], [1.5, { r: [.26, .06, 14, .13, 18], w: .55, y: -.06, L: { at: [.4, .1, .4] }, R: { at: [.4, .1, .4] } }]]));
-  add('reach', { e: 2, tag: 'step', use: 'p', d: .4, bounce: [.035, 1] }, mm(4, [
-    [0, { l: [.32, 0, 24], r: [.2, 0, 14, 0, 14], w: .75, y: -.1, cr: -12, roll: 3, L: { at: [.68, .72, .15], p: 'front' }, R: A.hip, h: ['open', 'relax'], ny: 24, np: -12 }],
-    [1, { L: { at: [.36, -.1, .55], e: [.9, -.3, 0] }, w: .3, cr: -2, y: -.05, h: ['fist', 'relax'], np: 0, ny: 8 }],
-    [2, { l: [.2, 0, 14, 0, 14], r: [.32, 0, 24], w: -.75, y: -.1, cr: 12, roll: -3, R: { at: [.68, .72, .15], p: 'front' }, L: A.hip, h: ['relax', 'open'], ny: -24, np: -12 }],
-    [3, { l: [.15, 0, 14], r: [.15, 0, 14], w: 0, y: -.12, cr: 0, roll: 0, A: A.heart, h: 'open', ny: 0, np: 8, face: { joy: .5 } }]]));
-
-  /* ==== chorus: signature moves ==== */
-  add('neon', { e: 3, tag: 'pop', use: 'c', sig: 1, bounce: [.04, 1], d: .3 }, mm(4, [
-    [0, { l: [.36, 0, 28], r: [.2, -.02, 16, 0, 12], w: .65, y: -.15, cr: -10, cy: -6, L: A.hip, R: { at: [-.42, .8, .3], e: [.8, .1, .4], p: 'front' }, h: ['relax', 'point'], ny: 22, np: -14, face: { joy: 1 } }],
-    [1, { R: { at: [.66, -.7, .15], p: 'in' }, cr: 10, cy: 6, w: .2, y: -.1, ny: -20, np: 10 }],
-    [2, { l: [.13, 0, 14], r: [.13, 0, 14], w: 0, y: -.12, cr: 0, cy: 0, A: A.cross, h: 'fist', ny: 0, np: 10, cp: 8 }],
-    [2.5, { np: 6 }],
-    [3, { A: A.V, h: 'open', y: -.01, cp: -8, np: -8, sl: 6, sr: 6, face: { joy: 1, a: .5 } }],
-    [3.5, { A: { at: [.62, .3, .3], e: [1, -.4, 0] }, y: -.06, cp: 0, sl: 0, sr: 0, np: 0 }]]));
-  add('heartbeat', { e: 3, tag: 'pop sway', use: 'c', sig: 1, d: .3, bounce: [.035, 1] }, mm(4, [
-    [0, { l: [.24, 0, 18], r: [.14, 0, 14], w: .7, y: -.08, cr: -8, roll: 6, A: A.heart, h: 'heart', iz: .03, nr: 9, ny: 0, face: { joy: .9 } }],
-    [.5, { iz: -.02, y: -.05 }], [1, { iz: .05, A: up('chest', [.045, -.01, .31], [1, -.3, .1], { p: 'back' }), y: -.09 }],
-    [2, { l: [.16, 0, 14], w: -.7, cr: 9, roll: -6, iz: 0, L: { at: [.86, .3, .4], p: 'up' }, R: A.heart, h: ['open', 'open'], ny: 24, nr: -4, y: -.1 }],
-    [3, { w: 0, cr: 0, roll: 0, A: A.crown, h: 'open', y: -.03, ny: 0, nr: 0, np: -5, face: { joy: 1, i: .3 } }]]));
-  add('wings', { e: 3, tag: 'wave step', use: 'c', sig: 1, d: .5, bounce: [.035, 1] }, mm(4, [
-    [0, { l: [.42, .02, 34], r: [.26, 0, 14, 0, 16], w: .7, y: -.2, cr: -12, cy: 8, L: { at: [.95, .2, .15], p: 'down' }, R: { at: [.72, .66, .1], p: 'front' }, h: 'open', ny: 28, np: -4, face: { joy: .9 } }],
-    [1, { L: { at: [.7, -.62, .25], p: 'down' }, R: { at: [.96, .1, .2], p: 'down' }, w: .4, cr: -2, y: -.12, ny: 6, f: 1 }],
-    [2, { l: [.12, 0, 12], r: [.14, 0, 14], w: 0, y: -.1, cr: 0, cy: 0, cp: 12, A: { at: [-.14, -.62, .55], e: [1, 0, 0], p: 'back' }, ny: 0, np: 12 }],
-    [3, { y: .0, cp: -9, A: { at: [.8, .56, .02], p: 'up' }, np: -14, sl: 5, sr: 5, F: [.12, 0, 12, 0, 16] }]]));
-  add('hammer', { e: 3, tag: 'groove', use: 'c', sig: 1, d: .34, bounce: [.06, 1] }, mm(4, [
-    [0, { l: [.3, 0, 22], r: [.24, 0, 20], w: .5, y: -.16, cr: -9, cy: 14, L: { at: [.62, .52, .3], e: [1, -.2, 0] }, R: { at: [.02, -.16, .56], e: [1, .1, .2] }, h: 'fist', ny: 10, nr: 6, face: { joy: .9, a: .3 } }],
-    [1, { w: -.5, cr: 9, cy: -14, R: { at: [.62, .52, .3], e: [1, -.2, 0] }, L: { at: [.02, -.16, .56], e: [1, .1, .2] }, ny: -10, nr: -6 }],
-    [2, { w: .5, cr: -9, cy: 14, L: { at: [.62, .52, .3], e: [1, -.2, 0] }, R: { at: [.02, -.16, .56], e: [1, .1, .2] }, ny: 10, nr: 6 }],
-    [2.5, { w: .1, y: -.1, A: { at: [.3, .1, .5], e: [1, -.2, 0] }, cr: 0, cy: 0, ny: 0, nr: 0 }],
-    [3, { r: [.24, .22, 6, .2, 10], w: .8, y: -.08, A: { at: [.42, -.5, .35], e: [1, .1, -.4] }, cp: 8, np: -4 }],
-    [3.5, { r: [.24, 0, 20], w: 0, y: -.12, cp: 0, A: { at: [.3, .1, .5], e: [1, -.2, 0] } }]]));
-  add('frame', { e: 3, tag: 'pop', use: 'cb', sig: 1, d: .22, sex: 'f', bounce: [.025, 1] }, mm(4, [
-    [0, { l: [.2, .03, 18], r: [.15, -.02, 20], w: .6, y: -.07, roll: 7, cr: -9, L: A.fan, R: up('chest', [.05, .0, .2], [1, -.2, .2], { p: 'down' }), h: 'open', nr: 8, ny: -8, face: { fun: .8 } }],
-    [.5, { L: { at: [.9, .26, .3], p: 'front', w: -20 } }],
-    [1, { L: up('head', [.16, .2, -.01], [1, .15, 0], { p: 'down' }), R: up('chest', [.04, .03, .2], [1, -.3, .2], { p: 'down' }), w: -.6, roll: -7, cr: 9, nr: -9, ny: 10 }],
-    [2, { L: { at: [.14, .96, .1], p: 'in' }, R: { at: [-.12, .02, .5], e: [1, 0, .2], p: 'down' }, w: .6, roll: 7, cr: -6, y: -.05, nr: 4, ny: 0, np: -8 }],
-    [2.5, { L: A.goal, R: A.goaldn }],
-    [3, { L: A.nape, R: A.hip, w: -.6, roll: -8, cr: 10, y: -.08, np: 0, nr: -6, ny: 14, h: ['open', 'relax'], face: { fun: .6, blinkL: 1 } }]]));
-  add('skyfist', { e: 3, tag: 'jump', use: 'co', sig: 1, d: .3, fx: [['jump', 0.25, .62, .13], ['jump', 1.25, .62, .13], ['jump', 4.25, .62, .13], ['jump', 5.25, .62, .13]] }, mm(4, [
-    [0, { F: [.17, 0, 16], w: 0, y: -.08, L: { at: [.4, -.3, .4], e: [1, 0, -.4] }, R: { at: [.3, .3, .45], e: [1, -.3, 0] }, h: 'fist', cy: 8, ny: 0, np: 0, face: { joy: 1, a: .6 } }],
-    [.5, { R: { at: [.22, .95, .15] }, cy: -10, np: -14 }],
-    [1, { y: -.09, R: { at: [.3, .3, .45], e: [1, -.3, 0] }, cy: 8, np: 0 }],
-    [1.5, { R: { at: [.22, .95, .15] }, cy: -10, np: -14 }],
-    [2, { l: [.34, 0, 26], r: [.24, 0, 18, 0, 10], w: .6, y: -.17, cy: 0, cr: -9, R: { at: [.95, .3, .2], p: 'down' }, L: { at: [.3, -.2, .5], e: [1, 0, -.2] }, h: ['fist', 'point'], ny: -24, np: -4, face: { joy: .8 } }],
-    [3, { l: [.17, 0, 16], r: [.17, 0, 16], w: 0, y: -.1, cr: 0, A: A.clap, h: 'open', ny: 0, np: 4 }]]));
-  add('lasso', { beats: 8, e: 3, tag: 'groove', use: 'c', sig: 1, d: .4, bounce: [.06, .5, 0, 1] }, mm(4, (() => { const k = []; for (let i = 0; i < 6; i++) { const a = i / 2 * Math.PI; k.push([i / 2, { R: { at: [.22 + .3 * Math.cos(a), .84, .08 + .26 * Math.sin(a)], e: [1, 0, -.1], p: 'front', w: 12 }, f: 1, ...(i % 2 ? {} : { F: [.22, 0, 22], w: i % 4 ? -.55 : .55, y: -.13, L: { at: [.36, -.38, .5], e: [1, -.1, -.4] }, h: 'fist', cr: i % 4 ? 6 : -6, cy: i % 4 ? -7 : 7, ny: i % 4 ? -10 : 10, np: -4, face: { joy: 1, o: .4 } }) }]); } k.push([3, { R: { at: [.2, .1, .92], p: 'down' }, h: ['fist', 'point'], y: -.18, w: 0, cr: 0, cy: -10, yaw: 0, ny: 0, np: 2, cp: 6 }]); return k; })()));
-  add('xjump', { e: 3, tag: 'jump step', use: 'cb', d: .34, step: .4, fx: [['jump', .6, .4, .07, .01, 14], ['jump', 1.6, .4, .07, .01, 14], ['jump', 2.6, .4, .07, .01, 14], ['jump', 4.6, .4, .07, .01, 14], ['jump', 5.6, .4, .07, .01, 14], ['jump', 6.6, .4, .07, .01, 14]] }, mm(4, [
-    [0, { F: [.28, 0, 26], w: 0, y: -.13, A: { at: [.8, -.36, .3], p: 'down' }, h: 'open', ny: 0, face: { joy: .9 } }],
-    [1, { l: [-.07, .07, 12], r: [-.07, -.06, 14], y: -.06, A: A.cross, h: 'fist', cp: 5, yaw: 10 }],
-    [2, { F: [.28, 0, 26], y: -.14, yaw: 0, cp: 0, A: { at: [.75, .5, .2], p: 'front' }, h: 'open', np: -6 }],
-    [3, { l: [.12, 0, 14], r: [.12, -.02, 14, .32, 40], w: 1, y: -.06, L: up('hip', [-.12, -.02, -.16], [.9, 0, -.6]), R: { at: [.6, .76, .1] }, cr: -8, ny: -10, np: 0 }]]));
-  add('runman', { beats: 4, e: 3, tag: 'house step', use: 'cbp', slide: 1, d: .3, step: .3, bounce: [.045, .5, .25, 1] }, mm(2, [
-    [0, { l: [.1, .2, 8], r: [.1, -.2, 10, 0, 28], w: 0, y: -.1, cp: 9, A: { at: [.24, -.42, .5], e: [.7, -.5, -.8] }, h: 'fist', ny: 0, np: -4, face: { joy: .7 } }],
-    [.5, { l: [.1, .02, 8], r: [.11, .16, 6, .26, 22], w: 1, y: -.05, cp: 3, A: { at: [.12, -.12, .62], e: [.9, -.4, -.4] } }],
-    [1, { l: [.1, -.2, 10, 0, 28], r: [.1, .2, 8], w: 0, y: -.1, cp: 9, A: { at: [.24, -.42, .5], e: [.7, -.5, -.8] } }],
-    [1.5, { r: [.1, .02, 8], l: [.11, .16, 6, .26, 22], w: -1, y: -.05, cp: 3, A: { at: [.12, -.12, .62], e: [.9, -.4, -.4] } }]]));
-  add('shuffle', { beats: 4, e: 3, tag: 'house step', use: 'cb', slide: 1, d: .3, step: .32, bounce: [.04, .5, .25, 1] }, mm(2, [
-    [0, { l: [.16, 0, 48], r: [.16, 0, -26], w: .3, y: -.08, L: { at: [.55, -.55, .3] }, R: { at: [.32, -.5, .5] }, h: 'relax', yaw: 6, cy: -6, ny: 0, cr: -4 }],
-    [.5, { l: [.16, 0, -18], r: [.24, .04, 16, .16, 10], w: .95, y: -.04, L: { at: [.62, -.2, .5] }, R: { at: [.65, -.35, .3] } }],
-    [1, { l: [.16, 0, 44], r: [.12, 0, -20], w: .3, y: -.08, yaw: 0, cy: 6, cr: 4, L: { at: [.4, -.55, .45] }, R: { at: [.6, -.5, .2] } }],
-    [1.5, { l: [.16, 0, 10], r: [.14, .14, 4, .2, 16], w: .95, y: -.03, A: { at: [.45, -.3, .5] }, face: { joy: .7 } }]]));
-  add('kicks', { e: 3, tag: 'step', use: 'c', d: .32, step: .4, bounce: [.035, 1] }, mm(4, [
-    [0, { r: [.12, .42, 8, .3, 30], l: [.11, 0, 20], w: .95, y: -.06, cp: -4, cy: 12, L: { at: [.2, .05, .8], p: 'down' }, R: { at: [.62, -.35, -.3] }, h: 'fist', ny: 0, face: { joy: .8 } }],
-    [.5, { r: [.13, -.06, 14, .02, 30], w: .3, y: -.05, cy: 0, A: { at: [.3, -.3, .55] } }],
-    [1, { r: [.14, -.04, 16], l: [.16, .02, 16], w: -.4, y: -.1, cr: 5, L: { at: [.6, -.3, .4] }, R: { at: [.6, -.3, .4] }, h: 'open' }],
-    [2, { l: [.3, 0, 24], r: [.2, 0, 14], w: .6, y: -.13, cr: -10, L: { at: [.92, .36, .1], p: 'down' }, R: { at: [.2, -.35, .6] }, ny: 20, h: ['open', 'fist'] }],
-    [3, { l: [.14, 0, 16], r: [.14, 0, 16], w: 0, cr: 0, y: -.05, L: A.hip, R: A.hip, h: 'relax', ny: 0, nr: 6 }]]));
-  add('vine', { e: 2, tag: 'step', use: 'cvp', d: .42, step: .6, bounce: [.03, 1] }, mm(4, [
-    [0, { l: [.34, 0, 16], r: [.08, 0, 12], w: .8, x: -.02, y: -.07, yaw: 8, L: { at: [.7, -.42, .3], p: 'down' }, R: { at: [.1, -.4, .62] }, h: 'open', ny: 12, cr: -4 }],
-    [1, { r: [-.42, -.1, 20], w: -.5, yaw: -10, y: -.08, L: { at: [.2, -.4, .6] }, R: { at: [.55, -.55, .1] }, cr: 3 }],
-    [2, { l: [.6, 0, 16], w: .8, yaw: 6, y: -.08, L: { at: [.7, -.42, .3], p: 'down' }, R: { at: [.1, -.4, .62] }, cr: -5 }],
-    [3, { r: [-.4, .04, 20, .06, 20], w: 1, y: -.02, yaw: 0, A: A.clap, cr: 6, nr: -6, ny: -10, face: { joy: .8 } }]].map(([t, k]) => { const o = { ...k }; return [t, { ...o, x: (o.x || 0) - .24 + (t === 3 ? 0 : 0) }]; })));
-  add('squad', { e: 3, tag: 'pop', use: 'cb', sig: 1, d: .24, bounce: [.03, 1] }, mm(4, [
-    [0, { F: [.24, 0, 24], w: 0, y: -.14, A: A.goal, h: 'fist', ny: 0, np: 0 }],
-    [.5, { L: A.goaldn, R: A.goal }], [1, { L: A.goal, R: A.goaldn, w: .4, cr: -6, ny: 10 }],
-    [2, { A: A.fwd, h: 'fist', w: 0, cr: 0, cp: 9, y: -.17, ny: 0, np: -4 }],
-    [3, { L: { at: [.96, .1, .1], p: 'down' }, R: up('chest', [-.06, .15, .19], [1, 0, .2], { p: 'down' }), cp: 0, cy: 10, w: .7, y: -.16, l: [.36, 0, 30], cr: -8, ny: 34, face: { fun: .6 } }],
-    [3.5, { l: [.24, 0, 24], w: 0, y: -.1, cy: 0, cr: 0, ny: 10 }]]));
-  add('hipswing', { beats: 4, e: 3, tag: 'latin sway', use: 'cp', sex: 'f', d: .34, fx: [['sway', 0, 4, 1.5, .5, 0, .5]] }, mm(2, [
-    [0, { F: [.13, 0, 14], y: -.1, w: 0, L: { at: [.42, .84, .1], e: [1, -.1, 0], p: 'front' }, R: { at: [.52, -.6, .3], p: 'down', w: -25 }, h: 'open', ny: 12, nr: 5, face: { joy: .8 } }],
-    [1, { L: A.nape, R: A.hip, ny: -6, nr: -5 }]]));
-  add('scoop', { e: 3, tag: 'groove', use: 'cb', d: .42, bounce: [.03, 1] }, mm(4, [
-    [0, { l: [.4, 0, 36], r: [.28, 0, 16], w: .6, y: -.27, cp: 26, cr: -10, cy: 14, R: { at: [-.1, -.78, .6], e: [1, 0, 0], p: 'up' }, L: { at: [.7, -.1, -.4] }, h: 'open', ny: 14, np: 12 }],
-    [1, { w: -.3, y: -.1, cp: 0, cr: 6, cy: -14, R: { at: [.72, .62, .1], p: 'up' }, L: { at: [.4, -.7, .3] }, ny: -24, np: -10, face: { joy: .9 } }],
-    [2, { l: [.16, 0, 16], r: [.16, 0, 16], w: 0, cr: 0, cy: 0, y: -.09, R: { at: [.1, .96, .05] }, L: A.hip, ny: 0, np: -8, h: ['relax', 'point'] }],
-    [2.5, { y: -.05, R: { at: [.75, .5, .2] } }], [3, { R: { at: [.3, -.3, .55], e: [.9, -.3, -.4] }, y: -.12, cp: 6, np: 4, h: 'fist' }]]));
-  add('pony', { beats: 4, e: 3, tag: 'jump step', use: 'c', d: .3, step: .42, bounce: [.04, .5, .25, 1] }, mm(2, [
-    [0, { l: [.26, 0, 18], r: [.02, .0, 14, .2, 34], w: .95, y: -.07, cr: -7, L: { at: [.7, .38, .25], e: [1, -.3, 0] }, R: { at: [.3, -.05, .62], e: [1, -.2, 0] }, h: 'fist', nr: 6, face: { joy: 1 } }],
-    [.5, { r: [.12, 0, 14], l: [.24, 0, 18, .05, 16], w: -.5, y: -.05, cr: 0 }], [1, { l: [.24, 0, 18], r: [.1, 0, 14, .08, 24], w: .85, y: -.08, cr: -5, L: { at: [.74, .5, .2], e: [1, -.3, 0] } }], [1.5, { r: [.12, 0, 14], w: 0, A: { at: [.45, .2, .5], e: [1, -.3, 0] }, nr: 0 }]]));
-
-  /* ==== tricks for the break ==== */
-  add('tut', { e: 2, tag: 'pop', use: 'bv', d: .2, snap: .5, bounce: [.018, 1] }, [
-    [0, { F: [.17, 0, 18], w: 0, y: -.07, L: up('chest', [.02, .16, .24], [1, 0, 0], { p: 'down' }), R: up('chest', [.02, .13, .2], [1, 0, 0], { p: 'up' }), h: 'open', ny: 0 }],
-    [1, { L: { at: [.5, .48, .16], e: [1, 0, 0], p: 'in', w: 60 }, R: up('chest', [.0, .15, .24], [1, 0, 0], { p: 'down' }), ny: 18 }],
-    [1.5, { L: { at: [.5, .48, .16], e: [1, 0, 0], p: 'out', w: 60 } }],
-    [2, { R: { at: [.5, .48, .16], e: [1, 0, 0], p: 'in', w: 60 }, L: up('chest', [.0, .15, .24], [1, 0, 0], { p: 'down' }), ny: -18 }],
-    [2.5, { R: { at: [.5, .48, .16], e: [1, 0, 0], p: 'out', w: 60 } }],
-    [3, { L: up('head', [.04, .27, .06], [1, 0, 0], { p: 'down', w: 20 }), R: up('chest', [.02, .02, .24], [1, 0, 0], { p: 'up', w: 20 }), ny: 0, y: -.1 }],
-    [4, { R: up('head', [.04, .27, .06], [1, 0, 0], { p: 'down', w: 20 }), L: up('chest', [.02, .02, .24], [1, 0, 0], { p: 'up', w: 20 }), w: .4, cr: -5 }],
-    [5, { A: { at: [.52, .06, .42], e: [1, 0, 0], p: 'down', w: 20 }, w: -.4, cr: 5, h: 'fist', ny: 8 }], [5.5, { A: A.goal }],
-    [6, { A: A.goaldn, w: 0, cr: 0, ny: 0, np: 10 }], [6.5, { L: { at: [.95, .05, .12], p: 'down' }, np: 0, ny: 26 }], [7, { R: { at: [.95, .05, .12], p: 'down' }, ny: 0, h: 'open', face: { fun: .7 } }]]);
-  add('chestpop', { e: 2, tag: 'pop', use: 'bp', d: .18, bounce: [.012, 1], fx: [['pop', 0, .8, 1.3], ['pop', 1, .8, 1.3], ['pop', 2, .45, 1.1], ['pop', 2.5, .45, 1.2], ['pop', 3, .8, 1.5], ['pop', 4, .8, 1.3], ['pop', 5, .8, 1.3], ['pop', 6, .45, 1.1], ['pop', 6.5, .45, 1.2], ['pop', 7, .8, 1.5]] }, mm(4, [
-    [0, { l: [.18, .04, 20], r: [.18, -.04, 20], w: .3, y: -.08, yaw: 14, A: { at: [.42, -.7, .2], p: 'back' }, h: 'fist', ny: -6 }],
-    [1, { L: { at: [.62, -.4, .2], e: [1, .3, -.2] }, yaw: 6, w: -.3 }], [2, { L: { at: [.42, -.7, .2] }, R: { at: [.62, -.4, .2], e: [1, .3, -.2] }, yaw: -4 }],
-    [3, { A: { at: [.6, -.36, .25], e: [1, .35, -.1] }, w: 0, y: -.12, np: 6, yaw: 0, face: { fun: .4 } }]]));
-  add('robot', { e: 2, tag: 'pop', use: 'bi', d: .2, snap: .7 }, [
-    [0, { F: [.13, 0, 10], w: 0, y: -.03, L: { at: [.1, -.5, .5], e: [.3, -1, -.3] }, R: { at: [.16, -.95, .06] }, h: 'open', cy: 0, ny: 0 }],
-    [1, { L: { at: [.14, .5, .5], e: [.4, -.4, 0] }, ny: 28 }], [2, { cy: 26, yaw: 8, L: { at: [.1, -.5, .5], e: [.3, -1, -.3] }, R: { at: [.1, -.5, .5], e: [.3, -1, -.3] }, ny: 28 }],
-    [3, { R: { at: [.14, .5, .5], e: [.4, -.4, 0] }, ny: -22 }], [4, { cy: -26, yaw: -8, cr: 0, A: { at: [.5, .02, .5], e: [1, 0, -.3], p: 'down' }, ny: -22, y: -.07 }], [5, { cp: 16, y: -.1, A: { at: [.5, -.48, .1], e: [1, 0, 0] }, ny: 0, np: 18, cy: 0, yaw: 0 }],
-    [6, { cp: 0, y: -.03, L: { at: [.5, .48, .1], e: [1, 0, 0] }, np: 0, cr: -6 }], [7, { L: { at: [.5, -.48, .1], e: [1, 0, 0] }, R: { at: [.5, .48, .1], e: [1, 0, 0] }, cr: 6, nr: -8, face: { fun: .7, blinkR: 1 } }]]);
-  add('spin', { e: 3, tag: 'turn', use: 'cbp', d: .45, step: .5 }, [
-    [0, { l: [.3, 0, 30], r: [.2, 0, 16], w: .5, y: -.14, turn: 0, yaw: 14, cy: 22, L: { at: [.9, .05, .1] }, R: { at: [-.2, -.05, .62], e: [1, 0, 0] }, h: 'open', ny: 0 }],
-    [1, { l: [.08, 0, 10], r: [.08, -.02, 14, .02, 20], w: .85, y: -.0, yaw: 0, cy: -8, A: A.cross, h: 'fist', turn: -160, ny: -60, d: 1, step: .8 }],
-    [2, { l: [.12, 0, 12], r: [.12, 0, 12], w: 0, y: -.06, turn: -360, cy: 0, ny: 0, A: { at: [.5, .1, .5], e: [1, -.3, 0] }, h: 'open', d: 1, step: .8 }],
-    [3, { l: [.36, 0, 28], r: [.24, 0, 14, 0, 16], w: .7, y: -.2, cr: -10, L: { at: [.8, .56, .15], p: 'front' }, R: A.hip, h: ['open', 'relax'], ny: 20, np: -8, face: { joy: 1 } }],
-    [4, { l: [.16, 0, 14], r: [.16, 0, 14], w: -.4, y: -.08, cr: 5, L: A.low, R: { at: [.5, -.4, .4] }, ny: 0, np: 0, h: 'relax' }], [5, { w: .4, cr: -6, L: { at: [.5, -.4, .4] }, R: A.low }],
-    [6, { w: -.3, cr: 0, A: A.clap, h: 'open', y: -.1 }], [7, { w: 0, A: { at: [.6, -.5, .3], p: 'up' }, y: -.05, cy: -10 }]]);
-  add('drop', { e: 3, tag: 'groove wave', use: 'bc', d: .36, fx: [['wave', 4, 2.4, 1.4, 1]] }, [
-    [0, { F: [.27, 0, 34], w: 0, y: -.3, cp: 14, A: up('hip', [.19, -.1, .24], [1, .4, 0], { p: 'down' }), h: 'open', np: -8, ny: 0, face: { fun: .7 } }],
-    [1, { y: -.4, w: .3, cr: -5, ny: 14 }], [2, { y: -.34, w: -.35, cr: 6, ny: -14 }], [3, { y: -.42, w: 0, cr: 0, ny: 0, cp: 20 }],
-    [5, { y: -.16, cp: 4, f: 1, A: { at: [.3, -.62, .3], e: [1, 0, -.4] } }], [6.4, { y: -.05, cp: -4, F: [.17, 0, 16], L: { at: [.3, .8, .2], e: [1, 0, 0], p: 'back' }, R: { at: [.24, .5, .3], e: [1, 0, 0], p: 'back' }, np: -10, f: 1 }], [7, { L: A.nape, R: A.hip, w: .5, roll: 6, cr: -7, np: 0, nr: 7, y: -.07, face: { joy: .6 } }]]);
-  add('glide', { e: 2, tag: 'step', use: 'b', slide: 1, d: .5, step: .9 }, mm(4, [
-    [0, { l: [.12, 0, 10], r: [.12, 0, 10, 0, 34], w: .8, x: -.12, y: -.04, L: { at: [.5, -.62, .3] }, R: { at: [.35, -.75, .1] }, h: 'open', cr: -5, ny: 20, cy: 5 }],
-    [1, { r: [-.14, 0, 10, 0, 0], l: [.12, 0, 10, 0, 34], w: -.8, x: -.1, cr: 4 }], [2, { l: [.38, 0, 10, 0, 0], r: [-.14, 0, 10, 0, 34], w: .8, x: -.14, cr: -5, A: { at: [.62, -.45, .3] } }],
-    [3, { r: [.0, 0, 12, 0, 0], l: [.3, 0, 14], w: 0, y: -.1, x: -.15, cr: 0, cy: 0, ny: 0, L: up('head', [.1, .14, .1], [1, .1, .2], { p: 'down' }), R: A.hip, np: 8, face: { fun: .7 } }]]));
-  add('jumpspin', { e: 3, tag: 'jump turn', use: 'b', d: .5, fx: [['jump', 1.2, .8, .3, .06]] }, [
-    [0, { F: [.2, 0, 18], w: 0, y: -.2, cy: 26, yaw: 10, cp: 12, turn: 0, L: { at: [.7, -.4, -.3] }, R: { at: [-.2, -.35, .6], e: [1, 0, 0] }, h: 'fist', ny: 0 }],
-    [1, { y: -.1, cy: 20 }],
-    [2, { F: [.22, 0, 20], y: -.2, turn: -360, cy: 0, yaw: 0, cp: 14, A: { at: [.8, -.3, .3], p: 'down' }, h: 'open', d: .84, step: .8, np: 0 }],
-    [3, { l: [.34, 0, 26], w: .6, y: -.14, cp: 0, cr: -9, L: { at: [.6, .76, .1], p: 'front' }, R: A.hip, ny: 18, np: -10, h: ['point', 'relax'], face: { joy: 1 } }],
-    [4, { l: [.2, 0, 18], w: 0, y: -.1, cr: 0, A: A.cross, h: 'fist', ny: 0, np: 8 }], [5, { A: A.V, h: 'open', y: -.03, np: -8 }], [6, { A: { at: [.5, -.3, .45], e: [1, -.1, -.3] }, y: -.12, w: .4, cr: -6, np: 0, h: 'fist' }], [7, { w: -.4, cr: 6 }]]);
-
-  /* ==== endings: hit, and hold to the last note ==== */
   const fin = (id, m, keys) => add(id, { beats: 4, e: 3, tag: 'finish', use: 'f', loop: false, d: .34, ...m }, keys);
   const F0 = { F: [.14, 0, 14], w: 0, y: -.06, A: { at: [.3, -.5, .4], e: [.9, -.2, -.5] }, h: 'relax' };
   fin('fin_sky', { bounce: null }, [[0, { ...F0, w: -.4, y: -.12, cy: -20, R: { at: [-.2, -.55, .55], e: [1, 0, 0] }, L: { at: [.5, -.4, -.2] }, np: 8, h: 'fist' }],
     [1, { l: [.12, 0, 12], w: .6, y: -.03, cy: 10, A: A.cross, np: 0 }],
     [2, { l: [.4, .04, 34], r: [.3, -.04, 20, 0, 16], w: .55, y: -.22, cy: 14, cr: -11, R: { at: [.3, .94, .06], p: 'front' }, L: A.hip, h: ['relax', 'point'], ny: -14, np: -20, nr: 4, d: .26, face: { joy: 1, a: .5 } }], [3.2, { np: -4, ny: -4, nr: 6, f: 1, face: { joy: 1 } }]]);
-  fin('fin_heart', { sex: 'f' }, [[0, { ...F0, F: [.12, 0, 12], y: -.12, cp: 14, A: { at: [-.1, -.7, .4], e: [1, 0, 0] }, np: 12, h: 'open' }],
-    [1, { y: .0, A: { at: [.85, .4, .1], p: 'front' }, cp: -5, np: -8, f: 1 }],
-    [2, { l: [.16, 0, 16], r: [.1, .06, 20, 0, 34], w: .75, y: -.05, roll: 8, cr: -10, cp: 0, A: A.crown, h: 'open', nr: 11, np: -2, d: .3, face: { joy: 1 } }], [3, { nr: 14, face: { joy: 1, blinkR: 1 } }]]);
-  fin('fin_cross', { sex: 'm' }, [[0, { ...F0, l: [.28, 0, 26], w: .4, y: -.14, cy: 20, turn: 0, L: { at: [.8, .1, .1] }, R: { at: [-.1, -.1, .6], e: [1, 0, 0] } }],
-    [1.5, { F: [.1, 0, 12], w: .5, y: -.02, turn: -360, cy: 0, A: { at: [.3, -.1, .5], e: [1, 0, -.1] }, h: 'fist', d: 1.3, step: 1 }],
-    [2, { F: [.27, 0, 26], w: 0, y: -.12, A: up('chest', [-.1, .04, .19], [1, -.35, .1], { p: 'back' }), h: 'fist', cp: -5, np: 7, ny: 0, yaw: 8, d: .25, face: { fun: .7 } }], [3, { np: -7, nr: 7, face: { fun: 1 } }]]);
-  fin('fin_knee', { }, [[0, { ...F0, w: -.3, y: -.1, A: { at: [.3, .5, .3], e: [1, -.2, 0] }, h: 'fist' }],
-    [1, { r: [.13, -.1, 10], y: -.05, w: 0, A: A.up, np: -8 }],
-    [2, { l: [.16, .2, 14], r: [.13, -.34, 6, 0, 62], w: .1, z: .05, y: -.5, cp: 6, cr: -5, L: up('hip', [.1, .06, .34], [1, .5, 0], { p: 'down' }), R: { at: [.8, .56, .06], p: 'front' }, h: ['relax', 'open'], ny: 0, np: -8, d: .4, step: .7, face: { joy: 1, a: .4 } }], [3.2, { np: -2, nr: 5, f: 1 }]]);
-  fin('fin_star', { fx: [['jump', .45, 1.3, .32, .03, 24]] }, [[0, { ...F0, F: [.16, 0, 16], y: -.24, cp: 18, A: { at: [.3, -.7, -.3], e: [.5, .3, -1] }, h: 'fist' }],
-    [1.1, { F: [.36, 0, 30], y: -.02, cp: -10, A: { at: [.7, .7, .05], p: 'front' }, h: 'open', np: -12, d: .6, step: .7 }],
-    [2, { l: [.4, .06, 38], r: [.3, -.08, 26, 0, 20], w: .45, y: -.36, cp: 16, cr: -9, L: up('hip', [.2, -.14, .26], [1, .4, 0], { p: 'down' }), R: { at: [.8, .3, -.4], p: 'down' }, h: ['open', 'fist'], ny: -8, np: -10, d: .32, face: { joy: 1 } }], [3, { np: -14, nr: -6 }]]);
-  fin('fin_peace', { }, [[0, { ...F0, w: -.5, cy: 14, A: { at: [.4, -.4, .4] } }], [1, { w: .5, cy: -14, L: { at: [.5, .3, .4], e: [1, -.4, 0] }, h: 'fist' }],
-    [2, { l: [.2, .04, 20], r: [.2, -.05, 24, 0, 20], w: .6, y: -.08, yaw: -10, cy: -6, cr: -8, roll: 5, R: up('head', [.15, .0, .1], [1, -.7, .1], { p: 'front' }), L: A.hip, h: ['relax', 'peace'], ny: 0, nr: 12, d: .28, face: { joy: 1, blinkR: 1 } }], [3, { L: { at: [.55, .72, .2], p: 'front' }, h: ['peace', 'peace'], roll: 0, cr: -4, face: { joy: 1 } }]]);
-  fin('fin_wave', { fx: [['arms', 0, 2, 1, 1]] }, [[0, { ...F0, F: [.18, 0, 18], w: -.4, A: A.T, h: 'open', ny: -26 }], [1.6, { w: .4, ny: 20, f: 1 }],
-    [2.3, { F: [.13, 0, 14], y: -.13, w: 0, cp: 13, A: A.cross, h: 'fist', np: 14, ny: 0, d: .3 }], [3, { l: [.3, 0, 26], w: .3, y: -.07, cp: -9, A: A.V, h: 'open', np: -14, d: .25, face: { joy: 1, a: .7 } }]]);
-
-  /* ==== round about the dance: waiting, greeting, joy and sorrow. Played at their own speed ==== */
+  /* ==== round about the dance ==== */
   const pose = (id, m, keys) => add(id, { e: 0, tag: 'mode', use: '', flow: 1, big: 1.2, ...m }, keys);
-  pose('idle1', { mode: 'idle', bpm: 60, bounce: [.008, 4, 0, 1] }, [[0, { l: [.12, .02, 14], r: [.13, -.02, 18], w: .5, y: -.02, roll: 5, cr: -5, L: A.dn, R: A.hip, h: 'relax', ny: 6, nr: 3 }], [3, { ny: -10, cy: -4, np: 2 }], [5, { ny: 4, w: .4, L: { at: [.2, -.9, .18] }, face: { fun: .3 } }], [8, { w: -.5, roll: -5, cr: 5, L: { at: [.2, -.9, .02] }, R: { at: [.18, -.86, .22] }, l: [.13, .02, 18], ny: -4, nr: -3 }], [11, { ny: 14, np: -2 }], [13, { ny: 0, np: 0, cy: 3 }]]);
-  M.idle1.beats = 16;
-  pose('idle2', { mode: 'idle', beats: 16, bpm: 60, bounce: [.008, 4, 0, 1] }, [[0, { l: [.14, 0, 16], r: [.11, .04, 14], w: -.5, y: -.025, roll: -5, cr: 6, L: A.hip, R: { at: [.2, -.9, .1] }, h: 'relax', ny: -8 }], [2.5, { ny: 26, np: -4, cy: 8 }], [5, { ny: 20, np: 3 }], [7, { ny: -4, cy: 0, np: 0, R: A.nape, sr: 4, nr: -5, cr: 2, face: { fun: .4 } }], [9.5, { R: { at: [.24, -.8, .3] }, nr: 3, w: -.2 }], [12, { w: .35, roll: 4, cr: -4, L: { at: [.2, -.9, .1] }, ny: 6 }], [14, { ny: -6 }]]);
-  pose('idle3', { mode: 'idle', beats: 16, bpm: 70, fx: [['sway', 0, 16, .5, 2]] }, [[0, { F: [.12, 0, 13], y: -.025, A: { at: [.2, -.86, .16] }, h: 'relax', ny: 8, nr: 4 }], [4, { ny: -8, nr: -4, L: up('hip', [.02, .05, .2], [1, .1, -.2], { p: 'back' }), R: up('hip', [.0, .02, .22], [1, .1, -.2], { p: 'back' }), face: { fun: .5 } }], [10, { ny: 6, nr: 4, np: 3 }], [13, { A: { at: [.26, -.84, -.1] }, np: 0 }]]);
-  pose('idle4', { mode: 'idle', beats: 16, bpm: 70, sex: 'm', bounce: [.01, 4, 0, 1] }, [[0, { F: [.16, 0, 18], w: .2, y: -.03, A: up('chest', [-.1, .02, .18], [1, -.4, .1], { p: 'back' }), h: 'fist', ny: 10, np: -2 }], [4, { ny: -14, w: -.3, cr: 3 }], [8, { ny: 0, np: 5, nr: 4 }], [9.5, { np: -3, nr: -3, face: { fun: .6 } }], [12, { w: .3, cr: -3, ny: 6 }]]);
-  pose('ready', { mode: 'ready', beats: 4, beat: 1, flow: 0, d: .5, bounce: [.035, 1], fx: [['nod', 0, 4, .7]] }, mm(2, [[0, { F: [.17, 0, 17], w: .4, y: -.06, cr: -4, L: { at: [.36, -.46, .4], e: [.9, -.1, -.6] }, R: { at: [.34, -.5, .34], e: [.9, -.1, -.6] }, h: 'relax', ny: 0, face: { fun: .6 } }], [1, { w: .1, cr: -2 }]]));
-  pose('greet', { mode: 'greet', beats: 8, bpm: 110, loop: false, flow: 0, d: .5, bounce: [.015, 2], fx: [['wrist', 1, 3.4, 1.1, .7, 2], ['sway', 1, 4, .6, 1]] }, [[0, { ...F0, A: A.dn, cy: 0 }], [.9, { R: { at: [.52, .62, .3], e: [1, -.5, 0], p: 'front' }, L: A.hip, w: .5, cr: -7, nr: 9, h: ['relax', 'open'], y: -.03, face: { joy: 1, a: .3 } }], [4.6, { nr: 5 }], [5.4, { R: A.dn, L: A.dn, w: -.2, cr: 0, nr: 0, h: 'relax', face: { fun: .7 } }], [7, { w: .3 }]]);
-  pose('greet2', { mode: 'greet', beats: 8, bpm: 110, loop: false, flow: 0, d: .5 }, [[0, { ...F0, A: A.dn }], [1, { l: [.12, .02, 16], r: [.1, -.12, 30, 0, 30], w: .7, y: -.06, cp: 12, R: up('chest', [-.0, -.05, .17], [1, -.4, .1], { p: 'back' }), L: { at: [.75, -.35, -.1], p: 'up' }, h: 'open', np: 16, face: { joy: .8 } }], [3, { cp: 0, np: -4, nr: 6, y: -.02, R: { at: [.6, .1, .7], p: 'up' }, L: A.hip }], [5, { r: [.12, 0, 14], w: .2, R: A.dn, L: A.dn, nr: 0, np: 0, h: 'relax', face: { fun: .7 } }], [7, { w: -.2 }]]);
-  pose('win1', { mode: 'win', beats: 8, bpm: 126, flow: 0, d: .36, fx: [['jump', .3, .7, .22, .06, 40], ['jump', 1.3, .7, .22, .06, 40], ['wrist', 4, 3, .8, .5, 3]] }, [[0, { F: [.14, 0, 14], w: 0, y: -.1, cr: 0, A: { at: [.4, .1, .4], e: [1, -.4, 0] }, h: 'fist', ny: 0, nr: 0, face: { joy: 1, a: .8 } }], [.6, { A: { at: [.3, .94, .1] }, np: -12 }], [1, { A: { at: [.4, .3, .4], e: [1, -.4, 0] }, np: 0 }], [1.6, { A: { at: [.3, .94, .1] }, np: -12 }], [2.2, { F: [.17, 0, 16], y: -.09, A: A.clap, h: 'open', np: 4 }], [3, { w: .5, cr: -6, A: { at: [.6, -.2, .5], p: 'up' } }], [4, { l: [.2, 0, 18], w: .6, A: { at: [.7, .62, .2], p: 'front' }, nr: 7, y: -.05, face: { joy: 1 } }], [5, { w: -.4, cr: 6, nr: -7 }], [6, { w: .5, cr: -6, nr: 7 }], [7, { w: 0, cr: 0, A: { at: [.4, -.2, .5], e: [1, -.2, 0] }, h: 'fist', nr: 0, y: -.08 }]]);
-  pose('win2', { mode: 'win', beats: 8, bpm: 120, flow: 0, d: .36, bounce: [.03, 1] }, [[0, { l: [.24, 0, 20], r: [.15, 0, 14], w: .6, y: -.07, turn: 0, cr: -8, R: { at: [.2, .92, .2] }, L: A.hip, h: ['relax', 'fist'], nr: 6, np: -8, face: { joy: 1 } }], [1, { R: { at: [.3, .1, .5], e: [1, -.6, 0] }, np: 4, cr: 0 }], [2, { R: { at: [.2, .92, .2] }, np: -8, cr: -8 }], [3, { l: [.14, 0, 14], w: 0, A: A.clap, h: 'open', cr: 0, nr: 0, np: 0 }], [4, { A: { at: [.5, .1, .5], e: [1, -.3, 0] }, F: [.1, 0, 12], y: -.02, turn: -180, d: .9, step: .7 }], [5, { turn: -360, F: [.15, 0, 16], y: -.08, d: .9, step: .7, A: { at: [.62, -.4, .4], p: 'up' } }], [6, { l: [.18, .04, 18], r: [.12, -.02, 20, 0, 24], w: .7, cr: -8, roll: 5, R: up('head', [.09, .08, .13], [1, -.35, .1], { p: 'front' }), L: A.hip, h: ['relax', 'peace'], nr: 10, y: -.05, face: { joy: 1, blinkR: 1 } }], [7.2, { nr: 6, face: { joy: 1 } }]]);
-  pose('win3', { mode: 'win', beats: 8, bpm: 112, flow: 0, d: .45, bounce: [.02, 1], fx: [['sway', 0, 8, .8, 1]] }, [[0, { F: [.14, 0, 14], w: 0, y: -.05, A: A.heart, h: 'heart', nr: 6, np: 4, face: { joy: 1 } }], [2, { A: { at: [.72, .1, .6], p: 'up' }, h: 'open', nr: -4, np: -4 }], [4, { A: A.crown, nr: 9, np: -3 }], [6, { A: A.V, h: 'peace', y: -.08, nr: -9, np: -4 }], [7, { nr: 9, face: { joy: 1, blinkL: 1 } }]]);
-  pose('lose1', { mode: 'lose', beats: 8, bpm: 66, bounce: [.012, 4, 0, 1] }, [[0, { F: [.12, 0, 14], w: 0, y: -.05, cp: 20, A: { at: [.1, -.92, .3] }, h: 'relax', np: 30, sl: -4, sr: -4, face: { sorrow: .8 } }], [2, { ny: 9, np: 34 }], [3, { ny: -9 }], [4, { ny: 6, cp: 15, np: 24 }], [6, { cp: 12, np: 8, ny: 0, nr: 6, w: .3, L: { at: [.2, -.86, .3] }, face: { sorrow: .5, fun: .3 } }]]);
-  pose('lose2', { mode: 'lose', beats: 8, bpm: 66 }, [[0, { F: [.16, 0, 18], w: .3, y: -.05, cp: 8, R: up('head', [.0, .11, .13], [.9, -.6, .4], { p: 'back' }), L: A.hip, h: 'open', np: 18, face: { sorrow: .7, blink: .6 } }], [2, { ny: 7 }], [3, { ny: -7 }], [4.5, { R: { at: [.5, -.4, .45], p: 'up' }, L: { at: [.5, -.4, .45], p: 'up' }, sl: 14, sr: 14, np: 2, nr: 9, ny: 0, cp: 0, face: { sorrow: .4 } }], [6.5, { A: { at: [.2, -.88, .2] }, sl: 0, sr: 0, cp: 6, np: 12, nr: 0, w: 0, h: 'relax' }]]);
+  pose('x_idle', { bpm: 60, bounce: [.008, 4, 0, 1] }, [[0, { l: [.12, .02, 14], r: [.13, -.02, 18], w: .5, y: -.02, roll: 5, cr: -5, L: A.dn, R: A.hip, h: 'relax', ny: 6, nr: 3 }], [3, { ny: -10, cy: -4, np: 2 }], [5, { ny: 4, w: .4, L: { at: [.2, -.9, .18] }, face: { fun: .3 } }], [8, { w: -.5, roll: -5, cr: 5, L: { at: [.2, -.9, .02] }, R: { at: [.18, -.86, .22] }, l: [.13, .02, 18], ny: -4, nr: -3 }], [11, { ny: 14, np: -2 }], [13, { ny: 0, np: 0, cy: 3 }]]);
+  M.x_idle.beats = 16;
+  pose('ready', { mode: 'ready', beats: 4, beat: 1, flow: 0, d: .5, bounce: [.035, 1], fx: [['nod', 0, 4, .7]] }, mm(2, [[0, { F: [.17, 0, 17], w: .4, y: -.06, cr: -4, L: { at: [.2, -.7, .36], e: [.5, -.4, -.8] }, R: { at: [.24, -.82, .2], e: [.5, -.3, -.8] }, h: 'relax', ny: 0, face: { fun: .6 } }], [1, { w: .1, cr: -2 }]]));
+  pose('x_greet', { beats: 8, bpm: 110, loop: false, flow: 0, d: .5, bounce: [.015, 2], fx: [['wrist', 1, 3.4, 1.1, .7, 2], ['sway', 1, 4, .6, 1]] }, [[0, { ...F0, A: A.dn, cy: 0 }], [.9, { R: { at: [.52, .62, .3], e: [1, -.5, 0], p: 'front' }, L: A.hip, w: .5, cr: -7, nr: 9, h: ['relax', 'open'], y: -.03, face: { joy: 1, a: .3 } }], [4.6, { nr: 5 }], [5.4, { R: A.dn, L: A.dn, w: -.2, cr: 0, nr: 0, h: 'relax', face: { fun: .7 } }], [7, { w: .3 }]]);
+  pose('x_win', { beats: 8, bpm: 126, flow: 0, d: .36, fx: [['jump', .3, .7, .22, .06, 40], ['jump', 1.3, .7, .22, .06, 40], ['wrist', 4, 3, .8, .5, 3]] }, [[0, { F: [.14, 0, 14], w: 0, y: -.1, cr: 0, A: { at: [.4, .1, .4], e: [1, -.4, 0] }, h: 'fist', ny: 0, nr: 0, face: { joy: 1, a: .8 } }], [.6, { A: { at: [.3, .94, .1] }, np: -12 }], [1, { A: { at: [.4, .3, .4], e: [1, -.4, 0] }, np: 0 }], [1.6, { A: { at: [.3, .94, .1] }, np: -12 }], [2.2, { F: [.17, 0, 16], y: -.09, A: A.clap, h: 'open', np: 4 }], [3, { w: .5, cr: -6, A: { at: [.6, -.2, .5], p: 'up' } }], [4, { l: [.2, 0, 18], w: .6, A: { at: [.7, .62, .2], p: 'front' }, nr: 7, y: -.05, face: { joy: 1 } }], [5, { w: -.4, cr: 6, nr: -7 }], [6, { w: .5, cr: -6, nr: 7 }], [7, { w: 0, cr: 0, A: { at: [.4, -.2, .5], e: [1, -.2, 0] }, h: 'fist', nr: 0, y: -.08 }]]);
+  pose('x_lose', { beats: 8, bpm: 66, bounce: [.012, 4, 0, 1] }, [[0, { F: [.12, 0, 14], w: 0, y: -.05, cp: 20, A: { at: [.1, -.92, .3] }, h: 'relax', np: 30, sl: -4, sr: -4, face: { sorrow: .8 } }], [2, { ny: 9, np: 34 }], [3, { ny: -9 }], [4, { ny: 6, cp: 15, np: 24 }], [6, { cp: 12, np: 8, ny: 0, nr: 6, w: .3, L: { at: [.2, -.86, .3] }, face: { sorrow: .5, fun: .3 } }]]);
   pose('stumble', { mode: 'x', beats: 2, loop: false, flow: 0, d: .3, big: 1 }, [[0, { ...F0, A: { at: [.6, -.3, .2] }, cp: 6 }], [.35, { cp: 24, cr: 16, cy: 14, w: -.5, y: -.1, L: { at: [.7, .55, .25], e: [1, -.2, 0] }, R: { at: [.75, -.1, .55], e: [1, .2, 0] }, h: 'open', np: 10, nr: -10, ny: 12, face: { o: .8, sorrow: .4 } }], [.95, { cp: 4, cr: -14, cy: -10, w: .4, y: -.12, L: { at: [.85, .1, .3] }, R: { at: [.75, .6, .1], e: [1, -.2, 0] }, np: 0, nr: 9, ny: -6 }], [1.6, { cp: 4, cr: 0, cy: 0, w: 0, y: -.06, A: { at: [.4, -.4, .4], e: [1, -.1, -.4] }, h: 'relax', nr: 0, ny: 0, face: { fun: .4 } }]]);
-  pose('show1', { mode: 'show', beats: 32, bpm: 80, d: 1, flow: 0, snap: .15, step: .9, bounce: [.006, 4, 0, 1] }, [[0, { l: [.12, .05, 18], r: [.12, -.04, 22], w: -.6, y: -.03, yaw: -14, roll: -6, cr: 7, L: A.hip, R: { at: [.24, -.86, .12] }, h: 'relax', ny: 0, nr: -5, turn: 0, face: { fun: .7 } }], [5, { nr: 6, ny: 10 }], [8, { l: [.2, 0, 22], r: [.12, 0, 12, 0, 20], w: .7, roll: 6, cr: -8, yaw: 10, L: { at: [.22, -.88, .1] }, R: A.nape, ny: -6, nr: 6 }], [13, { ny: 8, nr: -4 }], [16, { F: [.1, 0, 12], w: .2, roll: 0, cr: 0, yaw: 0, turn: -120, A: { at: [.4, -.8, .1] }, ny: 0, nr: 0, d: 1.6, step: 1.2 }], [17.3, { turn: -250, w: -.2, d: 1.6, step: 1.2 }], [18.6, { turn: -360, w: .5, L: A.hip, R: A.hip, roll: 5, cr: -5, d: 1.6, step: 1.2, face: { joy: .8 } }], [22, { nr: 6 }], [24, { l: [.14, .1, 12], r: [.12, -.04, 26], w: -.6, y: -.04, yaw: 12, cp: 5, R: A.hip, L: up('head', [.09, .08, .13], [1, -.35, .1], { p: 'front' }), h: ['peace', 'relax'], roll: -5, cr: 6, nr: 8, face: { joy: .9 } }], [28, { L: { at: [.24, -.86, .14] }, h: 'relax', cp: 0, nr: 0 }]]);
-
-  /* ==== captured dances (assets/moves.bin, made by dev/motion/capture.js from the CMU motion capture library); keys = arms laid over them ==== */
-  const cap = (id, m, keys) => add(id, { cap: 1, tag: 'step', ...m }, keys || null);
-  cap('lambada', { e: 2, tag: 'latin sway', use: 'vp', flow: 1, sex: 'f' }, [[0, { L: A.hip, R: { at: [.5, .55, .35], p: 'front' }, h: ['relax', 'open'], face: { joy: .5 } }], [2, { R: { at: [.72, .1, .5], p: 'down' } }], [4, { R: A.hip, L: { at: [.5, .55, .35], p: 'front' }, h: ['open', 'relax'] }], [6, { L: { at: [.72, .1, .5], p: 'down' } }]]);
-  cap('twist', { e: 2, tag: 'groove', use: 'vpc', h: 'relax', face: { joy: .7 } });
-  cap('charleston', { beats: 4, e: 3, tag: 'step', use: 'bc', h: 'open', face: { joy: .8 } });
-  cap('leap', { e: 3, tag: 'jump turn', use: 'bc', loop: false, h: 'open', face: { joy: 1 }, wide: 1 });
-  cap('smooth', { e: 3, tag: 'groove turn', use: 'bc', loop: false, h: 'relax', face: { fun: .6 }, wide: 1 });
-  cap('split', { e: 3, tag: 'jump', use: 'b', loop: false, h: 'open', face: { joy: .8 }, wide: 1 });
-  cap('hat', { e: 2, tag: 'groove', use: 'bvi', loop: false, h: 'relax', face: { fun: .6 }, wide: 1 });
-  cap('whirl', { e: 2, tag: 'turn sway', use: 'pv', loop: false, h: 'open', face: { joy: .6 } });
-  cap('toprock', { loop: false, e: 3, tag: 'step', use: 'b', h: 'relax', face: { fun: .7 }, wide: 1 });
-  cap('salsa', { beats: 4, e: 1, tag: 'latin', use: 'v', d: .5 }, [[0, { L: { at: [.3, -.3, .5], e: [.9, -.3, -.4] }, R: { at: [.45, -.45, .3], e: [.9, -.1, -.5] }, h: 'relax', face: { joy: .5 } }], [1, { L: { at: [.45, -.45, .3], e: [.9, -.1, -.5] }, R: { at: [.3, -.3, .5], e: [.9, -.3, -.4] } }], [2, { L: { at: [.3, -.3, .5], e: [.9, -.3, -.4] }, R: { at: [.45, -.45, .3], e: [.9, -.1, -.5] } }], [3, { L: { at: [.72, .2, .4], p: 'down' }, R: A.hip, h: ['open', 'relax'] }]]);
-  cap('fin_smooth', { beats: 4, e: 3, tag: 'finish', use: 'f', loop: false, h: ['relax', 'point'], face: { fun: .8 } });
+  /* ==== taped people (assets/moves.bin, see dev/motion/clips.js): waiting, greeting, joy and sorrow. One beat = one second; alt = what is played without the file ==== */
+  const cap = (id, mode, beats, m) => { M[id] = { id, mode, beats, bpm: 60, cap: id, alt: 'x_' + (mode === 'show' ? 'idle' : mode), h: 'relax', ...m }; };
+  const smile = { fun: .5 }, sad = { sorrow: .6 };
+  cap('idle1', 'idle', 9.9, { sex: 'f', h: [[-1, ['relax', 'open']]], face: [[-1, smile], [5, { fun: .2 }]] });
+  cap('idle2', 'idle', 6.6, { sex: 'f', face: [[-1, { fun: .3 }], [2, smile]] });
+  cap('idle5', 'idle', 3.4, { sex: 'f', h: 'open', face: smile });
+  cap('idle3', 'idle', 5, { sex: 'm', face: [[-1, { fun: .2 }], [2, smile]] });
+  cap('idle4', 'idle', 3.7, { sex: 'm', face: smile });
+  cap('greet', 'greet', 3.4, { h: 'open', face: [[-1, smile], [.5, { joy: 1, a: .3 }], [2.6, smile]] });
+  cap('greet2', 'greet', 3.9, { h: 'open', face: { joy: 1 } });
+  cap('win1', 'win', 7.4, { h: 'open', face: { joy: 1, a: .3 } });
+  cap('win2', 'win', 6.8, { h: [[-1, ['relax', 'relax']], [.5, ['fist', 'fist']]], face: [[-1, smile], [.5, { joy: 1 }]] });
+  cap('win3', 'win', 5.2, { h: 'open', face: { joy: 1 } });
+  cap('lose1', 'lose', 7, { face: sad }); cap('lose2', 'lose', 2.6, { face: sad }); cap('lose3', 'lose', 6, { face: sad });
+  cap('show1', 'show', 24, { cap: 'l', from: 36, bpm: 91.5, face: smile }); cap('show2', 'show', 24, { cap: 'm', from: 124, bpm: 91.5, face: [[-1, smile], [16, { joy: .8 }]] }); cap('show3', 'show', 16, { cap: 'm', from: 172, bpm: 91.5, face: smile });
 })();
 /* ==== src/core/43-choreo.js ==== */
-/* DN.Moves.clip(id): the baked states of a move. DN.Choreo.make(song, seed): which move at which beat. Runs in Node. */
+/* DN.Moves.clip(id): the states of a move or of a run (a piece of a taped dance: 's28' = tape s from beat 28). DN.Choreo.make(song, seed): what is danced at which beat. Runs in Node. */
 (function () {
   'use strict';
-  const { Rig, MOVES: M } = DN, made = {}, Mv = DN.Moves = { caps: null, ready: false };
-  Mv.use = buf => { Mv.caps = Rig.unpack(buf); Mv.ready = true; for (const id in made) if (M[id].cap) delete made[id]; };
-  /* captured moves need the file; without it something calm of the same length is danced */
+  const { Rig, MOVES: M, clamp } = DN, made = {}, Mv = DN.Moves = { caps: null, ready: false };
+  Mv.use = buf => { Mv.caps = Rig.unpack(buf); Mv.ready = true; for (const id in made) delete made[id]; };
+  /* hands on the tapes: [beat, left, right], from that beat on */
+  const HANDS = {
+    s: 'r r;28 r p;31 r r;36 o o;40 r r;43 o o;45 r r;48 r o;50 r r;55 o o;60 f f;63 r r;69 f f;71 o o;74 r r;75 o o;80 o o;83 r r;84.5 o r;86 r r;88 o o;91 r r;96.5 o r;98 r r;99 f o;101 r r;102.6 o o;105 r r;106 o o;108 o o;109.6 r p;111 o o;113.6 r p;115 r r;116 p r;117.5 o o;119 r r;120 o o;121 f f;123 r r;123.7 r p;125 r o;126 p r;127 o r;128 r r;131 o o;131.8 r e',
+    l: 'r r;34.5 o o;36 r r;39 o o;40 r r;42.5 o o;43.6 p r;47 o r;48 r r;50.5 o o;52 r r;54.5 o o;56 r r;58.5 o o;59.6 r r;61 o o;63 r r',
+    m: 'r r;76.6 p r;78 r r;81.5 o o;83 r r;85 o o;87 r r;88 r o;89 r r;92.6 o r;94 r r;97.7 o o;99 r r;102 r o;103 o r;104 o o;105 r r;108.6 o o;110 r r;111 o o;112 r r;113 o o;115 r r;120 o r;121 r r;122 r o;124 r r;129 o r;130 r r;132 o r;133 r o;134 r r;137 o o;139 r r;140 o o;144 h h;147 r r;148 o o;151 r r;152 o r;153 r o;155 o r;156 r r;157 o o;163 r r;165 o o;167 r r;173 o o;174 r r;175 o r;176 r r;179 r p;180 r r;184 o o;186 r r;189 r p;190.6 o o;192 r r;192.7 p r;194 r r;197 o o;199 r r;202.6 o o;204 r r'
+  }, HN = { r: 'relax', o: 'open', f: 'fist', p: 'point', e: 'peace', h: 'heart', t: 'thumb' }, marks = {};
+  const hands = t => marks[t] || (marks[t] = HANDS[t].split(';').map((l, i) => { const a = l.split(' '); return i ? [+a[0], [HN[a[1]], HN[a[2]]]] : [-999, [HN[a[0]], HN[a[1]]]]; }));
+  /* faces go by the bar, so that a face stays long enough to be read */
+  const FACES = [{ fun: .7 }, { joy: .9 }, { fun: .9 }, { joy: .6, fun: .3 }, { fun: .5 }, { joy: 1 }];
+  const run = /^([slm])(\d+)$/;
+  /* without the file something calm of ours is danced */
   Mv.clip = id => {
-    let c = made[id]; if (c) return c; const m = M[id];
-    if (m.cap) { const b = Mv.caps && Mv.caps[id]; if (!b) return Mv.clip(m.use === 'f' ? 'fin_sky' : m.beats === 4 ? 'bounce' : 'sidestep'); c = m.keys ? Rig.bake(m, b.s) : { ...b, hands: [[-1, Array.isArray(m.h) ? m.h : [m.h || 'relax', m.h || 'relax']]], faces: m.face ? [[-1, m.face]] : [] }; }
-    else c = Rig.bake(m);
+    let c = made[id]; if (c) return c; const m = M[id], r = !m && run.exec(id), b = Mv.caps && Mv.caps[m && m.cap || r && r[1]];
+    if (r && b) { const a = +r[2], fc = []; for (let i = -2; i < 12; i++) fc.push([i * 4, FACES[(((a >> 2) + i) * 5 % 6 + 6) % 6]]); c = { ...b, id, beats: 32, loop: false, o: b.o + a * b.R, hands: hands(r[1]).map(h => [h[0] - a, h[1]]), faces: fc }; }
+    else if (m && m.cap && b) { const h = m.h || 'relax'; c = { ...b, id, o: b.o + (m.from || 0) * b.R, beats: m.beats, loop: false, hands: Array.isArray(h[0]) ? h : [[-1, Array.isArray(h) ? h : [h, h]]], faces: Array.isArray(m.face) ? m.face : m.face ? [[-1, m.face]] : [] }; }
+    else c = Rig.bake(m && m.keys ? m : M[m ? m.alt || 'x_idle' : ['bounce', 'sidestep', 'sway', 'heels'][(+r[2] >> 3) % 4]]);
     return made[id] = c;
   };
-  const list = Object.values(M), has = (m, k) => m.use.includes(k);
-  /* section kind -> kind of moves, how lively */
-  const USE = { intro: 'i', verse: 'v', pre: 'p', chorus: 'c', break: 'b', bridge: 'p', outro: 'o' }, WANT = { intro: 1.3, verse: 1.5, pre: 2, chorus: 3, break: 2.6, bridge: 1.8, outro: 2 };
-  /* choreo = { bpm, beats, list: [{ at, n (beats of the song), id, mir, rate (.5 = half speed), sec }], at(beat) -> number of the entry } */
-  DN.Choreo = { make(song, seed) {
-    const r = DN.rng((seed === undefined ? song.id : seed) + '/dance'), out = [], used = {}, fast = song.bpm >= 142, secs = (song.secs || []).slice().sort((a, b) => a.at - b.at), all = song.beats || (secs.length ? secs[secs.length - 1].at + secs[secs.length - 1].n : 64), style = song.tags || '';
+  /* ---------- the phrases: eight beats each, [tape, first beat, how fast hands and feet are (metres a second), what for: i intro v verse p before the chorus b break o end] ---------- */
+  const BPM = { s: 129.6, l: 91.5, m: 91.5 };
+  /* TABLE: written by dev/motion/table.js */
+  const SIG = {
+    s28: { v: 0.97, use: 'cbo', s: [40,51,176,7,-4,19,22,5,1,39,17,2,-25,-1,-27,-1,-9,30,4,0,-8,5,13,0,0,0,2,-1,-1,15,0] },
+    s36: { v: 0.93, use: 'co', s: [-13,64,185,-2,4,10,31,20,-17,31,17,-15,2,24,-23,14,-19,21,4,-10,2,16,-10,-1,2,3,-14,12,12,0,0] },
+    s44: { v: 0.76, use: 'cpvo', s: [17,63,178,1,1,15,10,-5,21,16,27,-4,3,-5,20,48,-4,36,4,5,-36,4,3,0,0,0,0,0,0,15,15] },
+    s52: { v: 0.64, use: 'vpi', s: [16,53,156,-1,2,4,9,12,0,-37,43,0,1,2,1,0,3,10,4,23,-1,4,58,0,0,0,0,0,0,15,15] },
+    s60: { v: 0.78, use: 'b', s: [-43,48,155,3,-2,23,17,13,-10,27,30,-6,-10,1,-4,-28,-2,-11,4,44,-18,4,-46,0,0,0,0,0,0,15,15] },
+    s68: { v: 1.2, use: 'bp', s: [10,64,206,1,-1,20,-3,-1,-20,-4,4,-11,13,4,2,10,5,7,11,-1,-9,12,6,3,7,6,1,7,5,0,0] },
+    s76: { v: 1.21, use: 'cb', s: [43,48,170,1,1,6,10,-13,24,16,29,9,2,1,3,26,20,-11,4,-9,-32,9,12,0,0,0,20,2,4,15,0] },
+    s84: { s: [-12,64,176,-1,3,6,34,26,-20,6,19,5,9,15,-28,6,-5,1,4,-12,-17,20,-12,0,0,0,2,-4,18,15,0] },
+    s92: { v: 1.42, use: 'bp', s: [-64,8,167,4,1,4,-2,16,8,36,-20,0,15,-1,-24,35,-5,31,40,15,-4,4,-2,-20,-23,4,0,0,0,0,15] },
+    s100: { v: 1.15, use: 'cb', s: [15,52,194,0,-2,-10,64,-15,-55,43,15,0,1,1,-4,-5,-5,72,180,16,-8,4,14,0,-1,4,0,0,0,0,15] },
+    s108: { v: 0.74, use: 'cpvo', s: [-20,62,176,-4,-3,43,28,14,-22,30,18,-6,9,7,-23,9,0,37,4,10,-43,6,13,0,0,0,12,1,-9,15,0] },
+    s116: { v: 1.18, use: 'cb', s: [-3,65,170,0,-2,38,17,1,-20,26,38,5,39,-8,20,-43,13,1,4,17,-52,17,7,0,0,0,-18,-4,7,15,0] },
+    s120: { s: [27,57,173,15,6,5,27,34,13,22,33,12,42,0,4,46,4,52,23,46,-23,4,5,1,-7,-6,0,0,0,0,15] },
+    s124: { v: 0.98, use: 'cbo', s: [-44,44,171,-4,-2,14,9,9,-19,29,13,-2,6,-6,1,38,-14,12,4,0,-29,7,18,0,0,0,0,6,-9,15,0] },
+    s132: { s: [-33,56,174,7,0,17,7,6,-45,37,-6,2,1,-4,11,18,0,26,4,2,-42,4,-2,0,0,0,-5,0,-1,15,0] },
+    l36: { v: 0.37, use: 'vi', s: [-6,65,175,-1,-2,29,7,-15,-22,-3,16,-10,-2,-9,14,3,6,1,4,21,-5,4,4,5,0,2,0,0,0,0,15] },
+    l44: { v: 0.37, use: 'v', s: [30,57,172,4,1,30,27,-35,-23,1,14,-1,20,-1,4,1,8,31,4,-3,6,4,-4,-4,0,4,0,0,0,0,15] },
+    l52: { v: 0.4, use: 'vi', s: [-2,65,172,1,3,30,1,-13,-24,38,23,1,-4,5,11,-3,-1,3,4,1,-7,4,-8,0,0,0,1,4,3,15,0] },
+    l60: { s: [18,62,166,2,0,15,28,36,10,39,35,-19,5,0,14,3,-12,0,4,5,-7,6,8,0,0,0,1,1,5,15,0] },
+    m76: { v: 0.93, use: 'cpvo', s: [33,56,173,-4,-1,25,11,18,0,34,21,-33,16,21,-7,-24,3,13,4,-1,-15,4,10,3,2,3,0,0,0,0,15] },
+    m84: { v: 0.77, use: 'cpvo', s: [-22,61,177,3,-2,31,35,25,-26,29,15,-26,-30,8,14,-23,-8,11,4,-5,-9,4,3,9,0,-1,0,0,1,0,15] },
+    m92: { v: 0.84, use: 'cpvo', s: [2,65,168,-2,0,17,20,36,-10,36,32,-17,20,1,13,7,-3,10,12,-11,-2,4,2,-5,5,-3,0,0,0,0,15] },
+    m100: { v: 0.91, use: 'cbo', s: [-2,65,172,2,0,27,29,11,-12,30,22,21,-7,-12,6,12,9,16,4,4,-5,4,2,3,0,0,0,0,0,0,15] },
+    m108: { v: 1.26, use: 'bp', s: [59,27,178,1,-7,20,25,-9,10,25,14,5,8,33,0,14,-4,19,4,-5,3,4,4,2,0,2,6,0,2,0,0] },
+    m116: { v: 0.67, use: 'bp', s: [-10,-64,181,-3,-6,-31,60,-1,47,42,-1,-3,-7,-19,0,-26,11,-10,5,15,-15,4,-15,-9,4,-2,0,0,0,0,15] },
+    m124: { v: 0.35, use: 'vi', s: [-10,64,174,6,-2,35,-2,1,-13,68,-3,-4,-3,-5,1,-8,7,8,4,-12,-10,4,3,0,0,0,0,1,0,15,15] },
+    m128: { s: [20,62,177,2,0,6,12,14,-21,50,27,1,-2,0,1,9,-7,2,4,3,-7,4,3,0,0,0,0,0,0,15,15] },
+    m132: { v: 0.64, use: 'vpio', s: [-9,64,169,0,0,15,42,12,-19,32,11,5,-4,2,4,-10,7,3,4,6,-6,4,2,0,0,0,-8,1,-1,15,0] },
+    m140: { v: 0.23, use: 'i', s: [0,65,136,0,4,11,12,25,-7,12,26,2,18,4,-1,20,5,6,4,16,-4,4,22,0,0,0,0,0,0,15,15] },
+    m148: { v: 0.88, use: 'pv', s: [2,65,159,0,-1,27,4,15,-32,2,10,-2,-5,-4,4,-5,-15,12,4,3,-24,8,4,0,0,0,14,0,3,15,0] },
+    m156: { v: 0.22, use: 'i', s: [-18,62,164,-2,1,-9,5,29,-19,5,23,-4,2,0,17,13,19,8,11,-10,-20,4,9,-2,0,6,0,0,0,0,15] },
+    m164: { v: 0.32, use: 'iv', s: [-4,65,165,-1,0,12,10,36,-40,28,3,-11,8,-4,4,-2,22,15,4,13,-1,4,6,-2,1,-2,0,0,0,0,15] },
+    m172: { v: 0.72, use: 'vp', s: [-18,62,168,3,0,-10,16,20,7,22,27,5,1,5,-9,12,-9,11,4,11,-11,4,4,0,0,0,-4,1,5,15,0] },
+    m180: { v: 0.39, use: 'vi', s: [2,65,171,0,-1,22,12,17,-15,52,-5,5,-12,-1,-7,-17,-5,0,4,5,-21,8,-31,0,0,0,6,0,10,15,0] },
+    m188: { v: 0.82, use: 'pvo', s: [-43,48,172,6,-5,20,24,29,-24,36,14,16,-17,-4,1,-12,7,22,4,10,-8,4,7,1,0,-4,-6,2,1,0,0] },
+    m196: { v: 1, use: 'pb', s: [7,65,179,1,0,6,28,42,9,36,35,-9,9,-8,-1,9,-13,17,5,11,5,4,14,-4,1,-10,0,0,0,0,0] },
+    m204: { s: [-19,62,172,3,-5,45,20,7,-20,61,-9,-8,-21,-8,4,-10,3,0,4,-7,-2,4,9,0,0,0,-1,2,-3,15,0] }
+  };
+  /* END TABLE */
+  const PH = Object.keys(SIG).filter(k => SIG[k].v).map(k => ({ k, t: k[0], a: +k.slice(1), v: SIG[k].v, use: SIG[k].use }));
+  /* where a dance may be left and entered: how unlike two moments are (place of hands and feet, how fast they go, which foot carries). mir = one of them danced to the other side */
+  const sigs = {};
+  const sig = (k, mir) => { const id = k + (mir ? '*' : ''); if (sigs[id]) return sigs[id]; const a = SIG[k] ? SIG[k].s : null; if (!a) return null; if (!mir) return sigs[id] = a; const o = [-a[0], a[1], a[2], -a[3], a[4]]; for (let i = 5; i + 5 < a.length; i += 6) o.push(-a[i + 3], a[i + 4], a[i + 5], -a[i], a[i + 1], a[i + 2]); o.push(a[a.length - 1], a[a.length - 2]); return sigs[id] = o; };
+  const unlike = (a, b) => { if (!a || !b) return 1; let s = 0; for (let i = 0; i < a.length; i++) s += (a[i] - b[i]) ** 2; return Math.sqrt(s) / 100; };
+  const HOOKS = [['s', 28], ['s', 100], ['m', 76], ['s', 52, [68, 76, 36, 44]]], MINE = { heat: [2, 0], mart: [0, 0], ball: [1, 1], blink: [0, 1], roof: [1, 0], lamp: [3, 0], cloud: [2, 1], over: [0, 0] };
+  /* endings: [tape, beat, beats before the last four, where it is held] */
+  const ENDS = [['s', 120, 12, 132.6], ['s', 108, 12, 120.1], ['m', 128, 12, 141.1], ['s', 44, 12, 57.2]];
+  const WANT = { intro: .66, verse: .76, pre: .92, chorus: 1.15, break: 1.15, bridge: .8, outro: .85 }, USE = { intro: 'i', verse: 'v', pre: 'p', chorus: 'c', break: 'b', bridge: 'p', outro: 'o' };
+  /* choreo = { bpm, beats, list: [{ at, n (beats of the song), id, mir, rate (beats of the tape for one of the song), sec, on: goes on from the entry before without a join, hold: beat of the tape where it stops }], at(beat) -> number of the entry } */
+  DN.Choreo = { unlike: (a, am, b, bm) => unlike(sig(a, am), sig(b, bm)), make(song, seed) {
+    const r = DN.rng((seed === undefined ? song.id : seed) + '/dance'), secs = (song.secs || []).slice().sort((a, b) => a.at - b.at), all = song.beats || (secs.length ? secs[secs.length - 1].at + secs[secs.length - 1].n : 64), bpm = song.bpm;
     if (!secs.length) secs.push({ at: 0, n: all, kind: 'chorus', e: .8 });
-    const last = [], put = (at, n, id, mir, sec) => { const m = M[id], rate = m.rate || 1; out.push({ at, n, id, mir: !!mir, rate, sec }); used[id] = (used[id] || 0) + 1; last.push(id); if (last.length > 4) last.shift(); };
-    const slow = m => fast && (m.wide || /jump|turn/.test(m.tag) && m.e === 3 || m.beats === 8 && m.e === 3 && m.sig);          // at a high tempo wide moves take twice the time
-    const pick = (use, e, n, more) => { let best = null, bs = -1e9; for (const m of list) { if (!m.use || m.use === 'f' || !has(m, use) || m.beats * (slow(m) ? 2 : 1) > n && !(more && more.any)) continue; if (last.includes(m.id)) continue; const a = last.length ? M[last[last.length - 1]] : null, same = a ? m.tag.split(' ').filter(t => a.tag.includes(t)).length : 0; const s = -Math.abs(m.e - e) * 1.1 - (used[m.id] || 0) * .9 - same * .5 + r() * 1.6 + (style && m.tag.split(' ').some(t => style.includes(t)) ? .8 : 0) + (more && more.tag && m.tag.includes(more.tag) ? 2 : 0); if (s > bs) { bs = s; best = m; } } return best; };
-    /* fill n beats from at: eight-beat phrases, a short move is danced twice, the second time to the other side now and then */
-    const fill = (at, n, use, e, sec, more) => { let t = at; const end = at + n; while (t < end - .01) { const left = end - t, room = left >= 8 ? 8 : left, big = left >= 16 ? 16 : room, m = pick(use, e, big, more) || M.bounce, len = m.beats * (slow(m) ? 2 : 1), span = Math.min(left, Math.max(len, room)); const from = out.length; put(t, span, m.id, r() < .5, sec); if (slow(m)) out[from].rate = .5; if (len < span) { /* four beats twice */ if (r() < .35) { out[from].n = len; put(t + len, span - len, m.id, !out[from].mir, sec); } } t += span; } };
-    /* the chorus is the same every time: signature, answer, signature to the other side, something big */
-    const sigs = list.filter(m => m.sig), s1 = r.pick(sigs), s2 = r.pick(sigs.filter(m => m !== s1 && m.tag.split(' ')[0] !== s1.tag.split(' ')[0])), slowSig = slow(s1); let hook = null;
-    const makeHook = () => { const o = [], a = (at, n, id, mir, rate) => o.push({ at, n, id, mir, rate: rate || 1 }); const q = slowSig ? .5 : 1, L = 8 / q; last.push(s1.id, s2.id); const x1 = pick('c', 3, 8) || M.clapup; last.push(x1.id); const x2 = pick('c', 3, 8, { tag: 'jump' }) || M.stomp; if (!slowSig) { a(0, 8, s1.id, false); a(8, 8, x1.id, false, slow(x1) ? .5 : 1); a(16, 8, s1.id, true); a(24, 8, r() < .5 ? 'spin' : x2.id, false); } else { a(0, L, s1.id, false, .5); a(16, 8, x1.id, false, slow(x1) ? .5 : 1); a(24, 8, s2.id, false, slow(s2) ? .5 : 1); } return o; };
-    secs.forEach((s, si) => {
-      const use = USE[s.kind] || 'v', want = WANT[s.kind] !== undefined ? WANT[s.kind] : 2, e = DN.clamp(want + ((s.e === undefined ? .6 : s.e) - .6) * 1.6, 1, 3); let at = s.at, n = s.n; const final = si === secs.length - 1, stop = Math.min(at + n, all);
-      n = stop - at; if (n <= 0) return; const tail = final ? 4 : 0;
-      if (s.kind === 'chorus') { hook = hook || makeHook(); let t = 0; while (t < n - tail - .01) { for (const h of hook) { const left = n - tail - t; if (left <= .01) break; const k = Math.min(h.n, left); put(at + t, k, h.id, h.mir !== (Math.floor(t / 32) % 2 === 1), 'chorus'); out[out.length - 1].rate = h.rate; t += k; } } }
-      else if (s.kind === 'pre' && n - tail >= 16) { fill(at, n - tail - 8, use, e, s.kind); fill(at + n - tail - 8, 8, 'p', 2.4, s.kind, { tag: /wave|turn/.test(M[last[last.length - 1]].tag) ? 'groove' : 'wave' }); }
-      else fill(at, n - tail, use, e, s.kind);
-      if (final) { const sexed = list.filter(m => m.use === 'f' && !m.sex), f = r.pick(sexed); put(stop - 4, 4, f.id, r() < .3, 'end'); }
-    });
-    out.sort((a, b) => a.at - b.at);
-    /* no more than sixteen beats of the same thing in the verse */
-    return { id: song.id, bpm: song.bpm, beats: all, mel: song.grid && song.grid.m || null, list: out, sig: s1.id, at(b) { let lo = 0, hi = out.length - 1; while (lo < hi) { const m = lo + hi + 1 >> 1; if (out[m].at <= b) lo = m; else hi = m - 1; } return lo; } };
+    /* every tape at its own speed, or half or double, whichever is nearest */
+    const rate = {}, far = {}, str = {}; for (const t in BPM) { let b = 9; for (const q of [.5, 1, 2]) { const l = Math.log(bpm * q / BPM[t]), w = Math.abs(l) + (l > 0 ? 0 : .02); if (w < b) { b = w; rate[t] = q; str[t] = Math.exp(l); far[t] = Math.max(0, Math.abs(l) - .24) * 5; } } }
+    const own = MINE[song.id], nh = own && seed === undefined ? own : [HOOKS.map((h, i) => [far[h[0]] + r() * 1.2, i]).sort((a, b) => a[0] - b[0])[0][1], r.int(2)], h2 = HOOKS.map((h, i) => [i === nh[0] || h[0] === 's' && HOOKS[nh[0]][0] === 's' && Math.abs(h[1] - HOOKS[nh[0]][1]) < 32 ? 9 : far[h[0]] * 2 + r(), i]).sort((a, b) => a[0] - b[0])[0][1];
+    const hook = []; for (const [h, mir] of [[HOOKS[nh[0]], nh[1]], [HOOKS[h2], 1 - nh[1]]]) for (let i = 0; i < 4; i++) { const a = h[2] ? h[2][i] : h[1] + i * 8; hook.push({ t: h[0], a, mir: !!mir, k: h[0] + a }); }; const inHook = k => hook.slice(0, 4).some(h => h.k === k);
+    /* the end: hit on the first beat of the last bar, and hold */
+    const ends = ENDS.map(e => ({ e, c: far[e[0]] * 3 + (rate[e[0]] !== 1 ? 5 : 0) + r() * 1.5 })).filter(x => all >= 24 + x.e[2]).sort((a, b) => a.c - b.c), E = (ends[0] || { e: ENDS[0] }).e, stop = Math.max(0, all - 4 - E[2]);
+    const secAt = t => { let s = secs[0]; for (const q of secs) if (q.at <= t + .01) s = q; return s; }, till = s => { const i = secs.indexOf(s); return Math.min(stop, i < secs.length - 1 ? secs[i + 1].at : stop); };
+    /* look for the way through the phrases that costs least: joins that do not show, long runs, the right strength, nothing too often */
+    const open = new Map([[secs[0].at, [{ c: 0, last: null, run: 0, seq: null, used: null }]]]), noise = {}; let best = null;
+    const count = (u, k) => { let n = 0; for (; u; u = u.p) if (u.k === k) n++; return n; }, times = [secs[0].at];
+    while (times.length) { const t = times.shift(), L = open.get(t).sort((a, b) => a.c - b.c).slice(0, 28); open.delete(t);
+      if (t >= stop - .01) { for (const s of L) { const j = unlike(sig(s.last ? s.last.t + (s.last.a + 8) : E[0] + E[1], s.last && s.last.mir), sig(E[0] + E[1], false)), j2 = unlike(sig(s.last ? s.last.t + (s.last.a + 8) : E[0] + E[1], s.last && s.last.mir), sig(E[0] + E[1], true)), c = s.c + Math.min(j, j2); if (!best || c < best.c) best = { ...s, c, em: j2 < j }; } continue; }
+      const sec = secAt(t), end = till(sec), ch = sec.kind === 'chorus', want = (WANT[sec.kind] || .8) * (.75 + .4 * (sec.e === undefined ? .6 : sec.e));
+      for (const s of L) { let opts; if (ch) { let k = 0, q = sec.at; while (q < t - .01) { q += 8 / rate[hook[k % 8].t]; k++; } opts = [hook[k % 8]]; } else opts = PH;
+        for (const o of opts) for (const mir of ch ? [o.mir] : [false, true]) { const len = 8 / rate[o.t], n = Math.min(len, end - t), goes = s.last && s.last.t === o.t && s.last.a + 8 === o.a && s.last.mir === mir && s.last.full; let c = 0;
+          if (!goes && s.last) { c += .15 + unlike(sig(s.last.t + (s.last.a + (s.last.full ? 8 : 0)), s.last.mir), sig(o.t + o.a, mir)) * 1.3 + (ch ? 0 : s.run < 2 ? .75 : 0) + (o.t + o.a === 's100' ? 1.2 : 0) + (s.last.t + (s.last.a + 8) === 's92' ? 4 : 0) + (o.t + o.a === 's92' ? 1.5 : 0); /* beat 92: just up from the floor */ }
+          if (!ch) { const u = count(s.used, o.k), nk = o.k + mir + t; c += far[o.t] + Math.abs(o.v * str[o.t] - want) * 1.5 + (o.v * str[o.t] < .34 ? sec.kind === 'intro' ? .4 : 1.3 : 0) + (o.use.includes(USE[sec.kind] || 'v') ? 0 : .7) + u * 1.1 + (inHook(o.k) ? 1.6 : 0) + (n < len ? .4 : 0) + (goes && s.run >= 4 ? .5 : 0) + (noise[nk] === undefined ? noise[nk] = r() * 1.1 : noise[nk]); }
+          const to = t + n, last = { t: o.t, a: o.a, mir, full: n >= len - .01 }, e = { p: s.seq, at: t, n, t: o.t, a: o.a, mir, sec: sec.kind, on: goes }; if (!open.has(to)) { open.set(to, []); times.push(to); times.sort((x, y) => x - y); } open.get(to).push({ c: s.c + c, last, run: goes ? s.run + 1 : 1, seq: e, used: { p: s.used, k: o.k } }); } } }
+    const chain = []; for (let e = best.seq; e; e = e.p) chain.unshift(e); const list = [];
+    for (const e of chain) { const l = list[list.length - 1]; if (l && e.on && l.sec === e.sec) l.n += e.n; else list.push({ at: e.at, n: e.n, id: e.t + e.a, mir: e.mir, rate: rate[e.t], sec: e.sec, on: !!e.on }); }
+    { const s = best.last, on = !!(s && s.t === E[0] && s.a + 8 === E[1] && s.full && rate[E[0]] === 1); list.push({ at: stop, n: all - stop, id: E[0] + E[1], mir: on ? s.mir : best.em, rate: 1, sec: 'end', on, hold: E[3] - E[1] }); }
+    return { id: song.id, bpm, beats: all, mel: song.grid && song.grid.m || null, list, sig: hook[0].k, cost: best.c, at(b) { let lo = 0, hi = list.length - 1; while (lo < hi) { const m = lo + hi + 1 >> 1; if (list[m].at <= b) lo = m; else hi = m - 1; } return lo; } };
   } };
 })();
 /* ==== src/gfx/00-files.js ==== */
@@ -1339,7 +1192,7 @@
     image(n) { return F.bin(n).then(b => createImageBitmap(new Blob([b]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = F.url(n); }))); },
     drop(n) { delete got[n]; }, part() { return sum.all ? sum.now / sum.all : 0; } };
 })();
-DN.Files.ver = {"dancer-coco-card.webp":"6a7765da","dancer-coco-face.webp":"3278956c","dancer-coco-m.webp":"4c6de080","dancer-coco.bin":"fe0f77ce","dancer-coco.webp":"d6f36a77","dancer-kai-card.webp":"73f58c0a","dancer-kai-face.webp":"b567eea5","dancer-kai-m.webp":"d9b01556","dancer-kai.bin":"d8513dfb","dancer-kai.webp":"2a7cb2e5","dancer-luna-card.webp":"344f7a53","dancer-luna-face.webp":"44f7e11b","dancer-luna-m.webp":"d034e621","dancer-luna.bin":"94bb3e2d","dancer-luna.webp":"a564964d","dancer-mika-card.webp":"1fec704c","dancer-mika-face.webp":"910ad398","dancer-mika-m.webp":"ccf5a25e","dancer-mika.bin":"5687d023","dancer-mika.webp":"7d28eab7","dancer-nova-card.webp":"3783cc9b","dancer-nova-face.webp":"6771e1af","dancer-nova-m.webp":"306949f2","dancer-nova.bin":"bd736104","dancer-nova.webp":"c46f5d5e","dancer-ren-card.webp":"e944ed6c","dancer-ren-face.webp":"e649d603","dancer-ren-m.webp":"59ab065c","dancer-ren.bin":"80add3be","dancer-ren.webp":"491cdacf","font-num.woff2":"46b6aec4","font-speed.woff2":"bb46d5ca","moves.bin":"fabeae6a","songs/ball.mp3":"91cfacb0","songs/blink.mp3":"d326e06d","songs/cloud.mp3":"e8c0177b","songs/heat.mp3":"9caaddb1","songs/lamp.mp3":"5fcbe49c","songs/lobby.mp3":"f993e0d3","songs/mart.mp3":"3c05f5ca","songs/over.mp3":"8f9b38df","songs/roof.mp3":"c002b2b3","ui-acc-bands.webp":"0a71d400","ui-acc-bow.webp":"9ec70624","ui-acc-cap.webp":"95dee07b","ui-acc-clip.webp":"406b385c","ui-acc-crown.webp":"5a67fcdd","ui-acc-halo.webp":"aab8da21","ui-acc-phones.webp":"f398bad9","ui-acc-shades.webp":"7125571b","ui-acc-wings.webp":"bfb540d3","ui-face-coco.webp":"fcaf36f1","ui-face-kai.webp":"7e8decce","ui-face-luna.webp":"717e053f","ui-face-mika.webp":"6707acf1","ui-face-nova.webp":"ddf23128","ui-face-ren.webp":"dc4339fb","ui-scene-arena.webp":"70f4ec48","ui-scene-club.webp":"d83feab0","ui-scene-rooftop.webp":"b7013903","ui-scene-sunset.webp":"9d138348"}; DN.Files.size = {"dancer-coco-card.webp":22958,"dancer-coco-face.webp":16342,"dancer-coco-m.webp":1862,"dancer-coco.bin":444596,"dancer-coco.webp":94424,"dancer-kai-card.webp":24634,"dancer-kai-face.webp":11906,"dancer-kai-m.webp":5618,"dancer-kai.bin":443357,"dancer-kai.webp":125740,"dancer-luna-card.webp":25358,"dancer-luna-face.webp":10008,"dancer-luna-m.webp":8600,"dancer-luna.bin":439362,"dancer-luna.webp":141590,"dancer-mika-card.webp":27454,"dancer-mika-face.webp":16826,"dancer-mika-m.webp":1186,"dancer-mika.bin":441278,"dancer-mika.webp":140858,"dancer-nova-card.webp":21824,"dancer-nova-face.webp":12278,"dancer-nova-m.webp":12370,"dancer-nova.bin":440803,"dancer-nova.webp":120798,"dancer-ren-card.webp":27286,"dancer-ren-face.webp":12094,"dancer-ren-m.webp":5074,"dancer-ren.bin":452205,"dancer-ren.webp":122340,"font-num.woff2":8668,"font-speed.woff2":84820,"moves.bin":112732,"songs/ball.mp3":1480873,"songs/blink.mp3":1411492,"songs/cloud.mp3":1492158,"songs/heat.mp3":1489232,"songs/lamp.mp3":1489232,"songs/lobby.mp3":262732,"songs/mart.mp3":1526013,"songs/over.mp3":1489232,"songs/roof.mp3":1511802,"ui-acc-bands.webp":2028,"ui-acc-bow.webp":5006,"ui-acc-cap.webp":3040,"ui-acc-clip.webp":4188,"ui-acc-crown.webp":4838,"ui-acc-halo.webp":2708,"ui-acc-phones.webp":4468,"ui-acc-shades.webp":2054,"ui-acc-wings.webp":5624,"ui-face-coco.webp":15958,"ui-face-kai.webp":12612,"ui-face-luna.webp":13826,"ui-face-mika.webp":17458,"ui-face-nova.webp":12768,"ui-face-ren.webp":13732,"ui-scene-arena.webp":10600,"ui-scene-club.webp":11054,"ui-scene-rooftop.webp":10252,"ui-scene-sunset.webp":11122}; DN.NETV = "e3dfcbcc";
+DN.Files.ver = {"dancer-coco-card.webp":"776187e9","dancer-coco-face.webp":"bf7aadf4","dancer-coco-m.webp":"2b99b367","dancer-coco.bin":"b61b1f46","dancer-coco.webp":"84a1e348","dancer-kai-card.webp":"a12400f7","dancer-kai-face.webp":"c6333dee","dancer-kai-m.webp":"c9ddb2fd","dancer-kai.bin":"210aa896","dancer-kai.webp":"d82cbe8f","dancer-luna-card.webp":"69a829fe","dancer-luna-face.webp":"26c822ef","dancer-luna-m.webp":"6e3d61ce","dancer-luna.bin":"5c05e170","dancer-luna.webp":"ad46c895","dancer-mika-card.webp":"4fcee74e","dancer-mika-face.webp":"4af12894","dancer-mika-m.webp":"ee3f2a00","dancer-mika.bin":"a1aae24e","dancer-mika.webp":"027441d2","dancer-nova-card.webp":"5972a148","dancer-nova-face.webp":"c4ae954a","dancer-nova-m.webp":"76b5c370","dancer-nova.bin":"5e0c8fc3","dancer-nova.webp":"be54e53c","dancer-ren-card.webp":"405ca0d0","dancer-ren-face.webp":"17bcd76e","dancer-ren-m.webp":"279152bf","dancer-ren.bin":"886ec7f5","dancer-ren.webp":"c459019a","font-num.woff2":"36c9fa98","font-speed.woff2":"ff5ddcc3","moves.bin":"ea59dc0d","songs/ball.mp3":"91cfacb0","songs/blink.mp3":"d326e06d","songs/cloud.mp3":"e8c0177b","songs/heat.mp3":"9caaddb1","songs/lamp.mp3":"5fcbe49c","songs/lobby.mp3":"f993e0d3","songs/mart.mp3":"3c05f5ca","songs/over.mp3":"8f9b38df","songs/roof.mp3":"c002b2b3","ui-acc-bands.webp":"1c61206e","ui-acc-bow.webp":"32dbc0d9","ui-acc-cap.webp":"cda5c817","ui-acc-clip.webp":"081885aa","ui-acc-crown.webp":"9e39b3ab","ui-acc-halo.webp":"45f73ad5","ui-acc-phones.webp":"09811174","ui-acc-shades.webp":"1bc55c87","ui-acc-wings.webp":"16812778","ui-face-coco.webp":"936496a4","ui-face-kai.webp":"a794802b","ui-face-luna.webp":"e4c5cc93","ui-face-mika.webp":"91439dd6","ui-face-nova.webp":"cedfb3dc","ui-face-ren.webp":"9939ab3c","ui-scene-arena.webp":"70f4ec48","ui-scene-club.webp":"d83feab0","ui-scene-rooftop.webp":"b7013903","ui-scene-sunset.webp":"9d138348"}; DN.Files.size = {"dancer-coco-card.webp":20994,"dancer-coco-face.webp":11182,"dancer-coco-m.webp":1600,"dancer-coco.bin":474635,"dancer-coco.webp":95168,"dancer-kai-card.webp":24068,"dancer-kai-face.webp":9290,"dancer-kai-m.webp":3402,"dancer-kai.bin":467720,"dancer-kai.webp":104598,"dancer-luna-card.webp":22246,"dancer-luna-face.webp":10170,"dancer-luna-m.webp":1254,"dancer-luna.bin":459884,"dancer-luna.webp":102088,"dancer-mika-card.webp":26366,"dancer-mika-face.webp":13976,"dancer-mika-m.webp":3580,"dancer-mika.bin":504039,"dancer-mika.webp":139648,"dancer-nova-card.webp":23560,"dancer-nova-face.webp":11354,"dancer-nova-m.webp":4384,"dancer-nova.bin":462863,"dancer-nova.webp":135430,"dancer-ren-card.webp":23628,"dancer-ren-face.webp":9620,"dancer-ren-m.webp":2806,"dancer-ren.bin":474650,"dancer-ren.webp":104248,"font-num.woff2":8664,"font-speed.woff2":83976,"moves.bin":632928,"songs/ball.mp3":1480873,"songs/blink.mp3":1411492,"songs/cloud.mp3":1492158,"songs/heat.mp3":1489232,"songs/lamp.mp3":1489232,"songs/lobby.mp3":262732,"songs/mart.mp3":1526013,"songs/over.mp3":1489232,"songs/roof.mp3":1511802,"ui-acc-bands.webp":2182,"ui-acc-bow.webp":5038,"ui-acc-cap.webp":3272,"ui-acc-clip.webp":4252,"ui-acc-crown.webp":4998,"ui-acc-halo.webp":3334,"ui-acc-phones.webp":5604,"ui-acc-shades.webp":2230,"ui-acc-wings.webp":5630,"ui-face-coco.webp":11804,"ui-face-kai.webp":10736,"ui-face-luna.webp":12118,"ui-face-mika.webp":14308,"ui-face-nova.webp":13834,"ui-face-ren.webp":11900,"ui-scene-arena.webp":10600,"ui-scene-club.webp":11054,"ui-scene-rooftop.webp":10252,"ui-scene-sunset.webp":11122}; DN.NETV = "e3dfcbcc";
 /* ==== src/gfx/10-dancer.js ==== */
 /* The dancers: reads assets/dancer-<id>.*, moves the bones, lets hair and cloth swing, draws them like a cartoon. The files are made by dev/dancer/convert.py. */
 (function () {
@@ -1393,13 +1246,13 @@ DN.Files.ver = {"dancer-coco-card.webp":"6a7765da","dancer-coco-face.webp":"3278
     void main() { vec3 p, n; place(p, n); vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; vUv = uv; vC = cat / vec4(1., 255., 255., 255.); int c = int(cat.x + .5); vTint = uCol[c]; vTone = uShade[c]; vT = uCol[7]; vec4 v = viewMatrix * w; vN = normalize(mat3(viewMatrix) * mat3(modelMatrix) * n);
       float d = max(.3, -v.z), t = min(uPx * d / projectionMatrix[1][1], .0042) * nor4.w * step(.02, nor4.w); v.xyz += normalize(vec3(vN.xy, vN.z * .4 - .15)) * t; v.z -= t * .6; gl_Position = projectionMatrix * v; if (nor4.w < .02) gl_Position = vec4(2., 2., 2., 1.); }`;
   const TINT = /* glsl */`precision highp float; uniform sampler2D map, uMask; uniform vec3 uCol[8]; varying vec2 vUv; varying vec3 vN, vW, vTint, vTone; varying vec4 vC; varying vec3 vT;
-    vec4 paint(out vec3 m, out float hair, float solid) { vec4 t = texture2D(map, vUv); m = texture2D(uMask, vUv).rgb; hair = step(.5, vC.x) * step(vC.x, 1.5); vec3 tint = mix(vTint, vT, hair * smoothstep(.05, .95, vC.y)); float d = min(t.g * 1.17, 1.02); m.r = solid * clamp(t.a * 2. - 1., 0., 1.);
+    vec4 paint(out vec3 m, out float hair, float solid) { vec4 t = texture2D(map, vUv); m = texture2D(uMask, vUv).rgb; hair = step(.5, vC.x) * step(vC.x, 1.5); vec3 tint = mix(vTint, vT, hair * smoothstep(.05, .95, vC.y)); float d = min(t.g * 1.17, 1.02); m.r = solid * clamp(2. - t.a * 2., 0., 1.);
       vec3 c = tint * d; c = mix(c, c * mix(tint / max(.02, max(tint.r, max(tint.g, tint.b))), vec3(1.), .35), (1. - smoothstep(.2, .85, d)) * .7); t.rgb = mix(t.rgb * mix(vec3(1.), uCol[0], vC.w), c, m.r); return t; }`;
   const FRAG = TINT + LIGHT + /* glsl */`uniform vec3 uHead, uHeadUp;
-    void main() { vec3 m; float hair; vec4 t = paint(m, hair, 1.); if (t.a < .3) discard; vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 E = normalize(cameraPosition - vW); float eye = max(step(4.5, vC.x) * step(vC.x, 5.5), step(6.5, vC.x)), lit; vec3 base = t.rgb;
-      float ndl = dot(N, uDir), open = vC.z; vec3 tone = mix(vec3(.62, .58, .84), vTone, max(m.r, 0.)); tone = mix(tone, uCol[0] * 0. + vec3(.87, .62, .64), vC.w * (1. - m.r)); vec3 c = toon(base, tone, ndl, open, lit);
+    void main() { vec3 m; float hair; vec4 t = paint(m, hair, 1.); if (t.a < .3) discard; vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 E = normalize(cameraPosition - vW); float eye = max(step(4.5, vC.x) * step(vC.x, 5.5), step(6.5, vC.x)), lit; vec3 base = t.rgb; if (!gl_FrontFacing && vC.x > 1.5 && vC.x < 3.5) base *= vec3(.58, .54, .64);
+      float ndl = dot(N, uDir), open = vC.z; vec3 tone = mix(vec3(.62, .58, .84), vTone, max(m.r, 0.)); tone = mix(tone, uCol[0] * 0. + vec3(.93, .73, .73), vC.w * (1. - m.r)); vec3 c = toon(base, tone, ndl, open, lit);
       /* a ring of light on the hair, round the head, broken up by the strands */
-      if (hair > .5) { float y = dot(normalize(vW - uHead), uHeadUp) + (t.g - .72) * .5, k = smoothstep(.36, .42, y) * (1. - smoothstep(.50, .58, y)) * smoothstep(-.1, .6, dot(N, E)); c += (rich(base, 1.2) * .9 + .2) * uKey * k * (.14 + .46 * lit) * smoothstep(.3, .8, open); }
+      if (hair > .5) { float y = dot(normalize(vW - uHead), uHeadUp) + (t.g - .72) * .5, k = smoothstep(.36, .42, y) * (1. - smoothstep(.50, .58, y)) * smoothstep(-.1, .6, dot(N, E)); c += (rich(base, 1.2) * 1.15 + .09) * uKey * k * (.14 + .46 * lit) * smoothstep(.3, .8, open); }
       /* gloss for leather, metal, rubber */
       if (m.b > .02) { float s = dot(N, normalize(uDir + E)) + (t.g - .9) * .12; c += (smoothstep(.978, .986, s) * .3 + smoothstep(.75, 1., s) * .06) * m.b * uKey * mix(vec3(1.), base, .35); }
       float f = 1. - max(0., dot(N, E)), r = smoothstep(.62, .8, f + (dot(N, uDir) - .2) * .05) * smoothstep(-.55, .35, dot(N, normalize(-uDir * vec3(1., 0., 1.) + vec3(0., .55, 0.)))); c += uRim * r * mix(vec3(1.), base, .35) * open * (1. - eye) * mix(1., .55, vC.w * (1. - m.r));
@@ -1432,7 +1285,7 @@ DN.Files.ver = {"dancer-coco-card.webp":"6a7765da","dancer-coco-face.webp":"3278
 
   /* ---- colours: the shade of a colour is deeper and turned a little to violet */
   const col = c => new THREE.Color(c), LUM = c => c.r * .3 + c.g * .59 + c.b * .11;
-  const toneOf = (c, k) => { const l = LUM(c), light = DN.smooth((l - .25) / .6); return k === 0 ? new THREE.Color(.87, .62, .64) : new THREE.Color(.52, .47, .74).lerp(new THREE.Color(.56, .55, .82), light); };
+  const toneOf = (c, k) => { const l = LUM(c), light = DN.smooth((l - .25) / .6); return k === 0 ? new THREE.Color(.93, .73, .73) : new THREE.Color(.52, .47, .74).lerp(new THREE.Color(.74, .71, .88), light).lerp(new THREE.Color(.84, .58, .5), DN.smooth((c.r - c.b) * 1.5) * light); };
 
   const STEP = 1 / 90;
   class Dancer {
@@ -1499,7 +1352,7 @@ DN.Files.ver = {"dancer-coco-card.webp":"6a7765da","dancer-coco-face.webp":"3278
           if (first && !s) { u[0] = v[0] = ox + dx * R; u[1] = v[1] = oy + dy * R; u[2] = v[2] = oz + dz * R; }
           if (move) { const kd = exp(-(c.kind === 'skirt' ? 13 : c.dr || 4) * STEP), ks = (c.st || 60) * STEP * STEP, g = (c.g || 0) * STEP * STEP; let x = u[0] + (u[0] - v[0]) * kd, y = u[1] + (u[1] - v[1]) * kd - g * S, z = u[2] + (u[2] - v[2]) * kd; x += (ox + dx * R - x) * ks; y += (oy + dy * R - y) * ks; z += (oz + dz * R - z) * ks;
             const cl = j.free ? this.col.tail : this.col[c.kind] || this.col.hair; for (let i = 0; i < cl.length; i++) { const e = cl[i], ex = x - e.w[0], ey = y - e.w[1], ez = z - e.w[2], q = ex * ex + ey * ey + ez * ez, m = e.R + j.r * S; if (q < m * m && q > 1e-9) { const a = m / sqrt(q); x = e.w[0] + ex * a; y = e.w[1] + ey * a; z = e.w[2] + ez * a; } }
-            let ax = x - ox, ay = y - oy, az = z - oz, a = R / (sqrt(ax * ax + ay * ay + az * az) || 1); ax *= a; ay *= a; az *= a; /* never bent further than lim from its place */ const cs = (ax * dx + ay * dy + az * dz) / R, lm = c.kind === 'skirt' ? (j.aim ? .975 : j.k ? .945 : .966) : c.lim === undefined ? -.1 : c.lim;   // skirts: 15 and 19 degrees, so 34 at most, away from rest or from the thigh they lie on
+            let ax = x - ox, ay = y - oy, az = z - oz, a = R / (sqrt(ax * ax + ay * ay + az * az) || 1); ax *= a; ay *= a; az *= a; /* never bent further than lim from its place */ const cs = (ax * dx + ay * dy + az * dz) / R, lm = c.kind === 'skirt' ? (j.aim ? .975 : j.k ? .945 : .966) : j.k && c.lim2 !== undefined ? c.lim2 : c.lim === undefined ? -.1 : c.lim;   // skirts: 15 and 19 degrees, so 34 at most, away from rest or from the thigh they lie on
              if (cs < lm) { const px = ax / R - dx * cs, py = ay / R - dy * cs, pz = az / R - dz * cs, pl = sqrt(px * px + py * py + pz * pz) || 1, sn = sqrt(1 - lm * lm) / pl; ax = (dx * lm + px * sn) * R; ay = (dy * lm + py * sn) * R; az = (dz * lm + pz * sn) * R; }
             v[0] = u[0]; v[1] = u[1]; v[2] = u[2]; u[0] = ox + ax; u[1] = oy + ay; u[2] = oz + az; }
           if (j.aim) { rot(wq, p * 4, d[0], d[1], d[2]); dx = V[0]; dy = V[1]; dz = V[2]; }
@@ -1539,12 +1392,12 @@ DN.Files.ver = {"dancer-coco-card.webp":"6a7765da","dancer-coco-face.webp":"3278
 /* ==== src/gfx/11-dancer-list.js ==== */
 /* Who dances. parts = usual colours (tips = second hair colour); the pictures and shapes are in assets/dancer-<id>.* , made by dev/dancer/looks.py */
 DN.DANCERS = [
-  { id: 'nova', name: { zh: '绯夜', en: 'Nova' }, sex: 'f', col: '#ff2f7d', parts: { hair: '#e0224f', tips: '#7a2fe0', top: '#2b2838', bottom: '#2a2636', shoes: '#26222f', eyes: '#ff5a6a', skinTone: '#ffffff' } },
+  { id: 'nova', name: { zh: '绯夜', en: 'Nova' }, sex: 'f', col: '#ff2f7d', parts: { hair: '#e0304c', tips: '#ff7f8f', top: '#2b2838', bottom: '#2a2636', shoes: '#26222f', eyes: '#ff5a6a', skinTone: '#fff8fa' } },
   { id: 'kai', name: { zh: '凯风', en: 'Kai' }, sex: 'm', col: '#c8ff2e', parts: { hair: '#2c3154', tips: '#3a7cff', top: '#f4f3fb', bottom: '#23202f', shoes: '#f4f3fb', eyes: '#4a9dff', skinTone: '#ffffff' } },
-  { id: 'mika', name: { zh: '米柚', en: 'Mika' }, sex: 'f', col: '#ff6fb5', parts: { hair: '#ff9ccb', tips: '#7be3ff', top: '#ff8cc0', bottom: '#4fd0ee', shoes: '#ffffff', eyes: '#ff5fa8', skinTone: '#ffffff' } },
-  { id: 'ren', name: { zh: '星辞', en: 'Ren' }, sex: 'm', col: '#ffc94a', parts: { hair: '#cfc9e6', tips: '#6a5bd0', top: '#f3f1fb', bottom: '#1f1c30', shoes: '#1b1828', eyes: '#8f7bff', skinTone: '#ffffff' } },
-  { id: 'luna', name: { zh: '月澪', en: 'Luna' }, sex: 'f', col: '#38e8ff', parts: { hair: '#2b2c55', tips: '#8a78ff', top: '#201d33', bottom: '#f1f0fa', shoes: '#f1f0fa', eyes: '#5fd8ff', skinTone: '#ffffff' } },
-  { id: 'coco', body: { arm: 1.5 }, name: { zh: '橙蜜', en: 'Coco' }, sex: 'f', col: '#ffd23f', parts: { hair: '#ffdc8a', tips: '#ff9f8a', top: '#ffcf3a', bottom: '#ffcf3a', shoes: '#ff6aa6', eyes: '#3fc7c0', skinTone: '#ffffff' } }
+  { id: 'mika', name: { zh: '米柚', en: 'Mika' }, sex: 'f', col: '#ff6fb5', parts: { hair: '#ffacd0', tips: '#a6e2ff', top: '#ff8cc0', bottom: '#fff5fb', shoes: '#ffffff', eyes: '#ff5fa8', skinTone: '#fff8fa' } },
+  { id: 'ren', name: { zh: '星辞', en: 'Ren' }, sex: 'm', col: '#ffc94a', parts: { hair: '#dcd7ee', tips: '#8f7bd8', top: '#f6f4fd', bottom: '#1f1c30', shoes: '#1b1828', eyes: '#8f7bff', skinTone: '#ffffff' } },
+  { id: 'luna', name: { zh: '月澪', en: 'Luna' }, sex: 'f', col: '#38e8ff', parts: { hair: '#262a52', tips: '#7f8cff', top: '#2a2f5c', bottom: '#f1f0fa', shoes: '#4a3a44', eyes: '#5fd8ff', skinTone: '#fff8fa' } },
+  { id: 'coco', name: { zh: '橙蜜', en: 'Coco' }, sex: 'f', col: '#ffd23f', parts: { hair: '#ffdf9a', tips: '#ffb08a', top: '#ffd34a', bottom: '#8db4ea', shoes: '#fffaf2', eyes: '#3fc7c0', skinTone: '#fff8fa' } }
 ];
 /* ==== src/gfx/12-dancer-things.js ==== */
 /* Things to wear, modelled here from simple shapes: DN.ACCS = [{ id, name:{zh,en}, slot }]. One thing per slot. d.wear(['cap', 'wings']) or d.look({ acc: [...] }). */
@@ -1597,7 +1450,7 @@ DN.DANCERS = [
   D.prototype.place = function () { const { Q, X } = this; for (const id in this.acc) for (const m of this.acc[id]) { const { b, at, how } = m.userData, i = b * 4, j = (at >= 0 ? at : b) * 3; q4.set(Q[i], Q[i + 1], Q[i + 2], Q[i + 3]); v3.set(X[j], X[j + 1], X[j + 2]); if (how.o) { const v = D.rot(Q, i, ...how.o); v3.x += v[0]; v3.y += v[1]; v3.z += v[2]; } m.matrix.compose(v3, q4, how.flap ? wsz : one); if (how.flap) m.matrix.multiply(mt.makeRotationY(how.flap * (.42 + .20 * sin((this.time || 0) * 3.2)))); if (how.bob) m.matrix.multiply(mt.makeTranslation(0, .008 * sin((this.time || 0) * 2.4), 0)); m.matrixWorldNeedsUpdate = true; } };
 })();
 /* ==== src/gfx/20-performer.js ==== */
-/* DN.Performer: one dancer's body. Takes the choreography, gives a pose for any beat (jumps in time are fine): moves melt into each other with real steps, how grand depends on p.tier, everybody has a style of their own, a miss makes a stumble. No three.js in here. */
+/* DN.Performer: one dancer's body. Takes the choreography, gives a pose for any beat (jumps in time are fine): one run goes over into the next as a body does it (the speed is kept, the difference dies away, the feet stay where they stand until they step), how grand depends on p.tier, everybody has a style of their own, a miss makes a stumble. No three.js in here. */
 (function () {
   'use strict';
   const { Rig, Q, clamp, smooth } = DN, NS = Rig.N, FT = Rig.FT, FN = 12, mv = () => DN.Moves;
@@ -1608,17 +1461,32 @@ DN.DANCERS = [
   const sg = (x, y, i) => { const o = 3 + i * 4; return x[o] * y[o] + x[o + 1] * y[o + 1] + x[o + 2] * y[o + 2] + x[o + 3] * y[o + 3] < 0 ? -1 : 1; }, yaw = (S, o) => Math.atan2(2 * (S[o + 3] * S[o + 1] + S[o] * S[o + 2]), 1 - 2 * (S[o] * S[o] + S[o + 1] * S[o + 1])), wrap = a => a - Math.PI * 2 * Math.round(a / Math.PI / 2), dot4 = (a, b, o) => a[o] * b[o] + a[o + 1] * b[o + 1] + a[o + 2] * b[o + 2] + a[o + 3] * b[o + 3];
   const free = (S, s) => { const o = FT + s * FN; return Math.hypot(S[o] - S[0], S[o + 2] - S[2]) + S[o + 1] * 4; };                                  // how little weight a foot carries: that one steps first
   const wayOf = (a, b) => { const w = { a: a.slice(), b: b.slice(), s: Array.from({ length: 14 }, (_, i) => sg(a, b, i)), f: [1, 1], first: free(a, 0) >= free(a, 1) ? 0 : 1 }, dh = wrap(yaw(b, 3) - yaw(a, 3)); for (const s of [0, 1]) { const o = FT + s * FN + 3, df = wrap(yaw(b, o) - yaw(a, o)); w.f[s] = (dot4(a, b, o) < 0 ? -1 : 1) * (Math.abs(dh) > 1.2 && Math.abs(df) > 1.6 && df * dh < 0 ? -1 : 1); } return w; };      // the feet turn the same way as the hips
-  const pa = [0, 0, 0], pb = [0, 0, 0], hq = [0, 0, 0, 1];
-  /* from state A to state B, u 0..1: hips first, arms last, the feet one after the other and lifted if they have a way to go */
-  function trans(A, Bs, u, out, first, way) {
-    if (way) first = way.first;
-    const kb = smooth(u / .85), kc = smooth((u - .05) / .85), ka = smooth((u - .12) / .88), qk = i => i === 0 ? kb : i < 6 ? kc : ka;
-    for (let j = 0; j < 3; j++) out[j] = A[j] + (Bs[j] - A[j]) * kb; for (let i = 0; i < 14; i++) Rig.slerp(out, 3 + i * 4, A, 3 + i * 4, Bs, 3 + i * 4, qk(i), way ? way.s[i] * sg(A, way.a, i) * sg(Bs, way.b, i) : 0);
-    for (let s = 0; s < 2; s++) { const f = FT + s * FN, w = clamp((u - (s === first ? .04 : .48)) / .48, 0, 1), k = smooth(w), dx = Bs[f] - A[f], dz = Bs[f + 2] - A[f + 2], far = Math.hypot(dx, dz), turn = 1 - Math.abs(A[f + 3] * Bs[f + 3] + A[f + 4] * Bs[f + 4] + A[f + 5] * Bs[f + 5] + A[f + 6] * Bs[f + 6]), big = smooth(far / .05), bt = smooth(turn / .06), go = big + bt > .1, up = Math.sin(Math.PI * w) * Math.min(.14, .035 * Math.max(big, bt * .8) + far * .2 + turn * .12);
-      for (let j = 0; j < 3; j++) out[f + j] = A[f + j] + (Bs[f + j] - A[f + j]) * k; out[f + 1] += up; Rig.slerp(out, f + 3, A, f + 3, Bs, f + 3, k, way ? way.f[s] * (dot4(A, way.a, f + 3) < 0 ? -1 : 1) * (dot4(Bs, way.b, f + 3) < 0 ? -1 : 1) : 0); out[f + 7] = A[f + 7] + (Bs[f + 7] - A[f + 7]) * k;
-      /* knees: seen from the hips */ Q.rot(pa, Q.inv(hq, [A[3], A[4], A[5], A[6]]), [A[f + 8], A[f + 9], A[f + 10]]); Q.rot(pb, Q.inv(hq, [Bs[3], Bs[4], Bs[5], Bs[6]]), [Bs[f + 8], Bs[f + 9], Bs[f + 10]]); for (let j = 0; j < 3; j++) pa[j] += (pb[j] - pa[j]) * kb; Q.rot(pa, [out[3], out[4], out[5], out[6]], pa); out[f + 8] = pa[0]; out[f + 9] = pa[1]; out[f + 10] = pa[2]; out[f + 11] = go && w > 0 && w < 1 ? 0 : k < .5 ? A[f + 11] : Bs[f + 11]; }
-    return out;
+  /* ---------- going over from one motion into another. What differs at the start (and how fast it changes) dies away softly; a foot that stands stays where it is until it steps, best when the new motion steps anyway ---------- */
+  const v3 = [0, 0, 0], q4 = [0, 0, 0, 1], q5 = [0, 0, 0, 1], NB = 14;
+  const h0 = u => u >= 1 ? 0 : (1 - u) ** 3 * (1 + 3 * u + 6 * u * u), h1 = u => u >= 1 ? 0 : u * (1 - u) ** 3 * (1 + 3 * u), take = (S, i, o) => { o[0] = S[i]; o[1] = S[i + 1]; o[2] = S[i + 2]; o[3] = S[i + 3]; return o; };
+  const diff = (A, B, i) => { Q.mul(q4, take(A, i, [0, 0, 0, 0]), Q.inv(q5, take(B, i, [0, 0, 0, 0]))); if (q4[3] < 0) for (let j = 0; j < 4; j++) q4[j] = -q4[j]; return Q.log([], q4); };
+  const LAG = [.85, .85, .9, .95, 1, 1, 1, 1.05, 1.15, 1.2, 1, 1.05, 1.15, 1.2];                                               // hips first, hands last
+  /* where the leg goes and where the knee looks, seen from the hips. When the leg goes elsewhere the knee is turned along with it */
+  const legOf = (S, f) => { const o = Q.rot([], Q.inv([], take(S, 3, [])), [S[f] - S[0], S[f + 1] - S[1] - .95, S[f + 2] - S[2]]); o[0] -= f === FT ? .1 : -.1; o[1] += .07; return Rig.v3.norm(o); }, along = (k, d0, d1) => { const q = Q.from([], d0, d1); return Q.rot([], q, k); };
+  const knee = (S, f) => Q.rot([], Q.inv([], take(S, 3, [])), [S[f + 8], S[f + 9], S[f + 10]]);
+  /* A, B: both motions at time 0; A1, B1: a moment h earlier; steps: [[from, to], [from, to]] for the feet; T: how long. Any unit of time, the same everywhere */
+  function over(A, A1, B, B1, h, T, steps, foot) {
+    const o = { T, st: steps, A: A.slice(), p: [], r: [], k: [knee(A, FT), knee(A, FT + FN)], d: [legOf(A, FT), legOf(A, FT + FN)], v: [], f: [0, 1].map(s => diff(A, foot ? foot[s] : B, FT + s * FN + 3)), end: Math.max(T * 1.2, steps[0][1], steps[1][1]) }, lim = (v, x, m) => clamp(v * T, -m - Math.abs(x), m + Math.abs(x));
+    for (let j = 0; j < 3; j++) { const x = A[j] - B[j]; o.p.push(x, lim((x - A1[j] + B1[j]) / h, x, .5)); }
+    for (let i = 0; i < NB; i++) { const a = diff(A, B, 3 + i * 4), b = diff(A1, B1, 3 + i * 4); const far = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); for (let j = 0; j < 3; j++) o.r.push(a[j], far > .6 ? 0 : lim((a[j] - b[j]) / h, a[j], 3)); }
+    for (let s = 0; s < 2; s++) { const f = FT + s * FN; o.v.push([0, 1, 2].map(j => A[f + 11] > .5 ? 0 : clamp((A[f + j] - A1[f + j]) / h, -3, 3))); }
+    return o;
   }
+  const turn1 = (o, S, s, kb, db, k, go) => { if (!go) return; const f = FT + s * FN, d = legOf(S, f), a = along(o.k[s], o.d[s], d), b = along(kb, db, d), x = Rig.v3.norm(Q.rot([], take(S, 3, []), [0, 1, 2].map(j => a[j] + (b[j] - a[j]) * k))); for (let j = 0; j < 3; j++) S[f + 8 + j] = x[j]; };
+  function put(o, t, S) {
+    const T = o.T; let u = t / (T * .95), a = h0(u), b = h1(u); for (let j = 0; j < 3; j++) S[j] += o.p[j * 2] * a + o.p[j * 2 + 1] * b;
+    const kn = [knee(S, FT), knee(S, FT + FN)], ld = [legOf(S, FT), legOf(S, FT + FN)];
+    for (let i = 0; i < NB; i++) { u = t / (T * LAG[i]); if (u >= 1) continue; a = h0(u); b = h1(u); const r = i * 6; for (let j = 0; j < 3; j++) v3[j] = o.r[r + j * 2] * a + o.r[r + j * 2 + 1] * b; Q.exp(q4, v3); Q.mul(q5, q4, take(S, 3 + i * 4, [0, 0, 0, 0])); for (let j = 0; j < 4; j++) S[3 + i * 4 + j] = q5[j]; }
+    for (let s = 0; s < 2; s++) { const f = FT + s * FN, A = o.A, [t0, t1] = o.st[s], w = clamp((t - t0) / (t1 - t0), 0, 1); turn1(o, S, s, kn[s], ld[s], 1 - h0(t / T), w >= 1);
+      if (w >= 1) continue; const k = smooth(w), far = Math.hypot(S[f] - A[f], S[f + 2] - A[f + 2]), turn = 1 - Math.abs(dot4s(A, S, f + 3)), dt = (t - t0) * (1 - w) ** 3;
+      const lift = Math.max(0, Math.min(.12, .012 + far * .22 + turn * .25) - Math.max(S[f + 1], A[f + 1]) * .7) * Math.sin(Math.PI * w) * clamp(far / .02 + turn / .01, 0, 1); for (let j = 0; j < 3; j++) S[f + j] = A[f + j] + (S[f + j] - A[f + j]) * k + (w > 0 ? o.v[s][j] * dt : 0); S[f + 1] = Math.max(0, S[f + 1] + lift); if (w > 0) { for (let j = 0; j < 3; j++) v3[j] = o.f[s][j] * (1 - k); Q.exp(q4, v3); Q.mul(q5, q4, take(S, f + 3, [0, 0, 0, 0])); for (let j = 0; j < 4; j++) S[f + 3 + j] = q5[j]; } else for (let j = 3; j < 7; j++) S[f + j] = A[f + j]; S[f + 7] = A[f + 7] + (S[f + 7] - A[f + 7]) * k; S[f + 11] = w > 0 ? 0 : A[f + 11]; if (w > 0) { const z = Q.rot([], [S[f + 3], S[f + 4], S[f + 5], S[f + 6]], [0, 0, 1])[1]; S[f + 1] = Math.max(S[f + 1], z * .14, -z * .05); } turn1(o, S, s, kn[s], ld[s], 1 - h0(t / T), true); }
+  }
+  const dot4s = (a, b, o) => a[o] * b[o] + a[o + 1] * b[o + 1] + a[o + 2] * b[o + 2] + a[o + 3] * b[o + 3];
   const scale = (S, i, k) => { const o = 3 + i * 4; if (S[o + 3] < 0) for (let j = 0; j < 4; j++) S[o + j] = -S[o + j]; for (let j = 0; j < 3; j++) S[o + j] *= k; const l = Math.hypot(S[o], S[o + 1], S[o + 2], S[o + 3]); for (let j = 0; j < 4; j++) S[o + j] /= l; };       // a small turn made larger or smaller
   const qa = [0, 0, 0, 1], qb = [0, 0, 0, 1], turnBy = (S, i, x, y, z) => { const o = 3 + i * 4; qa[0] = S[o]; qa[1] = S[o + 1]; qa[2] = S[o + 2]; qa[3] = S[o + 3]; Q.euler(qb, x, y, z); Q.mul(qa, qa, qb); S[o] = qa[0]; S[o + 1] = qa[1]; S[o + 2] = qa[2]; S[o + 3] = qa[3]; };
   const QS = [...Array.from({ length: 14 }, (_, i) => 3 + i * 4), FT + 3, FT + FN + 3], PS = [0, 1, 2, ...[0, 1, 2, 7].flatMap(j => [FT + j, FT + FN + j])];                       // where the turns and the places are in a state
@@ -1630,45 +1498,68 @@ DN.DANCERS = [
       this.st = { amp: .97 + r() * .07, late: r() * .03, head: (r() - .5) * .08, hip: this.sex === 'f' ? 1.15 + r() * .5 : -.1 + r() * .4, wide: this.sex === 'f' ? .92 + r() * .06 : 1.03 + r() * .07, bounce: .92 + r() * .2, ...(o.st || {}) };
       if (o.late !== undefined) this.st.late = o.late; this.skel = o.skel || d.skel || null; if (this.skel && !this.skel.off) this.skel = DN.skel(this.skel); this.tier = 1; this._t = 1; this._m = 'idle'; this._clock = r() * 20; this._mt = r() * 8; this._n = r.int(4); this.beat = 0;
       if (!this.skel && o.style && DN.Dancer && DN.Dancer.load) Promise.resolve(DN.Dancer.load(o.style)).then(a => { if (a && a.h && a.h.bones) { const m = {}; for (const v of a.h.bones.slice(0, 22)) m[v[0]] = v.slice(2, 5); this.skel = DN.skel(m); } }).catch(() => {});       // legs of the right length
-      this.S = new Float32Array(NS); this.A = new Float32Array(NS); this.B = new Float32Array(NS); this.C = new Float32Array(NS); this.old = null; this._from = null; this._face = {}; this.miss = null; this.pulse = null; this._pick();
+      this.S = new Float32Array(NS); this.A = new Float32Array(NS); this.B = new Float32Array(NS); this.C = new Float32Array(NS); this.old = null; this._from = null; this._face = {}; this.miss = null; this.pulse = null; this._pick(); if (choreo && choreo.list && choreo.list.length && mv().caps) this._plan();            // here, not in the first picture of the song
     }
     get now() { return this._m; }
     /* 'idle' | 'ready' | 'dance' | 'win' | 'lose' | 'greet' | 'show' ; greet goes back to what was before */
-    mode(m) { if (m === undefined) return this._m; if (m === this._m && m !== 'greet') return this; if (m === 'greet' && this._m !== 'greet') this._back = this._m; const calm = (this._m === 'ready' && m === 'dance' && this.beat < 0) || (this._m === 'dance' && m === 'ready' && this.beat < -1); this._m = m; this._mt = 0; this._pick(); if (!calm) this._soft(.5); if (m !== 'dance') this.miss = this.pulse = this._off = null; return this; }
-    _soft(sec) { if (this.old) { this._from = this.old.slice(); this._fw = null; this._left = this._all = sec; } }
+    mode(m) { if (m === undefined) return this._m; if (m === this._m && m !== 'greet') return this; if (m === 'greet' && this._m !== 'greet') this._back = this._m; const calm = (this._m === 'ready' && m === 'dance' && this.beat < 0) || (this._m === 'dance' && m === 'ready' && this.beat < -1); this._home = this.old && (m === 'win' || m === 'lose') ? [this.old[0], this.old[2]] : this.old && m === 'greet' ? this._home : null; this._m = m; this._mt = 0; this._pick(); if (!calm) this._soft(this.old && m !== 'dance' ? .75 : .5); if (m !== 'dance') this.miss = this.pulse = this._off = null; return this; }
+    /* from the pose of this moment (and its speed) into whatever comes now */
+    _soft(sec) { if (this.old) { this._from = { A: this.old.slice(), A1: (this.old1 || this.old).slice(), h: this.oldh || .03, sec }; this._off = null; this._over = null; } }
     /* the same for a short jolt in full motion: only the difference fades, so it goes along with a turn */
-    _jolt(sec) { if (this.old && !this._from) this._off = { a: this.old.slice(), d: null, t: sec, all: sec }; }
+    _jolt(sec) { if (this.old && !this._from && !this._over) this._off = { a: this.old.slice(), d: null, t: sec, all: sec }; }
     _fade(S, dt) { const o = this._off; if (!o.d) { const d = o.d = new Float32Array(NS); for (let j = 0; j < NS; j++) d[j] = o.a[j] - S[j]; for (const i of QS) { Q.mul(qa, [o.a[i], o.a[i + 1], o.a[i + 2], o.a[i + 3]], Q.inv(qb, [S[i], S[i + 1], S[i + 2], S[i + 3]])); const g = qa[3] < 0 ? -1 : 1; for (let j = 0; j < 4; j++) d[i + j] = qa[j] * g; } } o.t -= dt; if (o.t <= 0) { this._off = null; return; } const k = smooth(o.t / o.all), id = [0, 0, 0, 1]; for (const j of PS) S[j] += o.d[j] * k; for (const i of QS) { Rig.slerp(qa, 0, id, 0, o.d, i, k, 1); Q.mul(qb, qa, [S[i], S[i + 1], S[i + 2], S[i + 3]]); for (let j = 0; j < 4; j++) S[i + j] = qb[j]; } }
     _pick() { const l = Object.values(DN.MOVES).filter(m => m.mode === this._m && (!m.sex || m.sex === this.sex)); this._clip = l.length ? l[(this._n++) % l.length].id : 'ready'; }
     /* after a judgement: j = perfect great good bad miss, px = perfects in a row */
     hit(j, beat, px) { if (beat === undefined) beat = this.beat; if (j === 'miss' || j === 'bad') { if (this.miss && beat >= this.miss.b && beat - this.miss.b < 2) { if (j === 'bad' || (this.miss.k > .8 && beat - this.miss.b < 1.6)) return; this._jolt(.22); } this.miss = { b: beat, k: j === 'miss' ? 1 : .4, dir: this.r() < .5 ? -1 : 1 }; } else if (j === 'perfect' || j === 'great') this.pulse = { b: beat, k: j === 'perfect' ? Math.min(1.5, .8 + (px || 0) * .12) : .5 }; }
 
-    /* the dance at a beat -> state, hands, face */
-    _entry(i, b, out, bpm) { const e = this.choreo.list[i], c = mv().clip(e.id); let x = (b - e.at) * e.rate; const slow = clamp((128 - bpm * e.rate) / 110, 0, .38); x += slow * Math.sin(2 * Math.PI * x) / (2 * Math.PI) * (x < 0 && !c.loop ? 0 : 1); Rig.read(c, x, out); if (e.mir) Rig.mirror(out); this._x = x; this._e = e; this._c = c; return out; }
-    _way(i, bpm) { const PRE = clamp(.8 * bpm / 120, .7, 1.1); if (this._wi === i && this._wc === mv().caps) return this._w; const b = this.choreo.list[i].at, A = new Float32Array(NS), B2 = new Float32Array(NS), c = this._c, x = this._x, e = this._e; if (i) this._entry(i - 1, b - PRE * .5, A, bpm); else Rig.read(mv().clip('ready'), b - PRE * .5, A); this._entry(i, b - PRE * .5, B2, bpm); this._c = c; this._x = x; this._e = e; this._wi = i; this._wc = mv().caps; return this._w = wayOf(A, B2); }
+    /* one run at a beat -> state */
+    _entry(i, b, out) { const e = this.choreo.list[i], c = mv().clip(e.id); let x = (b - e.at) * e.rate; if (e.hold !== undefined && x > e.hold - .6) { const u = (x - e.hold + .6) / 1.2; x = e.hold - .6 + .6 * (1 - Math.exp(-2 * u)); } this._x = x; this._c = c; Rig.read(c, x, out); if (e.mir) Rig.mirror(out); const s = this._sh && this._sh[i]; if (s) for (const o of [0, FT, FT + FN]) { out[o] += s[0]; out[o + 2] += s[1]; } return out; }
+    /* where on the floor every run is danced, how the runs are joined. The same for everybody with the same dance */
+    _plan() {
+      const ch = this.choreo, L = ch.list; if (this._pc === mv().caps && this._pl === ch) return; this._pc = mv().caps; this._pl = ch; if (ch._plan && ch._planOf === mv().caps) { this._sh = ch._plan.sh; this._jo = ch._plan.jo; return; }
+      const sh = this._sh = [], jo = this._jo = [], sec = ch.bpm / 60, A = new Float32Array(NS), A1 = new Float32Array(NS), B = new Float32Array(NS), B1 = new Float32Array(NS), h = .02 * sec, LX = .5, LZ = .5, ready = mv().clip('ready'), prev = (i, b, o) => i ? this._entry(i - 1, b, o) : Rig.read(ready, b, o);
+      for (let i = 0; i < L.length; i++) {
+        if (L[i].on) { sh[i] = sh[i - 1]; jo[i] = null; continue; } sh[i] = [0, 0]; let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (let k = i; k < L.length && (k === i || L[k].on); k++) { sh[k] = [0, 0]; for (let b = L[k].at; b < L[k].at + L[k].n; b += .5) { this._entry(k, b, B); x0 = Math.min(x0, B[0]); x1 = Math.max(x1, B[0]); z0 = Math.min(z0, B[2]); z1 = Math.max(z1, B[2]); } }
+        const at = L[i].at, fit = (want, lo, hi, m) => hi - lo > 2 * m ? -(lo + hi) / 2 : clamp(want, -m - lo, m - hi); prev(i, at, A); this._entry(i, at, B); const mid = S => [(S[FT] + S[FT + FN]) * .3 + S[0] * .4, (S[FT + 2] + S[FT + FN + 2]) * .3 + S[2] * .4], a = mid(A), b = mid(B); sh[i] = [fit(a[0] - b[0], x0, x1, LX), fit(a[1] - b[1], z0, z1, LZ)];
+        /* the more there is to change, the longer it takes */ prev(i, at - .45 * sec, A); this._entry(i, at - .45 * sec, B); const T = (.57 + .1 * Math.min(1.8, Q.angle(A.subarray(3, 7), B.subarray(3, 7))) + .12 * Math.min(1.5, Q.angle(A.subarray(31, 35), B.subarray(31, 35)) / 2 + Q.angle(A.subarray(47, 51), B.subarray(47, 51)) / 2)) * sec;
+        /* early or late on the count, quick or slow: what looks softest at the hands */ let best = null; for (const [q, z] of [[.8, 1], [.8, 1.3], [.5, 1], [.45, 1.3], [.2, 1]]) { const c = this._join(i, at - T * z * q, T * z, h, prev, [A, A1, B, B1], sec); if (!best || c.c + .8 - q < best.c + .8 - best.q) { best = c; best.q = q; } } jo[i] = best;
+      }
+      ch._plan = { sh, jo }; ch._planOf = mv().caps;
+    }
+    _join(i, t0, T, h, prev, [A, A1, B, B1], sec) {
+        prev(i, t0, A); prev(i, t0 - h, A1); this._entry(i, t0, B); this._entry(i, t0 - h, B1);
+        /* the feet: when does the new motion lift them anyway? */
+        const N = 30, d = T * 1.9 / N, up = [[], []]; for (let k = 0; k <= N; k++) { this._entry(i, t0 + k * d, B1); up[0].push(B1[FT + 11] < .5); up[1].push(B1[FT + FN + 11] < .5); } this._entry(i, t0 - h, B1);
+        const len = T * .52, st = [0, 1].map(s => { const f = FT + s * FN, far = Math.hypot(A[f] - B[f], A[f + 2] - B[f + 2]); if (A[f + 11] < .5) { let k = 0; while (k < N && up[s][k]) k++; return { s, t: [0, clamp(k * d, len, len * 1.5)], fix: 1, far }; } let best = null; for (let k = 0; k < N; k++) if (up[s][k] && (!k || !up[s][k - 1])) { let j = k; while (j < N && up[s][j]) j++; const w = (j - k) * d; if (w > T * .22 && k * d < T * 1.15) { best = [k * d, k * d + clamp(w, len * .8, len * 2)]; break; } } return best ? { s, t: best, far } : { s, t: null, far }; });
+        for (const q of st.slice().sort((p, q) => q.far - p.far)) if (!q.t) { const o = st[1 - q.s]; let bt = 0, bc = 9; for (let k = 0; k <= 12; k++) { const t = k / 12 * T * .95, e = t + len, c = (o.t ? Math.max(0, Math.min(e, o.t[1]) - Math.max(t, o.t[0])) / len * 2 : 0) + up[1 - q.s].reduce((m, v, j) => m + (v && j * d > t && j * d < e ? d / len : 0), 0) + t / T * .35; if (c < bc) { bc = c; bt = t; } } q.t = [bt, bt + len]; }
+        const r = { t0, o: over(A, A1, B, B1, h, T, [st[0].t, st[1].t], st.map(q => this._entry(i, t0 + q.t[0], new Float32Array(NS)))) };
+        const P = this._pp || (this._pp = DN.pose()), dt = sec / 24, pos = b => { if (b < t0) prev(i, b, B1); else { this._entry(i, b, B1); if (b < t0 + r.o.end) put(r.o, b - t0, B1); } const f = DN.fk(Rig.solve(B1, P)); return [9, 13, 0].map(j => [f.p[j * 3], f.p[j * 3 + 1], f.p[j * 3 + 2]]); }; let a = pos(t0 - 2 * dt), b = pos(t0 - dt); r.c = 0;
+        for (let t = t0; t < t0 + T * 1.25; t += dt) { const c = pos(t); for (let j = 0; j < 3; j++) r.c = Math.max(r.c, Math.hypot(c[j][0] - 2 * b[j][0] + a[j][0], c[j][1] - 2 * b[j][1] + a[j][1], c[j][2] - 2 * b[j][2] + a[j][2]) * 24 * (j < 2 ? 1 : 2.5)); a = b; b = c; }
+        return r;
+    }
     _marks(c, x, mir, o) { const t = c.loop && x >= 0 ? x % c.beats : x; let h = c.hands.length ? c.hands[c.loop ? c.hands.length - 1 : 0][1] : ['relax', 'relax'], f = c.faces.length ? c.faces[c.loop ? c.faces.length - 1 : 0][1] : null; for (const m of c.hands) if (m[0] <= t) h = m[1]; for (const m of c.faces) if (m[0] <= t) f = m[1]; o.h = mir ? [h[1], h[0]] : h; o.f = f; o.mir = mir; return o; }
-    _dance(b, S, bpm) { const PRE = clamp(.8 * bpm / 120, .7, 1.1);
-      const L = this.choreo.list, mk = this._mk || (this._mk = {}); if (b < L[0].at) { const c = mv().clip('ready'); Rig.read(c, b, S); this._marks(c, ((b % c.beats) + c.beats) % c.beats, false, mk); this._sec = 'ready'; if (b > L[0].at - PRE) { this._entry(0, b, this.B, bpm); this.A.set(S); trans(this.A, this.B, (b - L[0].at + PRE) / PRE, S, 0, this._way(0, bpm)); if (b > L[0].at - .35) this._marks(this._c, 0, L[0].mir, mk); } return; }
-      const i = this.choreo.at(b), e = L[i], n = L[i + 1]; this._entry(i, b, S, bpm); this._sec = e.sec; this._now = e; const c = this._c, x = this._x;
-      if (n && b > n.at - PRE && !(n.id === e.id && n.mir === e.mir)) { this.A.set(S); this._entry(i + 1, b, this.B, bpm); const u = (b - n.at + PRE) / PRE; trans(this.A, this.B, u, S, 0, this._way(i + 1, bpm)); if (u > .6) { this._marks(this._c, 0, n.mir, mk); return; } }
-      this._marks(c, x, e.mir, mk);
+    _dance(b, S) {
+      this._plan(); const L = this.choreo.list, mk = this._mk || (this._mk = {}); let i = b < L[0].at ? -1 : this.choreo.at(b); const n = this._jo[i + 1]; if (n && b >= n.t0) i++;
+      if (i < 0) { const c = mv().clip('ready'); Rig.read(c, b, S); this._marks(c, ((b % c.beats) + c.beats) % c.beats, false, mk); this._sec = 'ready'; return; }
+      const e = L[i], j = this._jo[i]; this._entry(i, b, S); const c = this._c, x = this._x; this._sec = b < L[0].at ? 'ready' : e.sec; if (j && b < j.t0 + j.o.end) put(j.o, b - j.t0, S);
+      if (i && b < e.at - .3) { const p = L[i - 1]; this._marks(mv().clip(p.id), (b - p.at) * p.rate, p.mir, mk); } else this._marks(c, x, e.mir, mk);
     }
     /* fills P for this beat; dt in seconds since the last call */
     sample(beat, dt, P) {
-      const S = this.S, bpm = this.choreo ? this.choreo.bpm : 120, st = this.st; dt = clamp(dt || 0, 0, .25); this._clock += dt; const jump = Math.abs(beat - this.beat) > 2; this.beat = beat; this._t += (clamp(this.tier, 0, 3) - this._t) * Math.min(1, dt * 2.5); if (jump && this._m === 'dance') { this._t = clamp(this.tier, 0, 3); this._from = this._off = null; this._face = {}; }
+      const S = this.S, bpm = this.choreo ? this.choreo.bpm : 120, st = this.st; dt = clamp(dt || 0, 0, .25); this._clock += dt; const jump = Math.abs(beat - this.beat) > 2; this.beat = beat; this._t += (clamp(this.tier, 0, 3) - this._t) * Math.min(1, dt * 2.5); if (jump && this._m === 'dance') { this._t = clamp(this.tier, 0, 3); this._from = this._off = this._over = null; this._face = {}; }
       const dance = this._m === 'dance' && this.choreo && this.choreo.list.length, T = this._t, mk = this._mk || (this._mk = {}); let b = beat - st.late * bpm / 60;
-      if (dance) this._dance(b, S, bpm);
-      else { const m = DN.MOVES[this._clip], c = mv().clip(this._clip); let x; if (m.beat && this.choreo) x = b; else { this._mt += dt * (m.bpm || 100) / 60; x = this._mt; if (x >= m.beats) { if (this._m === 'greet') { this._m = this._back || 'idle'; this._mt = 0; this._pick(); this._soft(.6); return this.sample(beat, 0, P); } if (this._m === 'idle' || this._m === 'win' || this._m === 'lose') { this._mt = 0; this._pick(); this._soft(this._m === 'win' ? .45 : 1); return this.sample(beat, 0, P); } if (!c.loop) x = m.beats; } } Rig.read(c, x, S); this._marks(c, x, false, mk); this._sec = this._m; }
+      if (dance) this._dance(b, S);
+      else { const m = DN.MOVES[this._clip], c = mv().clip(this._clip); let x; if (m.beat && this.choreo) x = b; else { this._mt += dt * (m.bpm || 100) / 60; x = this._mt; if (x >= m.beats) { if (this._m === 'greet') { this._m = this._back || 'idle'; this._mt = 0; this._pick(); this._soft(.6); return this.sample(beat, 0, P); } if (this._m === 'idle' || this._m === 'win' || this._m === 'lose' || this._m === 'show') { this._mt = 0; this._pick(); this._soft(this._m === 'win' ? .6 : .9); return this.sample(beat, 0, P); } if (!c.loop) x = m.beats; } } Rig.read(c, x, S); if (this._home) for (const o of [0, FT, FT + FN]) { S[o] += this._home[0]; S[o + 2] += this._home[1]; } this._marks(c, x, false, mk); this._sec = this._m; }
       let face = mk.f, hands = mk.h, mir = mk.mir;
       /* how grand: from careful to all out */
       const amp = dance ? st.amp * (T < 2 ? .86 + T * .07 : 1 + (T - 2) * .05) : 1, wide = dance ? 1 + (amp - 1) * .55 : 1;
       if (dance) { const h = HANG(); for (let i = 1; i < 4; i++) scale(S, i, amp * (T > 2 ? 1 + (T - 2) * .08 : 1)); if (amp < 1) { const k = (1 - amp) * .55; for (const i of [7, 11]) Rig.quat(S, 3 + i * 4, S, 3 + i * 4, h, 3 + i * 4, k); }
         const dy = amp * (S[1] < 0 ? st.bounce : 1); S[1] *= dy; for (const o of [0, FT, FT + FN]) { S[o] *= wide; S[o + 2] *= wide; } S[FT + 1] *= dy; S[FT + FN + 1] *= dy; }
       /* style: hips with the weight, width of the stance */
-      if (dance) { const mx = (S[FT] + S[FT + FN]) / 2, near = clamp(1.6 - Math.abs(S[FT] - S[FT + FN]) * 2, .3, 1), r = clamp((S[0] - mx) * st.hip * near, -.16, .16); turnBy(S, 0, 0, 0, r); turnBy(S, 1, 0, 0, -r * .7); turnBy(S, 2, 0, 0, -r * .45); S[FT] = mx + (S[FT] - mx) * st.wide; S[FT + FN] = mx + (S[FT + FN] - mx) * st.wide; }
+      if (dance) { const mx = (S[FT] + S[FT + FN]) / 2, near = clamp(1.6 - Math.abs(S[FT] - S[FT + FN]) * 2, .3, 1), r = clamp((S[0] - mx) * st.hip * near * .4, -.08, .08); turnBy(S, 0, 0, 0, r); turnBy(S, 1, 0, 0, -r * .7); turnBy(S, 2, 0, 0, -r * .45); S[FT] = mx + (S[FT] - mx) * st.wide; S[FT + FN] = mx + (S[FT + FN] - mx) * st.wide; }
       if (dance) turnBy(S, 5, 0, 0, st.head * .8);
-      /* all out: head and chest take every beat, and at the end of a phrase the head is thrown round */
-      if (dance && T > 1.6 && this._sec !== 'ready') { const k = Math.min(1, T - 1.6), c = Rig.curve(b - .03, 2); turnBy(S, 3, -.05 * k * c, 0, 0); turnBy(S, 5, .07 * k * (c - .3), 0, 0); const u = ((b % 8) + 8) % 8; if (T > 2.4 && u > 6.6 && u < 7.9 && this._now && !/turn|jump/.test(DN.MOVES[this._now.id].tag)) { const w = (u - 6.6) / 1.3, s = Math.sin(Math.PI * w) ** 2 * .27, d = this._now.mir ? 1 : -1; turnBy(S, 5, Math.sin(w * 6.283) * -s, 0, Math.sin(w * 6.283 + 1.57) * -s * d); turnBy(S, 4, Math.sin(w * 6.283) * -s * .6, 0, Math.sin(w * 6.283 + 1.57) * -s * d * .5); } }
+      /* all out: chest and head take the beat a little */
+      if (dance && T > 1.6 && this._sec !== 'ready' && this._sec !== 'end') { const k = Math.min(1, T - 1.6) * .5, c = Rig.curve(b - .03, 2); turnBy(S, 3, -.05 * k * c, 0, 0); turnBy(S, 5, .07 * k * (c - .3), 0, 0); }
       /* a perfect one: the chest pops */
       if (this.pulse) { const u = beat - this.pulse.b; if (u < 0 || u > .8) this.pulse = null; else { const k = Math.min(1, u / .12) * Math.exp(-u * 4.5) * this.pulse.k; turnBy(S, 1, .05 * k, 0, 0); turnBy(S, 3, -.13 * k, 0, 0); turnBy(S, 6, 0, 0, .09 * k); turnBy(S, 10, 0, 0, -.09 * k); S[1] -= .014 * k; } }
       /* a miss: lose the balance, catch yourself, back in within two beats */
@@ -1676,8 +1567,10 @@ DN.DANCERS = [
       /* breath, small life */
       { const t = this._clock, br = Math.sin(t * 1.7), q = dance ? .35 : 1; turnBy(S, 2, -.012 * br * q, 0, 0); turnBy(S, 6, 0, 0, .012 * br * q); turnBy(S, 10, 0, 0, -.012 * br * q); turnBy(S, 5, .015 * Math.sin(t * .83 + 1) * q, .03 * Math.sin(t * .47) * q, .012 * Math.sin(t * .61 + 2) * q); }
       if (this._off) this._fade(S, dt);
-      if (this._from) { this._left -= dt; if (this._left <= 0) this._from = null; else { this.C.set(S); if (!this._fw) this._fw = wayOf(this._from, this.C); trans(this._from, this.C, 1 - this._left / this._all, S, 0, this._fw); } }
-      if (!this.old) this.old = new Float32Array(NS); this.old.set(S);
+      if (this._from) { const f = this._from; this._from = null; const far = s => { const o = FT + s * FN; return Math.hypot(f.A[o] - S[o], f.A[o + 2] - S[o + 2]) + f.A[o + 1] * 9; }, one = far(0) >= far(1) ? 0 : 1, w = f.sec * .55, st = [0, 0]; st[one] = [f.sec * .05, f.sec * .05 + w]; st[1 - one] = [f.sec * .05 + w * 1.02, f.sec * .05 + w * 2]; this._over = { t: 0, o: over(f.A, f.A1, S, S, f.h, f.sec, st) }; }
+      else if (this._over) this._over.t += dt;
+      if (this._over) { if (this._over.t >= this._over.o.end) this._over = null; else put(this._over.o, this._over.t, S); }
+      if (!this.old) { this.old = new Float32Array(NS); this.old1 = new Float32Array(NS); this.old.set(S); } if (dt) { this.old1.set(this.old); this.oldh = dt; } this.old.set(S);
       Rig.solve(S, P, this.skel || DN.SKEL);
       P.hands[0] = hands[0]; P.hands[1] = hands[1];
       /* face: moves say what, it changes softly; in the chorus they sing along */
@@ -1687,8 +1580,6 @@ DN.DANCERS = [
     }
   };
   DN.Performer.load = DN.Motion.load;
-  /* for tests and tools */
-  DN.Performer.trans = trans;
 })();
 /* ==== src/gfx/30-kit.js ==== */
 /* Stage kit: shared uniforms (beat, song colours, energy), and the building blocks of every scene: one merged "solid" mesh, floor, LED visuals, beams, glow points, crowd, light sticks, neon signs, sky.
@@ -1935,20 +1826,20 @@ void main(){ vec3 P=vP; vec3 E=cameraPosition-P; float dist=length(E); vec3 V=E/
 (function () {
   'use strict';
   const V3 = THREE.Vector3, D = Math.PI / 180, L = DN.lerp;
-  /* y yaw, p pitch (+ = from above), z zoom (1 = cast just fits), r roll, f lens (degrees over the whole picture's height); two values = from, to */
-  const S = DN.SHOTS = { wide: { y: [-9, 7], p: [11, 9], z: [1.50, 1.32], f: 44 }, push: { y: [-3, 3], p: [7, 5], z: [1.30, 1.05], f: 40 }, orbl: { y: [-30, -8], p: [8, 5], z: [1.20, 1.10], f: 44 }, orbr: { y: [30, 8], p: [6, 8], z: [1.18, 1.10], f: 44 }, low: { y: [-14, 10], p: [-7, -8], z: [1.12, 1.03], f: 54 }, lowr: { y: [16, -4], p: [-8, -6], z: [1.06, 1.14], f: 54 }, high: { y: [12, -10], p: [25, 13], z: [1.38, 1.18], f: 46 }, tilt: { y: [-20, 14], p: [2, 4], z: [1.18, 1.10], r: [6, -5], f: 48 }, pull: { y: [6, -6], p: [4, 10], z: [1.04, 1.5], f: 42 },
+  /* y yaw, p pitch (+ = from above), z zoom (1 = cast just fits), r roll, f lens (degrees over the whole picture's height); two values = from, to. k: only the player, from this part of the height up (always a hard cut) */
+  const S = DN.SHOTS = { wide: { y: [-9, 7], p: [11, 9], z: [1.30, 1.14], f: 44 }, push: { y: [-3, 3], p: [7, 5], z: [1.18, 1.0], f: 40 }, orbl: { y: [-30, -8], p: [8, 5], z: [1.20, 1.10], f: 44 }, orbr: { y: [30, 8], p: [6, 8], z: [1.18, 1.10], f: 44 }, low: { y: [-14, 10], p: [-7, -8], z: [1.12, 1.03], f: 54 }, lowr: { y: [16, -4], p: [-8, -6], z: [1.06, 1.14], f: 54 }, high: { y: [12, -10], p: [25, 13], z: [1.26, 1.10], f: 46 }, tilt: { y: [-20, 14], p: [2, 4], z: [1.18, 1.10], r: [6, -5], f: 48 }, pull: { y: [6, -6], p: [4, 10], z: [1.02, 1.30], f: 42 }, close: { y: [-14, 9], p: [1, 3], z: [1.04, .96], f: 34, k: .5 }, closer: { y: [16, -6], p: [-2, 2], z: [1.0, 1.06], f: 34, k: .56 },
     finish: { y: [-16, 8], p: [-9, -9], z: [1.0, 1.10], f: 56 }, lobby: { y: [-20, -14], p: [1, 3], z: [1.10, 1.10], f: 42 }, wardrobe: { y: [0, 0], p: [4, 4], z: [1.04, 1.04], f: 30 }, result: { y: [-9, 9], p: [-2, 0], z: [1.06, 1.0], f: 44 } };
-  const LIST = { intro: ['wide', 'orbl'], verse: ['push', 'orbr', 'orbl', 'pull'], pre: ['orbl', 'push', 'high'], chorus: ['low', 'wide', 'orbr', 'lowr', 'push', 'orbl'], break: ['tilt', 'low', 'high'], bridge: ['high', 'orbl', 'push'], outro: ['push', 'pull', 'wide'] };
+  const LIST = { intro: ['wide', 'orbl'], verse: ['push', 'close', 'orbl', 'orbr', 'closer', 'pull'], pre: ['orbl', 'push', 'high'], chorus: ['low', 'wide', 'orbr', 'lowr', 'push', 'orbl'], break: ['closer', 'tilt', 'low'], bridge: ['close', 'orbl', 'push'], outro: ['push', 'pull', 'wide'] };
   DN.Cam = class { constructor() { this.c = new THREE.PerspectiveCamera(30, 1, .15, 420); this.pts = new Float32Array(6 * 3); this.n = 0; this.free = [0, 0, 0, 0]; this.want = [0, 0, 0, 0]; this.W = this.H = 100; this.cur = { y: 0, p: 5, z: 1.1, r: 0, f: 44 }; this.a = Object.assign({}, this.cur); this.mix = 1; this.key = ''; this.shake = 0; this.x = 0; this.r = new V3(); this.u = new V3(); this.b = new V3(); this.first = true; this.t = 0; this.max = 1e3; this.lx = 0; }
     size(W, H) { this.W = W; this.H = H; } insets(o, now) { this.want = [o.top || 0, o.right || 0, o.bottom || 0, o.left || 0]; if (now || this.first) this.free = this.want.slice(); this.first = false; }
     /* which shot at this beat: a new one every 16 beats (8 when it is loud), a hard cut only where a section begins */
-    pick(sec, beat, k) { const len = sec.e > .75 ? 8 : 16, i = Math.max(0, Math.floor((beat - sec.at) / len)), l = LIST[sec.kind] || LIST.verse, q = (Math.round(sec.at / 8) + i) % l.length, key = sec.at + '/' + i; k.name = l[q]; k.key = key; k.p = DN.clamp((beat - sec.at - i * len) / len, 0, 1); k.cut = i === 0; return k; }
+    pick(sec, beat, k) { const len = sec.e > .75 ? 8 : 16, i = Math.max(0, Math.floor((beat - sec.at) / len)), l = LIST[sec.kind] || LIST.verse, q = (Math.round(sec.at / 8) + i) % l.length, key = sec.at + '/' + i; k.name = l[q]; k.key = key; k.p = DN.clamp((beat - sec.at - i * len) / len, 0, 1); const was = l[(q + l.length - 1) % l.length]; k.cut = i === 0 || !!(S[k.name].k || S[was].k); return k; }
     /* shot: name, key: changes when a new shot begins, p 0..1 through it, how: 'cut' or 'blend' */
-    step(dt, name, key, p, cut) { this.t += dt; const s = S[name] || S.push, c = this.cur; if (key !== this.key) { if (cut || !this.key) this.mix = 1; else { Object.assign(this.a, c); this.mix = 0; } this.key = key; } const e = p * p * (3 - 2 * p) * .5 + p * .5, g = (v, d) => v ? L(v[0], v[1], e) : d; if (this.mix < 1) this.mix = Math.min(1, this.mix + dt / 1.1); const m = DN.smooth(this.mix), a = this.a; c.y = L(a.y, g(s.y, 0), m); c.p = L(a.p, g(s.p, 5), m); c.z = L(a.z, g(s.z, 1.1), m); c.r = L(a.r, g(s.r, 0), m); c.f = L(a.f, s.f, m); if (this.mix >= 1) Object.assign(a, c); for (let i = 0; i < 4; i++) this.free[i] += (this.want[i] - this.free[i]) * Math.min(1, dt * 7); this.shake *= Math.exp(-dt * 7); }
+    step(dt, name, key, p, cut) { this.t += dt; const s = S[name] || S.push, c = this.cur; if (key !== this.key) { if (cut || !this.key) this.mix = 1; else { Object.assign(this.a, c); this.mix = 0; } this.key = key; } const e = p * p * (3 - 2 * p) * .5 + p * .5, g = (v, d) => v ? L(v[0], v[1], e) : d; if (this.mix < 1) this.mix = Math.min(1, this.mix + dt / 1.1); const m = DN.smooth(this.mix), a = this.a; c.y = L(a.y, g(s.y, 0), m); c.p = L(a.p, g(s.p, 5), m); c.z = L(a.z, g(s.z, 1.1), m); c.r = L(a.r, g(s.r, 0), m); c.f = L(a.f, s.f, m); c.k = s.k || 0; if (this.mix >= 1) Object.assign(a, c); for (let i = 0; i < 4; i++) this.free[i] += (this.want[i] - this.free[i]) * Math.min(1, dt * 7); this.shake *= Math.exp(-dt * 7); }
     /* pts: x, z, height of everybody; side: -1..1 pushes the cast to a side of the free part */
     place(o = {}) { const { cur: c, pts, n, W, H } = this, [ft, fr, fb, fl] = this.free, w = Math.max(60, W - fl - fr), h = Math.max(60, H - ft - fb), as = w / h, cam = this.c; const F = c.f * D * (W / H > 1.7 ? .92 : 1), ty = Math.max(Math.tan(F / 2) * h / H, .10), tx = ty * as, sway = o.still ? 0 : 1;
       const mx = tx * (1 - Math.min(.16, 18 / w)), my = ty * .94; const yaw = c.y * D * (o.turn || 1) + Math.sin(this.t * .43) * .012 * sway, pi = c.p * D + Math.sin(this.t * .57 + 1) * .008 * sway; let D0 = 0, ox = 0, oy = 0, pit = pi; const { r, u, b } = this;
-      for (let pass = 0; pass < 3; pass++) { const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pit), cp = Math.cos(pit); b.set(sy * cp, sp, cy * cp); r.set(cy, 0, -sy); u.set(-sy * sp, cp, -cy * sp); let a0 = -1e9, a1 = 1e9, b0 = -1e9, b1 = 1e9; for (let i = 0; i < n; i++) { const x = pts[i * 4], y = pts[i * 4 + 1], z = pts[i * 4 + 2], q = pts[i * 4 + 3]; for (let k = 0; k < 4; k++) { const X = x + (k & 1 ? .46 : -.46) * (o.slim || 1), Y = y + (k & 2 ? q : -.05), a = X * r.x + z * r.z, v = X * u.x + Y * u.y + z * u.z, d = X * b.x + Y * b.y + z * b.z; a0 = Math.max(a0, a + mx * d); a1 = Math.min(a1, a - mx * d); b0 = Math.max(b0, v + my * d); b1 = Math.min(b1, v - my * d); } }
+      for (let pass = 0; pass < 3; pass++) { const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pit), cp = Math.cos(pit); b.set(sy * cp, sp, cy * cp); r.set(cy, 0, -sy); u.set(-sy * sp, cp, -cy * sp); let a0 = -1e9, a1 = 1e9, b0 = -1e9, b1 = 1e9; const only = c.k && !o.still ? Math.min(o.me || 0, n - 1) : -1; for (let i = 0; i < n; i++) { if (only >= 0 && i !== only) continue; const x = pts[i * 4], y = pts[i * 4 + 1], z = pts[i * 4 + 2], q = pts[i * 4 + 3]; for (let k = 0; k < 4; k++) { const X = x + (k & 1 ? .46 : -.46) * (o.slim || 1), Y = y + (k & 2 ? q : only >= 0 ? q * c.k : -.05), a = X * r.x + z * r.z, v = X * u.x + Y * u.y + z * u.z, d = X * b.x + Y * b.y + z * b.z; a0 = Math.max(a0, a + mx * d); a1 = Math.min(a1, a - mx * d); b0 = Math.max(b0, v + my * d); b1 = Math.min(b1, v - my * d); } }
         const dx = (a0 - a1) / (2 * mx), dy = (b0 - b1) / (2 * my); D0 = Math.min(Math.max(dx, dy), this.max / c.z); ox = (a0 + a1) / 2; oy = (b0 + b1) / 2; const y = oy * u.y + b.y * D0 * c.z; if (y < .32 && pass < 2) pit += Math.asin(DN.clamp((.32 - y) / (D0 * c.z), -.9, .9)); else break; }
       const d = D0 * (1 + (c.z - 1) * (o.still ? 1 : DN.clamp(h / 520, .45, 1))); this.d = d; if (o.side) ox -= o.side * tx * d * .55; const sk = this.shake; cam.position.set(r.x * ox + u.x * oy + b.x * d, Math.max(.2, r.y * ox + u.y * oy + b.y * d), r.z * ox + u.z * oy + b.z * d); const T = this.b; T.multiplyScalar(-1).add(cam.position); cam.up.set(0, 1, 0); cam.lookAt(T); if (c.r) cam.rotateZ(c.r * D); if (sk > .002) { cam.position.y += Math.sin(this.t * 55) * sk * .03; cam.position.x += Math.sin(this.t * 47) * sk * .02; }
       cam.fov = 2 * Math.atan(ty * (1 - sk * .02)) / D; cam.aspect = as; const v = cam.view || (cam.view = {}); v.enabled = true; v.fullWidth = w; v.fullHeight = h; v.offsetX = -fl; v.offsetY = -ft; v.width = W; v.height = H; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); this.ty = ty; this.h = h; return cam; } };
@@ -2203,7 +2094,7 @@ void main(){ vec3 P=vP; vec3 E=cameraPosition-P; float dist=length(E); vec3 V=E/
         const f = !d.at && DN.fk ? DN.fk(p.P, d.skel, this.fkb).p : null; if (d.at) { for (let k = 0; k < 4; k++) { const v = d.at(LIMB[k], this.tv); p.lx[k * 3] = v.x; p.lx[k * 3 + 1] = v.y; p.lx[k * 3 + 2] = v.z; } const v = d.at('hips', this.tv); D[i].set(v.x, v.z, .24, p.y > .3 ? 0 : 1); Ft[i].set(p.lx[6], p.lx[8] + .04, p.lx[9], p.lx[11] + .04); if (tr) for (let k = 0; k < 4; k++) this.trails.put(i * 4 + k, p.lx[k * 3], p.lx[k * 3 + 1], p.lx[k * 3 + 2]); } else if (f) { const c = Math.cos(ry), n = Math.sin(ry), px = (b, o) => { p.lx[o] = p.x + f[b * 3] * c + f[b * 3 + 2] * n; p.lx[o + 1] = p.y + f[b * 3 + 1]; p.lx[o + 2] = p.z - f[b * 3] * n + f[b * 3 + 2] * c; }; px(9, 0); px(13, 3); px(16, 6); px(20, 9); D[i].set(p.x + f[0] * c + f[2] * n, p.z - f[0] * n + f[2] * c, .24, p.y > .3 ? 0 : 1); Ft[i].set(p.lx[6], p.lx[8] + .04, p.lx[9], p.lx[11] + .04); if (tr) for (let k = 0; k < 4; k++) this.trails.put(i * 4 + k, p.lx[k * 3], p.lx[k * 3 + 1], p.lx[k * 3 + 2]); } else { D[i].set(p.x, p.z, .24, 1); Ft[i].set(p.x + .1, p.z, p.x - .1, p.z); }
         for (let k = 0; k < 3; k++) Dc[i * 3 + k].copy(p.rc[k]);
         // light: the scene's own, song colours at the edges, a flash after a good step
-        if (d.light) { p.flash *= Math.exp(-dt * 5); const g = this.mode === 'result' ? .95 : 1, pu = play ? .85 + .15 * U.uPulse.value + U.uFlash.value * .12 : 1, r = (lc.rim || 1) * (.72 + .28 * U.uEn.value + .25 * U.uPulse.value * U.uEn.value); hex(li.key, lc.key).multiplyScalar(pu * g); hex(li.fill, lc.fill); li.fill.lerp(h1, .22 * (lc.wash === undefined ? 1 : lc.wash)); if (lc.rimc) { hex(li.rim, lc.rimc); li.rim.lerp(i & 1 ? h1 : h0, .35); } else li.rim.copy(p.x > .6 ? h1 : p.x < -.6 ? h0 : (sec.e > .7 ? h1 : h0)); li.rim.multiplyScalar(r); if (p.flash > .01) { R0.copy(p.fc).multiplyScalar(1.7); li.rim.lerp(R0, p.flash * .8); } li.dir.set(...lc.dir); this.lit(d, li); } }
+        if (d.light) { p.flash *= Math.exp(-dt * 5); const g = this.mode === 'result' ? .95 : 1, pu = play ? .97 + .06 * U.uPulse.value + U.uFlash.value * .06 : 1, r = (lc.rim || 1) * (.72 + .28 * U.uEn.value + .25 * U.uPulse.value * U.uEn.value); hex(li.key, lc.key).multiplyScalar(pu * g); hex(li.fill, lc.fill); li.fill.lerp(h1, .13 * (lc.wash === undefined ? 1 : lc.wash)); if (lc.rimc) { hex(li.rim, lc.rimc); li.rim.lerp(i & 1 ? h1 : h0, .35); } else li.rim.copy(p.x > .6 ? h1 : p.x < -.6 ? h0 : (sec.e > .7 ? h1 : h0)); li.rim.multiplyScalar(r); if (p.flash > .01) { R0.copy(p.fc).multiplyScalar(1.7); li.rim.lerp(R0, p.flash * .8); } li.dir.set(...lc.dir); this.lit(d, li); } }
       if (this.fev > .3) { this.spk = (this.spk || 0) + dt * [10, 22, 40][this.q]; while (this.spk > 1 && pl.length) { this.spk--; const p = pl[Math.floor(Math.random() * pl.length)], k = Math.floor(Math.random() * 4) * 3; DN.Burst.spark(this.parts, p.lx[k], p.lx[k + 1], p.lx[k + 2], Math.random() < .5 ? h0 : h1, .045); } }
       for (let i = this.jobs.length - 1; i >= 0; i--) { const j = this.jobs[i]; j.t -= dt; while (j.t <= 0 && j.k < j.n) { j.f(j.k++); j.t += j.gap; } if (j.k >= j.n) this.jobs.splice(i, 1); }
       for (const g of FU.uRing.value) g.z += dt; this.parts.step(dt);
@@ -2211,8 +2102,8 @@ void main(){ vec3 P=vP; vec3 E=cameraPosition-P; float dist=length(E); vec3 V=E/
       const fin = this.mode === 'finish' || (play && this.now - this.fin < 3.2); if (s.beams) s.beams.step(dt, beat, fin ? 1 : this.fev > .5 ? 3 : this.pat, (.35 + .75 * U.uEn.value) * (.8 + .2 * U.uPulse.value) * (s.gain || 1) * (play ? 1 : .8), this.hue, this.fev); s.step && s.step(dt, beat, U, this);
       this.view(dt, sec, beat, fin, play); this.draw(s); }
     lit(d, li) { const o = this.lo; for (const k of LK) o[k].setRGB(li[k].x, li[k].y, li[k].z, THREE.SRGBColorSpace); d.light(o); }
-    view(dt, sec, beat, fin, play) { const c = this.cam, pl = this.people, md = this.mode; let n = 0; const pod = md === 'result'; for (const p of pl) if (p.X < 50) c.put(n++, p.X, pod ? 0 : p.Y, p.Z, p.h * (play || pod ? 1.17 : 1.06) + (pod ? p.Y : 0)); if (!n) c.put(n++, 0, 0, 0, 1.8); c.n = n; const k = this.pk; if (play && !fin) c.step(dt, c.pick(sec, beat, k).name, 'p' + this.shotKey + '/' + k.key, k.p, k.cut); else if (fin) c.step(dt, 'finish', 'f' + this.fin, DN.clamp((this.now - Math.max(this.fin, this.now - this.modeT)) / 5, 0, 1), true); else c.step(dt, md, md + this.shotKey, .5 + .5 * Math.sin(this.modeT * .16), true);
-      const W = this.W, H = this.H, f = c.free, w = W - f[1] - f[3]; O.still = md === 'wardrobe'; O.turn = play && n > 2 ? (n > 3 ? .5 : .75) : 1; O.slim = play ? (n > 3 ? .98 : 1) : pod ? 1 : .8; O.side = this.side !== null ? this.side : md === 'lobby' && f[1] + f[3] < 40 && w / (H - f[0] - f[2]) > 1.1 ? -.62 : 0; c.place(O); U.uPx.value = 2 * c.ty / (c.h * this.pr); if (this.sc.view) this.sc.view(c); }
+    view(dt, sec, beat, fin, play) { const c = this.cam, pl = this.people, md = this.mode; let n = 0; const pod = md === 'result'; for (const p of pl) if (p.X < 50) { let x = p.X; if (p.me && play && (c.cur.k || pl.length === 1)) { const h = p.d.head; this.hx = this.hx === undefined ? h.x : this.hx + (h.x - this.hx) * Math.min(1, dt * (c.cur.k ? 3 : 1.3)); x = this.hx; } else if (p.me) this.hx = undefined; c.put(n++, x, pod ? 0 : p.Y, p.Z, p.h * (play || pod ? 1.17 : 1.06) + (pod ? p.Y : 0)); } if (!n) c.put(n++, 0, 0, 0, 1.8); c.n = n; const k = this.pk; if (play && !fin) c.step(dt, c.pick(sec, beat, k).name, 'p' + this.shotKey + '/' + k.key, k.p, k.cut); else if (fin) c.step(dt, 'finish', 'f' + this.fin, DN.clamp((this.now - Math.max(this.fin, this.now - this.modeT)) / 5, 0, 1), true); else c.step(dt, md, md + this.shotKey, .5 + .5 * Math.sin(this.modeT * .16), true);
+      const W = this.W, H = this.H, f = c.free, w = W - f[1] - f[3]; O.still = md === 'wardrobe'; O.me = this.meI; O.turn = play && n > 2 ? (n > 3 ? .5 : .75) : 1; O.slim = play ? (n > 3 ? .98 : 1) : pod ? 1 : .8; O.side = this.side !== null ? this.side : md === 'lobby' && f[1] + f[3] < 40 && w / (H - f[0] - f[2]) > 1.1 ? -.62 : 0; c.place(O); U.uPx.value = 2 * c.ty / (c.h * this.pr); if (this.sc.view) this.sc.view(c); }
     draw(s) { const r = this.r, c = this.cam.c, ward = this.mode === 'wardrobe'; r.info.reset(); if (!ward) this.vis.draw(r); r.clear(); const mir = this.q === 2 && s.mirror !== 0 && this.people.length && !this.noMir; FU.uMir.value = mir ? 1 : 0;
       if (mir) { const m = MC; m.position.set(c.position.x, -c.position.y, c.position.z); m.quaternion.set(-c.quaternion.x, c.quaternion.y, -c.quaternion.z, c.quaternion.w); m.updateMatrixWorld(); m.projectionMatrix.copy(c.projectionMatrix); const e = m.projectionMatrix.elements; e[5] = -e[5]; m.projectionMatrixInverse.copy(m.projectionMatrix).invert(); this.setMir(true); r.render(this.stage, m); this.setMir(false); r.clearDepth(); }
       r.render(this.world, c); /* glow of the stage comes before the dancers are drawn, so their faces stay clean */ if (this.q === 2 && !this.noBloom && DN.Bloom) { this.bloom = this.bloom || new DN.Bloom(r); this.bloom.draw(r, ward ? .15 : s.bloom === undefined ? 1 : s.bloom); } r.render(this.stage, c); if (this.trails.mesh.visible) this.trails.build(c, this.people.length); r.render(this.top, c); }
@@ -2238,7 +2129,7 @@ DN.words({
     r_win: '第一名', r_pl: '第 {0} 名', r_solo: '跳完了', r_new: '新纪录', r_score: '得分', r_acc: '准确率', r_combo: '最高连击', r_full: '全连', r_all: '全部完美', r_coins: '金币', again: '再来一次', nextst: '下一关', next1: '下一首', tosongs: '选歌', tomap: '地图', home: '首页', r_pass: '过关', r_failst: '差一点', you: '你', r_old: '之前最高 {0}',
     j_perfect: '完美', j_great: '很棒', j_good: '不错', j_bad: '偏了', j_miss: '漏了',
     s_snd: '声音', s_music: '音乐', s_sfx: '音效', s_lang: '语言', s_cal: '节拍校准', s_calS: '点得准却老是偏，就来校准', s_calN: '现在 {0} 毫秒', s_calGo: '校准', s_q: '画质', s_qs: ['自动', '省电', '标准', '精细'], s_keys: '按键提示', s_side: '经典模式的方向键', s_sides: ['放左边', '放右边'], s_buzz: '震动', s_save: '换设备带走进度', s_saveS: '复制这段文字，到新设备上粘贴。', s_copy: '复制', s_copied: '复制好了', s_nocopy: '复制不了，请长按选中', s_in: '粘贴存档文字', s_load: '恢复', s_loadQ: '用这份存档换掉现在的进度？', s_bad: '这段文字不完整，再复制一次试试', s_good: '恢复好了', s_about: '关于', s_look: '画面和操作',
-    credits: [['三维画面', 'three.js', 'MIT 许可'], ['联机', 'PeerJS', 'MIT 许可'], ['舞者原型', 'VRoid Studio 示例模型', 'CC0，pixiv 公司'], ['舞蹈动作', 'CMU 动作捕捉数据库', 'mocap.cs.cmu.edu，由美国国家科学基金会 EIA-0196217 项目资助建立'], ['字体', '得意黑，Exo 2', 'SIL 开放字体许可'], ['歌曲、舞台、界面', '自己做的', '']] },
+    credits: [['三维画面', 'three.js', 'MIT 许可'], ['联机', 'PeerJS', 'MIT 许可'], ['舞者原型', 'VRoid Studio 官方示例模型 A、B、C', 'pixiv 公司，允许修改和分发'], ['舞蹈动作', 'Bandai-Namco-Research-Motiondataset', '© Bandai Namco Research Inc.，CC BY-NC 4.0，做过修改'], ['字体', '得意黑，Exo 2', 'SIL 开放字体许可'], ['歌曲、舞台、界面', '自己做的', '']] },
   en: { close: 'Close', back: 'Back', yes: 'Yes', no: 'Cancel', ok: 'OK', done: 'Done', next: 'Next', skip: 'Skip', later: 'Later',
     noGl: 'This browser cannot show 3D pictures. Try another browser, or update your system.', loadT: 'Setting the stage', loadErr: 'Loading stopped. Tap to try again', wx: 'Inside WeChat your progress may not be kept. Tap the menu at the top right and open this in your browser.',
     play: 'Play', tour: 'Tour', vs: 'Versus', friends: 'Friends', wardrobe: 'Wardrobe', settings: 'Settings', allgames: 'All games', coins: 'Coins', tourS: '{0} stars', vsS: 'Up to 5 rivals', friendsS: 'Dance together', wearS: 'Your look',
@@ -2252,7 +2143,7 @@ DN.words({
     r_win: 'First place', r_pl: 'Place {0}', r_solo: 'Finished', r_new: 'New best', r_score: 'Score', r_acc: 'Accuracy', r_combo: 'Best combo', r_full: 'Full combo', r_all: 'All perfect', r_coins: 'Coins', again: 'Again', nextst: 'Next', next1: 'Next', tosongs: 'Songs', tomap: 'Map', home: 'Home', r_pass: 'Cleared', r_failst: 'So close', you: 'You', r_old: 'Best so far {0}',
     j_perfect: 'PERFECT', j_great: 'GREAT', j_good: 'GOOD', j_bad: 'BAD', j_miss: 'MISS',
     s_snd: 'Sound', s_music: 'Music', s_sfx: 'Effects', s_lang: 'Language', s_cal: 'Beat calibration', s_calS: 'If good taps keep reading early or late', s_calN: 'Now {0} ms', s_calGo: 'Calibrate', s_q: 'Picture', s_qs: ['Auto', 'Light', 'Normal', 'Fine'], s_keys: 'Key hints', s_side: 'Arrows in Classic', s_sides: ['Left side', 'Right side'], s_buzz: 'Vibration', s_save: 'Take your progress along', s_saveS: 'Copy this text and paste it on the other device.', s_copy: 'Copy', s_copied: 'Copied', s_nocopy: 'Could not copy. Select the text by hand', s_in: 'Paste a save text', s_load: 'Restore', s_loadQ: 'Replace your progress here with this save?', s_bad: 'This text is not complete. Copy it once more', s_good: 'Progress restored', s_about: 'About', s_look: 'Picture and controls',
-    credits: [['3D pictures', 'three.js', 'MIT License'], ['Online rooms', 'PeerJS', 'MIT License'], ['Dancers based on', 'VRoid Studio sample models', 'CC0, pixiv Inc.'], ['Dance moves', 'CMU Graphics Lab Motion Capture Database', 'mocap.cs.cmu.edu, created with funding from NSF EIA-0196217'], ['Fonts', 'Smiley Sans, Exo 2', 'SIL Open Font License'], ['Songs, stages, page', 'Made for this game', '']] }
+    credits: [['3D pictures', 'three.js', 'MIT License'], ['Online rooms', 'PeerJS', 'MIT License'], ['Dancers based on', 'VRoid Studio sample models A, B, C', 'pixiv Inc., free to change and share'], ['Dance moves', 'Bandai-Namco-Research-Motiondataset', '© Bandai Namco Research Inc., CC BY-NC 4.0, changed'], ['Fonts', 'Smiley Sans, Exo 2', 'SIL Open Font License'], ['Songs, stages, page', 'Made for this game', '']] }
 });
 /* ==== src/app/02-store.js ==== */
 /* What is remembered between visits, in one entry; a copy of it as text for another phone. Name, avatar and language are shared by all games of the site.

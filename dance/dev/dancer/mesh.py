@@ -78,8 +78,8 @@ def hide(p, covers, maxd=.05, rings=1):
         t = w[ids[p.T]].all(1) & c; o = np.zeros(ids.max() + 1, bool); o[ids[p.T[~t]].ravel()] = True; w &= ~o
     t = w[ids[p.T]].any(1) & c if rings == 0 else w[ids[p.T]].all(1) & c
     return p.take(~t)
-def drop_clear(p, lim=.02):
+def drop_clear(p, lim=.3):
     """drop triangles whose picture is fully transparent"""
-    B = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1], [.5, .5, 0], [.5, 0, .5], [0, .5, .5], [1 / 3] * 3, [.6, .2, .2], [.2, .6, .2], [.2, .2, .6]]); m = np.zeros(len(p.T)); from_ = __import__('scipy.ndimage', fromlist=['x']).maximum_filter(p.img[..., 3], max(3, p.img.shape[1] // 60))[..., None]; pic = np.repeat(from_, 4, 2)
-    for b in B: m = np.maximum(m, sample(pic, (p.U[p.T] * b[None, :, None]).sum(1))[:, 3])
+    n = 9; B = np.array([[i, j, n - i - j] for i in range(n + 1) for j in range(n + 1 - i)]) / n; m = np.zeros(len(p.T)); a = __import__('scipy.ndimage', fromlist=['x']).maximum_filter(p.img[..., 3], 3); h, w = a.shape
+    for b in B: u = (p.U[p.T] * b[None, :, None]).sum(1); m = np.maximum(m, a[np.floor(u[:, 1] * h).astype(int) % h, np.floor(u[:, 0] * w).astype(int) % w])
     return p.take(m > lim)

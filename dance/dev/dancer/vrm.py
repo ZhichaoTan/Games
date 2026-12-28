@@ -9,7 +9,8 @@ class Vrm:
     def __init__(s, path):
         b = open(path, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]
         s.j = json.loads(b[20:20 + n]); s.bin = b[20 + n + 8:]; s.v = s.j['extensions']['VRM']
-        assert s.v['meta']['licenseName'] == 'CC0', path
+        # CC0, or the official samples A, B, C of VRoid Studio: anyone may use, edit and redistribute them, for profit or not, no credit needed; never label them CC0, never sell the model file (vroid.pixiv.help 4402394424089, read 2026-12-28)
+        m = s.v['meta']; assert m['licenseName'] == 'CC0' or (m['author'] == 'VRoid' and m['title'] in ('AvatarSample_A', 'AvatarSample_B', 'AvatarSample_C')), path
         N = s.j['nodes']; s.parent = [-1] * len(N)
         for i, x in enumerate(N):
             for c in x.get('children', []): s.parent[c] = i

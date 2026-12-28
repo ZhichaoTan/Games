@@ -43,7 +43,7 @@ def trace(f, eps=.9, N=300):
         for x, y in R[1:]: out += 'l%d %d' % (x - px_, y - py_); px_, py_ = x, y
         out += 'z'
     return out.replace(' -', '-')
-sh = [('mika-78', -8, 26, .92), ('kai-74', 212, 16, .96), ('nova-107', 98, -14, 1.1)]
+sh = [('mika-83', 6, 26, .92), ('kai-66', 212, 16, .96), ('nova-99', 98, -8, 1.06)]
 if all(os.path.exists(f'{W}/shade-{n}.png') for n, *_ in sh):
     g = ''.join(f'<g transform="translate({x} {y}) scale({k})"><use href="#s{i}" stroke="{c}" stroke-width="6"/><use href="#s{i}" fill="#0c0820" stroke="#0c0820" stroke-width="1.500"/></g>' for i, ((n, x, y, k), c) in enumerate(zip(sh, ('#ffe14a', '#25e0ff', '#ff3d8b'))))
     svg = '<svg viewBox="70 0 350 300" stroke-linejoin="round"><defs>' + ''.join(f'<path id="s{i}" d="{trace(f"{W}/shade-{n}.png")}"/>' for i, (n, *_) in enumerate(sh)) + '</defs>' + g + '</svg>'

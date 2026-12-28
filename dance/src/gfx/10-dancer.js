@@ -50,13 +50,13 @@
     void main() { vec3 p, n; place(p, n); vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; vUv = uv; vC = cat / vec4(1., 255., 255., 255.); int c = int(cat.x + .5); vTint = uCol[c]; vTone = uShade[c]; vT = uCol[7]; vec4 v = viewMatrix * w; vN = normalize(mat3(viewMatrix) * mat3(modelMatrix) * n);
       float d = max(.3, -v.z), t = min(uPx * d / projectionMatrix[1][1], .0042) * nor4.w * step(.02, nor4.w); v.xyz += normalize(vec3(vN.xy, vN.z * .4 - .15)) * t; v.z -= t * .6; gl_Position = projectionMatrix * v; if (nor4.w < .02) gl_Position = vec4(2., 2., 2., 1.); }`;
   const TINT = /* glsl */`precision highp float; uniform sampler2D map, uMask; uniform vec3 uCol[8]; varying vec2 vUv; varying vec3 vN, vW, vTint, vTone; varying vec4 vC; varying vec3 vT;
-    vec4 paint(out vec3 m, out float hair, float solid) { vec4 t = texture2D(map, vUv); m = texture2D(uMask, vUv).rgb; hair = step(.5, vC.x) * step(vC.x, 1.5); vec3 tint = mix(vTint, vT, hair * smoothstep(.05, .95, vC.y)); float d = min(t.g * 1.17, 1.02); m.r = solid * clamp(t.a * 2. - 1., 0., 1.);
+    vec4 paint(out vec3 m, out float hair, float solid) { vec4 t = texture2D(map, vUv); m = texture2D(uMask, vUv).rgb; hair = step(.5, vC.x) * step(vC.x, 1.5); vec3 tint = mix(vTint, vT, hair * smoothstep(.05, .95, vC.y)); float d = min(t.g * 1.17, 1.02); m.r = solid * clamp(2. - t.a * 2., 0., 1.);
       vec3 c = tint * d; c = mix(c, c * mix(tint / max(.02, max(tint.r, max(tint.g, tint.b))), vec3(1.), .35), (1. - smoothstep(.2, .85, d)) * .7); t.rgb = mix(t.rgb * mix(vec3(1.), uCol[0], vC.w), c, m.r); return t; }`;
   const FRAG = TINT + LIGHT + /* glsl */`uniform vec3 uHead, uHeadUp;
-    void main() { vec3 m; float hair; vec4 t = paint(m, hair, 1.); if (t.a < .3) discard; vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 E = normalize(cameraPosition - vW); float eye = max(step(4.5, vC.x) * step(vC.x, 5.5), step(6.5, vC.x)), lit; vec3 base = t.rgb;
-      float ndl = dot(N, uDir), open = vC.z; vec3 tone = mix(vec3(.62, .58, .84), vTone, max(m.r, 0.)); tone = mix(tone, uCol[0] * 0. + vec3(.87, .62, .64), vC.w * (1. - m.r)); vec3 c = toon(base, tone, ndl, open, lit);
+    void main() { vec3 m; float hair; vec4 t = paint(m, hair, 1.); if (t.a < .3) discard; vec3 N = normalize(vN); if (!gl_FrontFacing) N = -N; vec3 E = normalize(cameraPosition - vW); float eye = max(step(4.5, vC.x) * step(vC.x, 5.5), step(6.5, vC.x)), lit; vec3 base = t.rgb; if (!gl_FrontFacing && vC.x > 1.5 && vC.x < 3.5) base *= vec3(.58, .54, .64);
+      float ndl = dot(N, uDir), open = vC.z; vec3 tone = mix(vec3(.62, .58, .84), vTone, max(m.r, 0.)); tone = mix(tone, uCol[0] * 0. + vec3(.93, .73, .73), vC.w * (1. - m.r)); vec3 c = toon(base, tone, ndl, open, lit);
       /* a ring of light on the hair, round the head, broken up by the strands */
-      if (hair > .5) { float y = dot(normalize(vW - uHead), uHeadUp) + (t.g - .72) * .5, k = smoothstep(.36, .42, y) * (1. - smoothstep(.50, .58, y)) * smoothstep(-.1, .6, dot(N, E)); c += (rich(base, 1.2) * .9 + .2) * uKey * k * (.14 + .46 * lit) * smoothstep(.3, .8, open); }
+      if (hair > .5) { float y = dot(normalize(vW - uHead), uHeadUp) + (t.g - .72) * .5, k = smoothstep(.36, .42, y) * (1. - smoothstep(.50, .58, y)) * smoothstep(-.1, .6, dot(N, E)); c += (rich(base, 1.2) * 1.15 + .09) * uKey * k * (.14 + .46 * lit) * smoothstep(.3, .8, open); }
       /* gloss for leather, metal, rubber */
       if (m.b > .02) { float s = dot(N, normalize(uDir + E)) + (t.g - .9) * .12; c += (smoothstep(.978, .986, s) * .3 + smoothstep(.75, 1., s) * .06) * m.b * uKey * mix(vec3(1.), base, .35); }
       float f = 1. - max(0., dot(N, E)), r = smoothstep(.62, .8, f + (dot(N, uDir) - .2) * .05) * smoothstep(-.55, .35, dot(N, normalize(-uDir * vec3(1., 0., 1.) + vec3(0., .55, 0.)))); c += uRim * r * mix(vec3(1.), base, .35) * open * (1. - eye) * mix(1., .55, vC.w * (1. - m.r));
@@ -89,7 +89,7 @@
 
   /* ---- colours: the shade of a colour is deeper and turned a little to violet */
   const col = c => new THREE.Color(c), LUM = c => c.r * .3 + c.g * .59 + c.b * .11;
-  const toneOf = (c, k) => { const l = LUM(c), light = DN.smooth((l - .25) / .6); return k === 0 ? new THREE.Color(.87, .62, .64) : new THREE.Color(.52, .47, .74).lerp(new THREE.Color(.56, .55, .82), light); };
+  const toneOf = (c, k) => { const l = LUM(c), light = DN.smooth((l - .25) / .6); return k === 0 ? new THREE.Color(.93, .73, .73) : new THREE.Color(.52, .47, .74).lerp(new THREE.Color(.74, .71, .88), light).lerp(new THREE.Color(.84, .58, .5), DN.smooth((c.r - c.b) * 1.5) * light); };
 
   const STEP = 1 / 90;
   class Dancer {
@@ -156,7 +156,7 @@
           if (first && !s) { u[0] = v[0] = ox + dx * R; u[1] = v[1] = oy + dy * R; u[2] = v[2] = oz + dz * R; }
           if (move) { const kd = exp(-(c.kind === 'skirt' ? 13 : c.dr || 4) * STEP), ks = (c.st || 60) * STEP * STEP, g = (c.g || 0) * STEP * STEP; let x = u[0] + (u[0] - v[0]) * kd, y = u[1] + (u[1] - v[1]) * kd - g * S, z = u[2] + (u[2] - v[2]) * kd; x += (ox + dx * R - x) * ks; y += (oy + dy * R - y) * ks; z += (oz + dz * R - z) * ks;
             const cl = j.free ? this.col.tail : this.col[c.kind] || this.col.hair; for (let i = 0; i < cl.length; i++) { const e = cl[i], ex = x - e.w[0], ey = y - e.w[1], ez = z - e.w[2], q = ex * ex + ey * ey + ez * ez, m = e.R + j.r * S; if (q < m * m && q > 1e-9) { const a = m / sqrt(q); x = e.w[0] + ex * a; y = e.w[1] + ey * a; z = e.w[2] + ez * a; } }
-            let ax = x - ox, ay = y - oy, az = z - oz, a = R / (sqrt(ax * ax + ay * ay + az * az) || 1); ax *= a; ay *= a; az *= a; /* never bent further than lim from its place */ const cs = (ax * dx + ay * dy + az * dz) / R, lm = c.kind === 'skirt' ? (j.aim ? .975 : j.k ? .945 : .966) : c.lim === undefined ? -.1 : c.lim;   // skirts: 15 and 19 degrees, so 34 at most, away from rest or from the thigh they lie on
+            let ax = x - ox, ay = y - oy, az = z - oz, a = R / (sqrt(ax * ax + ay * ay + az * az) || 1); ax *= a; ay *= a; az *= a; /* never bent further than lim from its place */ const cs = (ax * dx + ay * dy + az * dz) / R, lm = c.kind === 'skirt' ? (j.aim ? .975 : j.k ? .945 : .966) : j.k && c.lim2 !== undefined ? c.lim2 : c.lim === undefined ? -.1 : c.lim;   // skirts: 15 and 19 degrees, so 34 at most, away from rest or from the thigh they lie on
              if (cs < lm) { const px = ax / R - dx * cs, py = ay / R - dy * cs, pz = az / R - dz * cs, pl = sqrt(px * px + py * py + pz * pz) || 1, sn = sqrt(1 - lm * lm) / pl; ax = (dx * lm + px * sn) * R; ay = (dy * lm + py * sn) * R; az = (dz * lm + pz * sn) * R; }
             v[0] = u[0]; v[1] = u[1]; v[2] = u[2]; u[0] = ox + ax; u[1] = oy + ay; u[2] = oz + az; }
           if (j.aim) { rot(wq, p * 4, d[0], d[1], d[2]); dx = V[0]; dy = V[1]; dz = V[2]; }

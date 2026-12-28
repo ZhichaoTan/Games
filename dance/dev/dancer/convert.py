@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""VRoid sample (CC0) -> light dancer: assets/dancer-<id>.bin + dancer-<id>.webp (colour) + dancer-<id>-m.webp (glow, gloss); the alpha of the colour sheet holds the tint amount: 0 = cut away, 0.5 = own colour .. 1 = tinted.
+"""VRoid sample model -> light dancer: assets/dancer-<id>.bin + dancer-<id>.webp (colour) + dancer-<id>-m.webp (glow, gloss); the alpha of the colour sheet holds the tint amount: 0 = cut away, 1 = own colour .. 0.5 = tinted (so that cut edges keep the tint).
    python3 dance/dev/dancer/convert.py [id ...]     looks.py says what every dancer wears. FAST=1 leaves the shade by rays out, OUT=folder writes elsewhere.
    .bin: u32 length of the JSON head, head, then the arrays named in head.a = {name: [type, offset, count]}"""
 import sys, os, json, struct, numpy as np
@@ -7,11 +7,11 @@ from PIL import Image
 from vrm import Vrm, BONES, TURN
 import mesh as M
 from mesh import Part
-HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.environ.get('OUT', os.path.join(HERE, '..', '..', 'assets')); SRC = os.environ.get('VRM', '/home/claude/work/src/vrm/vroid/beta')
+HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.environ.get('OUT', os.path.join(HERE, '..', '..', 'assets')); SRC = os.environ.get('VRM', '/home/claude/work/src/vrm/vroid/stable')
 FING = [f'{s}{f}{k}' for s in ('left', 'right') for f in ('Thumb', 'Index', 'Middle', 'Ring', 'Little') for k in ('Proximal', 'Intermediate', 'Distal')]
 CATS = 'skin hair top bottom shoes eyes fixed'.split()
 MORPH = dict(joy='Joy', fun='Fun', sorrow='Sorrow', angry='Angry', a='A', i='I', u='U', e='E', o='O', blink='Blink', blinkL='Blink_L', blinkR='Blink_R', smile='MTH_Joy')   # smile = the mouth of joy alone, by the name of its shape
-KIND = [('FaceBrow', 'brow'), ('FaceMouth', 'mouth'), ('EyeIris', 'iris'), ('EyeHighlight', 'glint'), ('EyeWhite', 'white'), ('_Face_00_SKIN', 'face'), ('FaceEyelash', 'lash'), ('FaceEyeline', 'line'), ('EyeExtra', 'extra'), ('_Body_', 'body'), ('_Tops_', 'top'), ('_Bottoms_', 'bottom'), ('AccessoryNeck', 'neck'), ('_Shoes_', 'shoes'), ('HairBack', 'hairback'), ('HAIR_02', 'hair2'), ('HAIR_03', 'hair3'), ('_HAIR', 'hair')]
+KIND = [('FaceBrow', 'brow'), ('FaceMouth', 'mouth'), ('EyeIris', 'iris'), ('EyeHighlight', 'glint'), ('EyeWhite', 'white'), ('_Face_00_SKIN', 'face'), ('FaceEyelash', 'lash'), ('FaceEyeline', 'line'), ('EyeExtra', 'extra'), ('_Body_', 'body'), ('_Tops_', 'top'), ('_Bottoms_', 'bottom'), ('AccessoryNeck', 'neck'), ('_Shoes_', 'shoes'), ('HairBack', 'hairback'), ('HAIR_02', 'hair2'), ('HAIR_03', 'hair3'), ('HAIR_04', 'hair4'), ('HAIR_05', 'hair5'), ('HAIR_06', 'hair6'), ('_HAIR', 'hair')]
 class Rig: pass
 def load(src):
     """-> parts {kind: Part}, rig"""
@@ -22,7 +22,7 @@ def load(src):
     for b in r.names: r.parent.append(up(v.parent[v.human[b]]) if b != 'hips' else -1)
     r.chains = []
     for g in v.v['secondaryAnimation']['boneGroups']:
-        if g['comment'] in ('Bust', 'Sleeve', 'Skirt', 'Hood'): continue      # own cloth is made for these; busts stay still
+        if g['comment'] in ('Bust', 'Sleeve', 'Skirt', 'Hood', 'HoodString', 'TopsUpperArm'): continue      # own cloth is made for these; busts stay still
         for b in g['bones']:
             js = []; n = b
             while True:
@@ -120,7 +120,7 @@ def atlas(parts, W=2048, H=1024):
     for (ps, lo, hi, _), (w, h), (x, y) in zip(jobs, R, pl):
         img = ps[0].img; ih, iw = img.shape[:2]; yy = np.arange(lo[1], hi[1]) % ih; xx = np.arange(lo[0], hi[0]) % iw; src = img[yy][:, xx]; al = src[:, :, 3:]; rgb = bleed(src[:, :, :3], al[:, :, 0]); src = resize(np.concatenate([rgb, al], 2), w, h); mk = None
         if ps[0].mask is not None: mh, mw = ps[0].mask.shape[:2]; mk = resize(ps[0].mask[(yy * mh // ih)][:, (xx * mw // iw)], w, h); K[y:y + h, x:x + w, 1:] = mk[:, :, 1:]
-        if ps[0].group == 'solid': src[:, :, 3] = np.where(src[:, :, 3] < .5, 0, .5 + .5 * (mk[:, :, 0] if mk is not None else 0))
+        if ps[0].group == 'solid': src[:, :, 3] = np.where(src[:, :, 3] < .5, 0, 1 - .5 * (mk[:, :, 0] if mk is not None else 0))
         A[y:y + h, x:x + w] = src; used[y:y + h, x:x + w] = True
         for p in ps: q = p.U * [iw, ih]; i = (q >= lo - .01).all(1) & (q <= hi + .01).all(1); p.UV[i] = np.stack([(x + (q[i, 0] - lo[0]) / (hi[0] - lo[0]) * w) / W, (y + (q[i, 1] - lo[1]) / (hi[1] - lo[1]) * h) / H], 1)
     for p in parts: assert np.isfinite(p.UV[np.unique(p.T)]).all(), p.name
@@ -134,9 +134,15 @@ def shade(P, N, A, rays=40, far=.35):
     return s / np.maximum(w, 1e-6)
 def fit(parts, rig):
     """sizes for hats, glasses and bands, measured from the bone they sit on"""
-    g = lambda *n: np.concatenate([p.P[np.unique(p.T)] for p in parts if p.name in n]); hd, uc, wr = (rig.pos[rig.idx[b]] for b in ('head', 'upperChest', 'leftHand')); H = g('hair', 'hair2', 'hairback', 'face') - hd; e = g('iris') - hd; q = lambda a, p: round(float(np.percentile(a, p)), 4); near = H[(np.abs(H[:, 0]) < .05) & (np.abs(H[:, 2] - .01) < .06)]; band = H[(H[:, 1] > .05) & (H[:, 1] < .13)]; mid = band[np.abs(band[:, 2] - .01) < .035]; hi = H[(H[:, 1] > .13) & (H[:, 1] < .17)]; B = g(*[p.name for p in parts if p.name not in ('hair', 'hair2', 'hairback', 'face', 'mouth', 'iris', 'white')]); ch = B[(np.abs(B[:, 1] - uc[1] - .03) < .05) & (np.abs(B[:, 0]) < .06)] - uc; w = B[(np.abs(B[:, 0] - wr[0] + .035) < .02)] - wr
-    return dict(top=q(near[:, 1], 92), side=q(np.abs(mid[:, 0]), 80), front=q(hi[np.abs(hi[:, 0]) < .05][:, 2], 96), back=q(-H[(np.abs(H[:, 1] - .1) < .04) & (np.abs(H[:, 0]) < .05)][:, 2], 90), eye=[round(float(np.abs(e[:, 0]).mean()), 4), round(float(e[:, 1].mean()), 4), round(float(e[:, 2].max()), 4)], spine=q(-ch[:, 2], 97), wrist=q(np.hypot(w[:, 1], w[:, 2]), 95))
+    g = lambda *n: np.concatenate([p.P[np.unique(p.T)] for p in parts if p.name in n]); hd, uc, wr = (rig.pos[rig.idx[b]] for b in ('head', 'upperChest', 'leftHand')); H = g('hair', 'hair2', 'hair3', 'cap', 'face') - hd; e = g('iris') - hd; q = lambda a, p: round(float(np.percentile(a, p)), 4); near = H[(np.abs(H[:, 0]) < .05) & (np.abs(H[:, 2] - .01) < .06)]; band = H[(H[:, 1] > .05) & (H[:, 1] < .13)]; mid = band[np.abs(band[:, 2] - .01) < .035]; hi = H[(H[:, 1] > .13) & (H[:, 1] < .17)]; B = g(*[p.name for p in parts if p.name not in ('hair', 'hair2', 'hair3', 'hair4', 'hair5', 'hair6', 'cap', 'long', 'tail', 'bun', 'clips', 'face', 'mouth', 'iris', 'white')]); ch = B[(np.abs(B[:, 1] - uc[1] - .03) < .05) & (np.abs(B[:, 0]) < .06)] - uc; w = B[(np.abs(B[:, 0] - wr[0] + .035) < .02)] - wr
+    return dict(top=q(near[:, 1], 92), side=q(np.abs(mid[:, 0]), 80), front=q(hi[np.abs(hi[:, 0]) < .05][:, 2], 96), back=max(.1, q(-H[(np.abs(H[:, 1] - .1) < .04) & (np.abs(H[:, 0]) < .05)][:, 2], 90)), eye=[round(float(np.abs(e[:, 0]).mean()), 4), round(float(e[:, 1].mean()), 4), round(float(e[:, 2].max()), 4)], spine=q(-ch[:, 2], 97), wrist=q(np.hypot(w[:, 1], w[:, 2]), 95))
+def trim(parts, rig):
+    """bones and swinging lines that move nothing go"""
+    n = len(BONES) + len(FING); used = {int(j) for p in parts for j in np.unique(p.J[p.W > .004])}; ch = [c for c in rig.chains if set(c['b']) & used]; keep = list(range(n)) + sorted(j for c in ch for j in c['b']); re = np.zeros(len(rig.names), int); re[keep] = np.arange(len(keep))
+    for p in parts: p.J = re[p.J].astype('i4')
+    rig.pos = [rig.pos[i] for i in keep]; rig.parent = [int(re[rig.parent[i]]) if rig.parent[i] >= 0 else -1 for i in keep]; rig.names = rig.names[:n] + [f's{i}' for i in range(n, len(keep))]; rig.chains = [{**c, 'b': [int(re[j]) for j in c['b']]} for c in ch]
 def write(name, parts, rig, cfg):
+    trim(parts, rig)
     parts = [p for p in parts if len(p.T)]; A, K = atlas(parts, *cfg.get('sheet', (2048, 1024))); order = [p for g in ('solid', 'line') for p in parts if p.group == g]; order.sort(key=lambda p: (p.group == 'line', not p.D, p.name))
     # ---- reduce every part, twice
     total = sum(len(p.T) * p.ratio for p in order); faces = sum(len(p.T) * p.ratio for p in order if p.D or len(p.T) < 330); k = min(1, (cfg.get('tris', 13600) - faces) / (total - faces))
@@ -186,4 +192,4 @@ def write(name, parts, rig, cfg):
     if os.environ.get('SHEET'): im.save(f'/home/claude/work/A/sheet-{name}.png'); k.save(f'/home/claude/work/A/sheet-{name}-m.png')
 if __name__ == '__main__':
     sys.path.insert(0, HERE); import looks
-    for who in sys.argv[1:] or looks.LIST: cfg = looks.LIST[who]; parts, rig = load(cfg['src']); write(who, cfg['make'](parts, rig), rig, cfg)
+    for who in sys.argv[1:] or looks.LIST: cfg = looks.LIST[who]; parts, rig = looks.base(cfg['src']); write(who, cfg['make'](parts, rig), rig, cfg)

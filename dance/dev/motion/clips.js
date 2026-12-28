@@ -1,14 +1,12 @@
-/* which seconds of which CMU file become which move */
+/* What is taken from the Bandai-Namco-Research-Motiondataset (see capture.js). A dance is one long tape, danced in pieces (the runs in 43-choreo.js): beat b of the tape is at second t0 + b * 60 / bpm of the file.
+   from, to: beats · yaw: degrees to turn the whole take · look: how much of the turned-away head comes back to the audience · floor: which part of the lowest feet is the floor· way: how much of the slow travel stays */
 module.exports = [
-  { id: 'lambada', file: '55_02', beats: 8, at: [[7.70, 0], [9.53, 4], [11.40, 8]] },
-  { id: 'twist', file: '15_04', beats: 8, at: [[110.72, 0], [111.47, 2], [112.18, 4], [112.95, 6], [113.70, 8]] },
-  { id: 'charleston', file: '93_03', beats: 4, at: [[1.55, 0], [1.88, 1], [2.20, 2], [2.53, 3], [2.92, 4]], turn: 38 },
-  { id: 'leap', file: '94_15', beats: 8, loop: false, at: [[2.53, 0], [3.13, 1], [3.52, 2], [4.12, 3], [4.42, 4], [5.15, 5], [5.78, 6], [6.20, 7], [6.48, 8]] },
-  { id: 'smooth', file: '131_03', beats: 8, loop: false, at: [[4.30, 0], [4.80, 1], [5.20, 2], [5.97, 3], [6.50, 4], [6.95, 5], [7.47, 6], [8.05, 7], [8.58, 8]], yaw: 0 },
-  { id: 'split', file: '131_07', beats: 8, loop: false, at: [[.55, 0], [.9, .7], [1.69, 2], [2.22, 3], [2.72, 4], [3.2, 5], [3.75, 6], [4.6, 7], [5.0, 8]], yaw: 0 },
-  { id: 'hat', file: '131_14', beats: 8, at: [[8.95, 0], [9.33, 1], [9.66, 2], [10.1, 3], [10.7, 4], [11.4, 5], [12.07, 6], [12.78, 7], [13.48, 8]], yaw: 0, loop: false },
-  { id: 'whirl', file: '55_01', beats: 8, loop: false, at: [[6.2, 0], [6.6, 1], [7.0, 2], [7.77, 4], [8.43, 6], [8.97, 7], [9.3, 8]], yaw: 0 },
-  { id: 'toprock', file: '85_12', beats: 8, at: [[14.52, 0], [14.92, 1], [15.5, 2.5], [16.08, 4], [16.32, 4.5], [16.73, 5.5], [17.23, 7], [17.7, 8]], loop: false },
-  { id: 'salsa', file: '61_05', beats: 4, at: [[1.72, 0], [2.07, .5], [2.32, 1], [2.77, 2], [3.15, 2.5], [3.45, 3], [3.88, 4]] },
-  { id: 'fin_smooth', file: '131_14', beats: 4, loop: false, at: [[13.48, 0], [14.0, 1], [14.57, 2], [14.8, 2.5], [15.6, 4]], yaw: 0, floor: .5 }
+  { id: 's', file: 'dance-short_normal', t0: .27, bpm: 129.6, from: 26, to: 136, way: .5 },
+  { id: 'l', file: 'dance-long_normal', t0: 0, bpm: 91.5, from: 34, to: 64.5, way: .6 },
+  { id: 'm', file: 'dance-long_normal', t0: 0, bpm: 91.5, from: 74, to: 205.5, way: .45 },
+  /* standing about: one beat = one second */
+  { id: 'idle1', file: 'guide_feminine', f: [0, 299] }, { id: 'idle2', file: 'guide_musical', f: [0, 200] }, { id: 'idle3', file: 'guide_masculinity', f: [0, 151] }, { id: 'idle4', file: 'guide_proud', f: [0, 112] }, { id: 'idle5', file: 'guide_happy', f: [0, 104] },
+  { id: 'greet', file: 'respond_normal', f: [2, 105] }, { id: 'greet2', file: 'byebye_normal', f: [2, 120] },
+  { id: 'win1', file: 'byebye_active', f: [0, 224] }, { id: 'win2', file: 'byebye_happy', f: [10, 215] }, { id: 'win3', file: 'byebye_musical', f: [0, 156] },
+  { id: 'lose1', file: 'byebye_sad', f: [20, 233] }, { id: 'lose2', file: 'guide_tired', f: [0, 81] }, { id: 'lose3', file: 'bow_sad', f: [40, 220] }
 ];

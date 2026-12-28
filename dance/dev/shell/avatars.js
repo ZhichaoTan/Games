@@ -1,0 +1,3 @@
+/* The animal faces that all games of the site share (poker/src/art.js) -> src/app/03-avatars.js: node dance/dev/shell/avatars.js */
+const fs = require('fs'), path = require('path'), vm = require('vm'), R = path.join(__dirname, '../../..'); const g = {}; vm.runInNewContext(fs.readFileSync(R + '/poker/src/art.js', 'utf8'), { window: g, globalThis: g, self: g, module: undefined, console }); const L = g.Art.AVATARS;
+fs.writeFileSync(R + '/dance/src/app/03-avatars.js', '/* Made by dev/shell/avatars.js from poker/src/art.js: the faces that go with a player\'s name in every game of the site. DN.AVATARS[i] = { zh, en, bg, svg } */\nDN.AVATARS = ' + JSON.stringify(L.map(a => ({ zh: a.zh, en: a.en, bg: a.bg, svg: a.draw() }))) + ';\n'); console.log(L.length);

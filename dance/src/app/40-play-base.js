@@ -1,0 +1,64 @@
+/* Playing a song: words, options, sizes. DN.Play is put together by the files 40 to 49. */
+(function () {
+  'use strict';
+  const P = DN.Play = DN.Play || {};
+  DN.words({
+    zh: { pl_perfect: '完美', pl_great: '很棒', pl_good: '不错', pl_bad: '偏了', pl_miss: '漏了', pl_early: '早了', pl_late: '晚了', pl_combo: '连击', pl_fever: '全场沸腾', pl_go: '跳起来', pl_ready: '准备',
+      pl_full: '全连', pl_all: '全部完美', pl_end: '跳完了', pl_next: '下一轮', pl_ok: '确认', pl_space: '空格', pl_fin: '收尾动作',
+      pl_pause: '暂停', pl_paused: '已暂停', pl_cont: '继续跳', pl_again: '重新开始', pl_quit: '不跳了', pl_online: '歌还在继续', pl_back: '接着跳', pl_leave: '离开这局', pl_load: '正在布置舞台', pl_fail: '没能加载完，检查一下网络', pl_retry: '再试一次', pl_loadback: '返回',
+      pl_kclassic: '方向键输入，白球进亮区时按空格', pl_kfall: '按 D F J K 或方向键', pl_kbubble: '圆圈合拢时点它（鼠标或 Z / X）', pl_tclassic: '先按方向，白球进亮区时点确认', pl_tfall: '方块落到亮线时点它那一道', pl_tbubble: '圆圈合拢时点它',
+      cal_t: '对准节拍', cal_s: '听着“嗒”声，跟着点，至少 8 下', cal_bt: '蓝牙耳机的声音会晚到一些，戴着耳机校准最准。', cal_tap: '跟着点这里', cal_n: '还差 {0} 下', cal_ok: '很稳，可以保存了', cal_wide: '点得有点散，再点几下会更准', cal_ms: '{0} 毫秒', cal_late: '声音晚 {0} 毫秒', cal_early: '声音早 {0} 毫秒', cal_zero: '不用调整', cal_again: '重来', cal_save: '保存', cal_x: '关闭', cal_fine: '微调' },
+    en: { pl_perfect: 'PERFECT', pl_great: 'GREAT', pl_good: 'GOOD', pl_bad: 'BAD', pl_miss: 'MISS', pl_early: 'EARLY', pl_late: 'LATE', pl_combo: 'COMBO', pl_fever: 'FEVER', pl_go: 'DANCE', pl_ready: 'READY',
+      pl_full: 'FULL COMBO', pl_all: 'ALL PERFECT', pl_end: 'FINISH', pl_next: 'Next', pl_ok: 'OK', pl_space: 'SPACE', pl_fin: 'FINISHER',
+      pl_pause: 'Pause', pl_paused: 'Paused', pl_cont: 'Keep dancing', pl_again: 'Start over', pl_quit: 'Quit song', pl_online: 'The song is still going', pl_back: 'Back to it', pl_leave: 'Leave this round', pl_load: 'Setting the stage', pl_fail: 'Loading stopped. Check your connection.', pl_retry: 'Try again', pl_loadback: 'Back',
+      pl_kclassic: 'Type the arrows, then Space when the ball is in the bright zone', pl_kfall: 'Press D F J K or the arrow keys', pl_kbubble: 'Hit each circle as its ring closes (mouse or Z / X)', pl_tclassic: 'Tap the arrows, then OK when the ball is in the bright zone', pl_tfall: 'Tap the lane when a note reaches the line', pl_tbubble: 'Tap each circle as its ring closes',
+      cal_t: 'Match the beat', cal_s: 'Listen to the click and tap along, at least 8 times', cal_bt: 'Bluetooth headphones delay the sound a little, so calibrate with them on.', cal_tap: 'Tap here in time', cal_n: '{0} more', cal_ok: 'Steady. Ready to save', cal_wide: 'A bit scattered. A few more taps will help', cal_ms: '{0} ms', cal_late: 'Sound is {0} ms late', cal_early: 'Sound is {0} ms early', cal_zero: 'No change needed', cal_again: 'Again', cal_save: 'Save', cal_x: 'Close', cal_fine: 'Fine tune' }
+  });
+  /* options are in the save (DN.Store.s.opts): speed .5 to 3, buzz 0/1, keys 0/1 (show which keys to press) */
+  const DEF = { speed: 1, buzz: 1, keys: 1 };
+  P.opt = k => { const s = DN.Store && DN.Store.s, o = s && s.opts; return o && o[k] !== undefined ? o[k] : DEF[k]; };
+  P.J = ['perfect', 'great', 'good', 'bad', 'miss'];
+  P.JC = { perfect: ['#ffe14a', '#ff3d8b'], great: ['#b8f8ff', '#25c4ff'], good: ['#c6ffd9', '#3fd873'], bad: ['#ffd7a3', '#ff8a2b'], miss: ['#c9c2e6', '#7d74a8'] };
+  P.LANE = ['#ff3d8b', '#25e0ff', '#ffe14a', '#58e08a']; P.RED = '#ff3b3b'; P.INK = '#0c0a1e';
+  const VIB = { tap: 6, perfect: 14, great: 10, wrong: [10, 30, 18], miss: 26, big: [18, 40, 18, 40, 40] };
+  P.vib = k => { if (P.opt('buzz') && navigator.vibrate && P._touched) try { navigator.vibrate(VIB[k] || 8); } catch (e) { } };
+  P.sfx = (n, o) => { try { if (DN.Audio && DN.Audio.sfx) DN.Audio.sfx(n, o); } catch (e) { } };
+  P.el = (tag, cls, txt, up) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined && txt !== null) e.textContent = txt; if (up) up.appendChild(e); return e; };
+
+  /* where everything sits, for each screen size. All numbers are css pixels. */
+  P.layout = (W, H, sf, mode, touch, mods) => {
+    const c = DN.clamp, up = H >= W * 1.02, big = Math.min(W, H) >= 600, L = { W, H, sf, up, big, touch, mode }, small = mods && mods.small ? .8 : 1;
+    const l = sf.l, r = sf.r, t = sf.t, b = sf.b, iw = W - l - r;
+    L.em = c(Math.min(W, H * 1.25) * .11, 38, 74);                       // height of the judgement word
+    if (mode === 'classic') {
+      let bw, by, ks, barH = big ? 28 : up ? 24 : 21;
+      if (touch) {
+        const cs = big ? c(Math.min(W, H) * .3, 220, 270) : up ? c(Math.min(iw * .53, H * .325), 168, 226) : c(Math.min(H * .53, iw * .25), 150, 200);
+        const cd = big ? cs * .64 : up ? c(iw - cs - 40, 104, cs * .7) : c(cs * .74, 108, 142), m = big ? 26 : up ? 10 : 12;
+        const cy = big ? (up ? H * .8 : H * .7) : up ? H - b - m - cs / 2 : H - b - (H - b) * .06 - cs / 2;
+        L.pad = { x: l + m + cs / 2, y: cy, s: cs }; L.ok = { x: W - r - m - (up && !big ? (iw - cs - m * 2 - cd) * .32 : 6) - cd / 2, y: cy + (up ? cs * .08 : cs * .1), d: cd };
+        if (up) { bw = Math.min(iw - 28, 620); by = cy - cs / 2 - (big ? 44 : 15) - barH / 2; ks = big ? 70 : 54; }
+        else { const x0 = L.pad.x + cs / 2, x1 = L.ok.x - cd / 2; bw = Math.min(x1 - x0 - 26, 640); L.cx = (x0 + x1) / 2; by = big ? H * .84 : H - b - 28 - barH / 2; ks = big ? 70 : 52; }
+      } else { bw = Math.min(iw * .8, 660); by = H - b - Math.max(46, H * .1); ks = c(H * .082, 46, 74); }
+      L.cx = L.cx || l + iw / 2; L.key = ks * small; L.keyW = up && !big ? iw - 16 : bw + (big || !touch ? 40 : 8);
+      L.bar = { x: L.cx, y: by, w: bw, h: barH }; L.row = { x: L.cx, y: by - barH / 2 - (big ? 22 : 13) - ks / 2 };
+      L.word = { x: L.cx, y: L.row.y - ks / 2 - L.em * .88 }; L.combo = up ? { x: l + (big ? 24 : 14), y: L.word.y - L.em * 1.5, side: 1 } : { x: L.cx - Math.max(bw / 2, L.em * 3.4), y: L.word.y, side: 1 };
+      L.ins = { top: t + (up ? 46 : 30), bottom: H - (L.row.y - ks / 2 - 6), left: 0, right: 0 };
+    } else if (mode === 'fall') {
+      const w = !touch ? c(W * .4, 380, 540) : up ? Math.min(iw - 14, big ? 620 : 460) : Math.min(iw * .6, 640), ts = up ? .5 : .46;
+      const line = !touch ? H - b - Math.max(74, H * .13) : up ? H - b - c(H * .18, 96, 190) : H - b - c(H * .2, 60, 150), top = up ? H * (big ? .3 : .36) : H * .17;
+      L.cx = l + iw / 2; L.w = w; L.lw = w / 4; L.line = line; L.top = top; L.ts = ts; L.vy = (top - line * ts) / (1 - ts); L.nh = L.lw * (up && !big ? .42 : .36) * small; L.nw = L.lw * .94 * (small < 1 ? .86 : 1);
+      L.word = { x: L.cx, y: line - (line - top) * .42 }; L.combo = { x: L.cx, y: L.word.y - L.em * 1.02 };
+      L.ins = { top: t + (up ? 46 : 30), bottom: up ? H * .42 : H * .16, left: 0, right: 0 };
+    } else {
+      /* upright: below the score and a short list; sideways: between the list at the left and the pause button */
+      const y = up ? t + (big ? 156 : 122) : t + (big ? 40 : 14), x0 = up ? l + 6 : l + (big ? 226 : 148), x1 = up ? W - r - 6 : W - r - (big ? 84 : 60); let fw = Math.min(x1 - x0, 1000), fh = Math.min(H - b - y - (up ? 12 : big ? 30 : 10), up ? 1000 : 640); if (!up && fw > fh * 1.9) fw = fh * 1.9;
+      L.free = { x: (x0 + x1 - fw) / 2, y: up ? y : y + (H - b - y - (big ? 30 : 10) - fh) / 2, w: fw, h: fh }; P.fit(L);
+      L.cx = l + iw / 2; L.word = { x: L.cx, y: H * .5 }; L.combo = { x: L.cx, y: up ? H * .8 : H * .84 };
+      L.ins = { top: t + (up ? 60 : 30), bottom: up ? H * .12 : 8, left: 0, right: 0 };
+    }
+    return L;
+  };
+  /* the bubble field keeps the shape (width : height) that the chart was made for, also after the phone is turned; r = radius of a circle as a part of the shorter side */
+  P.fit = (L, a, r) => { const f = L.free; let w = f.w, h = f.h; if (a) { if (w / h > a) w = h * a; else h = w / a; } L.field = { x: f.x + (f.w - w) / 2, y: f.y + (f.h - h) / 2, w, h }; L.r = (r || .1) * Math.min(w, h); return L; };
+})();

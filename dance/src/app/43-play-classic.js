@@ -10,7 +10,7 @@
     key(code, T, on) { const k = KEY[code]; if (k === undefined) return false; if (on) this.press(k, T); return true; }
     down(id, x, y, T, type) {
       const L = this.G.L; if (!L.pad) return; const p = L.pad, o = L.ok, dx = x - p.x, dy = y - p.y, h = p.s / 2;
-      if (Math.hypot(x - o.x, y - o.y) < o.d * .5 + 34 || (x > (p.x + h + o.x - o.d / 2) / 2 && y > o.y - o.d * .5 - 34)) { this.ptr.set(id, 'ok'); this.press('ok', T); P.vib('tap'); return; }
+      if (Math.hypot(x - o.x, y - o.y) < o.d * .5 + (Math.hypot(dx, dy) < h ? 0 : 34) || ((L.side ? x < (p.x - h + o.x + o.d / 2) / 2 : x > (p.x + h + o.x - o.d / 2) / 2) && y > o.y - o.d * .5 - 34)) { this.ptr.set(id, 'ok'); this.press('ok', T); P.vib('tap'); return; }
       if (Math.abs(dx) < h * 1.32 && Math.abs(dy) < h * 1.32) { const k = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 3) : (dy < 0 ? 2 : 1); this.ptr.set(id, k); this.press(k, T); P.vib('tap'); }
     }
     move() { } up(id) { this.ptr.delete(id); } clear() { this.ptr.clear(); }

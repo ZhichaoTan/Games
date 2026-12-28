@@ -38,7 +38,7 @@
       this.cast.forEach((c, i) => this.vfx('fever', i, { on: false })); this.hud.el.classList.remove('fin'); this.rules(); this.over = this.songOver = false; this.fxEnd = 0; this.hold = -1e9; this.tick = -99; this.frozen = false; this.modeAll('ready'); this.danced = false; if (this.show && this.show.shot) safe(() => this.show.shot('play'));
       /* online: online.lead() = seconds from now to the common beat 0 (below 0: it has gone by already) */
       let lead = Math.max(5, Math.ceil(2.5 / this.spb)) * this.spb; if (this.online && this.online.lead) { const v = safe(() => this.online.lead()); if (isFinite(v)) lead = v; } this.lead = lead; this.t = -lead; this.beat = this.t / this.spb; if (DN.Audio) DN.Audio.start(this.song.id, { from: Math.max(0, -lead), lead: Math.max(0, lead) }); this.playing = true; this.hud.shut();
-      this.hud.hint(P.opt('keys') || this.lv === 0 ? T((this.touch ? 'pl_t' : 'pl_k') + this.mode) : ''); if (this.online && this.online.onstart) safe(() => this.online.onstart());
+      this.hud.hint(P.opt('keys') || this.lv === 0 ? T((this.touch ? 'pl_t' : 'pl_k') + this.mode + (this.L.pad && !this.L.side ? 'L' : '')) : ''); if (this.online && this.online.onstart) safe(() => this.online.onstart());
     }
     /* online the song never waits: after a break in the sound it goes on at the place where the others are */
     sync() { const o = this.online; if (!o || !o.lead || this.over || !DN.Audio) return; const v = safe(() => o.lead()); if (isFinite(v)) DN.Audio.start(this.song.id, { from: Math.max(0, -v), lead: Math.max(0, v) }); }

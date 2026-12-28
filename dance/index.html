@@ -73,8 +73,8 @@
 <style>
 /* Shared: fonts, colours, the page itself, the first picture, buttons, panels, sheets, notes.
    Colours and sizes to use everywhere (also by the play screen): the custom properties below. Everything slanted takes --sk. */
-@font-face { font-family: DNSpeed; src: url(assets/font-speed.woff2?v=840f0606) format('woff2'); font-display: swap; }
-@font-face { font-family: DNNum; src: url(assets/font-num.woff2?v=0d959983) format('woff2'); font-display: swap; font-weight: 900; }
+@font-face { font-family: DNSpeed; src: url(assets/font-speed.woff2?v=bb46d5ca) format('woff2'); font-display: swap; }
+@font-face { font-family: DNNum; src: url(assets/font-num.woff2?v=46b6aec4) format('woff2'); font-display: swap; font-weight: 900; }
 :root {
   --ink: #0c0a1e; --ink2: #1a1440; --ink3: #2a2160; --pink: #ff3d8b; --cyan: #25e0ff; --lemon: #ffe14a; --violet: #8a6bff; --white: #fff; --soft: #c9c1ee; --dim: #a79fd2;
   --green: #58e08a; --orange: #ff9a3d; --missc: #8d84b5; --red: #ff3b3b;
@@ -368,6 +368,6 @@ window.DNLOGO = /*LOGO>*/{"zh":"<svg viewBox=\"0 0 520 150\" aria-hidden=\"true\
   window.BOOTERR = function () { var s = q('.say'), b = d.getElementById('boot'); if (!b) return; s.textContent = z ? '网络断了一下，点这里再试' : 'The connection dropped. Tap to try again'; b.className = 'bad'; b.onclick = function () { location.reload(); }; }; })();
 </script>
 <script src="src/vendor/three.min.js?v=69534542" onerror="BOOTERR()"></script>
-<script src="app.js?v=31340b2a" onerror="BOOTERR()"></script>
+<script src="app.js?v=69a45330" onerror="BOOTERR()"></script>
 </body>
 </html>

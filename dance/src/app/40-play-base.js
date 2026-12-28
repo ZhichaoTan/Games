@@ -6,16 +6,16 @@
     zh: { pl_perfect: '完美', pl_great: '很棒', pl_good: '不错', pl_bad: '偏了', pl_miss: '漏了', pl_early: '早了', pl_late: '晚了', pl_combo: '连击', pl_fever: '全场沸腾', pl_go: '跳起来', pl_ready: '准备',
       pl_full: '全连', pl_all: '全部完美', pl_end: '跳完了', pl_next: '下一轮', pl_ok: '确认', pl_space: '空格', pl_fin: '收尾动作',
       pl_pause: '暂停', pl_paused: '已暂停', pl_cont: '继续跳', pl_again: '重新开始', pl_quit: '不跳了', pl_online: '歌还在继续', pl_back: '接着跳', pl_leave: '离开这局', pl_load: '正在布置舞台', pl_fail: '没能加载完，检查一下网络', pl_retry: '再试一次', pl_loadback: '返回',
-      pl_kclassic: '方向键输入，白球进亮区时按空格', pl_kfall: '按 D F J K 或方向键', pl_kbubble: '圆圈合拢时点它（鼠标或 Z / X）', pl_tclassic: '先按方向，白球进亮区时点确认', pl_tfall: '方块落到亮线时点它那一道', pl_tbubble: '圆圈合拢时点它',
+      pl_kclassic: '右手按方向键，白球进亮区时左手按空格', pl_kfall: '按 D F J K 或方向键', pl_kbubble: '圆圈合拢时点它（鼠标或 Z / X）', pl_tclassic: '右手按方向，白球进亮区时左手点确认', pl_tclassicL: '左手按方向，白球进亮区时右手点确认', pl_tfall: '方块落到亮线时点它那一道', pl_tbubble: '圆圈合拢时点它',
       cal_t: '对准节拍', cal_s: '听着“嗒”声，跟着点，至少 8 下', cal_bt: '蓝牙耳机的声音会晚到一些，戴着耳机校准最准。', cal_tap: '跟着点这里', cal_n: '还差 {0} 下', cal_ok: '很稳，可以保存了', cal_wide: '点得有点散，再点几下会更准', cal_ms: '{0} 毫秒', cal_late: '声音晚 {0} 毫秒', cal_early: '声音早 {0} 毫秒', cal_zero: '不用调整', cal_again: '重来', cal_save: '保存', cal_x: '关闭', cal_fine: '微调' },
     en: { pl_perfect: 'PERFECT', pl_great: 'GREAT', pl_good: 'GOOD', pl_bad: 'BAD', pl_miss: 'MISS', pl_early: 'EARLY', pl_late: 'LATE', pl_combo: 'COMBO', pl_fever: 'FEVER', pl_go: 'DANCE', pl_ready: 'READY',
       pl_full: 'FULL COMBO', pl_all: 'ALL PERFECT', pl_end: 'FINISH', pl_next: 'Next', pl_ok: 'OK', pl_space: 'SPACE', pl_fin: 'FINISHER',
       pl_pause: 'Pause', pl_paused: 'Paused', pl_cont: 'Keep dancing', pl_again: 'Start over', pl_quit: 'Quit song', pl_online: 'The song is still going', pl_back: 'Back to it', pl_leave: 'Leave this round', pl_load: 'Setting the stage', pl_fail: 'Loading stopped. Check your connection.', pl_retry: 'Try again', pl_loadback: 'Back',
-      pl_kclassic: 'Type the arrows, then Space when the ball is in the bright zone', pl_kfall: 'Press D F J K or the arrow keys', pl_kbubble: 'Hit each circle as its ring closes (mouse or Z / X)', pl_tclassic: 'Tap the arrows, then OK when the ball is in the bright zone', pl_tfall: 'Tap the lane when a note reaches the line', pl_tbubble: 'Tap each circle as its ring closes',
+      pl_kclassic: 'Right hand types the arrows, left hand hits Space in the bright zone', pl_kfall: 'Press D F J K or the arrow keys', pl_kbubble: 'Hit each circle as its ring closes (mouse or Z / X)', pl_tclassic: 'Right hand taps the arrows, left hand taps OK in the bright zone', pl_tclassicL: 'Left hand taps the arrows, right hand taps OK in the bright zone', pl_tfall: 'Tap the lane when a note reaches the line', pl_tbubble: 'Tap each circle as its ring closes',
       cal_t: 'Match the beat', cal_s: 'Listen to the click and tap along, at least 8 times', cal_bt: 'Bluetooth headphones delay the sound a little, so calibrate with them on.', cal_tap: 'Tap here in time', cal_n: '{0} more', cal_ok: 'Steady. Ready to save', cal_wide: 'A bit scattered. A few more taps will help', cal_ms: '{0} ms', cal_late: 'Sound is {0} ms late', cal_early: 'Sound is {0} ms early', cal_zero: 'No change needed', cal_again: 'Again', cal_save: 'Save', cal_x: 'Close', cal_fine: 'Fine tune' }
   });
-  /* options are in the save (DN.Store.s.opts): speed .5 to 3, buzz 0/1, keys 0/1 (show which keys to press) */
-  const DEF = { speed: 1, buzz: 1, keys: 1 };
+  /* options are in the save (DN.Store.s.opts): speed .5 to 3, buzz 0/1, keys 0/1 (show which keys to press), side 1/0 (classic by touch: arrows under the right or the left hand) */
+  const DEF = { speed: 1, buzz: 1, keys: 1, side: 1 };
   P.opt = k => { const s = DN.Store && DN.Store.s, o = s && s.opts; return o && o[k] !== undefined ? o[k] : DEF[k]; };
   P.J = ['perfect', 'great', 'good', 'bad', 'miss'];
   P.JC = { perfect: ['#ffe14a', '#ff3d8b'], great: ['#b8f8ff', '#25c4ff'], good: ['#c6ffd9', '#3fd873'], bad: ['#ffd7a3', '#ff8a2b'], miss: ['#c9c2e6', '#7d74a8'] };
@@ -36,9 +36,9 @@
         const cs = big ? c(Math.min(W, H) * .3, 220, 270) : up ? c(Math.min(iw * .53, H * .325), 168, 226) : c(Math.min(H * .53, iw * .25), 150, 200);
         const cd = big ? cs * .64 : up ? c(iw - cs - 40, 104, cs * .7) : c(cs * .74, 108, 142), m = big ? 26 : up ? 10 : 12;
         const cy = big ? (up ? H * .8 : H * .7) : up ? H - b - m - cs / 2 : H - b - (H - b) * .06 - cs / 2;
-        L.pad = { x: l + m + cs / 2, y: cy, s: cs }; L.ok = { x: W - r - m - (up && !big ? (iw - cs - m * 2 - cd) * .32 : 6) - cd / 2, y: cy + (up ? cs * .08 : cs * .1), d: cd };
+        const px = m + cs / 2, ox = m + (up && !big ? (iw - cs - m * 2 - cd) * .32 : 6) + cd / 2, R = L.side = P.opt('side'); L.pad = { x: R ? W - r - px : l + px, y: cy, s: cs }; L.ok = { x: R ? l + ox : W - r - ox, y: cy + (up ? cs * .08 : cs * .1), d: cd };
         if (up) { bw = Math.min(iw - 28, 620); by = cy - cs / 2 - (big ? 44 : 15) - barH / 2; ks = big ? 70 : 54; }
-        else { const x0 = L.pad.x + cs / 2, x1 = L.ok.x - cd / 2; bw = Math.min(x1 - x0 - 26, 640); L.cx = (x0 + x1) / 2; by = big ? H * .84 : H - b - 28 - barH / 2; ks = big ? 70 : 52; }
+        else { const x0 = R ? L.ok.x + cd / 2 : L.pad.x + cs / 2, x1 = R ? L.pad.x - cs / 2 : L.ok.x - cd / 2; bw = Math.min(x1 - x0 - 26, 640); L.cx = (x0 + x1) / 2; by = big ? H * .84 : H - b - 28 - barH / 2; ks = big ? 70 : 52; }
       } else { bw = Math.min(iw * .8, 660); by = H - b - Math.max(46, H * .1); ks = c(H * .082, 46, 74); }
       L.cx = L.cx || l + iw / 2; L.key = ks * small; L.keyW = up && !big ? iw - 16 : bw + (big || !touch ? 40 : 8);
       L.bar = { x: L.cx, y: by, w: bw, h: barH }; L.row = { x: L.cx, y: by - barH / 2 - (big ? 22 : 13) - ks / 2 };

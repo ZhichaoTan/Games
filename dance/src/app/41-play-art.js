@@ -97,6 +97,9 @@
     S.ring = {}; for (const j of P.J) S.ring[j] = ring(60, 7, P.JC[j][j === 'perfect' ? 0 : 1]);
     if (L.mode === 'classic') classic(S, L); else if (L.mode === 'fall') fall(S, L); else if (L.mode === 'star') stars(S, L); else bubble(S, L);
   };
+  /* a few pictures of the look that is on, for the wardrobe: keys k wide, one of each other note, sparks. renew: the next song draws its own again */
+  A.mini = (k, dpr) => { sig = ''; A.dpr = dpr; A.use(A.want()); const D = [0, 1, 2, 3], S = { k, L: { mode: 'mini', W: 9e3, H: 9e3 } }; S.on = D.map(d => K.key(k, d, 'on')); S.lit = D.map(d => K.key(k, d, 'lit')); S.more = [K.plate(k * 1.16, k * .56, 3), K.bub(k * .42, A.BC[1]), K.orb(k * .42, A.TH[0], A.TL[0])]; S.glow = {}; S.ring = {}; for (const j of P.J) { S.glow[j] = glow(64, P.JC[j][1], j === 'miss' ? .35 : .85); S.ring[j] = ring(60, 7, P.JC[j][j === 'perfect' ? 0 : 1]); } A.bits(S, A.hit()); return S; };
+  A.renew = () => { sig = ''; A.use(A.want()); };
   /* ---- small shapes for all painters ---- */
   const disc = A.disc = (g, R, c1, c2, c3) => { const q = g.createRadialGradient(-R * .28, -R * .4, R * .08, 0, 0, R); q.addColorStop(0, c1); q.addColorStop(.55, c2); q.addColorStop(1, c3); g.beginPath(); g.arc(0, 0, R, 0, 7); g.fillStyle = q; g.fill(); }, circ = A.circ = (g, R, w, col) => { g.beginPath(); g.arc(0, 0, R, 0, 7); g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
   /* a dark disc with a shine of one colour round it */

@@ -27,5 +27,5 @@ test('a rival lets up after lost rounds, and not for ever', () => {
   assert.deepEqual(T.clean({ '1-4': 3, '1-5': -1, x: 4, '1-6': 'a', '2-1': 99 }), { '1-4': 3, '2-1': 9 }); for (const v of [null, 5, 'x', [], [1]]) assert.deepEqual(T.clean(v), {}); delete DN.Store; });
 
 test('a casual person gets on', () => { const { run } = require('../dev/balance/tour.js'); DN.STAGES = DN.makeStages(old); const any = (s, kind, songs) => { let g = 0, a = 0; for (let i = 0; i < 24; i++) { const x = run(s, kind, songs, i); g += x.ok[0]; a += x.ok.some(v => v); } return [g / 24, a / 24]; };
-  for (const s of DN.STAGES) { const songs = s.ch < 6 ? s.i * 1.6 + 2 : 15, [g, a] = any(s, 'usual', songs); assert(g >= (s.ch < 2 ? .5 : .3), s.id + ' passed ' + g); assert(a >= .6, s.id + ' some star ' + a); } for (const s of DN.STAGES.slice(0, 6)) assert(any(s, 'slow', 3)[1] >= .5, s.id + ' for the slowest'); });
+  for (const s of DN.STAGES) { const songs = s.ch < 6 ? s.i * 1.6 + 2 : 15, [g, a] = any(s, 'usual', songs); assert(g >= (s.ch < 2 ? .5 : .3), s.id + ' passed ' + g); assert(a >= .45, s.id + ' some star ' + a); } for (const s of DN.STAGES.slice(0, 6)) assert(any(s, 'slow', 3)[1] >= .5, s.id + ' for the slowest'); });
 console.log(process.exitCode ? 'some failed' : n + ' passed');

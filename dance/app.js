@@ -3155,6 +3155,21 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
     }
   }
 })();
+/* ==== src/app/39-ahead.js ==== */
+/* What will probably be needed next is fetched while the player is still choosing, so that a song starts sooner: rivals, songs. One file after the other, only into the browser's own store, never when the phone asks to save data. */
+(function () {
+  'use strict';
+  const F = DN.Files, App = DN.App, St = DN.Store, seen = new Set(), list = []; let busy = false, tm = 0;
+  const thrift = () => { const c = navigator.connection; return !!(c && (c.saveData || /2g/.test(c.effectiveType || ''))); };
+  const next = async () => { if (busy || App.playing || document.hidden) return; const n = list.shift(); if (!n) return; busy = true; try { const r = await fetch(F.url(n), { priority: 'low' }); if (r.ok) await r.arrayBuffer(); } catch (e) {} busy = false; setTimeout(next, 60); };
+  const want = (...a) => { for (const n of a) if (F.ver[n] && !seen.has(n)) { seen.add(n); list.push(n); } next(); };
+  const dancer = (id, fit) => { const k = id + (fit ? '-' + fit : ''); want(`dancer-${k}.bin`, `dancer-${k}.webp`, `dancer-${k}-m.webp`); };
+  DN.on('screen', name => { clearTimeout(tm); if (thrift()) return; tm = setTimeout(() => { if (App.playing || App.cur !== name) return;
+    if (name === 'map' && App.nextStage) { const s = App.nextStage(); if (s && s.song.file) want(s.song.file); if (s && s.foe) dancer(App.dancers()[s.foe.dancer % App.dancers().length].id); }
+    if (name === 'songs' && App.vs || name === 'room') for (const d of App.dancers()) dancer(d.id);
+    if (name === 'home') { const q = (DN.SONGS || []).find(q => q.id === St.s.sel.song); if (q && q.file) want(q.file); } }, 1800); });
+  DN.on('playdone', () => setTimeout(next, 3000));
+})();
 /* ==== src/app/40-play-base.js ==== */
 /* Playing a song: words, options, sizes. DN.Play is put together by the files 40 to 49. */
 (function () {
@@ -3763,7 +3778,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
   class Game {
     constructor(o, el) {
       this.o = o; this.el = el; this.song = o.song; this.mode = o.mode; this.lv = o.lv | 0; this.cast = o.cast && o.cast.length ? o.cast : [{ id: '', name: '', me: true }]; this.me = Math.max(0, this.cast.findIndex(c => c.me)); this.stage = o.stage || null; this.online = o.online || null; this.spb = 60 / this.song.bpm; this.end = this.song.beats * this.spb;
-      this.show = DN.App && DN.App.show; this.t = -9; this.beat = -9; this.now = 0; this.playing = false; this.frozen = false; this.over = false; this.hold = -1e9; this.fx = new P.Fx(); this.scores = this.cast.map(() => ({ score: 0, combo: 0 })); this.auto = !!o.auto || /[?&]auto=1/.test(location.search); this.touch = P.wantTouch(); this.tick = -99; this.lastHit = -9; this.lastMiss = -9; this.fails = 0; this.mark = -99;
+      this.show = DN.App && DN.App.show; this.t = -9; this.beat = -9; this.now = 0; this.playing = false; this.frozen = false; this.over = false; this.hold = -1e9; this.fx = new P.Fx(); this.scores = this.cast.map(() => ({ score: 0, combo: 0 })); this.auto = !!o.auto || /[?&]auto=1/.test(location.search); this.touch = P.wantTouch(); this.tick = -99; this.lastHit = -9; this.lastMiss = -9; this.fails = 0; this.stuck = 0; this.idle = 0; this.mark = -99;
       this.mod = Object.assign({}, this.stage && this.stage.mod, o.mods); this.cv = h('canvas.pl-c'); el.append(this.cv); this.g = this.cv.getContext('2d'); this.sf = h('div.pl-safe'); el.append(this.sf); this.hud = new P.Hud(this, el); this.size(); this.inp = new P.Input(this, el);
       this.offs = [DN.on('songend', () => { this.songOver = true; }), DN.on('backkey', () => this.esc()), DN.on('songpause', () => { if (this.online) this.sync(); else this.pause(); })];
       const rs = () => { this.size(); clearTimeout(this.rst); this.rst = setTimeout(() => this.size(), 280); }, vis = () => { if (document.hidden) { if (!this.online) this.pause(); else if (this.live()) safe(() => this.M.clear(this.clock())); } }; addEventListener('resize', rs); addEventListener('orientationchange', rs); document.addEventListener('visibilitychange', vis); this.offs.push(() => { removeEventListener('resize', rs); removeEventListener('orientationchange', rs); document.removeEventListener('visibilitychange', vis); });
@@ -3774,7 +3789,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
     setTouch(on) { this.touch = on; this.size(); }
     makeChart() { const a = this.L.field ? this.L.field.w / this.L.field.h : 1, s = this.stage; if (this.o.chart) return this.o.chart(this, a); return s && s.song && s.id && DN.stageChart ? DN.stageChart(s, a) : DN.Chart.make(this.song, this.mode, this.lv, { seed: this.o.seed, aspect: a, mod: this.mod }); }
     size() {
-      const W = this.el.clientWidth || innerWidth, H = this.el.clientHeight || innerHeight, s = this.sf ? getComputedStyle(this.sf) : null, n = v => parseFloat(v) || 0, sf = s ? { t: n(s.paddingTop), r: n(s.paddingRight), b: n(s.paddingBottom), l: n(s.paddingLeft) } : { t: 0, r: 0, b: 0, l: 0 }, dpr = Math.min(2, devicePixelRatio || 1);
+      const W = this.el.clientWidth || innerWidth, H = this.el.clientHeight || innerHeight, s = this.sf ? getComputedStyle(this.sf) : null, n = v => parseFloat(v) || 0, sf = s ? { t: n(s.paddingTop), r: n(s.paddingRight), b: n(s.paddingBottom), l: n(s.paddingLeft) } : { t: 0, r: 0, b: 0, l: 0 }, dpr = Math.min(2, devicePixelRatio || 1, Math.max(1, Math.sqrt(3.2e6 / (W * H)))); this.idle = 0;   // a big tablet gets a slightly smaller canvas: it would only make heat
       const L = this.L = P.layout(W, H, sf, this.mode, this.touch, this.mod); this.dpr = dpr; if (this.cv.width !== Math.round(W * dpr) || this.cv.height !== Math.round(H * dpr)) { this.cv.width = Math.round(W * dpr); this.cv.height = Math.round(H * dpr); }
       if (this.mode === 'bubble') { if (this.judge) { const a = L.field.w / L.field.h; if (Math.abs(a - this.aspect) > .06) { this.aspect = a; this.chart = this.makeChart(); this.judge.place(this.chart); this.M.N = this.chart.notes; } } if (this.chart) P.fit(L, this.chart.aspect || this.aspect, this.chart.r); }
       if (A.ready) A.build(L, dpr); this.hud.place(L); if (this.adds) this.call('size', L); if (this.show) { safe(() => this.show.resize && this.show.resize()); safe(() => this.show.insets && this.show.insets(L.ins)); }
@@ -3831,8 +3846,11 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
     close() { if (this.over) return; this.over = true; const me = this.judge.result(), list = this.cast.map((c, i) => { const b = this.bots[i]; let r = i === this.me ? me : null; if (b) { b.update(this.end + 9); r = b.result(); } const s = this.scores[i]; r = r || s.result || { score: s.score }; return Object.assign({ i, id: c.id, name: c.name, me: i === this.me, av: c.av, gone: !!s.gone }, { score: Math.round(r.score || 0), acc: r.acc, grade: r.grade, best: r.best, full: !!r.full, all: !!r.all, counts: r.counts }); }).sort((a, b) => b.score - a.score || (b.me ? 1 : 0) - (a.me ? 1 : 0)); const X = {}; this.call('close', list, me, X); let rk = 0; list.forEach((p, i) => { p.rank = p.place || (i && list[i - 1].score === p.score ? rk : rk = i + 1); }); const mine = list.find(p => p.me); this.leave(Object.assign({}, me, { rank: mine.rank, players: list, win: list.length > 1 && mine.rank === 1, song: this.song.id, mode: this.mode, lv: this.lv, seed: this.o.seed }, X)); }
     /* ---- every picture ---- */
     frame(dt) {
-      if (this.gone) return; const S = A.S, L = this.L; if (!this.frozen) this.now += dt; const fdt = this.frozen ? 0 : dt;
-      if (this.playing && !this.frozen) { this.t = this.clock(); this.beat = this.t / this.spb; const t = this.t;
+      if (this.gone) return; const S = A.S, L = this.L; if (!this.frozen) { this.now += dt; this.idle = 0; } else if (++this.idle > 8) return;   // in the pause the picture stands: nothing to draw (G.idle = 0 asks for a new one)
+      const fdt = this.frozen ? 0 : dt;
+      if (this.playing && !this.frozen) { const t0 = this.t; this.t = this.clock(); this.beat = this.t / this.spb; const t = this.t;
+        /* the clock stands although the song should run (a call, another app took the sound away): a clean stop instead of a dead picture */
+        if (t !== t0 || this.songOver || this.o.clock) this.stuck = 0; else if ((this.stuck += dt) > 2.5) { this.stuck = 0; if (this.online) this.sync(); else { this.pause(); return; } }
         if (t >= this.hold) { if (this.auto) this.M.auto(t); this.judge.update(t); for (const b of this.bots) if (b) b.update(t); }
         if (!this.danced && this.beat >= -.05) { this.danced = true; this.modeAll('dance'); } this.counting(); if (this.fx.count < 0 && this.beat > 1 && this.hud.tip.classList.contains('on') && (this.beat > 14 || this.judge.state.judged || (this.mode === 'classic' && this.judge.state.round >= 0) || (this.mode !== 'classic' && this.M.N[0].at - t < this.spb * 1.5))) this.hud.hint('');
         if (this.fxEnd && this.now - this.fxEnd > (this.o.tail || (this.songOver || t > this.end + .4 ? 2.7 : 4.2))) { this.close(); return; } if (!this.fxEnd && (this.songOver || t > this.end + 1.5)) { this.judge.update(this.end + 5); this.finish(); }
@@ -3845,7 +3863,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
       const b = (this.t - (this.hold > -1e8 ? this.hold : 0)) / this.spb, fx = this.fx; if (b >= 0 || b < -90) { fx.count = -1; return; } const n = Math.floor(-b - 1e-6), first = this.hold < -1e8, k = first ? n > 3 ? 4 : n : n + 1; fx.count = first ? k : Math.min(3, k); fx.cb = first && n > 3 ? Math.min(.5, (-this.lead / this.spb - b) * -1) : 1 - (-b - n); if (!first && n > 2) { fx.count = -1; return; }
       if (n !== this.tick) { this.tick = n; if (first ? n < 4 : true) P.sfx(first && n === 0 ? 'go' : 'count', { vol: .8 }); }
     }
-    loop(now) { if (this.gone) return; const dt = Math.min(.1, Math.max(0, (now - (this.ln || now)) / 1000)); this.ln = now; if (!this.manual) this.raf = requestAnimationFrame(n => this.loop(n)); else return; try { this.frame(dt); this.fails = 0; } catch (e) { console.error(e); if (++this.fails > 90) this.leave({ quit: true, error: String(e) }); } }
+    loop(now) { if (this.gone) return; if (!this.manual && P.opt('eco') && now - this.ln < 12.5) { this.raf = requestAnimationFrame(n => this.loop(n)); return; } /* saving power: a screen with 120 pictures a second gets 60 */ const dt = Math.min(.1, Math.max(0, (now - (this.ln || now)) / 1000)); this.ln = now; if (!this.manual) this.raf = requestAnimationFrame(n => this.loop(n)); else return; try { this.frame(dt); this.fails = 0; } catch (e) { console.error(e); if (++this.fails > 90) this.leave({ quit: true, error: String(e) }); } }
   }
   P.addons = P.addons || []; P.Game = Game; P.wantTouch = () => !!(navigator.maxTouchPoints > 0 && window.matchMedia && matchMedia('(pointer: coarse)').matches);
   P.other = (i, d) => { if (P.now) P.now.other(i, d); };

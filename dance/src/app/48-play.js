@@ -1,6 +1,6 @@
 /* DN.Play.start(): one song from the curtain to the last pose. The clock is DN.Audio.time(); nothing here counts pictures.
    Extra rules, cut-ins and lessons hook in through DN.Play.addons, a list of functions G => add-on or null, asked once for every song. An add-on is an object with any of
-     rules()  chart, referee (G.judge) and bots are new      begin()  the count-in starts      step(dt)  every picture, dt = 0 in the pause
+     ready()  all is loaded, the curtain still closed: heavy work goes here      rules()  chart, referee (G.judge) and bots are new      begin()  the count-in starts      step(dt)  every picture, dt = 0 in the pause
      ev(e, s) after an event of the player, s = its state    botEv(i, e)  of a computer player   other(i, d)  news of a friend
      under(g), over(g)  draw on the notes' canvas, below or above the notes      size(L)  the places are new
      down(id, x, y, t, type), move(id, x, y, t), up(id, t), key(code, t, down)  before the mode gets it; true = taken
@@ -104,6 +104,6 @@
   P.start = async o => {
     if (P.now) P.now.leave({ quit: true }); const host = document.getElementById('play') || document.body, el = h('div.playr.m-' + o.mode, { style: { '--c1': o.song.col ? o.song.col[0] : '', '--c2': o.song.col ? o.song.col[1] : '' } }); host.append(el); const G = P.now = new Game(o, el), cur = P.curtain(el, o.song, o.mode, o.lv | 0, o), over = new Promise(ok => { G.done = ok; }), t0 = performance.now(); G.manual = !!o.manual;
     for (;;) { try { await G.load(cur); break; } catch (e) { console.error(e); if (G.gone) return over; if (!await cur.fail()) { G.leave({ quit: true, error: String(e) }); return over; } } }
-    if (G.gone) return over; if (cur.full) cur.full(); if (!o.manual) /* cur.min: how long the curtain is to be read, cur.go: a promise that ends it earlier (a tap) */ await Promise.race([new Promise(r => setTimeout(r, Math.max(0, (cur.min || 900) - (performance.now() - t0)))), cur.go || new Promise(() => {})]); if (o.online && o.online.ready) await o.online.ready(); if (G.gone) return over; A.build(G.L, G.dpr); G.begin(); try { G.frame(0); } catch (e) { console.error(e); } cur.off(); if (!o.manual) G.raf = requestAnimationFrame(n => G.loop(n)); DN.emit('playstart', G); return over;
+    if (G.gone) return over; if (cur.full) cur.full(); A.build(G.L, G.dpr); G.call('ready'); if (!o.manual) /* cur.min: how long the curtain is to be read, cur.go: a promise that ends it earlier (a tap) */ await Promise.race([new Promise(r => setTimeout(r, Math.max(0, (cur.min || 900) - (performance.now() - t0)))), cur.go || new Promise(() => {})]); if (o.online && o.online.ready) await o.online.ready(); if (G.gone) return over; A.build(G.L, G.dpr); G.begin(); try { G.frame(0); } catch (e) { console.error(e); } cur.off(); if (!o.manual) G.raf = requestAnimationFrame(n => G.loop(n)); DN.emit('playstart', G); return over;
   };
 })();

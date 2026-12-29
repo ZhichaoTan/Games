@@ -47,8 +47,9 @@
       this.chip = h('div.pl-chip', h('i.ar'), h('i.fc'), h('span', '')); G.el.insertBefore(this.chip, G.hud.pause); this.off = DN.on('playgoal', o => { if (o.G !== G) return; if (o.st === 'warn') this.sign('wa', WARN, null, T('pd_risk')); else if (!G.fxEnd) this.sign('gd', STAR, null, T('pd_done')); });
       const S = G.song.secs || [], ch = S.filter(q => q.kind === 'chorus' && q.at > 32), l = ch.length ? ch[ch.length - 1] : S.filter(q => q.n >= 16 && q.kind !== 'outro').pop(); this.last = l && l.at > 40 ? l.at : 1e9; }
     leave() { this.off(); }
-    begin() { this.cur = null; this.t = 9; this.wait = null; this.saidLast = false; this.lead.fill(0); this.held.fill(0); this.gap.fill(-99);
-      if (!this.shot) { this.shot = 1; const o = this.G.o.portraits === 0 ? null : P.portraits(this.G); if (o) { this.pic = o.me || null; this.faces = o.face; o.face.forEach((c, i) => { if (c) this.G.hud.face(i, c); }); } if (!this.pic) { const c = this.G.cast[this.G.me], u = P.pic(c.id, c.look && c.look.fit, 'face'); if (u) { const i = new Image(); i.onload = () => { this.pic = i; this.sig = ''; this.size(this.G.L); }; i.src = u; } } this.sig = ''; this.size(this.G.L); } }
+    begin() { this.cur = null; this.t = 9; this.wait = null; this.saidLast = false; this.lead.fill(0); this.held.fill(0); this.gap.fill(-99); this.sg = -9; for (const g of this.G.hud.gl) g.w = 0; this.ready(); }
+    /* behind the closed curtain: the portraits and the band */
+    ready() { if (!this.shot) { this.shot = 1; const o = this.G.o.portraits === 0 ? null : P.portraits(this.G); if (o) { this.pic = o.me || null; this.faces = o.face; o.face.forEach((c, i) => { if (c) this.G.hud.face(i, c); }); } if (!this.pic) { const c = this.G.cast[this.G.me], u = P.pic(c.id, c.look && c.look.fit, 'face'); if (u) { const i = new Image(); i.onload = () => { this.pic = i; this.sig = ''; this.size(this.G.L); }; i.src = u; } } this.sig = ''; this.size(this.G.L); } }
     /* ---- everything of the band for this size ---- */
     size(L) {
       const G = this.G, two = G.cast.length > 1, u = L.hud; if (u && two) { const big = L.big, hh = big ? 42 : 30, s = this.chip.style, low = !L.up && (L.mode === 'classic' || (L.mode === 'star' && G.cast.length > 4)); s.left = s.right = 'auto'; if (L.up) { s.right = Math.round(L.sf.r + (big ? 20 : 12)) + 'px'; s.top = Math.round(Math.max(u.list.y + u.list.h, u.sc.y + u.sc.h) + (big ? 12 : 6)) + 'px'; s.maxWidth = '60%'; } else if (low) { s.left = Math.round(u.sc.x + u.sc.w + (big ? 60 : 26)) + 'px'; s.top = Math.round(L.sf.t + (big ? 20 : 10)) + 'px'; s.maxWidth = '260px'; } else { s.left = Math.round(u.list.x) + 'px'; s.top = Math.round(Math.min(u.y + 2, L.H - hh - 60)) + 'px'; s.maxWidth = (big ? 240 : L.mode === 'fall' ? 190 : 146) + 'px'; } this.chip.classList.toggle('nf', this.nf = !L.up && !low && !big && L.mode !== 'fall'); } else if (u) { this.chip.style.left = Math.round(u.sc.x) + 'px'; this.chip.style.top = Math.round(u.y + 4) + 'px'; }
@@ -95,6 +96,6 @@
       g.globalAlpha = 1; }
   }
   const big = R => R.h > 110;
-  P.addons = P.addons || []; P.addons.push(G => { const c = G.cut = new Cut(G); return { begin: () => c.begin(), size: L => c.size(L), ev: e => c.ev(e), step: dt => c.step(dt), over: g => c.over(g), finish: r => c.finish(r), leave: () => c.leave(), down: (id, x, y) => { c.touch(x, y); } }; });
+  P.addons = P.addons || []; P.addons.push(G => { const c = G.cut = new Cut(G); return { ready: () => c.ready(), begin: () => c.begin(), size: L => c.size(L), ev: e => c.ev(e), step: dt => c.step(dt), over: g => c.over(g), finish: r => c.finish(r), leave: () => c.leave(), down: (id, x, y) => { c.touch(x, y); } }; });
   P.cut = n => { const c = P.now && P.now.cut; if (!c) return; if (typeof n === 'number') c.show('combo', .95, n); else c.show(n, n === 'full' || n === 'all' ? 2.5 : 1.15); };
 })();

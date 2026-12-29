@@ -176,7 +176,8 @@ class Song:
     def js(s):
         g = s.grids(); assert s.bars % 4 == 0; q = lambda t: '{ zh: ' + repr(t[0]) + ', en: ' + (repr(t[1]) if "'" not in t[1] else '"' + t[1] + '"') + ' }'
         r = lambda x: ('%.4f' % x).rstrip('0').rstrip('.')
-        o = f"  {{ id: '{s.id}', name: {q(s.name)}, style: {q(s.style)}, bpm: {s.bpm}, beats: {s.bars * 4}, len: {r(s.bars * 240 / s.bpm + s.end)}, swing: {r(s.swing)}, root: {(s.root + (3 if s.minor else 0)) % 12}, {f'up: [{s.up[0]}, {s.up[1]}], ' if s.up else ''}{'add: 1, ' if s.late else ''}file: 'songs/{s.id}.mp3', scene: '{s.scene}', col: {list(s.col)}, lv: {list(s.lv)},\n    secs: ["
+        ms = [m for a, l, m in s.main if a < s.bars * 16]; lo = f'lo: {min(ms)}, ' if max(ms) - min(ms) < 26 else ''
+        o = f"  {{ id: '{s.id}', name: {q(s.name)}, style: {q(s.style)}, bpm: {s.bpm}, beats: {s.bars * 4}, len: {r(s.bars * 240 / s.bpm + s.end)}, swing: {r(s.swing)}, root: {(s.root + (3 if s.minor else 0)) % 12}, {lo}{f'up: [{s.up[0]}, {s.up[1]}], ' if s.up else ''}{'add: 1, ' if s.late else ''}file: 'songs/{s.id}.mp3', scene: '{s.scene}', col: {list(s.col)}, lv: {list(s.lv)},\n    secs: ["
         o += ', '.join(f"{{ at: {a}, n: {n}, kind: '{k}', e: {r(e)} }}" for a, n, k, e in s.secs) + '],\n    grid: { ' + ',\n      '.join(f"{k}: '{v}'" for k, v in g.items()) + ' } }'
         return o
     # ---- checks on paper: does the melody rub against the chords

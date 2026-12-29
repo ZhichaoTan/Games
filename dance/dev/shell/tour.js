@@ -2,7 +2,7 @@
    /home/claude/work/gl node dance/dev/shell/tour.js [out folder] [sizes: 390x664,…] [languages: zh,en] [screens: home,songs,…]
    FAKE=1 in front: no 3D, quick. dev/shell/standin.js fills in for parts that are missing. */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'); const OUT = process.argv[2] || '/home/claude/work/shell/tour', arg = (i, d) => (process.argv[i] ? process.argv[i].split(',') : d);
-const SIZES = arg(3, ['390x664', '375x548', '390x844', '667x331', '844x340', '820x1180', '1180x820', '1440x900']), LANGS = arg(4, ['zh', 'en']), WANT = process.argv[5] ? process.argv[5].split(',') : null; const URL0 = process.env.URL || 'http://localhost:8080/dance/'; fs.mkdirSync(OUT, { recursive: true });
+const SIZES = arg(3, ['390x664', '375x548', '390x844', '667x331', '844x340', '820x1180', '1180x820', '1440x900']), LANGS = arg(4, ['zh', 'en']), WANT = process.argv[5] ? process.argv[5].split(',') : null; const URL0 = process.env.URL || (process.env.SITE || 'http://localhost:8080') + '/dance/'; fs.mkdirSync(OUT, { recursive: true });
 const STAND = fs.readFileSync(path.join(__dirname, 'standin.js'), 'utf8');
 const RES = { score: +process.env.SCORE || 486210, acc: .914, best: 87, px: 6, full: false, all: false, grade: 'S', judged: 120, total: 120, lv: 1, wrong: 3, fevers: 2, finPerfect: 1, counts: { perfect: 84, great: 25, good: 7, bad: 2, miss: 2 }, dead: false };
 const STEPS = {

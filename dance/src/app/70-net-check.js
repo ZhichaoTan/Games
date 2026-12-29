@@ -11,7 +11,7 @@
     /* a name: no signs that break lines, turn the writing direction or take no room; ten letters */
     name: v => [...String(typeof v === 'string' ? v : '').slice(0, 80).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 10).join('').trim(),
     code: v => typeof v === 'string' && /^[A-Z0-9]{4}$/.test(v) ? v : '',
-    look(l) { const q = {}; l = obj(l); for (const p of ['hair', 'top', 'bottom', 'shoes', 'eyes']) if (typeof l[p] === 'string' && HEX.test(l[p])) q[p] = l[p]; q.acc = [...new Set((Array.isArray(l.acc) ? l.acc.slice(0, 20) : []).filter(a => typeof a === 'string' && ID.test(a) && (!DN.ACCS || DN.ACCS.some(x => x.id === a))))].slice(0, 8); return q; },
+    look(l) { const q = {}; l = obj(l); if (typeof l.fit === 'string' && ID.test(l.fit)) q.fit = l.fit; for (const p of ['hair', 'top', 'bottom', 'shoes', 'eyes']) if (typeof l[p] === 'string' && HEX.test(l[p])) q[p] = l[p]; q.acc = [...new Set((Array.isArray(l.acc) ? l.acc.slice(0, 20) : []).filter(a => typeof a === 'string' && ID.test(a) && (!DN.ACCS || DN.ACCS.some(x => x.id === a))))].slice(0, 8); return q; },
     person(m) { m = obj(m); return { name: K.name(m.name), av: int(m.av, -1, 63, -1), id: known(DN.DANCERS, m.id, ((DN.DANCERS || [])[0] || { id: '' }).id), look: K.look(m.look), lv: int(m.lv, 0, 2, 0) }; },
     /* what is danced next */
     rules(m) { m = obj(m); return { song: known(DN.SONGS, m.song, ((DN.SONGS || [])[0] || { id: '' }).id), mode: MODES.includes(m.mode) ? m.mode : 'classic', lv: int(m.lv, 0, 2, 0), own: bit(m.own), scene: known(DN.SCENES, m.scene, 'auto'), bots: int(m.bots, 0, MAX - 1, 0), skill: int(m.skill, 0, 5, 1) }; },

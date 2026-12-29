@@ -68,6 +68,17 @@ A pose `P = { q: Float32Array(22*4) (x,y,z,w local rotations), hip: [x,y,z] (off
 ## Shell (E)
 `DN.Store.s` (saved under `mh_dn_save`; name `mh_name`, avatar `mh_av`, language `mh_lang` are shared by all games of the site), save code, `DN.UI` (h() to make elements, sheet, toast, icons), `DN.App.go(screen, data)`; screens `home, songs, wardrobe, map, settings, result, room`. `DN.App.show` is the one `DN.Show`.
 
+## Hooks: how a new part joins in without touching the others
+- **Song:** `DN.Play.addons.push(G => ({ … }))` (see the head of `app/48-play.js`): `rules begin ev botEv other step under over size down move up key pause finish close leave`. `G` is the running game: `G.mode G.lv G.song G.cast G.me G.judge G.bots G.scores G.L` (places) `G.fx G.hud G.show G.beat G.spb G.t G.now G.online G.stage G.ex G.o` (options of start), `G.vfx(name, i, data)`, `G.clock()`, `G.live()`.
+- **Extra rules:** `cfg.ex = { id: 1, … }` in `DN.App.play(cfg)`; `DN.Extras.mods(ex)` turns the ones that change notes into `mods`; `G.ex` has all. Everything off = exactly the normal game. Songs with extras do not touch the normal records.
+- **Lessons:** `DN.App.perform(song, options of DN.Play.start)` with `chart, clock, silent, tail`.
+- **Save:** a file in `src/core` sets `DN.SAVE = DN.SAVE || {}; DN.SAVE.name = { fresh() {…}, clean(v) {…} }`; the value is `DN.Store.s.name`, saved with `DN.Store.save()`. `clean` must turn anything into the right kind.
+- **Events:** `DN.on('playdone', ({ res, cfg, cast }) => …)` once after every finished song (also stages and rooms), before the result is shown; `'playev'` every event of the player; `'playstart'` (G), `'screen'` (name), `'coins'` (n).
+- **Outfits:** `DN.DANCERS[…].fits = [{ id, name, cost, parts }]`, `look.fit`, `DN.Dancer.load(id, fit)`, `DN.partsOf(id, fit)`.
+- **Camera by hand:** `show.lead({ y, p, z, r, f })` in degrees, `null` ends it. `show.calm` 1 = few and gentle moves (default), 0 = lively (`opts.cam`).
+- **Pace:** `show.frame(dt, { gap })` leaves out pictures; `opts.eco` = 30 a second for the 3D picture. Callers go on calling it for every picture of the browser.
+- **Optional parts** are asked for by name and may be missing: `DN.Extras`, `DN.Lesson`, `DN.Goals`, `DN.Daily`, `DN.Album`, `DN.Photo`, `DN.GEAR`.
+
 ## Look
 Night city stage light, glossy, quick, slanted (panels skewed about -8 degrees; the heritage of 2000s dance games, redrawn clean). Ink `#0c0a1e` / `#1a1440`, hot pink `#ff3d8b`, cyan `#25e0ff`, lemon `#ffe14a`, violet `#8a6bff`, white. Judgement colours: perfect lemon-to-pink, great cyan, good green `#58e08a`, bad orange `#ff9a3d`, miss grey-violet. Arrow colours: left pink, down cyan, up lemon, right green; reversed keys red `#ff3b3b` with a turned-over mark (never colour alone). Icons are drawn as SVG or canvas in this style, **never emoji**. No thin grey web cards: the 3D scene is always the main thing, panels float on it. Text is short and natural, not sweet.
 
@@ -75,7 +86,7 @@ Night city stage light, glossy, quick, slanted (panels skewed about -8 degrees; 
 390x664, 375x548, 390x844 upright; 667x331, 844x340 sideways; 820x1180 and 1180x820 tablet; 1440x900 computer.
 
 ## Working together
-- The machine has 4 cores and no graphics card. Run every script that opens Chromium with 3D through `/home/claude/work/gl node ...` (only two run at once). Chromium flags: `--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`; add `--autoplay-policy=no-user-gesture-required` for sound. `require('playwright')` works from any folder; do not install it. A web server for the repo root runs on `localhost:8080`.
+- The machine has 4 cores and no graphics card. Run every script that opens Chromium with 3D through `/home/claude/work/gl node ...` (only two run at once). Chromium flags: `--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`; add `--autoplay-policy=no-user-gesture-required` for sound. `require('playwright')` works from any folder; do not install it. A web server for the repo root runs on `localhost:8080`; another copy of the repo: its own server, and `SITE=http://localhost:<port>` before the command.
 - Real time is far too slow in software drawing: step time yourself (`frame(1/60, …)`) and draw only the pictures you want to look at.
 - Look at your own pictures (Read a PNG) and improve until they are good. Scratch goes to `/home/claude/work/<part>/`, not into the repo.
 - No git commands that change anything; the coordinator commits. No test run over 10 minutes.

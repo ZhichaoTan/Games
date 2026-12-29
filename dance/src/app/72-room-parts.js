@@ -40,7 +40,7 @@
   R.nm = p => p.name || T('guest'); R.song = () => K.song(N.room.song) || DN.SONGS[0];
   /* the look of somebody else's dancer; bots that dance with an already used one get other colours */
   const TWIN = [null, { hair: '#e9e4ff', top: '#3b2a86', bottom: '#1c1440' }, { hair: '#ffcf4a', top: '#e8345f', bottom: '#2a2636' }, { hair: '#3fd0c9', top: '#f4f1ff', bottom: '#23407a' }];
-  R.look = (id, look, t) => { const d = App.dancer(id); return Object.assign({}, d && d.parts, look, t ? TWIN[t] : null, { acc: (look && look.acc) || [] }); };
+  R.look = (id, look, t) => { const d = App.dancer(id); return Object.assign({}, d && DN.partsOf(d.id, look && look.fit), look, t ? TWIN[t] : null, { acc: (look && look.acc) || [] }); };
   R.face = (id, look) => { const d = App.dancer(id) || {}, V = DN.Files.ver, n = ['dancer-' + id + '-face.webp', 'ui-face-' + id + '.webp'].find(x => V[x]); return n ? h('span.face', { style: { 'background-image': `url(${DN.Files.url(n)})`, '--c': d.col || 'var(--pink)' }, 'aria-hidden': 'true' }) : App.face(Object.assign({}, d, { parts: Object.assign({}, d.parts, look) })); };
   R.err = e => T(e && e.message === 'noServer' ? 'rm_noSrv' : 'rm_' + (['notFound', 'full', 'old', 'noServer', 'noWay', 'hostGone', 'lost', 'kicked'].includes(e && e.message) ? e.message : 'loadErr'));
   R.stars = (s, lv) => h('span.lvn', { 'aria-label': T('lvN', s.lv[lv]) }, h('i', { html: UI.icon.star }), h('span.n', String(s.lv[lv])));

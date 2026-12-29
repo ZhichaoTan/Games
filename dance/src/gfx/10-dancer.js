@@ -73,8 +73,10 @@
   /* ---- files */
   const TY = { i1: Int8Array, u1: Uint8Array, i2: Int16Array, u2: Uint16Array }, stock = {};
   const tex = (im, srgb) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = srgb ? 4 : 1; t.needsUpdate = true; return t; };
-  const load = id => stock[id] || (stock[id] = (async () => {
-    const [b, c, m] = await Promise.all([DN.Files.bin(`dancer-${id}.bin`), DN.Files.image(`dancer-${id}.webp`), DN.Files.image(`dancer-${id}-m.webp`)]);
+  /* fit: one of the dancer's other outfits (DN.DANCERS[…].fits), files dancer-<id>-<fit>.*; an unknown one is the usual one */
+  const fitOf = (id, fit) => { const d = DN.DANCERS.find(d => d.id === id); return fit && d && (d.fits || []).some(f => f.id === fit) ? id + '-' + fit : id; };
+  const load = (id, fit) => { const key = fitOf(id, fit); return stock[key] || (stock[key] = (async () => {
+    const [b, c, m] = await Promise.all([DN.Files.bin(`dancer-${key}.bin`), DN.Files.image(`dancer-${key}.webp`), DN.Files.image(`dancer-${key}-m.webp`)]);
     const n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), arr = k => { const [t, o, c] = h.a[k]; return new TY[t](b, 4 + n + o, c); };
     const at = (k, s, z) => new THREE.BufferAttribute(arr(k), s, z), idx = new THREE.BufferAttribute(arr('idx'), 1), geo = [];
     const A = { position: at('pos', 4, false), pos4: null, nor4: at('nor', 4, true), uv: at('uv', 2, true), ji: at('ji', 4, false), jw: at('jw', 4, true) }; A.pos4 = A.position;
@@ -84,8 +86,8 @@
     const W = 256, rows = Math.max(1, Math.ceil(h.nm / W)), names = Object.keys(h.morph), M = new Float32Array(W * rows * names.length * 4), mi = arr('mi'), mv = arr('mv');
     names.forEach((k, r) => { const [o, c, s] = h.morph[k]; for (let i = o; i < o + c; i++) { const q = (r * rows * W + mi[i]) * 4; for (let a = 0; a < 3; a++) M[q + a] = mv[i * 3 + a] / 127 * s; } });
     const mt = new THREE.DataTexture(M, W, rows * names.length, THREE.RGBAFormat, THREE.FloatType); mt.needsUpdate = true;
-    return { id, h, geo, map: tex(c, true), mask: tex(m, false), morph: mt, rows, names, info: DN.DANCERS.find(d => d.id === id) || { parts: {} } };
-  })().catch(e => { delete stock[id]; throw e; }));
+    return { id, fit: key === id ? '' : fit, h, geo, map: tex(c, true), mask: tex(m, false), morph: mt, rows, names, info: Object.assign({}, DN.DANCERS.find(d => d.id === id), { parts: DN.partsOf ? DN.partsOf(id, fit) : {} }) };
+  })().catch(e => { delete stock[key]; throw e; })); };
 
   /* ---- colours: the shade of a colour is deeper and turned a little to violet */
   const col = c => new THREE.Color(c), LUM = c => c.r * .3 + c.g * .59 + c.b * .11;

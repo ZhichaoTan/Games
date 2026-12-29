@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """VRoid sample model -> light dancer: assets/dancer-<id>.bin + dancer-<id>.webp (colour) + dancer-<id>-m.webp (glow, gloss); the alpha of the colour sheet holds the tint amount: 0 = cut away, 1 = own colour .. 0.5 = tinted (so that cut edges keep the tint).
-   python3 dance/dev/dancer/convert.py [id ...]     looks.py says what every dancer wears. FAST=1 leaves the shade by rays out, OUT=folder writes elsewhere.
+   python3 dance/dev/dancer/convert.py [id or id-outfit ...]     looks.py says what every dancer wears, fits.py what else there is. FAST=1 leaves the shade by rays out, OUT=folder writes elsewhere.
    .bin: u32 length of the JSON head, head, then the arrays named in head.a = {name: [type, offset, count]}"""
 import sys, os, json, struct, numpy as np
 from PIL import Image
@@ -191,5 +191,6 @@ def write(name, parts, rig, cfg):
     print(f'{name}: points {len(P)} (morph {int(mv.sum())}), triangles', [sum(d[g][1] for g in d) // 3 for d in draw], 'bones', len(rig.names), '+', len(NEAR) + len(HALF), 'chains', len(rig.chains), 'KB', sz, sum(sz)); print('   ', {p.name: [len(p.T), len(lod[0][k]), len(lod[1][k])] for k, p in enumerate(order)})
     if os.environ.get('SHEET'): im.save(f'/home/claude/work/A/sheet-{name}.png'); k.save(f'/home/claude/work/A/sheet-{name}-m.png')
 if __name__ == '__main__':
-    sys.path.insert(0, HERE); import looks
-    for who in sys.argv[1:] or looks.LIST: cfg = looks.LIST[who]; parts, rig = looks.base(cfg['src']); write(who, cfg['make'](parts, rig), rig, cfg)
+    sys.path.insert(0, HERE); import looks, fits
+    for who in sys.argv[1:] or [*looks.LIST, *fits.LIST]:
+        cfg = looks.LIST[who.split('-')[0]]; parts, rig = looks.base(cfg['src']); wear = fits.LIST[who] if '-' in who else None; write(who, cfg['make'](parts, rig, wear), rig, {**cfg, **getattr(wear, 'cfg', {})})

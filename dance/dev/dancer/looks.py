@@ -1,4 +1,4 @@
-"""What the six dancers wear. They are built from the official samples A, B and C of VRoid Studio (free to change and to pass on, see vrm.py): head, body, hair and clothes of the three are fitted to each other, cut, recoloured and painted here."""
+"""What the six dancers wear. They are built from the official samples A, B and C of VRoid Studio (free to change and to pass on, see vrm.py): head, body, hair and clothes of the three are fitted to each other, cut, recoloured and painted here. Their other outfits are in fits.py: every function here makes the head, then wear(p, rig, f, b, hair) puts on the clothes."""
 from convert import *
 from wear import *
 import wear as Z
@@ -184,7 +184,7 @@ def over(c, f, hi, col, bands=(), rib=True):
 def longhair(p, rig, f, y1=.80, cols=6, bones=5, st=48, lift=0., shape=None):
     """the long back hair of sample B without its two tails; -> cap and curtain"""
     q = p['hair2']; n, l, C = comps(q); long_ = [i for i in range(n) if C[i, 1] < f.head - .15]; bun = [i for i in range(n) if C[i, 6] > 60 and f.head - .15 <= C[i, 1] < f.head]; cap = [i for i in range(n) if i not in long_ + bun]; return only(q, l, cap, 'cap'), only(q, l, long_, 'long'), only(q, l, bun, 'bun')
-def nova(p, rig):
+def nova(p, rig, wear=None):
     """crimson hair in a high tail; short techno jacket worn open, black top, pleated skirt, long socks, trainers"""
     A = base('A'); Cc = base('C'); b = skin_of(p); nologos_b(b.img); f = start(p, rig, 'f', 1.07, brow='#8f2436'); red = '#ff2f55'
     cap, lg, bun = longhair(p, rig, f); r0 = np.array([0, f.head + .195, -.085]); P = lg.P; t = np.clip((f.head + .15 - P[:, 1]) / .7, 0, 1); tz = P[:, 2]; hd = np.array([0, f.head + .1, 0])
@@ -194,18 +194,20 @@ def nova(p, rig):
     tie = ring(cap, 'tie', 0, 1, 0, 0, n=10, rows=1) if 0 else None
     H = hair([p['hair'], cap, lg], 5000, tip=lambda P: ss(f.head - .10, f.head - .42, P[:, 1])) + hair([p['hair5']], 300, tip=lambda P: 1 + 0 * P[:, 0]); o = [fixed(p['hair4'], .12)]
     rib = p['hair6']; sg = np.sign(rib.P[:, 0]); rib.P = (rib.P - np.stack([sg * .055, 0 * sg + f.head + .148, 0 * sg - .075], 1)) * [.85, .9, .5] + np.stack([sg * .004, 0 * sg + f.head + .165, 0 * sg - .118], 1); rib.J[:] = rig.idx['head']; rib.W[:] = [1, 0, 0, 0]; o.append(fixed(rib, .22))
+    if wear: return wear(p, rig, f, b, H + o)
     jk = fitto(Cc[0]['top'], Cc[1], rig, .80, arm=.74); hemy = f.spine + .085; jk.rim = np.zeros((0, 2), int); jk = clip(jk, jk.P[:, 1] - hemy); op = lambda P: np.where(P[:, 2] > f.nz + .015, np.abs(P[:, 0]) - (.052 + .03 * ss(f.up + .10, hemy, P[:, 1])), .1); jk = clip(jk, f.wr - .012 - np.abs(jk.P[:, 0])); jk = hem(clip(jk, op(jk.P)), .012); jk.N = smooth_normals(jk.P, jk.T)
     im = jk.img; nologo(im, (0, 800, 1050, 1250), n=11); c = canvas(jk, f); l, S = lum(c.rgb), sat(c.rgb); strp = (l > .6) & c.isarm; panel = (l > .36) & ~c.isarm & (c.z > -.03) & (c.y < f.neck); d = ~(strp | panel); c.rgb[..., :][strp] = .2; grey(c, d.astype('f4'), .42, .95, gloss=.55); recol(c, gaussian_filter((panel).astype('f4'), .8), red, .5); c.paint(gaussian_filter(strp.astype('f4'), .8), red, glow=.9); od = op(c.P.reshape(-1, 3)).reshape(c.a.shape); c.paint(c.edge(.005 - np.abs(od - .008)) * (c.z > f.nz + .015) * ~c.isarm, '#f4f0ff', gloss=.6); c.paint(c.band(c.y, hemy - 1, hemy + .018) * ~c.isarm, grey=.5); c.paint(c.band(c.y, hemy + .018, hemy + .024) * ~c.isarm, red, glow=.9); c.done(); jk.cat = 2; jk.scale = .95; jk.ratio = .75; jk.name = 'top'
     sk = p['bottom']; y0 = f.spine + .06; bindskirt(sk, rig, y0); c = canvas(sk, f); im0 = c.rgb.copy(); grey(c, np.ones_like(c.a), .4, .98); hemline(c, 22, 30, '#f6f2ff'); belt = c.edge(c.y - (f.spine + .018)); recol_ = np.clip(lum(im0) / .72, 0, 1.1); c.rgb = c.rgb * (1 - K(belt)) + hexc('#25222f') * K(.7 + recol_ * .5) * K(belt); c.m[..., 0] *= 1 - belt; c.m[..., 2] = np.maximum(c.m[..., 2], belt * .6); c.done(); sk.scale = .6
     c = canvas(b, f); m0 = b.mask; c.m = m0.copy() if m0 is not None and m0.shape[:2] == c.a.shape else c.m; printb(c, ['#ff2f55', '#ffffff', '#ff7a3a', '#ff2f55', '#b01034']); over(c, f, f.crotch - .13, '#1d1a26', [(.010, .016, '#ff2f55'), (.022, .028, '#ff2f55')]); c.done()
     sh = sneakers(p, f, stripe=red); shorts(b, f); return done(p, f, b, [jk, sk, sh]) + H + o + [b, jk, sk, sh]
-def mika(p, rig):
+def mika(p, rig, wear=None):
     """long pink hair with two tails and ribbons; pastel college jacket, white pleated skirt, white long socks"""
     b = skin_of(p); nologos_b(b.img); nobelt(b.img); f = start(p, rig, 'f', 1.07, brow='#cf6a98'); pk, wh, aq = '#ff6fb0', '#fffafd', '#7fdcff'
     cap, lg, bun = longhair(p, rig, f); swing(lg, rig, 6, f.head + .0, .5, 4, key=lambda P: P[:, 0] / .5 + .5, st=46, dr=6, g=4., lim=.80)
     n, l, C = comps(bun); tails = []
     for s in (1, -1): q = only(bun, l, [i for i in range(n) if s * (C[i, 0] + C[i, 3]) > 0], 'tail'); r = np.array([s * .072, f.head + .150, -.066]); d = q.P - r; y = np.clip(-d[:, 1], 0, 1); q.P = r + d * [1.15, 2.05, 1.2] + np.stack([-s * .10 * (y / .22) ** 2 * 1., 0 * y, .035 * (y / .22) ** 1.5], 1); q.N = smooth_normals(q.P, q.T); swing(q, rig, 1, f.head + .11, .5, 4, key=lambda P: P[:, 0] * 0, st=46, dr=6, g=4., lim=.80); tails.append(q)
     H = hair([p['hair'], cap, lg] + tails, 5800, tip=lambda P: ss(f.head - .06, f.head - .36, P[:, 1]), contrast=.7, mid=.82) + hair([p['hair5']], 300, tip=lambda P: 1 + 0 * P[:, 0]); rb = p['hair6']; rb.J[:] = rig.idx['head']; rb.W[:] = [1, 0, 0, 0]; v = lum(rb.img); pn = p['hair3']; hue = pn.img[..., 0] - pn.img[..., 2]; pn.img[..., :3] = np.where(K(hue > .25), hexc('#ff5fa8'), np.where(K(hue < -.2), hexc('#ffffff'), pn.img[..., :3])); rb.img[..., :3] = np.clip(hexc('#ff8fc4') * K(.72 + v * 1.3), 0, 1); o = [fixed(rb, .22), fixed(starclip(p), .22)]
+    if wear: return wear(p, rig, f, b, H + o)
     t = p['top']; c = canvas(t, f); l = lum(c.rgb); light = (l > .42); body = ~light; grey(c, gaussian_filter(body.astype('f4'), .7), .68, 1., gloss=.35, q=(10, 97)); recol(c, gaussian_filter(light.astype('f4'), .7), wh, .78, q=(12, 90)); c.done(); t.cat = 2; t.scale = 1.; t.ratio = .85
     sk = p['bottom']; bindskirt(sk, rig, f.spine + .06); c = canvas(sk, f); l0 = c.rgb.copy(); grey(c, np.ones_like(c.a), .55, 1.); hemline(c, 20, 29, pk); hemline(c, 35, 39, aq); belt = c.edge(c.y - (f.spine + .018)); c.rgb = c.rgb * (1 - K(belt)) + np.clip(hexc('#ff8fc4') * K(np.clip(lum(l0) / .72, .5, 1.15)), 0, 1) * K(belt); c.m[..., 0] *= 1 - belt; c.done(); sk.scale = .6
     c = canvas(b, f); c.m = b.mask.copy(); tee = (lum(c.rgb) < .3) & (sat(c.rgb) < .1) & (c.y > f.chest - .06) & (c.y < f.neck + .012); l = lum(c.rgb); k = K(gaussian_filter(tee.astype('f4'), .7)); c.rgb = c.rgb * (1 - k) + np.clip(hexc(wh) * K(.95 + (l - .14) * 1.2), 0, 1) * k; printb(c, ['#ff9ccf', '#ffd1e8', '#8fdcff', '#ff7fbd', '#ffb0da']); ck = (c.y > f.neck + .01) & (c.y < f.neck + .05) & ~c.isarm & (l < .4) & (sat(c.rgb) < .15) & ~b.hairy; k = K(gaussian_filter(ck.astype('f4'), .7)); c.rgb = c.rgb * (1 - k) + hexc('#ff8fc4') * K(.75 + l * 1.4) * k; over(c, f, f.crotch - .15, '#fdf8ff', [(.012, .020, pk), (.026, .031, aq)]); c.done()
@@ -213,24 +215,27 @@ def mika(p, rig):
 def starclip(p):
     """hair clips of sample B: the star and the crossed pins"""
     q = p['hair3'].copy('clips'); n, l, C = comps(q); return only(q, l, [i for i in range(n) if C[i, 4] > 1.41 and C[i, 5] > .1 or C[i, 0] < -.09 and C[i, 2] > 0])
-def luna(p, rig):
+def luna(p, rig, wear=None):
     """long straight midnight hair; pale knitted jacket, lace top, dark pleated skirt, tights, loafers"""
     B = base('B'); f = start(p, rig, 'f', 1.07, brow='#33365e'); b = p['body']; mv = head_to(B, (p, rig)); fb = Fig(*B); cap, lg, bun = longhair(B[0], B[1], fb); bang = B[0]['hair']; carry([bang, cap, lg, B[0]['hair5']], B[1], rig, mv); [hairspring(rig, c, f) for c in rig.chains]; lg.J[:] = rig.idx['head']; lg.W[:] = [1, 0, 0, 0]; x = lg.P[:, 0]; lg.P[:, 0] = x * (1 - .28 * ss(f.head, f.head - .4, lg.P[:, 1])); lg.P[:, 1] = f.head + (lg.P[:, 1] - f.head) * np.where(lg.P[:, 1] < f.head, 1.06, 1); swing(lg, rig, 6, f.head + .0, .5, 5, key=lambda P: P[:, 0] / .42 + .5, st=44, dr=6, g=4., lim=.80)
     H = hair([bang, cap, lg], 5000, tip=lambda P: ss(f.head - .10, f.head - .46, P[:, 1])) + hair([B[0]['hair5']], 300, tip=lambda P: 1 + 0 * P[:, 0])
+    if wear: return wear(p, rig, f, b, H)
     t = p['top']; hy = f.spine + .03; t.rim = np.zeros((0, 2), int); c = canvas(t, f); S = sat(c.rgb); bl = gaussian_filter(((c.rgb[..., 2] > c.rgb[..., 0] + .05)).astype('f4'), .8); bt = gaussian_filter(((c.rgb[..., 0] > c.rgb[..., 2] + .18) & (c.ax < .06) & (c.z > .04)).astype('f4'), .8); grey(c, np.clip(1 - bl - bt, 0, 1), .62, .98, q=(1, 80)); recol(c, bl, '#4b63d8', .5); c.done(); t.cat = 2; t.scale = .95; t.ratio = .8
     sk = fitto(B[0]['bottom'], B[1], rig, 1.03, up=.0); bindskirt(sk, rig, f.spine + .062); c = canvas(sk, f); l0 = c.rgb.copy(); grey(c, np.ones_like(c.a), .42, .98); hemline(c, 18, 25, '#26305e'); belt = c.edge(c.y - (f.spine + .018)); c.done(); sk.scale = .6
     c = canvas(b, f); c.m = b.mask.copy(); c.done(); sh = p['shoes']; c = canvas(sh, f); grey(c, np.ones_like(c.a) * (sat(c.rgb) < .35), .3, 1., gloss=.8, q=(3, 99)); c.done(); sh.cat = 4; sh.scale = .4; sh.ratio = 1
     shorts(b, f); return done(p, f, b, [t, sk, sh]) + H + [b, t, sk, sh]
-def coco(p, rig):
+def coco(p, rig, wear=None):
     """honey bob; short yellow cardigan, white lace top, denim shorts, ankle socks, trainers"""
     A = base('A'); b = skin_of(p); nobelt(b.img); a = A[0]['body'].img; b.img[:935] = a[:935]; f = start(p, rig, 'f', 1.07, brow='#b88d50'); mv = head_to(A, (p, rig)); hs = [A[0][k] for k in ('hair', 'hair2', 'hair3', 'hair4')]; carry(hs, A[1], rig, mv); [hairspring(rig, c, f) for c in rig.chains]; H = hair(hs, 5200, tip=lambda P: ss(f.head + .05, f.head - .06, P[:, 1]), contrast=.4, mid=.88)
+    if wear: return wear(p, rig, f, b, H)
     t = fitto(A[0]['top'], A[1], rig, 1.); hy = f.spine + .10; t.rim = np.zeros((0, 2), int); t = hem(clip(t, np.where(sleeve(t) > .5, 1, t.P[:, 1] - hy)), .012); c = canvas(t, f); bl = gaussian_filter((c.rgb[..., 2] > c.rgb[..., 0] + .05).astype('f4'), .8); bt = gaussian_filter(((c.rgb[..., 0] > c.rgb[..., 2] + .18) & (c.ax < .06) & (c.z > .04)).astype('f4'), .8); grey(c, np.clip(1 - bl - bt, 0, 1), .6, .98, q=(1, 80)); recol(c, bl, '#ff6f9c', .55); c.paint(c.band(c.y, hy - 1, hy + .022) * ~c.isarm, grey=.86); c.dark(.1 * c.band(c.y, hy - 1, hy + .022) * ~c.isarm * (np.sin(np.arctan2(c.x, c.z) * 90) > 0)); c.done(); t.cat = 2; t.scale = .95; t.ratio = .8
     st = fitto(A[0]['bottom'], A[1], rig, 1.); c = canvas(st, f); l = c.rgb.copy(); gold = (sat(c.rgb) > .12) & (c.y > f.spine); grey(c, 1 - gaussian_filter(gold.astype('f4'), .8), .5, .98); c.done(); st.cat = 3; st.scale = .5; st.ratio = .9
     c = canvas(b, f); c.m = b.mask.copy(); l = lum(c.rgb); cm = (l < .45) & (c.y > f.spine) & (c.y < f.neck + .01) & (sat(c.rgb) < .15) & ~b.hairy; k = K(gaussian_filter(cm.astype('f4'), .7)); c.rgb = c.rgb * (1 - k) + np.clip(hexc('#fffaf4') * K(.88 + l * .7), 0, 1) * k; tg = (c.y < f.crotch + .12) & (l < .3) & ~c.isarm; c.rgb = np.where(K(tg) > .5, hexc('#3a3550'), c.rgb); c.done()
     sh = sneakers(p, f, stripe='#ff6f9c', strap='#fff3c9', lo=.72); return done(p, f, b, [t, st, sh]) + H + [b, t, st, sh]
-def kai(p, rig):
+def kai(p, rig, wear=None):
     """dark tousled hair; two-tone techno jacket with lime lines, cargo trousers, pale boots"""
     f = start(p, rig, 'm', brow='#262b45'); b = p['body']; H = hair([p['hair']], 5000, tip=lambda P: ss(f.head + .12, f.head - .02, P[:, 1]) * ss(.02, -.04, P[:, 2]) * .9, contrast=1.5); lm = '#c8ff2e'; im = p['top'].img; nologo(im, (0, 800, 1050, 1250), n=11)
+    if wear: return wear(p, rig, f, b, H)
     t = p['top']; c = canvas(t, f); l, S = lum(c.rgb), sat(c.rgb); red = (c.rgb[..., 0] > c.rgb[..., 1] + .12); st = (l > .6) & c.isarm; panel = (l > .36) & ~c.isarm & ~red & (c.y < f.neck + .03); panel = grey_closing(panel.astype('f4'), (9, 9)); sm = lambda m: gaussian_filter(np.asarray(m, 'f4'), .8); recol(c, sm(~red & ~st & (panel < .5)), '#34303f', .35, q=(2, 99)); grey(c, sm(panel), .55, 1.); c.paint(sm(st), lm, glow=.75); c.paint(sm(red), lm, glow=.5); c.done(); t.cat = 2; t.scale = 1.; t.ratio = .8
     q = p['bottom']; c = canvas(q, f); grey(c, np.ones_like(c.a), .45, 1., q=(3, 99.5)); y = f.knee + .0; c.done(); q.cat = 3; q.scale = .72; q.ratio = .8
     s = boots(p, f, lm); c = canvas(b, f); c.m = b.mask.copy(); c.done(); nolegs(b, f, f.ank + .10, f.hipy + .03); return done(p, f, b, [t, q, s]) + H + [b, t, q, s]
@@ -238,7 +243,7 @@ def boots(p, f, line=None):
     s = p['shoes']; c = canvas(s, f, (1024, 1024)); l = lum(c.rgb); w = l > .7; c.rgb[w] = .25; grey(c, np.ones_like(l), .35, 1., gloss=.3, q=(3, 99))
     if line: c.paint(gaussian_filter(w.astype('f4'), .8), line, glow=.6); c.paint(c.band(c.y, .012, .018), line, glow=.6)
     c.done(); s.cat = 4; s.scale = .42; s.ratio = .95; return s
-def ren(p, rig):
+def ren(p, rig, wear=None):
     """silver hair, long in the neck; white jacket worn open with gold lines, dark shirt, narrow dark trousers, black boots"""
     f = start(p, rig, 'm', all=.985, brow='#8a83a6'); b = p['body']; h = p['hair']; P = h.P; low = np.clip((f.head + .10 - P[:, 1]) / .15, 0, 1); bk = ss(.045, -.01, P[:, 2]); P[:, 1] -= .115 * low ** 1.4 * bk; P[:, 2] -= .012 * low * bk; P[:, 0] = -P[:, 0]; h.T = h.T[:, ::-1].copy(); h.N[:, 0] *= -1; gd, wh, ink = '#ffc94a', '#fbf9ff', '#17142a'
     L = {}; 
@@ -247,6 +252,7 @@ def ren(p, rig):
         c['tail'][0] *= -1
         if c['kind'] == 'hair': k = float(ss(.045, -.01, c['tail'][2])); c['tail'][1] -= .115 * k; c.update(st=95, dr=5.5, lim=.75)
     H = hair([h], 5000, tip=lambda P: ss(f.head + .02, f.head - .14, P[:, 1]) * .9, contrast=1.5)
+    if wear: return wear(p, rig, f, b, H)
     t = p['top']; nologo(t.img, (0, 800, 1050, 1250), n=11); t.rim = np.zeros((0, 2), int); hy = f.spine + .0; op = lambda P: np.where(P[:, 2] > f.nz + .02, np.abs(P[:, 0]) - (.050 + .050 * ss(f.up + .16, f.spine, P[:, 1])), .1); t = hem(clip(t, op(t.P)), .014); t.N = smooth_normals(t.P, t.T); c = canvas(t, f); l = lum(c.rgb); red = (c.rgb[..., 0] > c.rgb[..., 1] + .12); st = (l > .6) & c.isarm; panel = (l > .36) & ~c.isarm & (c.y < f.neck + .03); sm = lambda m: gaussian_filter(np.asarray(m, 'f4'), .8); c.rgb[st | red] = .16; grey(c, sm(~panel), .60, 1., q=(2, 99)); recol(c, sm(panel), '#2a2444', .5); c.paint(sm(st), gd, gloss=.4); od = op(c.P.reshape(-1, 3)).reshape(c.a.shape); c.paint(c.edge(.004 - np.abs(od - .008)) * (c.z > f.nz + .02) * ~c.isarm, gd, gloss=.5); c.done(); t.cat = 2; t.scale = 1.; t.ratio = .8
     q = p['bottom']; side = np.sign(sum((q.W * (q.J == rig.idx['left' + n])).sum(1) - (q.W * (q.J == rig.idx['right' + n])).sum(1) for n in ('UpperLeg', 'LowerLeg', 'Foot')) + 1e-6 * q.P[:, 0]); ax = np.stack([side * np.interp(q.P[:, 1], [f.ank, f.knee, f.crotch + .055], [rig.pos[rig.idx['leftFoot']][0], rig.pos[rig.idx['leftLowerLeg']][0], rig.pos[rig.idx['leftUpperLeg']][0]]), np.interp(q.P[:, 1], [f.ank, f.knee, f.crotch + .055], [rig.pos[rig.idx['leftFoot']][2] + .01, f.legz, .006])], 1); k = .27 * ss(f.crotch - .02, f.crotch - .26, q.P[:, 1]); q.P[:, [0, 2]] = q.P[:, [0, 2]] * (1 - k)[:, None] + ax * k[:, None]; q.N = smooth_normals(q.P, q.T); c = canvas(q, f); grey(c, np.ones_like(c.a), .45, 1., q=(3, 99.5)); c.done(); q.cat = 3; q.scale = .7; q.ratio = .8
     s = boots(p, f, None); c = canvas(b, f); c.m = b.mask.copy(); l = lum(c.rgb); tk = (l < .4) & (c.y > f.spine) & (c.y < f.neck) & ~c.isarm & (sat(c.rgb) < .1); k = K(gaussian_filter(tk.astype('f4'), .7)); c.rgb = c.rgb * (1 - k) + hexc(ink) * K(.8 + l * 2) * k; ch = c.edge(.0022 - np.abs(np.hypot(c.x, c.y - (f.neck - .02)) - .072)) * (c.z > f.nz) * (c.y < f.neck - .02); c.paint(c.edge(f.spine + .10 - c.y) * (c.y > f.hipy) * ~c.isarm, ink); c.paint(ch, gd, gloss=1); c.paint(c.edge(.008 - (np.abs(c.x) + np.abs(c.y - f.neck + .098))) * (c.z > 0), gd, gloss=1); c.done(); nolegs(b, f, f.ank + .10, f.hipy + .03); return done(p, f, b, [t, q, s]) + H + [b, t, q, s]

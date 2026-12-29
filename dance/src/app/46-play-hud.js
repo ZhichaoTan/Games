@@ -46,7 +46,7 @@
       if (A.ready) this.art(L);
       /* rank list */
       const rl = this.rank, two = n > 1; let w = 0, hh = 0, X = 0, Y = 0, kind = 'k-col'; if (two) {
-        if (up) { const x0 = x + (big ? 232 : 138), x1 = L.W - sf.r - (big ? 84 : 59); w = Math.min((x1 - x0) / n, big ? 118 : 76); kind = w >= (big ? 92 : 57) ? 'k-wide' : 'k-tall'; if (kind === 'k-tall') w = Math.min(w, big ? 62 : 38); hh = kind === 'k-wide' ? (big ? 48 : 36) : big ? 66 : 42; X = x1 - w * n; Y = sf.t + (big ? 15 : 9); this.dx = w; this.dy = 0; H.list = { x: X, y: Y, w: w * n, h: hh }; }
+        if (up) { const x0 = x + (big ? 232 : 138), x1 = L.W - sf.r - (big ? 84 : 59); w = Math.min((x1 - x0) / n, big ? 118 : 76); kind = w >= (big ? 92 : DN.lang === 'zh' ? 57 : 70) ? 'k-wide' : 'k-tall'; if (kind === 'k-tall') w = Math.min(w, big ? 62 : 38); hh = kind === 'k-wide' ? (big ? 48 : 36) : big ? 66 : 42; X = x1 - w * n; Y = sf.t + (big ? 15 : 9); this.dx = w; this.dy = 0; H.list = { x: X, y: Y, w: w * n, h: hh }; }
         else { const right = L.mode === 'classic' && L.pad && L.pad.x < L.cx, cmp = !big && L.mode === 'star' && low && n > 3; w = cmp ? 86 : big ? 208 : 130; hh = big ? 32 : 20; if (cmp) kind = 'k-col k-cmp'; X = right ? L.W - sf.r - 12 - w : x; Y = right ? sf.t + (big ? 84 : 62) : yb; this.dx = 0; this.dy = hh; H.list = { x: X, y: Y, w, h: hh * n }; if (!right) H.y = Y + hh * n + 6; } }
       rl.className = 'pl-rank ' + kind; rl.style.cssText = `left:${X.toFixed(1)}px;top:${Math.round(Y)}px;--w:${w.toFixed(1)}px;--h:${hh}px`; this.short = kind === 'k-tall';
       /* goals of the stage: under the score, sideways under the list */

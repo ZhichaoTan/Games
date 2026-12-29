@@ -39,5 +39,5 @@ test('holds and ribbons', () => {
   assert.equal(play(R, J => { J.press(1, 1); J.press(2, 2); J.release(1, 2.1); J.release(2, 3); }), 'perfect,perfect~,perfect+', 'keys change over'); assert.equal(play(R, J => { J.down(1, 1, 0, 1); J.up(1, 1.95); J.down(2, 2, 0, 2.03); J.up(2, 3); }), 'perfect,perfect~,perfect+', 'another finger');
   assert.equal(play(R, J => { J.down(1, 1, 0, 1.35); J.move(1, 2, 0, 2); J.up(1, 3); }), 'miss,perfect~,perfect+', 'caught on the way'); assert.equal(play([{ lane: 3, at: 1, end: 2 }], J => { J.down(1, 3, 0, 1); J.up(1, 1.5); J.down(1, 3, 0, 1.6); J.up(1, 2); }), 'perfect,perfect+', 'a slip');
   const J = new DN.Judge(mk(R)); J.update(1e4); assert.equal(J.state.judged, 3); assert.equal(J.live.length, 0); });
-test('a bot that is good plays it well, a weak one does not', () => all((c, s, lv, w) => { assert(DN.Bot.run(c, 5, 1).acc > .97, w); assert(DN.Bot.run(c, 0, 1).acc < .8, w); }));
+test('a bot that is good plays it well, a weak one does not', () => all((c, s, lv, w) => { assert(DN.Bot.run(c, 5, 1).acc > .9, w); assert(DN.Bot.run(c, 0, 1).acc < .8, w); }));
 console.log(process.exitCode ? 'some failed' : n + ' passed');

@@ -3,8 +3,9 @@
 (function () {
   'use strict';
   const P = DN.Play, INK = P.INK, SK = Math.tan(8 * Math.PI / 180);
-  const hex = c => c.length === 4 ? hex('#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]) : [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
-  const mix = (a, b, k) => { if (a[0] === 'r') a = '#' + a.match(/\d+/g).slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join(''); const p = hex(a), q = hex(b); return 'rgb(' + p.map((v, i) => Math.round(v + (q[i] - v) * k)).join(',') + ')'; };
+  /* colours as '#rgb', '#rrggbb' or 'rgb(…)' */
+  const hex = c => c[0] === 'r' ? c.match(/[\d.]+/g).slice(0, 3).map(Number) : c.length === 4 ? hex('#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]) : [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+  const mix = (a, b, k) => { const p = hex(a), q = hex(b); return 'rgb(' + p.map((v, i) => Math.round(v + (q[i] - v) * k)).join(',') + ')'; };
   const rgba = (c, a) => 'rgba(' + hex(c).join(',') + ',' + a + ')';
   const A = P.Art = { mix, rgba, dpr: 1, font: "'Smiley Sans','PingFang SC','Microsoft YaHei','Noto Sans SC','WenQuanYi Zen Hei',sans-serif", num: "'Exo 2','Smiley Sans',system-ui,sans-serif" };
   /* a picture of w × h css pixels, its middle is the origin while drawing */

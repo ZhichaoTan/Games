@@ -6,7 +6,7 @@
      down(id, x, y, t, type), move(id, x, y, t), up(id, t), key(code, t, down)  before the mode gets it; true = taken
      pause(on)   finish(r)  the last note is done   leave(res)  over, tidy up
      close(list, me, X)  the players in order: add-ons may sort them again, give a p.place, and put more into the result through X (win: true / false, …)
-   A fault in an add-on is written down and the song goes on. Options of start() for lessons: chart(G, aspect) -> chart, clock() -> seconds, silent: 1 (no song), tail: seconds from the last note to the end. */
+   A fault in an add-on is written down and the song goes on. Options of start() for lessons: chart(G, aspect) -> chart, clock() -> seconds, silent: 1 (no song), tail: seconds from the last note to the end. G.sbeat, if set, is the beat the dancers follow (they go on moving while a lesson stops the notes). */
 (function () {
   'use strict';
   const P = DN.Play, A = P.Art, T = DN.T, h = (...a) => DN.UI.h(...a), C = DN.clamp, safe = f => { try { return f(); } catch (e) { console.error(e); } };
@@ -67,7 +67,7 @@
     }
     vfx(n, i, d) { if (this.show && this.show.fx) safe(() => this.show.fx(n, i, d)); }
     /* a judgement moves the dancer; in the quick modes at most once a beat */
-    dance(i, e, s) { const p = this.perf && this.perf[i]; if (!p) return; const q = TIER[this.mode], c = this.mode === 'classic' ? e.px : e.combo, st = this.scores[i], b = this.beat; p.tier = s.fever ? 3 : c >= q[2] ? 3 : c >= q[1] ? 2 : c >= q[0] ? 1 : 0; if (this.mode !== 'classic') { if (e.j === 'miss' ? b - (st.lm === undefined ? -9 : st.lm) < 4 : b - (st.lh === undefined ? -9 : st.lh) < .9) return; if (e.j === 'miss') st.lm = b; else st.lh = b; } if (p.hit) safe(() => p.hit(e.j, b, e.px)); }
+    dance(i, e, s) { const p = this.perf && this.perf[i]; if (!p) return; const q = TIER[this.mode], c = this.mode === 'classic' ? e.px : e.combo, st = this.scores[i], b = this.sbeat === undefined ? this.beat : this.sbeat; p.tier = s.fever ? 3 : c >= q[2] ? 3 : c >= q[1] ? 2 : c >= q[0] ? 1 : 0; if (this.mode !== 'classic') { if (e.j === 'miss' ? b - (st.lm === undefined ? -9 : st.lm) < 4 : b - (st.lh === undefined ? -9 : st.lh) < .9) return; if (e.j === 'miss') st.lm = b; else st.lh = b; } if (p.hit) safe(() => p.hit(e.j, b, e.px)); }
     botEv(i, e) { if (e.type === 'judge') { const s = this.bots[i].state, sc = this.scores[i], b = this.beat; sc.score = s.score; sc.combo = s.combo; if (this.mode === 'classic' || (e.j === 'miss' && b - (sc.fm || -9) > 4) || b - (sc.fb || -9) > 2) { if (e.j === 'miss') sc.fm = b; sc.fb = b; this.vfx(e.j, i, { px: e.px, combo: e.combo, bot: true }); } this.dance(i, e, s); } else if (e.type === 'fever') this.vfx('fever', i, { on: e.on, bot: true }); this.call('botEv', i, e); }
     other(i, d) { const s = this.scores[i]; if (!s || i === this.me) return; if (d.score !== undefined) s.score = d.score; if (d.combo !== undefined) s.combo = d.combo; if (d.result) s.result = d.result; if (d.gone) { s.gone = true; this.hud.rows[i].el.classList.add('gone'); } if (d.j) { this.vfx(d.j, i, { px: d.px || 0, combo: s.combo, bot: true }); this.dance(i, { j: d.j, px: d.px || 0, combo: s.combo }, { fever: !!d.fever }); } this.call('other', i, d); }
     /* ---- pause ---- */
@@ -88,7 +88,7 @@
         if (!this.danced && this.beat >= -.05) { this.danced = true; this.modeAll('dance'); } this.counting(); if (this.fx.count < 0 && this.beat > 1 && this.hud.tip.classList.contains('on') && (this.beat > 14 || this.judge.state.judged || (this.mode === 'classic' && this.judge.state.round >= 0) || (this.mode !== 'classic' && this.M.N[0].at - t < this.spb * 1.5))) this.hud.hint('');
         if (this.fxEnd && this.now - this.fxEnd > (this.o.tail || (this.songOver || t > this.end + .4 ? 2.7 : 4.2))) { this.close(); return; } if (!this.fxEnd && (this.songOver || t > this.end + 1.5)) { this.judge.update(this.end + 5); this.finish(); }
       }
-      if (this.show && this.show.frame) { const st = this._st || (this._st = {}); st.t = this.t; st.beat = this.beat; st.song = this.song; st.playing = this.playing && !this.frozen; st.level = DN.Audio && DN.Audio.level ? DN.Audio.level() : null; st.gap = P.opt('eco') ? 1 / 30 : 0; if (!this.noShow) this.show.frame(fdt, st); }
+      if (this.show && this.show.frame) { const st = this._st || (this._st = {}); st.t = this.t; st.beat = this.sbeat === undefined ? this.beat : this.sbeat; st.song = this.song; st.playing = this.playing && !this.frozen; st.level = DN.Audio && DN.Audio.level ? DN.Audio.level() : null; st.gap = P.opt('eco') ? 1 / 30 : 0; if (!this.noShow) this.show.frame(fdt, st); }
       this.fx.step(fdt); this.M.step(fdt); this.hud.step(fdt); this.call('step', fdt); if (!S) return; const g = this.g, d = this.dpr; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, L.W, L.H); this.fx.under(g); this.call('under', g); if (!this.fxEnd || this.now - this.fxEnd < .3) this.M.draw(g); this.fx.over(g, L, d, this.judge.state.fever); this.call('over', g);
     }
     /* 3, 2, 1 on the beat, at the start and after a pause */

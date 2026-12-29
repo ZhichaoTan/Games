@@ -9,6 +9,6 @@
   DN.on('screen', name => { clearTimeout(tm); if (thrift()) return; tm = setTimeout(() => { if (App.playing || App.cur !== name) return;
     if (name === 'map' && App.nextStage) { const s = App.nextStage(); if (s && s.song.file) want(s.song.file); if (s && s.foe) dancer(App.dancers()[s.foe.dancer % App.dancers().length].id); }
     if (name === 'songs' && App.vs || name === 'room') for (const d of App.dancers()) dancer(d.id);
-    if (name === 'home') { const q = (DN.SONGS || []).find(q => q.id === St.s.sel.song); if (q && q.file) want(q.file); } }, 1800); });
+    if (name === 'home') { want('moves-b.bin'); const q = (DN.SONGS || []).find(q => q.id === St.s.sel.song); if (q && q.file) want(q.file); } }, 1800); });
   DN.on('playdone', () => setTimeout(next, 3000));
 })();

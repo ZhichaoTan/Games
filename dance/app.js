@@ -1259,17 +1259,23 @@
 (function () {
   'use strict';
   const { Rig, MOVES: M, clamp } = DN, made = {}, Mv = DN.Moves = { caps: null, ready: false };
-  Mv.use = buf => { Mv.caps = Rig.unpack(buf); Mv.ready = true; for (const id in made) delete made[id]; };
+  Mv.use = (buf, more) => { Mv.caps = more ? { ...Mv.caps, ...Rig.unpack(buf) } : Rig.unpack(buf); Mv.ready = true; for (const id in made) delete made[id]; };
   /* hands on the tapes: [beat, left, right], from that beat on */
   const HANDS = {
     s: 'r r;28 r p;31 r r;36 o o;40 r r;43 o o;45 r r;48 r o;50 r r;55 o o;60 f f;63 r r;69 f f;71 o o;74 r r;75 o o;80 o o;83 r r;84.5 o r;86 r r;88 o o;91 r r;96.5 o r;98 r r;99 f o;101 r r;102.6 o o;105 r r;106 o o;108 o o;109.6 r p;111 o o;113.6 r p;115 r r;116 p r;117.5 o o;119 r r;120 o o;121 f f;123 r r;123.7 r p;125 r o;126 p r;127 o r;128 r r;131 o o;131.8 r e',
     l: 'r r;34.5 o o;36 r r;39 o o;40 r r;42.5 o o;43.6 p r;47 o r;48 r r;50.5 o o;52 r r;54.5 o o;56 r r;58.5 o o;59.6 r r;61 o o;63 r r',
-    m: 'r r;76.6 p r;78 r r;81.5 o o;83 r r;85 o o;87 r r;88 r o;89 r r;92.6 o r;94 r r;97.7 o o;99 r r;102 r o;103 o r;104 o o;105 r r;108.6 o o;110 r r;111 o o;112 r r;113 o o;115 r r;120 o r;121 r r;122 r o;124 r r;129 o r;130 r r;132 o r;133 r o;134 r r;137 o o;139 r r;140 o o;144 h h;147 r r;148 o o;151 r r;152 o r;153 r o;155 o r;156 r r;157 o o;163 r r;165 o o;167 r r;173 o o;174 r r;175 o r;176 r r;179 r p;180 r r;184 o o;186 r r;189 r p;190.6 o o;192 r r;192.7 p r;194 r r;197 o o;199 r r;202.6 o o;204 r r'
+    m: 'r r;76.6 p r;78 r r;81.5 o o;83 r r;85 o o;87 r r;88 r o;89 r r;92.6 o r;94 r r;97.7 o o;99 r r;102 r o;103 o r;104 o o;105 r r;108.6 o o;110 r r;111 o o;112 r r;113 o o;115 r r;120 o r;121 r r;122 r o;124 r r;129 o r;130 r r;132 o r;133 r o;134 r r;137 o o;139 r r;140 o o;144 h h;147 r r;148 o o;151 r r;152 o r;153 r o;155 o r;156 r r;157 o o;163 r r;165 o o;167 r r;173 o o;174 r r;175 o r;176 r r;179 r p;180 r r;184 o o;186 r r;189 r p;190.6 o o;192 r r;192.7 p r;194 r r;197 o o;199 r r;202.6 o o;204 r r',
+    a: 'r r;1 r o;2 r r;3.5 o r;4.5 r r;6 r o;7 r r;9 f f;13 o o;18 o r;19.5 r r;22 o o;24 r r;27 o o;29 r r;31 e e;33 r r;35 o r;40 r r;42 f f;44 r r;47 p r;49.5 o o;51 o r;52 o o',
+    b: 'o r;2.5 o o;6.5 r r;9 o r;10 o o;14.5 r r;18.5 o r;19 o o;21 o r;22 r r;24.5 o r;25.5 r r;27.5 o r;28 o o;31.5 r r;32.5 o o',
+    c: 'r r;2.5 r o;4 r r;5 o r;6.5 r r;7 r p;7.5 o o;10 r o;11 r r;12 o r;13.5 r r;17.5 o o;20 r r;21 o o;23 r r;24 p r;24.5 o o;28 o r;29 r r',
+    d: 'o o;1.5 o r;2.5 r r;3 r o;3.5 o o;5.5 r o;6.5 r r;7 o r;8 o o;9.5 o r;10 r r;14 o r;14.5 o o;17 r o;18.5 o o;19.5 r o;20.5 o o;21 o r;22 r r;23 r o;24 r r;25 o r;26 r r;27 r o',
+    e: 'r r;1 r o;1.5 o o;3 r p;4 o o;4.5 p r;5 r r;5.5 r p;6.5 r r;7 p r;9 r r;9.5 r o;10.5 r r;12 o r;13 r r;14 r o;15 r r;16 o r;19 r r;20 o o',
+    f: 'o o;6.5 o r;7.5 r o;9.5 o o;10.5 r o;11.5 o o;13.5 r r;33 o o;34 r r;35 o o;36 r r;37 o o;38 r r;39 o o;40.5 r r'
   }, HN = { r: 'relax', o: 'open', f: 'fist', p: 'point', e: 'peace', h: 'heart', t: 'thumb' }, marks = {};
   const hands = t => marks[t] || (marks[t] = HANDS[t].split(';').map((l, i) => { const a = l.split(' '); return i ? [+a[0], [HN[a[1]], HN[a[2]]]] : [-999, [HN[a[0]], HN[a[1]]]]; }));
   /* faces go by the bar, so that a face stays long enough to be read */
   const FACES = [{ fun: .7 }, { joy: .9 }, { fun: .9 }, { joy: .6, fun: .3 }, { fun: .5 }, { joy: 1 }];
-  const run = /^([slm])(\d+)$/;
+  const run = /^([slma-f])(\d+)$/;
   /* without the file something calm of ours is danced */
   Mv.clip = id => {
     let c = made[id]; if (c) return c; const m = M[id], r = !m && run.exec(id), b = Mv.caps && Mv.caps[m && m.cap || r && r[1]];
@@ -1279,7 +1285,7 @@
     return made[id] = c;
   };
   /* ---------- the phrases: eight beats each, [tape, first beat, how fast hands and feet are (metres a second), what for: i intro v verse p before the chorus b break o end] ---------- */
-  const BPM = { s: 129.6, l: 91.5, m: 91.5 };
+  const BPM = { s: 129.6, l: 91.5, m: 91.5, a: 101, b: 117, c: 97, d: 97, e: 97, f: 98 };
   /* TABLE: written by dev/motion/table.js */
   const SIG = {
     s28: { v: 0.97, use: 'cbo', s: [40,51,176,7,-4,19,22,5,1,39,17,2,-25,-1,-27,-1,-9,30,4,0,-8,5,13,0,0,0,2,-1,-1,15,0] },
@@ -1318,7 +1324,36 @@
     m180: { v: 0.39, use: 'vi', s: [2,65,171,0,-1,22,12,17,-15,52,-5,5,-12,-1,-7,-17,-5,0,4,5,-21,8,-31,0,0,0,6,0,10,15,0] },
     m188: { v: 0.82, use: 'pvo', s: [-43,48,172,6,-5,20,24,29,-24,36,14,16,-17,-4,1,-12,7,22,4,10,-8,4,7,1,0,-4,-6,2,1,0,0] },
     m196: { v: 1, use: 'pb', s: [7,65,179,1,0,6,28,42,9,36,35,-9,9,-8,-1,9,-13,17,5,11,5,4,14,-4,1,-10,0,0,0,0,0] },
-    m204: { s: [-19,62,172,3,-5,45,20,7,-20,61,-9,-8,-21,-8,4,-10,3,0,4,-7,-2,4,9,0,0,0,-1,2,-3,15,0] }
+    m204: { s: [-19,62,172,3,-5,45,20,7,-20,61,-9,-8,-21,-8,4,-10,3,0,4,-7,-2,4,9,0,0,0,-1,2,-3,15,0] },
+    b20: { s: [-3,64,180,0,0,39,22,28,-31,52,-1,-1,-1,0,14,12,8,1,4,2,-37,55,-19,0,0,0,3,-1,8,15,0] },
+    a44: { s: [0,65,170,-1,2,42,29,18,-32,24,26,-8,-3,11,6,-1,8,7,5,-4,-6,4,10,4,1,6,0,0,0,0,15] },
+    a0: { v: 0.54, use: 'vpio', s: [15,63,149,0,0,21,22,13,-11,20,23,0,0,0,0,0,0,20,4,-5,-14,4,13,0,0,0,0,0,0,15,15] },
+    a8: { v: 0.83, use: 'cpvo', s: [19,62,156,0,1,34,27,14,-8,19,24,17,3,-7,2,4,2,18,12,-6,2,4,5,6,-4,2,0,0,0,0,15] },
+    a16: { v: 0.77, use: 'cpvo', s: [-33,56,161,1,-3,43,32,14,-22,48,-1,2,-3,-3,-23,-13,-2,15,4,-1,-46,20,20,0,0,0,0,0,-2,15,0] },
+    a24: { v: 0.54, use: 'vpio', s: [21,58,151,0,-2,44,33,1,-33,26,41,0,-8,1,0,-10,0,15,5,-1,-10,4,8,-1,-1,0,0,0,0,0,15] },
+    a32: { v: 1.2, use: 'cbp', s: [-7,64,154,-1,0,22,25,26,-22,18,27,-25,-4,0,18,-3,4,6,4,4,-29,10,-1,0,0,0,-3,1,-3,15,0] },
+    a40: { v: 0.72, use: 'cpvo', s: [48,43,167,-1,0,17,19,-38,13,23,39,-8,-1,-3,32,2,-22,0,4,15,54,51,10,0,0,0,-24,5,-32,15,0] },
+    a48: { v: 1.01, use: 'cbp', s: [-12,63,173,4,1,40,31,19,-37,23,21,-2,-2,13,9,-1,8,9,4,2,-6,4,-2,0,0,0,6,1,6,15,0] },
+    b0: { v: 0.76, use: 'cpvo', s: [3,65,152,0,0,45,30,4,-38,27,17,0,0,0,0,0,0,17,4,1,-19,4,2,0,0,0,0,0,0,15,15] },
+    b8: { v: 0.69, use: 'cpvo', s: [-7,64,176,-2,0,41,27,23,-31,24,27,-11,-2,10,8,0,8,7,4,1,-14,4,4,2,1,0,0,0,0,15,0] },
+    b16: { v: 0.65, use: 'vpo', s: [-11,63,176,-3,0,42,28,22,-28,25,29,-9,-2,11,6,-1,5,6,4,-1,-17,4,3,0,0,0,0,0,0,15,15] },
+    b24: { v: 0.66, use: 'vpo', s: [17,62,166,1,0,19,27,20,-30,28,23,2,4,-6,13,6,2,-20,37,-26,0,4,3,17,-5,1,0,0,0,0,15] },
+    c0: { v: 0.65, use: 'vpo', s: [-1,65,152,0,0,18,21,16,-14,20,21,0,0,0,0,0,0,14,4,1,-18,4,3,0,0,0,0,0,0,15,15] },
+    c8: { s: [-4,65,167,7,-1,43,28,16,-38,23,14,8,1,-6,3,-1,-1,24,6,-2,-30,4,8,3,-3,3,1,1,0,0,15] },
+    c16: { v: 0.71, use: 'cpvo', s: [-3,63,153,2,-1,14,27,18,-42,25,4,5,3,-1,6,5,6,-61,13,-21,-24,4,-2,8,15,-8,0,0,0,0,15] },
+    c24: { v: 0.65, use: 'vpo', s: [5,64,180,8,0,27,27,15,-8,26,26,17,2,-1,0,-1,4,17,4,2,-27,6,-5,0,0,-3,22,-1,4,0,0] },
+    c32: { v: 0.98, use: 'cbp', s: [-3,64,161,1,3,13,23,21,-14,20,23,1,10,-4,-3,12,-3,5,5,2,-16,4,-3,2,-1,-1,2,1,1,0,15] },
+    d0: { v: 0.64, use: 'vpo', s: [0,65,151,0,0,45,30,4,-40,27,16,0,0,0,0,0,0,20,4,0,-17,4,2,0,0,0,0,0,0,15,15] },
+    d8: { v: 0.52, use: 'vpio', s: [-1,63,156,0,-1,43,28,2,-10,20,25,1,-1,-1,-12,-1,4,14,4,6,37,11,-26,0,0,0,-10,0,0,15,0] },
+    d16: { v: 0.69, use: 'cpvo', s: [19,62,167,2,-3,11,62,11,-32,24,32,3,-4,4,4,-11,-4,4,4,-6,-33,4,35,5,0,2,0,0,0,0,15] },
+    e0: { v: 0.84, use: 'cpvo', s: [-60,24,154,0,0,-20,23,21,-27,27,7,0,0,0,0,0,0,11,8,28,13,4,14,0,0,0,0,0,0,0,15] },
+    e8: { v: 0.64, use: 'vpo', s: [29,58,160,-1,1,39,50,-3,-32,19,28,-26,19,2,4,-1,2,38,10,3,-7,4,-3,14,2,7,0,0,0,0,15] },
+    e16: { v: 0.63, use: 'vpo', s: [9,64,169,5,0,35,31,19,-9,14,23,13,11,-7,5,1,2,38,14,25,-21,4,4,1,0,0,7,0,1,0,0] },
+    f0: { v: 0.66, use: 'vpo', s: [0,65,145,0,0,45,29,5,-41,27,13,0,0,0,0,0,0,12,4,0,-20,4,2,0,0,0,0,0,0,15,15] },
+    f8: { v: 1.01, use: 'cbp', s: [10,64,148,-3,0,26,26,2,-33,30,18,-1,1,-11,1,-1,-2,7,4,3,-7,4,-6,0,0,0,0,0,0,15,15] },
+    f16: { v: 0.93, use: 'cbp', s: [6,63,147,0,1,26,24,17,-27,6,13,-10,-6,-6,13,3,19,-48,12,-28,-15,4,-3,10,7,3,0,0,0,0,15] },
+    f24: { v: 0.94, use: 'cbp', s: [-13,63,172,-8,-2,10,25,21,-34,27,16,3,-8,-3,10,-10,4,30,16,0,-2,4,-4,-17,-3,6,0,0,0,0,15] },
+    f32: { v: 0.85, use: 'cpvo', s: [27,59,166,0,0,18,22,7,6,25,17,-1,-5,2,0,-5,-1,9,4,-2,-7,4,-6,0,0,0,2,2,1,15,15] }
   };
   /* END TABLE */
   const PH = Object.keys(SIG).filter(k => SIG[k].v).map(k => ({ k, t: k[0], a: +k.slice(1), v: SIG[k].v, use: SIG[k].use }));
@@ -1326,12 +1361,17 @@
   const sigs = {};
   const sig = (k, mir) => { const id = k + (mir ? '*' : ''); if (sigs[id]) return sigs[id]; const a = SIG[k] ? SIG[k].s : null; if (!a) return null; if (!mir) return sigs[id] = a; const o = [-a[0], a[1], a[2], -a[3], a[4]]; for (let i = 5; i + 5 < a.length; i += 6) o.push(-a[i + 3], a[i + 4], a[i + 5], -a[i], a[i + 1], a[i + 2]); o.push(a[a.length - 1], a[a.length - 2]); return sigs[id] = o; };
   const unlike = (a, b) => { if (!a || !b) return 1; let s = 0; for (let i = 0; i < a.length; i++) s += (a[i] - b[i]) ** 2; return Math.sqrt(s) / 100; };
-  const HOOKS = [['s', 28], ['s', 100], ['m', 76], ['s', 52, [68, 76, 36, 44]]], MINE = { heat: [2, 0], mart: [0, 0], ball: [1, 1], blink: [0, 1], roof: [1, 0], lamp: [3, 0], cloud: [2, 1], over: [0, 0] };
+  /* what the choruses are danced to: [tape, first beat, or the four phrases]. Every song of ours has its own: [which, to the other side] */
+  const HOOKS = [['s', 28], ['s', 100], ['m', 76], ['s', 52, [68, 76, 36, 44]], ['b', 0], ['a', 8], ['s', 108, [108, 116, 124, 44]], ['d', 0, [0, 8, 16, 0]], ['b', 8, [8, 16, 24, 0]], ['f', 8]];
+  const MINE = { heat: [2, 0], mart: [5, 0], ball: [9, 1], blink: [0, 1], roof: [1, 0], lamp: [3, 0], cloud: [2, 1], over: [0, 0], moon: [7, 0], snow: [4, 0], coin: [6, 1], orbit: [8, 1] };
   /* endings: [tape, beat, beats before the last four, where it is held] */
-  const ENDS = [['s', 120, 12, 132.6], ['s', 108, 12, 120.1], ['m', 128, 12, 141.1], ['s', 44, 12, 57.2]];
+  const ENDS = [['s', 120, 12, 132.6], ['s', 108, 12, 120.1], ['m', 128, 12, 141.1], ['s', 44, 12, 57.2], ['b', 20, 12, 32.4], ['a', 44, 12, 56.4]];
   const WANT = { intro: .66, verse: .76, pre: .92, chorus: 1.15, break: 1.15, bridge: .8, outro: .85 }, USE = { intro: 'i', verse: 'v', pre: 'p', chorus: 'c', break: 'b', bridge: 'p', outro: 'o' };
   /* choreo = { bpm, beats, list: [{ at, n (beats of the song), id, mir, rate (beats of the tape for one of the song), sec, on: goes on from the entry before without a join, hold: beat of the tape where it stops }], at(beat) -> number of the entry } */
-  DN.Choreo = { unlike: (a, am, b, bm) => unlike(sig(a, am), sig(b, bm)), make(song, seed) {
+  DN.Choreo = { unlike: (a, am, b, bm) => unlike(sig(a, am), sig(b, bm)),
+    /* the same dance for those on the left of a group: the quiet parts and the last pose are turned round, so that the group looks like a picture and its mirror; chorus and break stay all together */
+    side(ch) { if (ch._side) return ch._side; const all = e => /chorus|break/.test(e.sec), list = ch.list.map((e, i) => ({ ...e, mir: all(e) ? e.mir : !e.mir, on: e.on && all(e) === all(ch.list[i - 1]) })); return ch._side = { ...ch, list, _plan: null, _side: ch }; },
+    make(song, seed) {
     const r = DN.rng((seed === undefined ? song.id : seed) + '/dance'), secs = (song.secs || []).slice().sort((a, b) => a.at - b.at), all = song.beats || (secs.length ? secs[secs.length - 1].at + secs[secs.length - 1].n : 64), bpm = song.bpm;
     if (!secs.length) secs.push({ at: 0, n: all, kind: 'chorus', e: .8 });
     /* every tape at its own speed, or half or double, whichever is nearest */
@@ -1372,7 +1412,7 @@
     image(n) { return F.bin(n).then(b => createImageBitmap(new Blob([b]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = F.url(n); }))); },
     drop(n) { delete got[n]; }, part() { return sum.all ? sum.now / sum.all : 0; } };
 })();
-DN.Files.ver = {"dancer-coco-card.webp":"776187e9","dancer-coco-face.webp":"bf7aadf4","dancer-coco-m.webp":"2b99b367","dancer-coco.bin":"b61b1f46","dancer-coco.webp":"84a1e348","dancer-kai-card.webp":"a12400f7","dancer-kai-face.webp":"c6333dee","dancer-kai-m.webp":"c9ddb2fd","dancer-kai.bin":"210aa896","dancer-kai.webp":"d82cbe8f","dancer-luna-card.webp":"69a829fe","dancer-luna-face.webp":"26c822ef","dancer-luna-m.webp":"6e3d61ce","dancer-luna.bin":"5c05e170","dancer-luna.webp":"ad46c895","dancer-mika-card.webp":"4fcee74e","dancer-mika-face.webp":"4af12894","dancer-mika-m.webp":"ee3f2a00","dancer-mika.bin":"a1aae24e","dancer-mika.webp":"027441d2","dancer-nova-card.webp":"5972a148","dancer-nova-face.webp":"c4ae954a","dancer-nova-m.webp":"76b5c370","dancer-nova.bin":"5e0c8fc3","dancer-nova.webp":"be54e53c","dancer-ren-card.webp":"405ca0d0","dancer-ren-face.webp":"17bcd76e","dancer-ren-m.webp":"279152bf","dancer-ren.bin":"886ec7f5","dancer-ren.webp":"c459019a","font-num.woff2":"42821937","font-speed.woff2":"4a45ef59","moves.bin":"ea59dc0d","songs/ball.mp3":"91cfacb0","songs/blink.mp3":"d326e06d","songs/cloud.mp3":"e8c0177b","songs/heat.mp3":"9caaddb1","songs/lamp.mp3":"5fcbe49c","songs/lobby.mp3":"f993e0d3","songs/mart.mp3":"3c05f5ca","songs/over.mp3":"8f9b38df","songs/roof.mp3":"c002b2b3","ui-acc-bands.webp":"1c61206e","ui-acc-bow.webp":"32dbc0d9","ui-acc-cap.webp":"cda5c817","ui-acc-clip.webp":"081885aa","ui-acc-crown.webp":"9e39b3ab","ui-acc-halo.webp":"45f73ad5","ui-acc-phones.webp":"09811174","ui-acc-shades.webp":"1bc55c87","ui-acc-wings.webp":"16812778","ui-face-coco.webp":"936496a4","ui-face-kai.webp":"a794802b","ui-face-luna.webp":"e4c5cc93","ui-face-mika.webp":"91439dd6","ui-face-nova.webp":"cedfb3dc","ui-face-ren.webp":"9939ab3c","ui-scene-arena.webp":"70f4ec48","ui-scene-club.webp":"d83feab0","ui-scene-rooftop.webp":"b7013903","ui-scene-sunset.webp":"9d138348"}; DN.Files.size = {"dancer-coco-card.webp":20994,"dancer-coco-face.webp":11182,"dancer-coco-m.webp":1600,"dancer-coco.bin":474635,"dancer-coco.webp":95168,"dancer-kai-card.webp":24068,"dancer-kai-face.webp":9290,"dancer-kai-m.webp":3402,"dancer-kai.bin":467720,"dancer-kai.webp":104598,"dancer-luna-card.webp":22246,"dancer-luna-face.webp":10170,"dancer-luna-m.webp":1254,"dancer-luna.bin":459884,"dancer-luna.webp":102088,"dancer-mika-card.webp":26366,"dancer-mika-face.webp":13976,"dancer-mika-m.webp":3580,"dancer-mika.bin":504039,"dancer-mika.webp":139648,"dancer-nova-card.webp":23560,"dancer-nova-face.webp":11354,"dancer-nova-m.webp":4384,"dancer-nova.bin":462863,"dancer-nova.webp":135430,"dancer-ren-card.webp":23628,"dancer-ren-face.webp":9620,"dancer-ren-m.webp":2806,"dancer-ren.bin":474650,"dancer-ren.webp":104248,"font-num.woff2":8660,"font-speed.woff2":85024,"moves.bin":632928,"songs/ball.mp3":1480873,"songs/blink.mp3":1411492,"songs/cloud.mp3":1492158,"songs/heat.mp3":1489232,"songs/lamp.mp3":1489232,"songs/lobby.mp3":262732,"songs/mart.mp3":1526013,"songs/over.mp3":1489232,"songs/roof.mp3":1511802,"ui-acc-bands.webp":2182,"ui-acc-bow.webp":5038,"ui-acc-cap.webp":3272,"ui-acc-clip.webp":4252,"ui-acc-crown.webp":4998,"ui-acc-halo.webp":3334,"ui-acc-phones.webp":5604,"ui-acc-shades.webp":2230,"ui-acc-wings.webp":5630,"ui-face-coco.webp":11804,"ui-face-kai.webp":10736,"ui-face-luna.webp":12118,"ui-face-mika.webp":14308,"ui-face-nova.webp":13834,"ui-face-ren.webp":11900,"ui-scene-arena.webp":10600,"ui-scene-club.webp":11054,"ui-scene-rooftop.webp":10252,"ui-scene-sunset.webp":11122}; DN.NETV = "e3dfcbcc";
+DN.Files.ver = {"dancer-coco-card.webp":"776187e9","dancer-coco-face.webp":"bf7aadf4","dancer-coco-m.webp":"2b99b367","dancer-coco.bin":"b61b1f46","dancer-coco.webp":"84a1e348","dancer-kai-card.webp":"a12400f7","dancer-kai-face.webp":"c6333dee","dancer-kai-m.webp":"c9ddb2fd","dancer-kai.bin":"210aa896","dancer-kai.webp":"d82cbe8f","dancer-luna-card.webp":"69a829fe","dancer-luna-face.webp":"26c822ef","dancer-luna-m.webp":"6e3d61ce","dancer-luna.bin":"5c05e170","dancer-luna.webp":"ad46c895","dancer-mika-card.webp":"4fcee74e","dancer-mika-face.webp":"4af12894","dancer-mika-m.webp":"ee3f2a00","dancer-mika.bin":"a1aae24e","dancer-mika.webp":"027441d2","dancer-nova-card.webp":"5972a148","dancer-nova-face.webp":"c4ae954a","dancer-nova-m.webp":"76b5c370","dancer-nova.bin":"5e0c8fc3","dancer-nova.webp":"be54e53c","dancer-ren-card.webp":"405ca0d0","dancer-ren-face.webp":"17bcd76e","dancer-ren-m.webp":"279152bf","dancer-ren.bin":"886ec7f5","dancer-ren.webp":"c459019a","font-num.woff2":"42821937","font-speed.woff2":"4a45ef59","moves-b.bin":"73c54871","moves.bin":"ea59dc0d","songs/ball.mp3":"91cfacb0","songs/blink.mp3":"d326e06d","songs/cloud.mp3":"e8c0177b","songs/heat.mp3":"9caaddb1","songs/lamp.mp3":"5fcbe49c","songs/lobby.mp3":"f993e0d3","songs/mart.mp3":"3c05f5ca","songs/over.mp3":"8f9b38df","songs/roof.mp3":"c002b2b3","ui-acc-bands.webp":"1c61206e","ui-acc-bow.webp":"32dbc0d9","ui-acc-cap.webp":"cda5c817","ui-acc-clip.webp":"081885aa","ui-acc-crown.webp":"9e39b3ab","ui-acc-halo.webp":"45f73ad5","ui-acc-phones.webp":"09811174","ui-acc-shades.webp":"1bc55c87","ui-acc-wings.webp":"16812778","ui-face-coco.webp":"936496a4","ui-face-kai.webp":"a794802b","ui-face-luna.webp":"e4c5cc93","ui-face-mika.webp":"91439dd6","ui-face-nova.webp":"cedfb3dc","ui-face-ren.webp":"9939ab3c","ui-scene-arena.webp":"70f4ec48","ui-scene-club.webp":"d83feab0","ui-scene-rooftop.webp":"b7013903","ui-scene-sunset.webp":"9d138348"}; DN.Files.size = {"dancer-coco-card.webp":20994,"dancer-coco-face.webp":11182,"dancer-coco-m.webp":1600,"dancer-coco.bin":474635,"dancer-coco.webp":95168,"dancer-kai-card.webp":24068,"dancer-kai-face.webp":9290,"dancer-kai-m.webp":3402,"dancer-kai.bin":467720,"dancer-kai.webp":104598,"dancer-luna-card.webp":22246,"dancer-luna-face.webp":10170,"dancer-luna-m.webp":1254,"dancer-luna.bin":459884,"dancer-luna.webp":102088,"dancer-mika-card.webp":26366,"dancer-mika-face.webp":13976,"dancer-mika-m.webp":3580,"dancer-mika.bin":504039,"dancer-mika.webp":139648,"dancer-nova-card.webp":23560,"dancer-nova-face.webp":11354,"dancer-nova-m.webp":4384,"dancer-nova.bin":462863,"dancer-nova.webp":135430,"dancer-ren-card.webp":23628,"dancer-ren-face.webp":9620,"dancer-ren-m.webp":2806,"dancer-ren.bin":474650,"dancer-ren.webp":104248,"font-num.woff2":8660,"font-speed.woff2":85024,"moves-b.bin":371456,"moves.bin":632928,"songs/ball.mp3":1480873,"songs/blink.mp3":1411492,"songs/cloud.mp3":1492158,"songs/heat.mp3":1489232,"songs/lamp.mp3":1489232,"songs/lobby.mp3":262732,"songs/mart.mp3":1526013,"songs/over.mp3":1489232,"songs/roof.mp3":1511802,"ui-acc-bands.webp":2182,"ui-acc-bow.webp":5038,"ui-acc-cap.webp":3272,"ui-acc-clip.webp":4252,"ui-acc-crown.webp":4998,"ui-acc-halo.webp":3334,"ui-acc-phones.webp":5604,"ui-acc-shades.webp":2230,"ui-acc-wings.webp":5630,"ui-face-coco.webp":11804,"ui-face-kai.webp":10736,"ui-face-luna.webp":12118,"ui-face-mika.webp":14308,"ui-face-nova.webp":13834,"ui-face-ren.webp":11900,"ui-scene-arena.webp":10600,"ui-scene-club.webp":11054,"ui-scene-rooftop.webp":10252,"ui-scene-sunset.webp":11122}; DN.NETV = "e3dfcbcc";
 /* ==== src/gfx/10-dancer.js ==== */
 /* The dancers: reads assets/dancer-<id>.*, moves the bones, lets hair and cloth swing, draws them like a cartoon. The files are made by dev/dancer/convert.py. */
 (function () {
@@ -1639,7 +1679,9 @@ DN.partsOf = (id, fit) => { const d = DN.DANCERS.find(d => d.id === id) || {}, f
 (function () {
   'use strict';
   const { Rig, Q, clamp, smooth } = DN, NS = Rig.N, FT = Rig.FT, FN = 12, mv = () => DN.Moves;
-  DN.Motion = { load: () => DN.Motion._p || (DN.Motion._p = DN.Files.bin('moves.bin').then(b => { DN.Moves.use(b); return true; }).catch(e => { DN.Motion._p = null; throw e; })) };   // the captured dances; without them the others are danced
+  /* the captured dances; without them the others are danced. load: people standing about and the first tapes, for the first page; all: the rest too, before a song */
+  DN.Motion = { load: () => DN.Motion._p || (DN.Motion._p = DN.Files.bin('moves.bin').then(b => { DN.Moves.use(b); return true; }).catch(e => { DN.Motion._p = null; throw e; })),
+    all: () => DN.Motion._q || (DN.Motion._q = Promise.all([DN.Motion.load(), DN.Files.bin('moves-b.bin')]).then(([, b]) => { DN.Moves.use(b, true); return true; }).catch(() => { DN.Motion._q = null; return false; })) };
 
   const swapF = { blinkL: 'blinkR', blinkR: 'blinkL' };
   /* which way round every joint goes in a change, settled once, so that it cannot turn over on the way */
@@ -1764,7 +1806,7 @@ DN.partsOf = (id, fit) => { const d = DN.DANCERS.find(d => d.id === id) || {}, f
       return P;
     }
   };
-  DN.Performer.load = DN.Motion.load;
+  DN.Performer.load = () => DN.Motion.load().then(() => DN.Motion.all());
 })();
 /* ==== src/gfx/30-kit.js ==== */
 /* Stage kit: shared uniforms (beat, song colours, energy), and the building blocks of every scene: one merged "solid" mesh, floor, LED visuals, beams, glow points, crowd, light sticks, neon signs, sky.
@@ -3167,7 +3209,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
   DN.on('screen', name => { clearTimeout(tm); if (thrift()) return; tm = setTimeout(() => { if (App.playing || App.cur !== name) return;
     if (name === 'map' && App.nextStage) { const s = App.nextStage(); if (s && s.song.file) want(s.song.file); if (s && s.foe) dancer(App.dancers()[s.foe.dancer % App.dancers().length].id); }
     if (name === 'songs' && App.vs || name === 'room') for (const d of App.dancers()) dancer(d.id);
-    if (name === 'home') { const q = (DN.SONGS || []).find(q => q.id === St.s.sel.song); if (q && q.file) want(q.file); } }, 1800); });
+    if (name === 'home') { want('moves-b.bin'); const q = (DN.SONGS || []).find(q => q.id === St.s.sel.song); if (q && q.file) want(q.file); } }, 1800); });
   DN.on('playdone', () => setTimeout(next, 3000));
 })();
 /* ==== src/app/40-play-base.js ==== */
@@ -3802,7 +3844,8 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
       try {
         add(A.fonts()); if (DN.Audio && !this.o.silent) add(DN.Audio.load(this.song.id)); if (this.show && this.show.scene) add(DN.App.scene ? DN.App.scene(this.o.scene || this.song.scene) : this.show.scene(this.o.scene || this.song.scene)); if (DN.Performer && DN.Performer.load) add(DN.Performer.load());
         const ch = DN.Choreo ? DN.Choreo.make(this.song, this.o.seed || this.song.id) : null; if (DN.Dancer) this.cast.forEach((c, i) => add(DN.Dancer.load(c.id, c.look && c.look.fit).then(a => { if (!this.dan[i]) this.dan[i] = new DN.Dancer(a, c.look); }))); await Promise.all(jobs);
-        if (ch && DN.Performer) this.cast.forEach((c, i) => { this.perf[i] = new DN.Performer(ch, { style: c.id, fit: c.look && c.look.fit, seed: i + ':' + c.id }); });
+        const me = this.cast.findIndex(c => c.me), left = i => { const k = i === me ? 0 : i > me ? i : i + 1; return k === 1 || k === 3 && this.cast.length > 4; };   // see FORM in gfx/60-show.js
+        if (ch && DN.Performer) this.cast.forEach((c, i) => { this.perf[i] = new DN.Performer(left(i) ? DN.Choreo.side(ch) : ch, { style: c.id, fit: c.look && c.look.fit, seed: i + ':' + c.id }); });
         if (this.show && this.show.cast && this.dan.length) { this.cl = this.cast.map((c, i) => ({ dancer: this.dan[i], performer: this.perf[i], name: c.name, me: !!c.me, id: c.id })); if (DN.App) DN.App.castL = this.cl; await this.show.cast(this.cl); if (this.song.col && this.show.colors) this.show.colors(this.song.col[0], this.song.col[1]); this.show.shot && this.show.shot('play'); }
       } finally { clearInterval(tm); }
     }

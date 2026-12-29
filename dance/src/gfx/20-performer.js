@@ -2,7 +2,9 @@
 (function () {
   'use strict';
   const { Rig, Q, clamp, smooth } = DN, NS = Rig.N, FT = Rig.FT, FN = 12, mv = () => DN.Moves;
-  DN.Motion = { load: () => DN.Motion._p || (DN.Motion._p = DN.Files.bin('moves.bin').then(b => { DN.Moves.use(b); return true; }).catch(e => { DN.Motion._p = null; throw e; })) };   // the captured dances; without them the others are danced
+  /* the captured dances; without them the others are danced. load: people standing about and the first tapes, for the first page; all: the rest too, before a song */
+  DN.Motion = { load: () => DN.Motion._p || (DN.Motion._p = DN.Files.bin('moves.bin').then(b => { DN.Moves.use(b); return true; }).catch(e => { DN.Motion._p = null; throw e; })),
+    all: () => DN.Motion._q || (DN.Motion._q = Promise.all([DN.Motion.load(), DN.Files.bin('moves-b.bin')]).then(([, b]) => { DN.Moves.use(b, true); return true; }).catch(() => { DN.Motion._q = null; return false; })) };
 
   const swapF = { blinkL: 'blinkR', blinkR: 'blinkL' };
   /* which way round every joint goes in a change, settled once, so that it cannot turn over on the way */
@@ -127,5 +129,5 @@
       return P;
     }
   };
-  DN.Performer.load = DN.Motion.load;
+  DN.Performer.load = () => DN.Motion.load().then(() => DN.Motion.all());
 })();

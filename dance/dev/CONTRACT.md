@@ -80,6 +80,7 @@ A pose `P = { q: Float32Array(22*4) (x,y,z,w local rotations), hip: [x,y,z] (off
 - **3D effects of other parts:** `DN.SHOWFX.push((show, dt, beat, playing) => …)` with `show.parts`, `DN.Burst`, `show.people[i].lx`.
 - **Curtain:** `P.curtain(el, song, mode, lv, o)` gets the options of start (`stage, cast, ex`); its `min` (ms) and `go` (promise) say how long it stays.
 - **Pace:** `show.frame(dt, { gap })` leaves out pictures; `opts.eco` = 30 a second for the 3D picture. Callers go on calling it for every picture of the browser.
+- **Dances:** the tapes are in `assets/moves.bin` (people standing about, first tapes; loaded with the page) and `assets/moves-b.bin` (loaded before a song); `DN.Motion.load()` / `DN.Motion.all()`. Phrases of eight beats and the chorus dance of every song are in `core/43-choreo.js`; `DN.Choreo.side(ch)` is the same dance for those on the left of a group. How to add a tape: `dev/motion/clips.js`, `capture.js`, `table.js`, then look at it with `shot.js` and measure with `check.js songs`.
 - **Optional parts** are asked for by name and may be missing: `DN.Extras`, `DN.Lesson`, `DN.Goals`, `DN.Daily`, `DN.Album`, `DN.Photo`, `DN.GEAR`.
 
 ## Look

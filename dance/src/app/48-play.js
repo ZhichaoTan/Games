@@ -38,7 +38,8 @@
       try {
         add(A.fonts()); if (DN.Audio && !this.o.silent) add(DN.Audio.load(this.song.id)); if (this.show && this.show.scene) add(DN.App.scene ? DN.App.scene(this.o.scene || this.song.scene) : this.show.scene(this.o.scene || this.song.scene)); if (DN.Performer && DN.Performer.load) add(DN.Performer.load());
         const ch = DN.Choreo ? DN.Choreo.make(this.song, this.o.seed || this.song.id) : null; if (DN.Dancer) this.cast.forEach((c, i) => add(DN.Dancer.load(c.id, c.look && c.look.fit).then(a => { if (!this.dan[i]) this.dan[i] = new DN.Dancer(a, c.look); }))); await Promise.all(jobs);
-        if (ch && DN.Performer) this.cast.forEach((c, i) => { this.perf[i] = new DN.Performer(ch, { style: c.id, fit: c.look && c.look.fit, seed: i + ':' + c.id }); });
+        const me = this.cast.findIndex(c => c.me), left = i => { const k = i === me ? 0 : i > me ? i : i + 1; return k === 1 || k === 3 && this.cast.length > 4; };   // see FORM in gfx/60-show.js
+        if (ch && DN.Performer) this.cast.forEach((c, i) => { this.perf[i] = new DN.Performer(left(i) ? DN.Choreo.side(ch) : ch, { style: c.id, fit: c.look && c.look.fit, seed: i + ':' + c.id }); });
         if (this.show && this.show.cast && this.dan.length) { this.cl = this.cast.map((c, i) => ({ dancer: this.dan[i], performer: this.perf[i], name: c.name, me: !!c.me, id: c.id })); if (DN.App) DN.App.castL = this.cl; await this.show.cast(this.cl); if (this.song.col && this.show.colors) this.show.colors(this.song.col[0], this.song.col[1]); this.show.shot && this.show.shot('play'); }
       } finally { clearInterval(tm); }
     }

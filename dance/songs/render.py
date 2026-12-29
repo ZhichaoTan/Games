@@ -6,7 +6,8 @@ from scipy.signal import oaconvolve, butter, sosfilt, sosfiltfilt, resample_poly
 import synth
 from synth import SR, st, svf, hp, lp, noise, PATCH, DRUMS, MONO
 MARK, LEAD = .1, .6                     # seconds in the file: the marker click, beat 0
-HP = dict(kick=25, snare=110, clap=300, hat=5000, ohat=4000, shaker=3000, crash=900, ride=2500, pad=190, strings=230, ssaw=170, ep=130, piano=130, organ=130, chank=280, nylon=140, pluck=200, marimba=180, bell=350, lead=220, vox=170, brass=170, mutetp=250, clarinet=170, dizi=300, flute=300, erhu=250, zheng=140, pipa=250, acid=200, riser=300, down=250, revcym=500, conga=120, taiko=40, tom=60, gong=70, tamb=4000)
+HP = dict(kick=25, snare=110, clap=300, hat=5000, ohat=4000, shaker=3000, crash=900, ride=2500, pad=190, strings=230, ssaw=170, ep=130, piano=130, organ=130, chank=280, nylon=140, pluck=200, marimba=180, bell=350, lead=220, vox=170, brass=170, mutetp=250, clarinet=170, dizi=300, flute=300, erhu=250, zheng=140, pipa=250, acid=200, riser=300, down=250, revcym=500, conga=120, taiko=40, tom=60, gong=70, tamb=4000,
+          whistle=350, jazz=110, vibes=170, vinyl=500, chip=180, cnoise=700, coin=400, sleigh=2500, glock=400, tower=60, rocket=500, choir=200, clack=60, whoosh=120)
 TRIM = dict(riser=5, pad=.8, strings=-1.4, bass_808=.6, bass_saw=.7, bass_slap=.7, bass_disco=.7, bass_house=.7, bass_reese=.7, sub=.5, vox=3, hat=-3, ohat=-3, shaker=-3, tamb=-3, ride=-3, crash=-1.5, chank=.5)          # what the pictures of the first mixes said
 SHELF = dict(vox=1.5, piano=1.5, ep=1, strings=1.5, pad=1)
 
@@ -108,9 +109,10 @@ def mix(S, log=print, stems=None, loud=-10.3):
         f = p.get('hp', HP.get(pt, 0)); x = sosfilt(butter(2, f, 'high', fs=SR, output='sos'), x) if f else x
         if SHELF.get(pt): x = x + hp(x, 5000, 1) * (10 ** (SHELF[pt] / 20) - 1)
         if p.get('cho'): t = np.arange(N) / SR; x = x + np.stack([np.interp(t * SR - (420 + 90 * np.sin(6.283 * .7 * t + q)), np.arange(N), x[q]) for q in (0, 1)]) * p['cho']
-        if pt in ('vox', 'lead', 'dizi', 'zheng', 'brass', 'chank', 'erhu', 'bass_slap', 'bass_disco', 'piano', 'marimba'): x *= 10 ** ((-20 - lufs(x)) / 20); x, _ = comp(x, -20, 3, .006, .1)
+        if pt in ('vox', 'lead', 'dizi', 'zheng', 'brass', 'chank', 'erhu', 'bass_slap', 'bass_disco', 'piano', 'marimba', 'whistle', 'chip', 'jazz'): x *= 10 ** ((-20 - lufs(x)) / 20); x, _ = comp(x, -20, 3, .006, .1)
         w = p.get('w', 1)
         if w != 1: m, s = x.mean(0), (x[0] - x[1]) / 2; x = st(m + s * w, m - s * w)
+        if p.get('wow'): t = np.arange(N) / SR; w_ = t * SR - 60 - p['wow'] * SR / 1731 * (np.sin(6.283 * .55 * t) / 3.46 + .25 * np.sin(6.283 * 1.7 * t + 1) / 10.7); x = np.stack([np.interp(w_, np.arange(N), q) for q in x])          # an old tape: wow = cents up and down
         pan = p.get('pan', 0)
         if pan: x = st(x[0] * np.cos((pan + 1) * np.pi / 4) * 1.414, x[1] * np.sin((pan + 1) * np.pi / 4) * 1.414)
         if p.get('sc'): x = x * (1 - p['sc'] * dk)
@@ -126,6 +128,8 @@ def mix(S, log=print, stems=None, loud=-10.3):
     d = bus['drum'] + rev(room, 'room') * .9; d = d + clip(d * 2.2, .5) * .22; mu = bus['music']; mu, _ = comp(mu, -24, 1.8, .02, .15)
     lo = bus['low']; lo = lo + synth.bp(np.tanh(hp(lo, 45) * 14), 110, 1100, 1) * .08          # overtones of the bass, so that a phone speaker shows which note it is
     x = d + lo + mu + bus['lead'] + e * .8 + h + bus['fx']; x = hp(x, 28); x = mono_low(x)
+    for a, n_ in S.tape:                                 # the tape is stopped by hand: the last n_ 16ths before a slow down to nothing
+        j = int((t0 + S.sec_t(a)) * SR); L = int((S.sec_t(a) - S.sec_t(a - n_)) * SR); u = np.arange(L) / L; w_ = j - L + (u - u ** 2.4 / 2.4) * L; x[:, j - L:j] = np.stack([np.interp(w_, np.arange(N), q) for q in x]) * np.minimum(1, (1 - u) * 5) ** .7
     en = curve(S, [(a * 4, .66 + .34 * e_) for a, n, k, e_ in S.secs for a, e_ in ((a + .01, e_), (a + n - .02, e_))] + [(S.bars * 16 + 1, 1)], N, t0, False); x *= en
     x, eqd = match(x); x *= 10 ** ((-16 - lufs(x)) / 20); x, g = comp(x, -17, 2, .02, .14); gr = -20 * np.log10(g[int(SR):]).min(), 
     y = x; gain = 6.

@@ -3,12 +3,14 @@
 (function () {
   'use strict';
   const DN = globalThis.DN, C = DN.Chart = DN.Chart || {};
-  C.MODES = ['classic', 'fall', 'bubble'];
+  C.MODES = ['classic', 'fall', 'bubble', 'star'];
   /* limits per difficulty; the tests hold every chart to them */
   C.LIMITS = {
     classic: { rate: [1.8, 3.2, 4.6], lo: [2, 4, 5], hi: [6, 8, 10], two: [120, 160, 999] },          // keys a second; keys in a row; from this bpm on a round lasts two bars
-    fall: { avg: [[1.4, 2.4], [2.4, 4.2], [3.8, 7]], peak: [4, 7, 11], gap: [.32, .17, .1], hand: [.3, .24, .18], lane: [.45, .32, .24] }, // notes a second for song.lv 1..10; most in any one second; shortest gaps between notes, for one hand, in one lane
-    bubble: { avg: [[1, 1.7], [1.6, 2.8], [2.3, 4]], peak: [3, 5, 7], gap: [.42, .24, .17] },
+    fall: { avg: [[1.2, 2.1], [2, 3.6], [3.8, 7]], peak: [4, 6, 11], gap: [.32, .17, .1], hand: [.3, .24, .18], lane: [.45, .32, .24] }, // notes a second for song.lv 1..10; most in any one second; shortest gaps between notes, for one hand, in one lane
+    bubble: { avg: [[.8, 1.3], [1.2, 2.1], [1.9, 3.2]], peak: [2, 4, 6], gap: [.55, .32, .2] },
+    /* seg: shortest time between two bends; bends: most in one ribbon; reach: longest time between two; rest, after: free time for the hand after a hold, after a swipe; ribbon: share of the places that take one; swipe, chord: seconds between two of them */
+    star: { avg: [[1.1, 1.8], [1.9, 3.3], [3, 5.2]], peak: [3, 6, 9], gap: [.38, .2, .125], hand: [.38, .27, .2], lane: [.45, .32, .24], seg: [.56, .44, .34], bends: [1, 2, 4], reach: [1.3, 1.3, 1.1], rest: [.5, .34, .24], after: [.5, .36, .26], ribbon: [.42, .55, .6], swipe: [2.4, 1.5, 1], chord: [99, 1.5, .55], pre: [2, 1.65, 1.35] },
   };
   C.at = (n, t) => {                                    // where the ball of a slide is at time t -> [x, y] (a fresh pair only for slides)
     if (!n.path) return [n.x, n.y]; const p = n.path, k = DN.clamp((t - n.at) / (n.end - n.at), 0, 1) * (p.length - 1), i = Math.min(p.length - 2, k | 0), f = k - i;
@@ -20,7 +22,7 @@
     o = o || {}; const mod = o.mod || {}, seed = (o.seed === undefined ? song.id : o.seed) + '|' + mode + '|' + lv;
     const c = { mode, lv, song, mod, spb: 60 / song.bpm };
     if (mode === 'classic') { c.rounds = classic(song, lv, seed, mod); c.total = c.rounds.length; }
-    else { (mode === 'fall' ? C.fall : C.bubble)(c, seed, o); c.total = c.notes.length + c.notes.filter(n => n.end).length; }   // a long note is judged twice: its start and its end
+    else { ({ fall: C.fall, bubble: C.bubble, star: C.star })[mode](c, seed, o); c.total = c.notes.reduce((a, n) => a + C.parts(n), 0); }   // a long note is judged twice: its start and its end; a ribbon also at every bend
     return c;
   };
 
@@ -58,11 +60,11 @@
       bar.sort((x, y) => x.s - y.s); for (const c of bar) out.push(c); if (bar.length) last = bar[bar.length - 1].s;
     }
     /* long notes: from held melody notes, not too many */
-    const min = [.5, .42, .4][lv] - 1e-6, low = 4, res = []; let until = -1;
+    const min = (cfg.min || [.5, .42, .4][lv]) - 1e-6, low = 4, res = []; let until = -1;
     for (const c of out) {
       if (c.s < until) { if (cfg.under && cfg.under(c, until)) { c.hold = 0; c.under = 1; res.push(c); } continue; }
       const nx = at(G.m, c.s + c.hold), len = Math.min(nx >= 'a' && nx <= 'z' ? c.hold - 1 : c.hold, [16, 16, 24][lv], N - 16 - c.s);   // it ends before the next melody note
-      if (c.m && len >= low && T(c.s + len) - T(c.s) >= min && sinceHold >= (len >= 8 ? 2 : cfg.apart)) { c.hold = len; sinceHold = 0; until = c.s + len + cfg.rest; }
+      if (c.m && len >= low && T(c.s + len) - T(c.s) >= min && sinceHold >= (len >= 8 ? cfg.long || 2 : cfg.apart)) { c.hold = len; sinceHold = 0; until = c.s + len + cfg.rest; }
       else { c.hold = 0; sinceHold++; }
       res.push(c);
     }

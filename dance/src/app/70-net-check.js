@@ -1,12 +1,12 @@
 /* Rooms: what may come in. Everything from another phone goes through here before it is used: types, ranges, lengths, known names. No page and no 3D needed (dev/online/check.test.js). */
 (function () {
   'use strict';
-  const DN = globalThis.DN, MAX = 6, MODES = ['classic', 'fall', 'bubble'], J = ['perfect', 'great', 'good', 'bad', 'miss'], GR = ['SSS', 'SS', 'S', 'A', 'B', 'C', 'D'], HEX = /^#[0-9a-f]{6}$/i, ID = /^[\w-]{1,30}$/, TOP = 4e6;
+  const DN = globalThis.DN, MAX = 6, MODES = ['classic', 'fall', 'bubble', 'star'], J = ['perfect', 'great', 'good', 'bad', 'miss'], GR = ['SSS', 'SS', 'S', 'A', 'B', 'C', 'D'], HEX = /^#[0-9a-f]{6}$/i, ID = /^[\w-]{1,30}$/, TOP = 4e6;
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), num = (v, a, b, d) => typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d, int = (v, a, b, d) => Math.round(num(v, a, b, d)), bit = v => v ? 1 : 0;
   const known = (L, id, d) => typeof id === 'string' && (L || []).some(q => q.id === id) ? id : d;
-  const K = DN.NetCheck = { MAX, MODES, J, PRE: 'yejudn-v1-', VER: 1, PHRASES: 10, REACTS: 8,
+  const K = DN.NetCheck = { MAX, MODES, J, PRE: 'yejudn-v1-', VER: 2, PHRASES: 10, REACTS: 8,
     song: id => typeof id === 'string' ? (DN.SONGS || []).find(s => s.id === id) || null : null,
-    /* two pages can only dance together when they know the same songs, dancers and stages */
+    /* two pages can only dance together when they know the same songs, dancers and stages, and make the same charts: a change in modes or charts needs a new VER */
     sig() { const s = JSON.stringify([K.VER, (DN.SONGS || []).map(q => [q.id, q.bpm, q.beats]), (DN.DANCERS || []).map(q => q.id), (DN.SCENES || []).map(q => q.id)]); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return K.VER + '.' + h.toString(36); },
     /* a name: no signs that break lines, turn the writing direction or take no room; ten letters */
     name: v => [...String(typeof v === 'string' ? v : '').slice(0, 80).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 10).join('').trim(),

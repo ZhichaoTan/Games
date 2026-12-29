@@ -275,51 +275,79 @@
   DN.Beat = make(); DN.Beat.make = make;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
 /* ==== src/core/20-chart-bubble.js ==== */
-/* Charts for the mode "bubble": circles along a smooth way over the field, slides on held notes. Lengths are measured in the shorter side of the field, so circles stay round: a point (x, y) of the field lies at (x * c.sx, y * c.sy). */
+/* Charts for the mode "bubble": circles in small figures that the eye can foresee (lines, arcs, waves, zigzags, left and right in turn), quiet slides on held notes with a pause after them.
+   Lengths are measured in the shorter side of the field, so circles stay round: a point (x, y) of the field lies at (x * c.sx, y * c.sy). Times, numbers and groups never depend on the shape of the field, places do. */
 (function () {
   'use strict';
-  const DN = globalThis.DN, C = DN.Chart = DN.Chart || {}, r4 = v => Math.round(v * 1e4) / 1e4;
+  const DN = globalThis.DN, C = DN.Chart = DN.Chart || {}, r4 = v => Math.round(v * 1e4) / 1e4, TAU = 6.28319;
+  /* a figure: place of the note k when it lies d along the way (s = one step); the first one is at 0, 0 */
+  const FIG = {
+    line: d => [d, 0],
+    arc: (d, k, s) => { const q = s * 1.75; return [q * Math.sin(d / q), q * (1 - Math.cos(d / q))]; },
+    ring: (d, k, s) => { const q = s * 1.08; return [q * Math.sin(d / q), q * (1 - Math.cos(d / q))]; },
+    wave: (d, k, s) => [d * .86, s * .42 * Math.sin(d / s * 1.571)],
+    zig: (d, k, s) => [d * .62, k & 1 ? s * .8 : 0],
+    step: (d, k, s) => [(k + 1 >> 1) * s, (k >> 1) * s],                       // one across, one down, one across
+    sides: (d, k, s, w) => [k & 1 ? w : 0, k * s * .56],                       // left and right in turn: one for each thumb
+  };
+  const KIND = [['line', 'arc', 'sides', 'arc'], ['arc', 'zig', 'line', 'sides', 'wave', 'ring'], ['ring', 'zig', 'wave', 'step', 'arc', 'sides', 'line']];
   C.bubble = (c, seed, o) => {
-    const { song, lv, mod } = c, L = C.LIMITS.bubble, s16 = 15 / song.bpm, a = DN.clamp(o.aspect || 1, .5, 3), r = DN.rng(seed + 'way');
-    const W = c.sx = Math.max(1, a), H = c.sy = Math.max(1, 1 / a), R = [.105, .095, .086][lv], pre = [1.15, .95, .8][lv], speed = [.46, .62, .85][lv] * (W * H) ** .35;
-    c.aspect = a; c.r = R * (mod.small ? .72 : 1); c.hit = c.r * (mod.small ? 1.7 : 1.5); c.ball = c.r * 2.3; c.pre = pre / (mod.fast || 1);   // circle as drawn, reach of a finger, reach while following the ball, seconds a circle is seen before its time
-    const rows = C.rhythm(song, { lv, avg: L.avg[lv], peak: L.peak[lv], gap: L.gap[lv], apart: [3, 4, 5][lv], rest: 2 + (s16 < .11 ? 1 : 0), under: null });
-    const m = R * 1.3, x0 = m, x1 = W - m, y0 = m, y1 = H - m, inside = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1, far = 2.12 * R;
-    const notes = [], seen = []; let x = W / 2, y = H / 2, dir = r() * 6.283, turn = .45, pt = -9, g = -1, bar = -1, n = 0;
-    const room = (px, py, t) => { let d = 9; for (let i = seen.length - 1; i >= 0; i--) { const q = seen[i]; if (t - q.t > pre + .15) { if (t - q.t > 8) break; continue; } const e = Math.hypot(px - q.x, py - q.y); if (e < d) d = e; } return d; };
-    for (const q of rows) {
-      const t = C.time(song, q.s), dt = t - pt, b = Math.floor(q.s / (lv === 0 ? 32 : 16)); if (b !== bar) { bar = b; n = 0; g++; if (r() < .55) turn = (r() < .5 ? -1 : 1) * (.25 + r() * .55); }
-      const D = pt < 0 ? 0 : DN.clamp(speed * dt, far * 1.02, Math.min(.68, .3 * (W + H))); let best = null, bc = 1e9;
-      if (pt >= 0) for (let k = 0; k < 40; k++) {                             // try ways to go on, take the smoothest that is free
-        const off = (k >> 1) * (k & 1 ? 1 : -1) * .16, an = dir + turn + off;
-        for (const f of [1, .88, 1.2, 1.5]) {
-          const d = Math.max(far * 1.01, D * f), px = x + Math.cos(an) * d, py = y + Math.sin(an) * d; if (!inside(px, py)) continue; const free = room(px, py, t); if (free < far) continue;
-          const mx = Math.abs(px / W - .5) * 2, my = Math.abs(py / H - .5) * 2, cost = Math.abs(off) + Math.abs(f - 1) * 1.2 + (mx ** 4 + my ** 4) * .55 - Math.min(free, .4) * .3; if (cost < bc) { bc = cost; best = [px, py, an]; }
-        }
+    const { song, lv, mod } = c, L = C.LIMITS.bubble, s16 = 15 / song.bpm, a = DN.clamp(o.aspect || 1, .5, 3), W = c.sx = Math.max(1, a), H = c.sy = Math.max(1, 1 / a), wide = W >= 1.35;
+    const R = [.122, .112, .1][lv], pre = [1.7, 1.45, 1.15][lv]; c.aspect = a; c.r = R * (mod.small ? .72 : 1); c.hit = R * (mod.small ? 1.35 : 1.62); c.ball = R * (mod.small ? 1.7 : 1.95); c.pre = pre / (mod.fast || 1);   // circle as drawn, reach of a finger, reach while following the ball, seconds a circle is seen before its time
+    const rows = C.rhythm(song, { lv, avg: L.avg[lv], peak: L.peak[lv], gap: L.gap[lv], apart: [9, 6, 5][lv], long: [6, 4, 3][lv], min: [.7, .6, .45][lv], rest: [6, 4, 3][lv] + (s16 < .11 ? 1 : 0), under: null });
+    /* groups: a bar (two on easy), cut in the middle when it is full, and after each slide */
+    const G = []; let g = null; { const bar = q => q.s >> (lv ? 4 : 5), n = {}; for (const q of rows) n[bar(q)] = (n[bar(q)] || 0) + 1; for (const q of rows) { const b = bar(q), id = b * 2 + (n[b] > 5 && q.s % 16 >= 8 ? 1 : 0); if (!g || g.id !== id || g.q[g.q.length - 1].hold) G.push(g = { id, b, sec: q.sec, q: [] }); g.q.push(q); } }
+    const m = R * 1.25, x0 = m, x1 = W - m, y0 = m, y1 = H - m, inside = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    const notes = [], seen = [], mem = {}; let px = W / 2, py = H / 2, dir = 0, pt = -9;
+    /* nothing may lie closer than `far` to another circle that is on the screen at the same time */
+    const clear = (x, y, t, far) => { for (let i = seen.length - 1; i >= 0; i--) { const q = seen[i]; if (t - q.t > pre + .05) { if (t - q.t > 8) break; continue; } const dx = x - q.x, dy = y - q.y; if (dx * dx + dy * dy < far * far) return false; } return true; };
+    const room = (x, y, t) => { let d = 9; for (let i = seen.length - 1; i >= 0; i--) { const q = seen[i]; if (t - q.t > pre + .05) { if (t - q.t > 8) break; continue; } d = Math.min(d, Math.hypot(x - q.x, y - q.y)); } return d; };
+    G.forEach((g, gi) => {
+      const T = g.q.map(q => C.time(song, q.s)), n = g.q.length, sec = Math.round(g.sec.at / 4), ph = g.b * (lv ? 1 : 2) - sec & 3, half = g.id & 1, form = ph === 2 ? 'B' : 'A', key = g.sec.kind + form + half + (g.q[0].s & 15) + '.' + Math.min(n, 4), r = DN.rng(seed + '|' + g.sec.kind + '|' + form + half), kinds = KIND[lv];
+      let kind = r.pick(kinds); if (wide && r() < .45) kind = 'sides'; if (n < 3 && kind !== 'sides') kind = 'line'; const turned = ph === 1 || ph === 3 && lv === 2, was = mem[key], a0 = r() * TAU, wait = T[0] - pt;
+      let gaps = 9; for (let i = 1; i < n; i++) gaps = Math.min(gaps, T[i] - T[i - 1]);
+      const run = [0]; for (let i = 1; i < n; i++) run.push(run[i - 1] + DN.clamp((T[i] - T[i - 1]) / gaps, 1, 1.3));     // equal times, equal steps; a longer wait makes a slightly longer step
+      const lim = pt < 0 ? 9 : DN.clamp(1.7 * wait, 2.3 * R, .95), like = pt < 0 ? 0 : DN.clamp(.55 * wait, 2.2 * R, .5), goal = wide ? W * (gi & 1 ? .73 : .27) : W / 2; let best = null, bc = 1e9;
+      const starts = []; for (let i = 0; i < 12; i++) for (const d of [2.2 * R, like * 1.05, like * 1.5]) starts.push([px + Math.cos(i * TAU / 12) * d, py + Math.sin(i * TAU / 12) * d]); for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) starts.push([DN.lerp(x0, x1, i / 4), DN.lerp(y0, y1, j / 4)]); if (was) starts.push([turned ? W - was.x : was.x, was.y]);
+      for (const [far, list] of [[2.2, [kind]], [2, [kind, 'arc', 'zig', 'line']], [1.8, ['ring', 'zig', 'arc', 'step', 'line']]]) {
+        for (const [ki, k] of list.entries()) for (const s of [2.55 * R, 2.25 * R]) {
+          const side = k === 'sides', w = side ? DN.clamp(Math.min(W * .5, 2.3 * gaps), 2.3 * R, .85) : 0, F = run.map((d, i) => FIG[k](d * s, i, s, w)), turns = side ? 1 : n < 2 ? 1 : 12;
+          for (const [x, y] of starts) {
+            if (!inside(x, y) || !clear(x, y, T[0], far * R)) continue; const go = Math.hypot(x - px, y - py); if (go > lim) continue;
+            for (let q = 0; q < turns; q++) for (const mx of [1, -1]) for (const my of side ? [1, -1] : [1]) {
+              const an = q * TAU / 12, ca = Math.cos(an), sa = Math.sin(an), P = []; let ok = true, cx = 0, cy = 0;
+              for (let i = 0; i < n && ok; i++) { const u = F[i][0] * (side ? mx : 1), v = F[i][1] * (side ? my : mx), X = x + u * ca - v * sa, Y = y + u * sa + v * ca; if (!inside(X, Y) || i && !clear(X, Y, T[i], far * R)) { ok = false; break; } for (let j = i - 1; j >= 0 && T[i] - T[j] < pre + .05; j--) if (Math.hypot(X - P[j][0], Y - P[j][1]) < far * R * .98) { ok = false; break; } P.push([X, Y]); cx += X / n; cy += Y / n; }
+              if (!ok) continue; const want = was ? turned ? Math.PI - was.a : was.a : a0, from = go > .01 ? Math.atan2(y - py, x - px) : dir;
+              const cost = Math.abs(go - like) * 1.1 + ki * .5 + (s < 2.4 * R ? .12 : 0) + (side ? 0 : (1 - Math.cos(an - want)) * .16 + (1 - Math.cos(an - from)) * .1) + (was ? (Math.abs(x - (turned ? W - was.x : was.x)) + Math.abs(y - was.y)) * .35 : 0) + Math.abs(cx - goal) * (wide && !side ? .5 : .12) + Math.abs(cy / H - .57) * .2;
+              if (cost < bc) { bc = cost; best = { P, a: an, x, y }; }
+            }
+          }
+        } if (best) break;
       }
-      if (!best && pt >= 0) { let bd = -1; for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const px = DN.lerp(x0, x1, i / 8), py = DN.lerp(y0, y1, j / 8), d = Math.min(room(px, py, t), far * 1.2) - Math.hypot(px - x, py - y) * .1; if (d > bd) { bd = d; best = [px, py, Math.atan2(py - y, px - x)]; } } turn = -turn; }
-      if (!best) best = [x, y, dir];
-      x = best[0]; y = best[1]; dir = best[2]; const note = { i: notes.length, x: r4(x / W), y: r4(y / H), at: t, n: ++n, g }; notes.push(note);
-      if (q.hold) {
-        const dur = C.time(song, q.s + q.hold) - t, way = slide(x, y, dir, turn, DN.clamp(dur * [.36, .45, .55][lv], R * 2.4, 1.05), t);
-        if (way) { note.end = t + dur; note.path = way.map(p => [r4(p[0] / W), r4(p[1] / H)]); for (const p of way) seen.push({ x: p[0], y: p[1], t: note.end }); const e = way[way.length - 1], f = way[way.length - 2]; x = e[0]; y = e[1]; dir = Math.atan2(e[1] - f[1], e[0] - f[0]); pt = note.end; continue; }
-      }
-      seen.push({ x, y, t }); pt = t;
-    }
-    function slide(x, y, dir, turn, len, t) {                                 // arcs and soft S curves; the one with most room wins
-      let best = null, bc = 1e9; const kind = r();
+      if (best) { if (!was) mem[key] = { x: turned ? W - best.x : best.x, y: best.y, a: turned ? Math.PI - best.a : best.a }; }
+      g.q.forEach((q, i) => {
+        const t = T[i]; let x, y; if (best) [x, y] = best.P[i]; else { let bd = -9; x = px; y = py; const lm = Math.max(2 * R, 2.4 * (t - pt)); for (let u = 0; u < 13; u++) for (let v = 0; v < 13; v++) { const X = DN.lerp(x0, x1, u / 12), Y = DN.lerp(y0, y1, v / 12), d = Math.hypot(X - px, Y - py), z = Math.min(room(X, Y, t), 2 * R) * 4 - d * .3 - Math.max(0, d - lm) * 3; if (z > bd) { bd = z; x = X; y = Y; } } }   // no figure fits: the nearest free place
+        dir = Math.atan2(y - py, x - px); const note = { i: notes.length, x: r4(x / W), y: r4(y / H), at: t, n: i + 1, g: gi }; notes.push(note); px = x; py = y; pt = t;
+        if (!q.hold) { seen.push({ x, y, t }); return; }
+        const dur = C.time(song, q.s + q.hold) - t, way = slide(x, y, dir, DN.clamp(dur * [.2, .28, .4][lv], R * [2.8, 3.1, 3.3][lv], [.46, .62, .85][lv]), t, DN.rng(seed + 's' + gi)); note.end = t + dur; note.path = way.map(p => [r4(p[0] / W), r4(p[1] / H)]); for (const p of way) seen.push({ x: p[0], y: p[1], t: note.end });
+        const e = way[way.length - 1], f = way[way.length - 2]; px = e[0]; py = e[1]; dir = Math.atan2(e[1] - f[1], e[0] - f[0]); pt = note.end;
+      });
+    });
+    /* easy: almost straight; normal: one soft arc; hard: also S curves */
+    function slide(x, y, dir, len, t, r) {
+      const kind = r(), S = lv === 2 && kind > .55, bend = S ? 1.35 : [.3, .95, 1.5][lv] * (.4 + .6 * kind), sg0 = r() < .5 ? 1 : -1; let best = null, bc = 1e9;
       for (let sh = 0; sh < 7 && !best; sh++) {
-        const l = Math.max(R * 1.6, len * [1, .75, .55, .4, .7, .45, .3][sh]), clear = far * [.97, .97, .97, .97, .82, .6, 0][sh], N = Math.max(6, Math.ceil(l / .035));
-        for (let k = 0; k < 24; k++) for (const sg of [Math.sign(turn), -Math.sign(turn)]) {
-          const a0 = dir + (k >> 1) * (k & 1 ? 1 : -1) * .26, bend = sg * (kind < .35 ? 1.1 : kind < .7 ? 2.1 : 1.7), s = kind >= .7; let px = x, py = y, ok = true, free = 9; const p = [[x, y]];
-          for (let i = 0; i < N; i++) { const u = (i + .5) / N, an = a0 + (s ? bend * .5 * Math.sin(u * 6.283) : bend * (u - .15)); px += Math.cos(an) * l / N; py += Math.sin(an) * l / N; if (!inside(px, py)) { ok = false; break; } if (i * l / N > R * .5) free = Math.min(free, room(px, py, t)); if (free < clear) { ok = false; break; } p.push([px, py]); }
-          if (!ok) continue; const cost = Math.abs(a0 - dir) + (sg === Math.sign(turn) ? 0 : .3) - Math.min(free, .4); if (cost < bc) { bc = cost; best = p; }
+        const l = Math.max(R * 1.7, len * [1, .85, .7, .55, .8, .6, .45][sh]), far = R * [2, 2, 2, 2, 1.7, 1.3, 0][sh], N = Math.max(8, Math.ceil(l / .035));
+        for (let k = 0; k < 24; k++) for (const sg of [sg0, -sg0]) {
+          const a0 = k * TAU / 24; let X = x, Y = y, ok = true; const p = [[x, y]];
+          for (let i = 0; i < N; i++) { const u = (i + .5) / N, an = a0 + sg * (S ? bend * .5 * Math.sin(u * TAU) : bend * (u - .5)); X += Math.cos(an) * l / N; Y += Math.sin(an) * l / N; if (!inside(X, Y) || i * l / N > R * .6 && !clear(X, Y, t, far)) { ok = false; break; } p.push([X, Y]); }
+          if (!ok) continue; const cost = (1 - Math.cos(a0 - dir)) * .4 + (sg === sg0 ? 0 : .1) + Math.hypot(X / W - .5, Y / H - .5) * .5; if (cost < bc) { bc = cost; best = p; }   // it ends towards the middle, so that the next circle has room
         }
       }
-      return best;
+      if (best) return best; const p = [], ex = DN.clamp(W / 2, x - R * 1.7, x + R * 1.7), ey = DN.clamp(H / 2 + (Math.abs(W / 2 - x) < R ? R * 1.7 : 0), y - R * 1.7, y + R * 1.7); for (let i = 0; i <= 8; i++) p.push([DN.lerp(x, ex, i / 8), DN.lerp(y, ey, i / 8)]); return p;
     }
     if (mod.mirror) for (const q of notes) { q.x = r4(1 - q.x); if (q.path) for (const p of q.path) p[0] = r4(1 - p[0]); }
-    c.notes = notes; c.groups = g + 1;
+    c.notes = notes; c.groups = G.length;
   };
 })();
 /* ==== src/core/20-chart-fall.js ==== */
@@ -355,7 +383,81 @@
     }
     if (mod.mirror) for (const n of notes) n.lane = 3 - n.lane;
     notes.sort((a, b) => a.at - b.at || a.lane - b.lane).forEach((n, i) => n.i = i);
-    c.notes = notes; c.pre = [1.8, 1.45, 1.15][lv] / (mod.fast || 1);     // seconds from the top to the line at normal speed
+    c.notes = notes; c.pre = [2.1, 1.7, 1.3][lv] / (mod.fast || 1);     // seconds from the top to the line at normal speed
+  };
+})();
+/* ==== src/core/20-chart-star.js ==== */
+/* Charts for the mode "star": five points on a line (lanes 0..4), left hand 0 1 (2), right hand (2) 3 4.
+   A note is one of: a tap { lane, at }, a swipe { lane, at, dir: -1 | 1 }, a hold { lane, at, end } or a ribbon { lane, at, end, way: [{ at, lane }, …] }: the finger moves on to way[k].lane at the time way[k].at (way[0] is the start).
+   Ribbons are made of melody notes that follow each other: every bend is a new note of the tune. `two`: the note that comes at the same moment for the other hand. */
+(function () {
+  'use strict';
+  const DN = globalThis.DN, C = DN.Chart = DN.Chart || {};
+  /* judged parts of one note: its start, every bend, its end */
+  C.parts = n => 1 + (n.end ? 1 : 0) + (n.way ? n.way.length - 1 : 0);
+  C.laneAt = (n, t) => { let l = n.lane; if (n.way) for (const w of n.way) if (t >= w.at) l = w.lane; return l; };
+  C.star = (c, seed) => {
+    const { song, lv, mod } = c, L = C.LIMITS.star, T = i => C.time(song, i), r = DN.rng(seed), s16 = 15 / song.bpm;
+    const R = C.rhythm(song, { lv, avg: L.avg[lv], peak: L.peak[lv], gap: L.gap[lv], apart: [3, 4, 5][lv], rest: 1, under: lv === 0 ? null : x => x.s % (lv === 1 ? 4 : 2) === 0 });
+    const notes = [], N = song.beats * 4, stop = N - 18;
+    /* the tune, read as a height 0..4 inside its four bars */
+    const span = {}; for (const x of R) if (x.m) { const k = x.s >> 6, a = span[k] = span[k] || [99, 0]; a[0] = Math.min(a[0], x.m); a[1] = Math.max(a[1], x.m); }
+    const height = x => { const a = span[x.s >> 6]; return a && a[1] > a[0] ? (x.m - a[0]) / (a[1] - a[0]) * 4 : 2; };
+
+    /* ---- which rows become ribbons ---- */
+    const seg = L.seg[lv], most = L.bends[lv], cell = 32, role = new Map(), tune = R.filter(x => x.m).length > R.length * .3;
+    for (const more of [1, 1.4, 2, 9]) { if (role.size >= song.beats / 30) break; role.clear(); let i = 0, freeAt = -99; while (i < R.length) {   // a song with few places for them takes all it has
+      const x = R[i], key = seed + '|' + x.sec.kind + '|' + ((x.s - x.sec.at * 4) % 128 / cell | 0), q = DN.rng(key), want = q() < more * L.ribbon[lv] * (x.sec.kind === 'chorus' ? .8 : 1.15), phase = q.int(2) * 16;
+      const inCell = (x.s - x.sec.at * 4) % cell; if (!want || inCell < phase || inCell >= phase + 16 || x.s < freeAt || tune && !x.m || x.under || x.s % 2) { i++; continue; }
+      const bends = [], under = []; let last = x, end = x.hold ? x.s + x.hold : 0, j = i + 1;
+      for (; j < R.length; j++) {
+        const y = R[j], d = T(y.s) - T(last.s); if (y.sec !== x.sec || d > L.reach[lv] || y.s > stop || y.s - x.s > [20, 28, 32][lv]) break;
+        if (d >= seg - 1e-6 && (y.m || !tune) && y.s % (lv === 2 ? 2 : 4) === 0) { if (bends.length >= most) { end = y.s; j++; break; } bends.push(y); last = y; end = y.hold ? y.s + y.hold : 0; }
+        else under.push(y);
+      }
+      if (!end && bends.length) end = bends.pop().s;                       // the last note of the run is where it is let go
+      while (bends.length && T(end) - T(bends[bends.length - 1].s) < seg - 1e-6) end = bends.pop().s;
+      if (!bends.length || end > stop) { i++; continue; }
+      const rest = under.filter(y => y.s < end); role.set(x, { bends, end, rest: new Set(rest) }); freeAt = end + 16; while (i < R.length && R[i].s <= end) i++;
+    } }
+
+    /* ---- lanes and hands ---- */
+    const H = [{ l: 1, t: -9, till: -9, lo: 0, hi: 0 }, { l: 3, t: -9, till: -9, lo: 4, hi: 4 }], laneT = [-9, -9, -9, -9, -9], use = [0, 0, 0, 0, 0]; let ph = 1, pm = 0, pl = 2, pt = -9, sec = null, turn = 1, chordAt = -9, swipeAt = -9, until = -1, run = null;
+    const put = (n, h) => { const e = n.end || n.at, last = n.way ? n.way[n.way.length - 1].lane : n.lane; H[h].l = last; H[h].t = e + (n.end ? L.rest[lv] : 0) + (n.dir ? L.after[lv] : 0) - L.hand[lv]; H[h].till = n.end || -9; for (const w of n.way || [n]) { laneT[w.lane] = Math.max(laneT[w.lane], e); use[w.lane]++; } if (n.dir) laneT[n.lane + n.dir] = Math.max(laneT[n.lane + n.dir], e + .06); notes.push(n); return n; };
+    /* may hand h take lane l at time t? While the other hand holds a ribbon, stay clear of its lanes */
+    const ok = (h, l, t, gap) => { const me = H[h], o = H[1 - h]; if (l < 0 || l > 4 || (h ? l < 2 : l > 2)) return false; if (t - me.t < L.hand[lv] * (gap || 1) - 1e-6 || t - laneT[l] < (gap ? .2 : L.lane[lv]) - 1e-6 || t < me.till + .05) return false; return !(o.till > t - .25 && (h ? l <= o.hi : l >= o.lo)); };
+    for (let k = 0; k < R.length; k++) {
+      const x = R[k], t = T(x.s), in_ = run && x.s <= run.end; if (x.s > stop) break; if (in_ && !run.rest.has(x)) continue; if (in_ && (lv === 0 || t - T(run.s) < .2 || T(run.end) - t < .2)) continue;
+      if (x.sec !== sec) { sec = x.sec; turn = DN.rng(seed + sec.kind)() < .5 ? 1 : -1; }
+      const g = t - pt, rb = role.get(x);
+      if (rb) {                                                             // ---- a ribbon: it bends the way the tune goes ----
+        const up = height(x); let h = up > 2.2 ? 1 : up < 1.8 ? 0 : 1 - ph; if (!ok(h, h ? 3 : 1, t)) h = 1 - h; let l = h ? 2 + Math.round(up / 4 * 2) : Math.round(up / 4 * 2); if (!ok(h, l, t)) l = [1, 3][h]; if (!ok(h, l, t)) l = h * 4; if (ok(h, l, t)) {
+          const lo = h ? 2 : 0, hi = h ? 4 : 2, way = [{ at: t, lane: l }]; let m = x.m, d = turn;
+          rb.bends.forEach(y => { const s = Math.sign(y.m - m) || -d; m = y.m; let st = lv === 2 && r() < .22 ? 2 : 1, n = l + s * st; if (n < lo || n > hi) { n = l + s; } if (n < lo || n > hi) n = l - s; d = Math.sign(n - l); l = n; way.push({ at: T(y.s), lane: l }); });
+          const n = put({ i: 0, lane: way[0].lane, at: t, end: T(rb.end), way }, h), ls = way.map(w => w.lane); H[h].lo = Math.min(...ls); H[h].hi = Math.max(...ls); run = { s: x.s, end: rb.end, rest: rb.rest }; ph = h; pl = l; pm = m; pt = n.end; until = n.end; continue;
+        }
+      }
+      const want = x.m ? height(x) : x.k && !x.sn ? 1 : x.sn ? 3 : x.s % 8 < 4 ? 2 - turn : 2 + turn; let best = -1, bh = 0, bc = 1e9; const low = Math.min(...use);
+      for (let l = 0; l < 5; l++) for (let h = 0; h < 2; h++) {
+        if (!ok(h, l, t)) continue; let cost = Math.abs(l - want) * .9 + (use[l] - low) * [.2, .13, .1][lv] + r() * .3 + (l === 2 ? .15 : 0);
+        if (h === ph) cost += g < .42 ? 1.7 : .45; if (l === pl) cost += x.m && x.m === pm ? .05 : .9; cost += Math.max(0, Math.abs(l - H[h].l) - 1) * .3;
+        if (x.m && pm) { const d = Math.sign(x.m - pm), e = Math.sign(l - pl); if (d && e !== d) cost += e ? 1.2 : .6; }
+        if (cost < bc) { bc = cost; best = l; bh = h; }
+      }
+      if (best < 0) continue; const n = { i: 0, lane: best, at: t };
+      if (x.hold && !in_) { n.end = T(x.s + x.hold); H[bh].lo = H[bh].hi = best; }
+      /* a swipe: on accents that have room after them */
+      const nx = R[k + 1], room = nx ? T(nx.s) - t : 9, place = x.s % 16 === 12 || x.s % 16 === 8 || x.sn && x.s % 4 === 0 || x.s % 32 === 28; let sw = 0;
+      if (!n.end && !in_ && !x.under && place && t - swipeAt > L.swipe[lv] && t - Math.max(...H.map(q => q.till)) > .1 && room >= L.after[lv] * .6 && t > 12 * 60 / song.bpm && r() < .62) { const out = bh ? 1 : -1, d = [out, -out].find(d => best + d >= 0 && best + d < 5 && t - laneT[best + d] > .22); if (d) { n.dir = d; swipeAt = t; sw = d; } }
+      put(n, bh);
+      /* two at once on strong beats: the same place seen in a mirror, one for each hand */
+      const strong = x.s % 4 === 0 && !n.end && !in_ && !x.under && best !== 2 && t - chordAt >= L.chord[lv] && (lv === 1 ? x.e >= .6 && (x.s % 16 === 0 || x.acc || sw) : lv === 2 && x.e >= .5 && (x.acc || x.sn || sw || x.k && x.m));
+      if (strong && ok(1 - bh, 4 - best, t) && (!sw || t - laneT[4 - best - sw] > .22)) { const m = { i: 0, lane: 4 - best, at: t }; if (sw && !(best === 1 && sw > 0) && !(best === 3 && sw < 0)) m.dir = -sw; else if (sw) { delete n.dir; swipeAt = -9; } m.mate = n; n.mate = m; put(m, 1 - bh); chordAt = t; }
+      if (x.m) pm = x.m; pl = best; ph = bh; pt = n.end || t;
+    }
+    notes.sort((a, b) => a.at - b.at || a.lane - b.lane).forEach((n, i) => { n.i = i; }); for (const n of notes) if (n.mate) { n.two = n.mate.i; } for (const n of notes) delete n.mate;
+    if (mod.mirror) for (const n of notes) { n.lane = 4 - n.lane; if (n.dir) n.dir = -n.dir; if (n.way) for (const w of n.way) w.lane = 4 - w.lane; }
+    c.notes = notes; c.pre = L.pre[lv] / (mod.fast || 1);                    // seconds from the dancer to the line at normal speed
   };
 })();
 /* ==== src/core/20-chart.js ==== */
@@ -364,12 +466,14 @@
 (function () {
   'use strict';
   const DN = globalThis.DN, C = DN.Chart = DN.Chart || {};
-  C.MODES = ['classic', 'fall', 'bubble'];
+  C.MODES = ['classic', 'fall', 'bubble', 'star'];
   /* limits per difficulty; the tests hold every chart to them */
   C.LIMITS = {
     classic: { rate: [1.8, 3.2, 4.6], lo: [2, 4, 5], hi: [6, 8, 10], two: [120, 160, 999] },          // keys a second; keys in a row; from this bpm on a round lasts two bars
-    fall: { avg: [[1.4, 2.4], [2.4, 4.2], [3.8, 7]], peak: [4, 7, 11], gap: [.32, .17, .1], hand: [.3, .24, .18], lane: [.45, .32, .24] }, // notes a second for song.lv 1..10; most in any one second; shortest gaps between notes, for one hand, in one lane
-    bubble: { avg: [[1, 1.7], [1.6, 2.8], [2.3, 4]], peak: [3, 5, 7], gap: [.42, .24, .17] },
+    fall: { avg: [[1.2, 2.1], [2, 3.6], [3.8, 7]], peak: [4, 6, 11], gap: [.32, .17, .1], hand: [.3, .24, .18], lane: [.45, .32, .24] }, // notes a second for song.lv 1..10; most in any one second; shortest gaps between notes, for one hand, in one lane
+    bubble: { avg: [[.8, 1.3], [1.2, 2.1], [1.9, 3.2]], peak: [2, 4, 6], gap: [.55, .32, .2] },
+    /* seg: shortest time between two bends; bends: most in one ribbon; reach: longest time between two; rest, after: free time for the hand after a hold, after a swipe; ribbon: share of the places that take one; swipe, chord: seconds between two of them */
+    star: { avg: [[1.1, 1.8], [1.9, 3.3], [3, 5.2]], peak: [3, 6, 9], gap: [.38, .2, .125], hand: [.38, .27, .2], lane: [.45, .32, .24], seg: [.56, .44, .34], bends: [1, 2, 4], reach: [1.3, 1.3, 1.1], rest: [.5, .34, .24], after: [.5, .36, .26], ribbon: [.42, .55, .6], swipe: [2.4, 1.5, 1], chord: [99, 1.5, .55], pre: [2, 1.65, 1.35] },
   };
   C.at = (n, t) => {                                    // where the ball of a slide is at time t -> [x, y] (a fresh pair only for slides)
     if (!n.path) return [n.x, n.y]; const p = n.path, k = DN.clamp((t - n.at) / (n.end - n.at), 0, 1) * (p.length - 1), i = Math.min(p.length - 2, k | 0), f = k - i;
@@ -381,7 +485,7 @@
     o = o || {}; const mod = o.mod || {}, seed = (o.seed === undefined ? song.id : o.seed) + '|' + mode + '|' + lv;
     const c = { mode, lv, song, mod, spb: 60 / song.bpm };
     if (mode === 'classic') { c.rounds = classic(song, lv, seed, mod); c.total = c.rounds.length; }
-    else { (mode === 'fall' ? C.fall : C.bubble)(c, seed, o); c.total = c.notes.length + c.notes.filter(n => n.end).length; }   // a long note is judged twice: its start and its end
+    else { ({ fall: C.fall, bubble: C.bubble, star: C.star })[mode](c, seed, o); c.total = c.notes.reduce((a, n) => a + C.parts(n), 0); }   // a long note is judged twice: its start and its end; a ribbon also at every bend
     return c;
   };
 
@@ -419,11 +523,11 @@
       bar.sort((x, y) => x.s - y.s); for (const c of bar) out.push(c); if (bar.length) last = bar[bar.length - 1].s;
     }
     /* long notes: from held melody notes, not too many */
-    const min = [.5, .42, .4][lv] - 1e-6, low = 4, res = []; let until = -1;
+    const min = (cfg.min || [.5, .42, .4][lv]) - 1e-6, low = 4, res = []; let until = -1;
     for (const c of out) {
       if (c.s < until) { if (cfg.under && cfg.under(c, until)) { c.hold = 0; c.under = 1; res.push(c); } continue; }
       const nx = at(G.m, c.s + c.hold), len = Math.min(nx >= 'a' && nx <= 'z' ? c.hold - 1 : c.hold, [16, 16, 24][lv], N - 16 - c.s);   // it ends before the next melody note
-      if (c.m && len >= low && T(c.s + len) - T(c.s) >= min && sinceHold >= (len >= 8 ? 2 : cfg.apart)) { c.hold = len; sinceHold = 0; until = c.s + len + cfg.rest; }
+      if (c.m && len >= low && T(c.s + len) - T(c.s) >= min && sinceHold >= (len >= 8 ? cfg.long || 2 : cfg.apart)) { c.hold = len; sinceHold = 0; until = c.s + len + cfg.rest; }
       else { c.hold = 0; sinceHold++; }
       res.push(c);
     }
@@ -489,39 +593,41 @@
 (function () {
   'use strict';
   const DN = globalThis.DN, J = ['perfect', 'great', 'good', 'bad', 'miss'], PTS = [1, .7, .4, .15, 0], ACC = [1, .8, .5, .2, 0], HEAT = [1, .6, .25, -.5, -1];
-  const WIN = [[.055, .1, .14, .18], [.05, .09, .13, .17], [.045, .085, .12, .16]], EASY = [.075, .125, .165, .2], LATE = .04;   // LATE: a miss is called this much after the last window, so that a touch reported a little late still counts
-  DN.JUDGE = J; DN.WINDOWS = WIN; DN.GRADES = ['SSS', 'SS', 'S', 'A', 'B', 'C', 'D'];
+  const WIN = [[.055, .1, .14, .18], [.05, .09, .13, .17], [.045, .085, .12, .16]], EASY = [.075, .125, .165, .2], LATE = .04, SLIP = .2, ROUND = .22,
+    /* the quick modes are kinder than classic, where only one press in a bar has to be exact; in bubble the hand has to aim as well */
+    OF = { fall: [[.065, .115, .155, .19], [.055, .1, .14, .18], [.045, .085, .12, .16]], bubble: [[.075, .13, .17, .21], [.07, .12, .16, .2], [.06, .105, .145, .185]], star: [[.07, .12, .16, .2], [.06, .105, .145, .185], [.048, .088, .125, .165]] };   // SLIP: a finger that lost a long note may come back within this time. ROUND: following a slide this much ahead or behind is right. LATE: a miss is called this much after the last window, so that a touch reported a little late still counts
+  DN.JUDGE = J; DN.WINDOWS = WIN; DN.windows = (mode, lv) => (OF[mode] || WIN)[lv]; DN.GRADES = ['SSS', 'SS', 'S', 'A', 'B', 'C', 'D'];
   DN.grade = (acc, full) => acc >= .97 && full ? 'SSS' : acc >= .94 ? 'SS' : acc >= .88 ? 'S' : acc >= .78 ? 'A' : acc >= .65 ? 'B' : acc >= .5 ? 'C' : 'D';
 
   DN.Judge = class {
     constructor(chart, o) {
-      o = o || {}; this.chart = chart; this.onEvent = o.onEvent || null; this.win = o.assist ? EASY : WIN[chart.lv]; this.canFail = !!o.fail && !o.assist; this.reach = o.assist ? 1.2 : 1;
+      o = o || {}; this.chart = chart; this.onEvent = o.onEvent || null; this.win = DN.windows(chart.mode, chart.lv); if (o.assist) this.win = this.win.map((v, i) => Math.max(v, EASY[i])); this.canFail = !!o.fail && !o.assist; this.reach = o.assist ? 1.2 : 1;
       this.classic = chart.mode === 'classic'; const it = this.items = this.classic ? chart.rounds : chart.notes, N = chart.total;
       this.st = new Uint8Array(it.length);              // per note or round: 0 waiting, 1 its long part is running, 2 hit, 3 missed
       this.on = new Uint8Array(it.length);              // long notes: 1 while they are held / the finger is on the ball
       this.j = new Int8Array(it.length).fill(-1);       // the judgement (0..4) of the start
       let W = 0, WC = 0, n = 0; const K = this.K = Math.min(30, Math.max(4, Math.round(N / 5))), w = this.w = it.map(x => this.classic ? x.n * (x.fin ? 1.5 : 1) : 1);
-      it.forEach((x, i) => { for (let k = x.end ? 2 : 1; k; k--) { W += w[i]; WC += w[i] * Math.min(1, ++n / K); } }); this.W = W || 1; this.WC = WC || 1;
-      this.t = -1e9; this.miss = 0; this.live = []; this.fing = []; this.raw = 0; this.ac = 0; this.trackT = -1e9; this.gain = 1 / Math.max(6, N * .11); this.hurt = this.classic ? .125 : .05;
+      it.forEach((x, i) => { for (let k = DN.Chart.parts(x); k; k--) { W += w[i]; WC += w[i] * Math.min(1, ++n / K); } }); this.W = W || 1; this.WC = WC || 1;
+      this.t = -1e9; this.miss = 0; this.live = []; this.fing = []; this.arm = []; this.star = chart.mode === 'star'; this.raw = 0; this.ac = 0; this.trackT = -1e9; this.gain = 1 / Math.max(6, N * .11); this.hurt = this.classic ? .125 : .05;
       this.feverLen = (chart.song.bpm >= 110 ? 16 : 8) * 60 / chart.song.bpm;
-      this.lanes = chart.mode === 'fall' ? [0, 1, 2, 3].map(l => ({ a: it.filter(x => x.lane === l), p: 0, hold: -1 })) : null;
+      this.lanes = chart.mode === 'fall' ? [0, 1, 2, 3].map(l => ({ a: it.filter(x => x.lane === l), p: 0, hold: -1, slip: -1 })) : null;
       this.state = { score: 0, combo: 0, best: 0, px: 0, bestPx: 0, counts: { perfect: 0, great: 0, good: 0, bad: 0, miss: 0 }, judged: 0, total: N, acc: 1, life: 1, dead: false, heat: 0, fever: false, feverEnd: 0, fevers: 0, mult: 1, last: '',
         round: -1, typed: 0, ready: false, wrong: 0, fins: 0, finPerfect: 0, ended: false };
     }
     emit(e) { if (this.onEvent) this.onEvent(e); }
     /* one judgement: k 0..4, delta = pressed too late (+) or too early (-) in seconds, long = the end of a long note */
-    give(i, k, delta, long, t) {
+    give(i, k, delta, long, t, bend) {                    // bend: number of the bend of a ribbon (mode star)
       const s = this.state, it = this.items[i], w = this.w[i], hit = k < 3;
       s.combo = hit ? s.combo + 1 : 0; if (s.combo > s.best) s.best = s.combo; s.px = k === 0 ? s.px + 1 : 0; if (s.px > s.bestPx) s.bestPx = s.px;
       const step = this.classic ? s.px - 1 : Math.floor(s.px / 10); s.mult = 1 + .05 * DN.clamp(step, 0, 10);
       const base = 9e5 * w / this.W * PTS[k] + 1e5 * w / this.WC * PTS[k] * Math.min(1, s.combo / this.K), was = s.score; this.raw += base * s.mult * (s.fever ? 2 : 1); s.score = Math.round(this.raw);
       s.counts[J[k]]++; s.judged++; this.ac += ACC[k]; s.acc = this.ac / s.judged; s.last = J[k];
       if (it.fin) { s.fins++; if (k === 0) s.finPerfect++; }
-      if (!long) { this.j[i] = k; if (!it.end) this.st[i] = k === 4 ? 3 : 2; else if (k === 4) this.st[i] = 3; }
+      if (bend) ; else if (!long) { this.j[i] = k; if (!it.end) this.st[i] = k === 4 ? 3 : 2; else if (k === 4) this.st[i] = 3; }
       else if (this.st[i] !== 3) this.st[i] = k === 4 ? 3 : 2;
       s.life = DN.clamp(s.life + (k === 4 ? -this.hurt : k === 3 ? -this.hurt / 2 : k === 0 ? this.hurt / 5 : k === 1 ? this.hurt / 8 : 0), 0, 1);
       const e = { type: 'judge', j: J[k], i, delta: delta || 0, combo: s.combo, px: s.px, add: s.score - was, score: s.score };
-      if (long) e.long = true; if (it.fin) e.fin = true; if (this.classic) e.n = it.n; else if (it.lane !== undefined) e.lane = it.lane; else { const p = long ? it.path[it.path.length - 1] : null; e.x = p ? p[0] : it.x; e.y = p ? p[1] : it.y; }
+      if (long) e.long = true; if (it.fin) e.fin = true; if (this.classic) e.n = it.n; else if (it.lane !== undefined) { e.lane = bend ? it.way[bend].lane : long && it.way ? it.way[it.way.length - 1].lane : it.lane; if (bend) e.bend = bend; } else { const p = long ? it.path[it.path.length - 1] : null; e.x = p ? p[0] : it.x; e.y = p ? p[1] : it.y; }
       this.emit(e);
       if (!s.fever) { s.heat = DN.clamp(s.heat + HEAT[k] * this.gain, 0, 1); if (s.heat >= .999 && s.judged < s.total) { s.fever = true; s.fevers++; s.heat = 1; s.feverEnd = t + this.feverLen; this.emit({ type: 'fever', on: true }); } }
       if (s.life <= 0 && !s.dead && this.canFail) { s.dead = true; this.emit({ type: 'fail' }); }
@@ -539,16 +645,19 @@
           break;
         }
       } else {
-        if (this.live.length) this.holds(t);
-        while (this.miss < it.length && t > it[this.miss].at + lim) { const i = this.miss++; if (!this.st[i]) this.lost(i); }
+        if (this.star) DN.StarRules.update(this, t); else if (this.live.length) this.holds(t);
+        while (this.miss < it.length && t > it[this.miss].at + lim) { const i = this.miss++; if (!this.st[i]) this.lost(i); } if (this.live.length) this.holds(t);
       }
       if (!s.ended && s.judged >= s.total && t > (this.last || (this.last = Math.max(0, ...it.map(n => n.end || n.at)))) + .3) { s.ended = true; if (s.fever) { s.fever = false; s.heat = 0; this.emit({ type: 'fever', on: false }); } this.emit({ type: 'end' }); }
     }
-    lost(i) { const n = this.items[i], t = n.at + this.win[3]; this.give(i, 4, this.win[3], false, t); if (n.end) this.give(i, 4, 0, true, t); }   // a long note that was never caught counts as two misses
+    /* a long note that was never caught counts as two misses; the ball of a slide can still be caught on the way, then the second judgement is for the part that was followed */
+    lost(i) { if (this.star) return DN.StarRules.lost(this, i); const n = this.items[i], t = n.at + this.win[3]; this.give(i, 4, this.win[3], false, t); if (n.path) { this.st[i] = 1; this.live.push({ i, t, good: 0, away: 9 }); } else if (n.end) this.give(i, 4, 0, true, t); }
+    /* fall, by touch: a finger on the edge of lane a means its neighbour b when only b has a note now */
+    pick(a, b, t) { const L = this.lanes, w = this.win, near = (l, r) => { const q = L[l]; if (q.slip >= 0) return true; if (q.hold >= 0) return false; for (let i = q.p; i < q.a.length && q.a[i].at - t <= r; i++) if (!this.st[q.a[i].i] && t - q.a[i].at <= r) return true; return false; }; return L && b >= 0 && b < 4 && !near(a, w[3]) && near(b, w[2]) ? b : a; }
     /* a key: 0..3, or 'ok' to confirm in classic */
     press(key, t) {
-      this.update(t); if (this.classic) return this.type(key, t);
-      const L = this.lanes && this.lanes[key]; if (!L || L.hold >= 0) return; const w = this.win; while (L.p < L.a.length && this.st[L.a[L.p].i]) L.p++;
+      this.update(t); if (this.classic) return this.type(key, t); if (this.star) return DN.StarRules.press(this, key, t);
+      const L = this.lanes && this.lanes[key]; if (!L || L.hold >= 0) return; if (L.slip >= 0) { const h = this.live.find(h => h.i === L.slip); L.hold = L.slip; L.slip = -1; h.off = 0; this.on[h.i] = 1; this.emit({ type: 'hold', i: h.i, on: true }); return; } const w = this.win; while (L.p < L.a.length && this.st[L.a[L.p].i]) L.p++;
       let n = L.a[L.p]; if (!n || Math.abs(t - n.at) > w[3]) return;
       const m = L.a[L.p + 1]; if (m && !this.st[m.i] && t - n.at > w[2] && Math.abs(t - m.at) < t - n.at && m.at - t <= w[3]) { this.lost(n.i); n = m; }   // clearly meant for the next note of the lane
       this.hit(n, t); if (n.end) { L.hold = n.i; }
@@ -558,32 +667,36 @@
       this.give(n.i, this.level(d), d, false, t); if (n.end) this.emit({ type: 'hold', i: n.i, on: true });
     }
     release(key, t) {
-      this.update(t); const L = this.lanes && this.lanes[key]; if (!L || L.hold < 0) return; const i = L.hold, n = this.items[i], early = n.end - t, w = this.win; L.hold = -1; if (this.st[i] !== 1) return;
-      this.finish(i, early <= w[1] + .04 ? 0 : early <= w[3] + .05 ? 1 : early <= (n.end - n.at) * .4 ? 2 : early <= (n.end - n.at) * .75 ? 3 : 4, -Math.max(0, early), t);
+      this.update(t); if (this.star) return DN.StarRules.release(this, key, t); const L = this.lanes && this.lanes[key]; if (!L || L.hold < 0) return; const i = L.hold, n = this.items[i]; L.hold = -1; if (this.st[i] !== 1) return;
+      if (n.end - t <= this.win[1] + .04) return this.let(i, t, t); const h = this.live.find(h => h.i === i); L.slip = i; h.off = t; this.on[i] = 0; this.emit({ type: 'hold', i, on: false });   // too early: wait a moment, the finger may have slipped
     }
+    /* a long note was let go at time `off` */
+    let(i, off, t) { const n = this.items[i], early = n.end - off, w = this.win; this.finish(i, early <= w[1] + .04 ? 0 : early <= w[3] + .05 ? 1 : early <= (n.end - n.at) * .4 ? 2 : early <= (n.end - n.at) * .75 ? 3 : 4, -Math.max(0, early), t); }
     finish(i, k, d, t) { const a = this.live, q = a.findIndex(h => h.i === i); if (q >= 0) { a[q] = a[a.length - 1]; a.pop(); } this.on[i] = 0; this.st[i] = k === 4 ? 3 : 2; this.emit({ type: 'hold', i, on: false }); this.give(i, k, d, true, t); }
     holds(t) {
+      if (this.star) return DN.StarRules.holds(this, t);
       for (let q = this.live.length - 1; q >= 0; q--) {
         const h = this.live[q], n = this.items[h.i];
-        if (this.lanes) { if (t >= n.end) { const L = this.lanes[n.lane]; if (L.hold === h.i) L.hold = -1; this.finish(h.i, 0, 0, n.end); } continue; }   // held to the end; letting go later costs nothing
+        if (this.lanes) { if (h.off) { const e = Math.min(h.off + SLIP, n.end); if (t >= e) { const L = this.lanes[n.lane]; if (L.slip === h.i) L.slip = -1; this.let(h.i, h.off, e); } continue; } if (t >= n.end) { const L = this.lanes[n.lane]; if (L.hold === h.i) L.hold = -1; this.finish(h.i, 0, 0, n.end); } continue; }   // held to the end; letting go later costs nothing
         const to = Math.min(t, n.end); while (h.t < to - 1e-6) { const d = Math.min(.03, to - h.t); h.t += d; const near = this.near(n, h.t); if (near) { h.away = 0; h.good += d; } else { h.away += d; if (h.away <= .12) h.good += d; } const on = near || h.away <= .12 ? 1 : 0; if (on !== this.on[h.i]) { this.on[h.i] = on; this.emit({ type: 'hold', i: h.i, on: !!on }); } }
-        if (t >= n.end) { const c = h.good / (n.end - n.at); this.finish(h.i, c >= .82 ? 0 : c >= .65 ? 1 : c >= .42 ? 2 : c >= .2 ? 3 : 4, 0, n.end); }
+        if (t >= n.end) { const c = h.good / (n.end - n.at); this.finish(h.i, c >= .7 ? 0 : c >= .5 ? 1 : c >= .3 ? 2 : c >= .12 ? 3 : 4, 0, n.end); }
       }
     }
+    /* is a finger near a place where the ball is, was a moment ago or will be in a moment? */
     near(n, t) {
-      const F = this.fing; if (!F.length) return false; const c = this.chart, p = n.path, k = DN.clamp((t - n.at) / (n.end - n.at), 0, 1) * (p.length - 1), a = Math.min(p.length - 2, k | 0), f = k - a, x = p[a][0] + (p[a + 1][0] - p[a][0]) * f, y = p[a][1] + (p[a + 1][1] - p[a][1]) * f;
-      for (let i = 0; i < F.length; i++) { const g = F[i]; if (g.auto === n.i) return true; const dx = (g.x - x) * c.sx, dy = (g.y - y) * c.sy; if (dx * dx + dy * dy <= c.ball * c.ball) return true; }
+      const F = this.fing; if (!F.length) return false; const c = this.chart, p = n.path, R = (c.ball * this.reach) ** 2, at = u => DN.clamp((u - n.at) / (n.end - n.at), 0, 1) * (p.length - 1), a = at(t - ROUND), b = at(t + ROUND), N = Math.max(1, Math.ceil((b - a) * 1.5));
+      for (const g of F) { if (g.auto === n.i) return true; for (let j = 0; j <= N; j++) { const k = a + (b - a) * j / N, i = Math.min(p.length - 2, k | 0), f = k - i, dx = (g.x - p[i][0] - (p[i + 1][0] - p[i][0]) * f) * c.sx, dy = (g.y - p[i][1] - (p[i + 1][1] - p[i][1]) * f) * c.sy; if (dx * dx + dy * dy <= R) return true; } }
       return false;
     }
     /* bubble: fingers (id) at x, y 0..1 of the field; a mouse or a key at the place of the mouse works the same way. Returns the number of the circle that was hit, or -1 */
     down(id, x, y, t) {
-      this.update(t); this.up(id, t); this.fing.push({ id, x, y, auto: -1 }); if (this.classic || this.lanes) return -1; const c = this.chart, N = this.items, w = this.win, R = c.hit * this.reach; let a = null, b = null;
+      this.update(t); this.up(id, t); if (this.star) return DN.StarRules.down(this, id, x, t); this.fing.push({ id, x, y, auto: -1 }); if (this.classic || this.lanes) return -1; const c = this.chart, N = this.items, w = this.win, R = c.hit * this.reach; let a = null, b = null;
       for (let i = this.miss; i < N.length && N[i].at - t <= w[3]; i++) { if (this.st[i] || t - N[i].at > w[3]) continue; const dx = (N[i].x - x) * c.sx, dy = (N[i].y - y) * c.sy; if (dx * dx + dy * dy > R * R) continue; if (!a) a = N[i]; else { b = N[i]; break; } }
       if (!a) return -1; if (b && t - a.at > w[2] && Math.abs(t - b.at) < t - a.at) { this.lost(a.i); a = b; }
       this.hit(a, t); return a.i;
     }
-    move(id, x, y, t) { this.update(t); for (const f of this.fing) if (f.id === id) { f.x = x; f.y = y; } }
-    up(id, t) { this.update(t); const F = this.fing; for (let i = F.length - 1; i >= 0; i--) if (F[i].id === id) F.splice(i, 1); }
+    move(id, x, y, t) { this.update(t); if (this.star) return DN.StarRules.move(this, id, x, t); for (const f of this.fing) if (f.id === id) { f.x = x; f.y = y; } }
+    up(id, t) { this.update(t); if (this.star) DN.StarRules.up(this, id, t); const F = this.fing; for (let i = F.length - 1; i >= 0; i--) if (F[i].id === id) F.splice(i, 1); }
     /* classic: arrows, then 'ok' */
     type(key, t) {
       const s = this.state, i = s.round, r = i >= 0 ? this.items[i] : null; if (!r || this.st[i] || t < r.show) return;
@@ -598,6 +711,58 @@
   };
   DN.resultOf = (s, ac, c) => { const acc = s.total ? ac / s.total : 0, done = s.judged >= s.total, full = done && !s.counts.miss && !s.counts.bad;
     return { score: s.score, acc, counts: Object.assign({}, s.counts), best: s.best, px: s.bestPx, full, all: done && s.counts.perfect === s.total, grade: DN.grade(acc, full), total: s.total, judged: s.judged, fins: s.fins, finPerfect: s.finPerfect, finTotal: c.rounds ? c.rounds.filter(r => r.fin).length : 0, fevers: s.fevers, wrong: s.wrong, dead: s.dead, mode: c.mode, lv: c.lv, song: c.song.id }; };
+})();
+/* ==== src/core/26-judge-star.js ==== */
+/* The referee's rules for the mode "star". A finger is at a place x on the line (0..4, also between the points); keys are fingers too (id 'k0'..'k4').
+   Tap: put a finger down near the point. Swipe: put it down and move it to the side the arrow shows (or with keys: press the next point too); without the move it still counts, but at most GOOD.
+   Hold and ribbon: stay near the point where the ribbon is; any finger will do, and changing fingers is fine. A bend is judged by when a finger reaches the new point. */
+(function () {
+  'use strict';
+  const DN = globalThis.DN, REACH = .64, SWIPE = .27, WAIT = .32, SLIP = .16;
+  const BEND = [.11, .18, .28];                                             // seconds after the bend: perfect, great, good
+  const S = DN.StarRules = { REACH, SWIPE };
+  const near = (J, lane, i) => { for (const f of J.fing) if (f.auto === i || Math.abs(f.x - lane) <= REACH * J.reach) return true; return false; };
+  S.lost = (J, i) => { const n = J.items[i], t = n.at + J.win[3]; J.give(i, 4, J.win[3], false, t); if (n.end) { J.st[i] = 1; J.on[i] = 0; J.live.push({ i, t: Math.max(t, n.at), good: 0, away: 9, k: 1 }); J.emit({ type: 'hold', i, on: false }); } };   // the rest of a hold can still be caught
+  S.press = (J, key, t) => S.down(J, 'k' + key, key, t);
+  S.release = (J, key, t) => J.up('k' + key, t);
+  S.down = (J, id, x, t) => {
+    const F = J.fing, N = J.items, w = J.win, f = { id, x, auto: -1, x0: x, hx: x, ht: t }; F.push(f); let used = false;
+    /* with keys the second key finishes the swipe */
+    for (const a of J.arm) if (!a.done && Math.abs(x - N[a.i].lane - N[a.i].dir) < .5 && a.id !== id) { S.swiped(J, a, t); used = true; break; }
+    const first = {}; for (let i = J.miss; i < N.length && N[i].at - t <= w[3]; i++) { const n = N[i]; if (J.st[i] || t - n.at > w[3] || Math.abs(n.lane - x) > REACH * J.reach) continue; const a = first[n.lane]; if (!a) first[n.lane] = [n]; else if (a.length < 2) a.push(n); }
+    let best = null, bc = 9; for (const l in first) { const [a, b] = first[l]; let n = a; if (b && t - a.at > w[2] && Math.abs(t - b.at) < t - a.at) n = b; const c = Math.abs(t - n.at) + Math.abs(n.lane - x) * .22; if (c < bc) { bc = c; best = n; } }
+    if (!best || used && Math.abs(t - best.at) > w[0]) return -1;
+    for (const l in first) if (first[l][1] === best) S.lost(J, first[l][0].i);
+    const d = t - best.at, i = best.i;
+    if (best.dir) { J.st[i] = 1; J.arm.push({ i, id, t, d, x }); J.emit({ type: 'arm', i }); }
+    else { if (best.end) { J.st[i] = 1; J.on[i] = 1; J.live.push({ i, t: Math.max(t, best.at), good: Math.max(0, d < w[1] ? d : 0), away: 0, k: 1 }); } J.give(i, J.level(d), d, false, t); if (best.end) J.emit({ type: 'hold', i, on: true }); }
+    return i;
+  };
+  S.swiped = (J, a, t) => { a.done = 1; J.give(a.i, J.level(a.d), a.d, false, t); };
+  S.move = (J, id, x, t) => {
+    const f = J.fing.find(f => f.id === id); if (!f) return; const w = J.win; f.x = x;
+    const a = J.arm.find(a => a.id === id && !a.done); if (a) { if ((x - a.x) * J.items[a.i].dir >= SWIPE) S.swiped(J, a, t); f.hx = x; f.ht = t; return; }
+    /* a finger that is down already may swipe through a note as well */
+    if (Math.abs(x - f.hx) >= SWIPE) { const dir = Math.sign(x - f.hx), N = J.items; for (let i = J.miss; i < N.length && N[i].at - t <= w[2]; i++) { const n = N[i]; if (J.st[i] || n.dir !== dir || t - n.at > w[3] || Math.abs(n.lane - f.hx) > REACH * J.reach) continue; J.give(i, J.level(t - n.at), t - n.at, false, t); break; } f.hx = x; f.ht = t; }
+    else if (t - f.ht > .12) { f.hx = x; f.ht = t; }
+  };
+  S.up = (J, id, t) => { for (const a of J.arm) if (a.id === id && !a.done && a.id[0] !== 'k') { a.done = 1; J.give(a.i, Math.max(2, J.level(a.d)), a.d, false, t); } };
+  /* swipes that never came */
+  S.update = (J, t) => { const A = J.arm; for (let q = A.length - 1; q >= 0; q--) { const a = A[q]; if (!a.done && t > a.t + WAIT) { a.done = 1; J.give(a.i, Math.max(2, J.level(a.d)), a.d, false, a.t + WAIT); } if (a.done) A.splice(A.indexOf(a), 1); } S.holds(J, t); };
+  S.holds = (J, t) => {
+    for (let q = J.live.length - 1; q >= 0; q--) {
+      const h = J.live[q]; if (!h) continue; const n = J.items[h.i], W = n.way, to = Math.min(t, n.end);
+      while (h.t < to - 1e-6) {
+        const d = Math.min(.02, to - h.t); h.t += d; const T = h.t;
+        /* where the ribbon is now, and for a moment around a bend also the point before or after it */
+        let on = false; if (!W) on = near(J, n.lane, h.i); else for (let k = 0; k < W.length && !on; k++) if (T >= W[k].at - .3 && (k + 1 === W.length || T <= W[k + 1].at + .22)) on = near(J, W[k].lane, h.i);
+        if (on) { h.away = 0; h.good += d; } else { h.away += d; if (h.away <= SLIP) h.good += d; }
+        const o = on || h.away <= SLIP ? 1 : 0; if (o !== J.on[h.i]) { J.on[h.i] = o; J.emit({ type: 'hold', i: h.i, on: !!o }); }
+        while (W && h.k < W.length) { const b = W[h.k], e = T - b.at; if (e < -.1) break; if (near(J, b.lane, h.i)) J.give(h.i, e <= BEND[0] ? 0 : e <= BEND[1] ? 1 : 2, Math.max(0, e), false, T, h.k++); else if (e > BEND[2]) J.give(h.i, 4, e, false, T, h.k++); else break; }
+      }
+      if (t >= n.end) { while (W && h.k < W.length) J.give(h.i, 4, BEND[2], false, n.end, h.k++); const c = h.good / (n.end - n.at); J.finish(h.i, c >= .8 ? 0 : c >= .62 ? 1 : c >= .4 ? 2 : c >= .18 ? 3 : 4, 0, n.end); }
+    }
+  };
 })();
 /* ==== src/core/30-bot.js ==== */
 /* Bots: new DN.Bot(chart, skill 0..5, seed) plays the chart through a referee of its own, with the mistakes a person makes: a spread in time, a good or a bad spell, slips where the keys come fast.
@@ -622,11 +787,19 @@
         const f = spell(false), T = o.at - o.show, pace = o.n / T, load = pace / can, step = Math.min((T - .3) * (.66 + .1 * Math.min(1, load)) / o.n, 1 / can) * (.9 + .2 * r()); let t = o.show + .14 + .16 * r() * f, pos = 0, slip = Math.min(.13, ps * f * (1 + Math.max(0, load - .75) * 1.1));
         while (pos < o.n && t < o.at + .1) { const need = o.rev[pos] ? 3 - o.keys[pos] : o.keys[pos], red = o.rev[pos] ? 1.8 : 1; if (r() < slip * red) { add(t, 'k', (need + 1 + r.int(3)) % 4); if (chart.lv > 0) pos = 0; t += step * 1.2 + .06; slip *= .6; } else { add(t, 'k', need); pos++; t += step * (.85 + .3 * r()) * (o.rev[pos] ? 1.12 : 1); } }
         const d = bias + gauss() * sd * f; if (r() > pm * .35 * f) add(Math.max(t + .01, o.at + DN.clamp(d, -.17, .17)), 'k', 'ok'); if (pos < o.n) spell(true);
+      } else if (chart.mode === 'star') {                       // real fingers: down, along the bends, swipes to the side
+        const N = chart.notes; let back = 0;
+        for (let i = 0; i < N.length; i++) {
+          const n = N[i]; while (n.at - N[back].at > 1.2) back++; const load = ((i - back + 1) / 1.2 + (n.way || n.dir ? .5 : 0)) / can, f = spell(false) * (1 + Math.min(1, Math.max(0, load - .75)) * .45), p = Math.min(.5, pm * f * (1 + Math.min(1.6, Math.max(0, load - .75)) * 1.5));
+          if (r() < p) { spell(true); continue; } const t = n.at + DN.clamp(bias + gauss() * sd * f, -.168, .168), end = n.end || n.at; add(t, 's', n, n.lane); let low = t;
+          if (n.dir && r() > p * 1.5) add(t + .05 + r() * .06, 'v', n, n.lane + n.dir); if (n.way) for (let k = 1; k < n.way.length; k++) { low = Math.max(low + .02, n.way[k].at + (r() < p * 1.6 ? .34 : DN.clamp(gauss() * sd * f * 1.5, -.1, .27))); add(low, 'v', n, n.way[k].lane); }
+          const early = n.end && r() < .08 + pm * 2.2 ? r() * (end - n.at) * (.3 + pm * 3) : 0; add(Math.max(low + .12, early ? end - early : end + (n.end ? .04 : .07) + r() * .05), 'u', n);
+        }
       } else {
-        const N = chart.notes, bub = chart.mode === 'bubble'; let back = 0;
+        const N = chart.notes, bub = chart.mode === 'bubble', wide = DN.windows(chart.mode, chart.lv)[0] / DN.WINDOWS[chart.lv][0]; let back = 0;   // kinder windows do not make the computer better
         for (let i = 0; i < N.length; i++) {
           const n = N[i]; while (n.at - N[back].at > 1.2) back++; const pace = (i - back + 1) / 1.2 + (bub ? .6 : 0), load = pace / can, f = spell(false) * (1 + Math.min(1, Math.max(0, load - .75)) * .45), p = Math.min(.5, pm * f * (1 + Math.min(1.6, Math.max(0, load - .75)) * 1.5));
-          if (r() < p) { spell(true); continue; } const d = DN.clamp(bias + gauss() * sd * f, -.168, .168);
+          if (r() < p) { spell(true); continue; } const d = DN.clamp((bias + gauss() * sd * f) * wide, -.2, .2);
           add(n.at + d, bub ? 'd' : 'k', bub ? n : n.lane, 1);
           if (n.end) { const early = r() < .08 + pm * 2.2 ? r() * (n.end - n.at) * (.3 + pm * 3) : 0, e = Math.max(n.at + d + .05, early ? n.end - early : n.end + .04 + r() * .05); add(e, bub ? 'u' : 'r', bub ? n : n.lane); } else if (bub) add(n.at + d + .07, 'u', n);
         }
@@ -635,7 +808,7 @@
     }
     update(t) {
       const A = this.plan, J = this.judge;
-      while (this.p < A.length && A[this.p].t <= t) { const a = A[this.p++]; if (a.f === 'k') J.press(a.a, a.t); else if (a.f === 'r') J.release(a.a, a.t); else if (a.f === 'd') { J.down(a.a.i, a.a.x, a.a.y, a.t); const g = J.fing[J.fing.length - 1]; if (g) g.auto = a.a.i; } else J.up(a.a.i, a.t); }
+      while (this.p < A.length && A[this.p].t <= t) { const a = A[this.p++]; if (a.f === 'k') J.press(a.a, a.t); else if (a.f === 'r') J.release(a.a, a.t); else if (a.f === 's') J.down(a.a.i, a.b, 0, a.t); else if (a.f === 'v') J.move(a.a.i, a.b, 0, a.t); else if (a.f === 'd') { J.down(a.a.i, a.a.x, a.a.y, a.t); const g = J.fing[J.fing.length - 1]; if (g) g.auto = a.a.i; } else J.up(a.a.i, a.t); }
       J.update(t);
     }
     result() { return this.judge.result(); }
@@ -644,7 +817,7 @@
   DN.Bot.run = (chart, skill, seed) => { const b = new DN.Bot(chart, skill, seed), L = chart.rounds || chart.notes, z = L[L.length - 1]; b.update((z.end || z.at) + 2); return b.result(); };
 })();
 /* ==== src/core/32-stages.js ==== */
-/* The campaign: DN.CHAPTERS (6) and DN.STAGES (36, in order), goals and their words, coins and prices. */
+/* The campaign: DN.CHAPTERS (7) and DN.STAGES (42, in order; the star chapter came later, stands at the end of the lists so that saved stars keep their stages, and opens early), goals and their words, coins and prices. */
 (function () {
   'use strict';
   const DN = globalThis.DN, n2 = (zh, en) => ({ zh, en });
@@ -658,10 +831,10 @@
 
   DN.CHAPTERS = [
     { name: n2('街角', 'Street Corner'), need: 0 }, { name: n2('地铁站', 'Subway'), need: 8 }, { name: n2('天台', 'Rooftop'), need: 19 },
-    { name: n2('霓虹街', 'Neon Street'), need: 32 }, { name: n2('海边音乐节', 'Seaside Festival'), need: 46 }, { name: n2('总决赛', 'Grand Final'), need: 62 }];
+    { name: n2('霓虹街', 'Neon Street'), need: 32 }, { name: n2('海边音乐节', 'Seaside Festival'), need: 46 }, { name: n2('总决赛', 'Grand Final'), need: 62 }, { name: n2('天文馆', 'Planetarium'), need: 3, tag: n2('星', 'S') }];
   const FOE = { qi: [n2('小七', 'Seven'), 0], hao: [n2('阿浩', 'Hao'), 1], lin: [n2('琳达', 'Linda'), 2], kai: [n2('凯文', 'Kevin'), 3], mo: [n2('墨墨', 'Momo'), 4], ye: [n2('夜枭', 'Night Owl'), 5], xing: [n2('星野', 'Stella'), 2], lei: [n2('雷震', 'Thunder'), 3], king: [n2('舞王零', 'Zero'), 5] };
   /* name, song (0 easiest .. 1 hardest of the list), mode, lv, opponent and skill, mod, goals. combo / px / perfect are shares of the whole chart and become round numbers */
-  const c = 'classic', f = 'fall', b = 'bubble';
+  const c = 'classic', f = 'fall', b = 'bubble', s = 'star';
   const RAW = [[
     [n2('第一步', 'First Step'), 0, c, 0, 0, 0, 0, { clear: 1, combo: .2, fever: 1 }],
     [n2('踩住节拍', 'On the Beat'), .1, f, 0, 0, 0, 0, { clear: 1, combo: .15, grade: 'B' }],
@@ -698,7 +871,13 @@
     [n2('红色警报', 'Red Alert'), .85, c, 2, 'ye', 3.3, { rev: 1 }, { beat: 1, px: .12, wrong: 6 }],
     [n2('最后的考验', 'The Last Test'), .8, b, 2, 'mo', 3.5, { small: 1, fast: 1.15 }, { beat: 1, combo: .35, grade: 'S' }],
     [n2('决赛前夜', 'The Night Before'), .9, f, 2, 'lei', 3.7, { hidden: 1 }, { beat: 1, perfect: .75, grade: 'SS' }],
-    [n2('舞王', 'The Champion'), 1, c, 2, 'king', 4, 0, { beat: 1, fin: 'all', miss: 0 }]]];
+    [n2('舞王', 'The Champion'), 1, c, 2, 'king', 4, 0, { beat: 1, fin: 'all', miss: 0 }]], [
+    [n2('第一颗星', 'First Star'), .05, s, 0, 0, 0, 0, { clear: 1, combo: .15, grade: 'B' }],
+    [n2('按住光带', 'Hold the Light'), .25, s, 0, 'qi', .5, 0, { beat: 1, combo: .25, fever: 1 }],
+    [n2('流星雨', 'Meteor Shower'), .4, s, 0, 'hao', 1.1, { fast: 1.25 }, { beat: 1, px: .08, grade: 'A' }],
+    [n2('双子座', 'Gemini'), .3, s, 1, 'xing', 1.6, { mirror: 1 }, { beat: 1, combo: .25, miss: 8 }],
+    [n2('云层后面', 'Behind the Clouds'), .55, s, 1, 'ye', 2.2, { hidden: 1 }, { beat: 1, perfect: .5, grade: 'A' }],
+    [n2('银河', 'Milky Way'), .5, s, 2, 'xing', 2.7, 0, { beat: 1, combo: .25, grade: 'S' }]]];
 
   const nice = v => v >= 60 ? Math.round(v / 10) * 10 : v >= 18 ? Math.round(v / 5) * 5 : Math.max(3, Math.round(v));
   DN.stageChart = (s, aspect) => DN.Chart.make(s.song, s.mode, s.lv, { seed: s.id, mod: s.mod, aspect });
@@ -728,6 +907,7 @@
   };
   DN.stageCheck = (stage, r) => stage.goals.map(g => DN.goalMet(g, r));
   /* stars: { '1-1': 3, ... }. A chapter opens with enough stars, a stage when the one before has at least one */
+  DN.stageNo = s => { const c = DN.CHAPTERS[s.ch]; return c.tag ? DN.name(c.tag) + '-' + (s.n + 1) : s.id; };   // what the player reads
   DN.starSum = stars => { let n = 0; for (const s of DN.STAGES) n += stars[s.id] || 0; return n; };
   DN.stageOpen = (stage, stars) => DN.starSum(stars) >= DN.CHAPTERS[stage.ch].need && (stage.n === 0 || (stars[DN.STAGES[stage.i - 1].id] || 0) > 0);
 
@@ -1192,7 +1372,7 @@
     image(n) { return F.bin(n).then(b => createImageBitmap(new Blob([b]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).catch(() => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = F.url(n); }))); },
     drop(n) { delete got[n]; }, part() { return sum.all ? sum.now / sum.all : 0; } };
 })();
-DN.Files.ver = {"dancer-coco-card.webp":"776187e9","dancer-coco-face.webp":"bf7aadf4","dancer-coco-m.webp":"2b99b367","dancer-coco.bin":"b61b1f46","dancer-coco.webp":"84a1e348","dancer-kai-card.webp":"a12400f7","dancer-kai-face.webp":"c6333dee","dancer-kai-m.webp":"c9ddb2fd","dancer-kai.bin":"210aa896","dancer-kai.webp":"d82cbe8f","dancer-luna-card.webp":"69a829fe","dancer-luna-face.webp":"26c822ef","dancer-luna-m.webp":"6e3d61ce","dancer-luna.bin":"5c05e170","dancer-luna.webp":"ad46c895","dancer-mika-card.webp":"4fcee74e","dancer-mika-face.webp":"4af12894","dancer-mika-m.webp":"ee3f2a00","dancer-mika.bin":"a1aae24e","dancer-mika.webp":"027441d2","dancer-nova-card.webp":"5972a148","dancer-nova-face.webp":"c4ae954a","dancer-nova-m.webp":"76b5c370","dancer-nova.bin":"5e0c8fc3","dancer-nova.webp":"be54e53c","dancer-ren-card.webp":"405ca0d0","dancer-ren-face.webp":"17bcd76e","dancer-ren-m.webp":"279152bf","dancer-ren.bin":"886ec7f5","dancer-ren.webp":"c459019a","font-num.woff2":"36c9fa98","font-speed.woff2":"ff5ddcc3","moves.bin":"ea59dc0d","songs/ball.mp3":"91cfacb0","songs/blink.mp3":"d326e06d","songs/cloud.mp3":"e8c0177b","songs/heat.mp3":"9caaddb1","songs/lamp.mp3":"5fcbe49c","songs/lobby.mp3":"f993e0d3","songs/mart.mp3":"3c05f5ca","songs/over.mp3":"8f9b38df","songs/roof.mp3":"c002b2b3","ui-acc-bands.webp":"1c61206e","ui-acc-bow.webp":"32dbc0d9","ui-acc-cap.webp":"cda5c817","ui-acc-clip.webp":"081885aa","ui-acc-crown.webp":"9e39b3ab","ui-acc-halo.webp":"45f73ad5","ui-acc-phones.webp":"09811174","ui-acc-shades.webp":"1bc55c87","ui-acc-wings.webp":"16812778","ui-face-coco.webp":"936496a4","ui-face-kai.webp":"a794802b","ui-face-luna.webp":"e4c5cc93","ui-face-mika.webp":"91439dd6","ui-face-nova.webp":"cedfb3dc","ui-face-ren.webp":"9939ab3c","ui-scene-arena.webp":"70f4ec48","ui-scene-club.webp":"d83feab0","ui-scene-rooftop.webp":"b7013903","ui-scene-sunset.webp":"9d138348"}; DN.Files.size = {"dancer-coco-card.webp":20994,"dancer-coco-face.webp":11182,"dancer-coco-m.webp":1600,"dancer-coco.bin":474635,"dancer-coco.webp":95168,"dancer-kai-card.webp":24068,"dancer-kai-face.webp":9290,"dancer-kai-m.webp":3402,"dancer-kai.bin":467720,"dancer-kai.webp":104598,"dancer-luna-card.webp":22246,"dancer-luna-face.webp":10170,"dancer-luna-m.webp":1254,"dancer-luna.bin":459884,"dancer-luna.webp":102088,"dancer-mika-card.webp":26366,"dancer-mika-face.webp":13976,"dancer-mika-m.webp":3580,"dancer-mika.bin":504039,"dancer-mika.webp":139648,"dancer-nova-card.webp":23560,"dancer-nova-face.webp":11354,"dancer-nova-m.webp":4384,"dancer-nova.bin":462863,"dancer-nova.webp":135430,"dancer-ren-card.webp":23628,"dancer-ren-face.webp":9620,"dancer-ren-m.webp":2806,"dancer-ren.bin":474650,"dancer-ren.webp":104248,"font-num.woff2":8664,"font-speed.woff2":83976,"moves.bin":632928,"songs/ball.mp3":1480873,"songs/blink.mp3":1411492,"songs/cloud.mp3":1492158,"songs/heat.mp3":1489232,"songs/lamp.mp3":1489232,"songs/lobby.mp3":262732,"songs/mart.mp3":1526013,"songs/over.mp3":1489232,"songs/roof.mp3":1511802,"ui-acc-bands.webp":2182,"ui-acc-bow.webp":5038,"ui-acc-cap.webp":3272,"ui-acc-clip.webp":4252,"ui-acc-crown.webp":4998,"ui-acc-halo.webp":3334,"ui-acc-phones.webp":5604,"ui-acc-shades.webp":2230,"ui-acc-wings.webp":5630,"ui-face-coco.webp":11804,"ui-face-kai.webp":10736,"ui-face-luna.webp":12118,"ui-face-mika.webp":14308,"ui-face-nova.webp":13834,"ui-face-ren.webp":11900,"ui-scene-arena.webp":10600,"ui-scene-club.webp":11054,"ui-scene-rooftop.webp":10252,"ui-scene-sunset.webp":11122}; DN.NETV = "e3dfcbcc";
+DN.Files.ver = {"dancer-coco-card.webp":"776187e9","dancer-coco-face.webp":"bf7aadf4","dancer-coco-m.webp":"2b99b367","dancer-coco.bin":"b61b1f46","dancer-coco.webp":"84a1e348","dancer-kai-card.webp":"a12400f7","dancer-kai-face.webp":"c6333dee","dancer-kai-m.webp":"c9ddb2fd","dancer-kai.bin":"210aa896","dancer-kai.webp":"d82cbe8f","dancer-luna-card.webp":"69a829fe","dancer-luna-face.webp":"26c822ef","dancer-luna-m.webp":"6e3d61ce","dancer-luna.bin":"5c05e170","dancer-luna.webp":"ad46c895","dancer-mika-card.webp":"4fcee74e","dancer-mika-face.webp":"4af12894","dancer-mika-m.webp":"ee3f2a00","dancer-mika.bin":"a1aae24e","dancer-mika.webp":"027441d2","dancer-nova-card.webp":"5972a148","dancer-nova-face.webp":"c4ae954a","dancer-nova-m.webp":"76b5c370","dancer-nova.bin":"5e0c8fc3","dancer-nova.webp":"be54e53c","dancer-ren-card.webp":"405ca0d0","dancer-ren-face.webp":"17bcd76e","dancer-ren-m.webp":"279152bf","dancer-ren.bin":"886ec7f5","dancer-ren.webp":"c459019a","font-num.woff2":"42821937","font-speed.woff2":"4a45ef59","moves.bin":"ea59dc0d","songs/ball.mp3":"91cfacb0","songs/blink.mp3":"d326e06d","songs/cloud.mp3":"e8c0177b","songs/heat.mp3":"9caaddb1","songs/lamp.mp3":"5fcbe49c","songs/lobby.mp3":"f993e0d3","songs/mart.mp3":"3c05f5ca","songs/over.mp3":"8f9b38df","songs/roof.mp3":"c002b2b3","ui-acc-bands.webp":"1c61206e","ui-acc-bow.webp":"32dbc0d9","ui-acc-cap.webp":"cda5c817","ui-acc-clip.webp":"081885aa","ui-acc-crown.webp":"9e39b3ab","ui-acc-halo.webp":"45f73ad5","ui-acc-phones.webp":"09811174","ui-acc-shades.webp":"1bc55c87","ui-acc-wings.webp":"16812778","ui-face-coco.webp":"936496a4","ui-face-kai.webp":"a794802b","ui-face-luna.webp":"e4c5cc93","ui-face-mika.webp":"91439dd6","ui-face-nova.webp":"cedfb3dc","ui-face-ren.webp":"9939ab3c","ui-scene-arena.webp":"70f4ec48","ui-scene-club.webp":"d83feab0","ui-scene-rooftop.webp":"b7013903","ui-scene-sunset.webp":"9d138348"}; DN.Files.size = {"dancer-coco-card.webp":20994,"dancer-coco-face.webp":11182,"dancer-coco-m.webp":1600,"dancer-coco.bin":474635,"dancer-coco.webp":95168,"dancer-kai-card.webp":24068,"dancer-kai-face.webp":9290,"dancer-kai-m.webp":3402,"dancer-kai.bin":467720,"dancer-kai.webp":104598,"dancer-luna-card.webp":22246,"dancer-luna-face.webp":10170,"dancer-luna-m.webp":1254,"dancer-luna.bin":459884,"dancer-luna.webp":102088,"dancer-mika-card.webp":26366,"dancer-mika-face.webp":13976,"dancer-mika-m.webp":3580,"dancer-mika.bin":504039,"dancer-mika.webp":139648,"dancer-nova-card.webp":23560,"dancer-nova-face.webp":11354,"dancer-nova-m.webp":4384,"dancer-nova.bin":462863,"dancer-nova.webp":135430,"dancer-ren-card.webp":23628,"dancer-ren-face.webp":9620,"dancer-ren-m.webp":2806,"dancer-ren.bin":474650,"dancer-ren.webp":104248,"font-num.woff2":8660,"font-speed.woff2":85024,"moves.bin":632928,"songs/ball.mp3":1480873,"songs/blink.mp3":1411492,"songs/cloud.mp3":1492158,"songs/heat.mp3":1489232,"songs/lamp.mp3":1489232,"songs/lobby.mp3":262732,"songs/mart.mp3":1526013,"songs/over.mp3":1489232,"songs/roof.mp3":1511802,"ui-acc-bands.webp":2182,"ui-acc-bow.webp":5038,"ui-acc-cap.webp":3272,"ui-acc-clip.webp":4252,"ui-acc-crown.webp":4998,"ui-acc-halo.webp":3334,"ui-acc-phones.webp":5604,"ui-acc-shades.webp":2230,"ui-acc-wings.webp":5630,"ui-face-coco.webp":11804,"ui-face-kai.webp":10736,"ui-face-luna.webp":12118,"ui-face-mika.webp":14308,"ui-face-nova.webp":13834,"ui-face-ren.webp":11900,"ui-scene-arena.webp":10600,"ui-scene-club.webp":11054,"ui-scene-rooftop.webp":10252,"ui-scene-sunset.webp":11122}; DN.NETV = "e3dfcbcc";
 /* ==== src/gfx/10-dancer.js ==== */
 /* The dancers: reads assets/dancer-<id>.*, moves the bones, lets hair and cloth swing, draws them like a cartoon. The files are made by dev/dancer/convert.py. */
 (function () {
@@ -2122,8 +2302,8 @@ DN.words({
     me: '名字和头像', name: '名字', nameP: '最多十个字', guest: '舞者',
     w1: '选一位舞者', w1s: '以后随时能换', w2: '怎么称呼你', w3: '校准一下节拍', w3s: '跟着响声点几下，十秒就好。戴耳机的话，现在戴上再校准。', w3go: '开始校准', wgo: '就选这位',
     songs: '选歌', ownadd: '自己的歌', songN: '{0} 首', bpm: '每分钟 {0} 拍', solo: '自己跳', oppN: '{0} 个人', opp: '对手', skill: '对手水平', skills: ['刚学会', '入门', '熟手', '高手', '名将', '舞王'], scene: '舞台', sceneAuto: '随歌换', speed: '流速', start: '开跳', best: '最高分', nobest: '还没跳过', howto: '玩法',
-    m_classic: '经典', m_fall: '下落', m_bubble: '泡泡', mt_classic: '按方向，卡拍确认', mt_fall: '四条道，落线就点', mt_bubble: '圆圈合拢时点', l0: '简单', l1: '普通', l2: '困难', lvN: '难度 {0}',
-    h_classic: ['照着一行箭头按。错一个，整行重来。', '红色箭头按反方向。', '白球进亮区时按确认，越准跳得越好。'], h_fall: ['方块从上面落下来，有四条道。', '落到亮线的那一刻，点它那一道。', '长条要按住，到尾巴再松手。'], h_bubble: ['圆圈会一个个冒出来，按数字的顺序点。', '外圈缩到和圆圈一样大，就点下去。', '带轨道的，按住跟着小球走。'], hgo: '懂了',
+    m_classic: '经典', m_fall: '下落', m_bubble: '泡泡', m_star: '星轨', newm: '新', mt_classic: '按方向，卡拍确认', mt_fall: '四条道，落线就点', mt_bubble: '圆圈合拢时点', mt_star: '点、按、滑', l0: '简单', l1: '普通', l2: '困难', lvN: '难度 {0}',
+    h_classic: ['照着一行箭头按。错一个，整行重来。', '红色箭头按反方向。', '白球进亮区时按确认，越准跳得越好。'], h_fall: ['方块从上面落下来，有四条道。', '落到亮线时点它那一道，点偏一点也算。', '长条要按住，到尾巴再松手。'], h_bubble: ['圆圈会一个个冒出来，按数字的顺序点。', '外圈缩到和圆圈一样大，就点下去。', '带轨道的，按住跟着小球走，晚一步也行。'], h_star: ['星星落进圈里的那一刻，点那个圈。', '有光带就按住，光带拐弯时滑到下一个圈。', '带箭头的，按下去，顺着箭头滑出去。'], hgo: '懂了',
     d_me: '舞者', d_hair: '头发', d_eyes: '眼睛', d_top: '上衣', d_bottom: '下装', d_shoes: '鞋子', d_acc: '配饰', d_scene: '舞台', wear: '穿上', use: '选用', used: '使用中', off: '摘下', buy: '买下', trying: '试穿中', buyQ: '花 {0} 金币买下？', poor: '还差 {0} 金币，去跳几首就有了', bought: '到手了', undo: '还原', free: '免费', turn: '左右拖动可以转身', ownd: '已有', locked: '还没解锁',
     map: '闯关', chN: '第 {0} 章', needS: '再拿 {0} 颗星开放', prevS: '先过上一关', goal: '目标', rival: '对手', go: '上场', stageN: '第 {0} 关', reward: '奖励', passed: '已通过', allst: '三星通过',
     r_win: '第一名', r_pl: '第 {0} 名', r_solo: '跳完了', r_new: '新纪录', r_score: '得分', r_acc: '准确率', r_combo: '最高连击', r_full: '全连', r_all: '全部完美', r_coins: '金币', again: '再来一次', nextst: '下一关', next1: '下一首', tosongs: '选歌', tomap: '地图', home: '首页', r_pass: '过关', r_failst: '差一点', you: '你', r_old: '之前最高 {0}',
@@ -2136,8 +2316,8 @@ DN.words({
     me: 'Name and face', name: 'Name', nameP: 'Up to 10 letters', guest: 'Dancer',
     w1: 'Pick your dancer', w1s: 'You can switch at any time', w2: 'What is your name?', w3: 'Match the beat', w3s: 'Tap along with a click for ten seconds. If you use headphones, put them on first.', w3go: 'Calibrate', wgo: 'Choose',
     songs: 'Songs', ownadd: 'Your music', songN: '{0} songs', bpm: '{0} BPM', solo: 'Solo', oppN: '{0} rivals', opp: 'Rivals', skill: 'Rival skill', skills: ['Rookie', 'Beginner', 'Steady', 'Sharp', 'Star', 'Legend'], scene: 'Stage', sceneAuto: 'By song', speed: 'Speed', start: 'Dance', best: 'Best', nobest: 'Not danced yet', howto: 'Guide',
-    m_classic: 'Classic', m_fall: 'Falling', m_bubble: 'Bubbles', mt_classic: 'Type arrows, hit the beat', mt_fall: 'Four lanes, tap the line', mt_bubble: 'Tap as rings close', l0: 'Easy', l1: 'Normal', l2: 'Hard', lvN: 'Level {0}',
-    h_classic: ['Type the row of arrows. One slip and it restarts.', 'Red arrows are typed the other way round.', 'Press OK when the ball is in the bright zone.'], h_fall: ['Notes fall down four lanes.', 'Tap a lane the moment its note reaches the bright line.', 'Hold long notes and let go at the tail.'], h_bubble: ['Tap the circles in the order of their numbers.', 'Tap when the outer ring meets the circle.', 'On a track, hold and follow the ball.'], hgo: 'Got it',
+    m_classic: 'Classic', m_fall: 'Falling', m_bubble: 'Bubbles', m_star: 'Starline', newm: 'New', mt_classic: 'Type arrows, hit the beat', mt_fall: 'Four lanes, tap the line', mt_bubble: 'Tap as rings close', mt_star: 'Tap, hold, swipe', l0: 'Easy', l1: 'Normal', l2: 'Hard', lvN: 'Level {0}',
+    h_classic: ['Type the row of arrows. One slip and it restarts.', 'Red arrows are typed the other way round.', 'Press OK when the ball is in the bright zone.'], h_fall: ['Notes fall down four lanes.', 'Tap its lane when it meets the line. A little off is fine.', 'Hold long notes and let go at the tail.'], h_bubble: ['Tap the circles in the order of their numbers.', 'Tap when the outer ring meets the circle.', 'On a track, hold and follow the ball. You can join late.'], h_star: ['Tap a ring the moment a star lands in it.', 'Hold a ribbon. When it bends, slide to the next ring.', 'With an arrow: press, then swipe that way.'], hgo: 'Got it',
     d_me: 'Dancer', d_hair: 'Hair', d_eyes: 'Eyes', d_top: 'Top', d_bottom: 'Bottom', d_shoes: 'Shoes', d_acc: 'Extras', d_scene: 'Stage', wear: 'Wear', use: 'Use', used: 'In use', off: 'Take off', buy: 'Buy', trying: 'Trying on', buyQ: 'Buy this for {0} coins?', poor: '{0} coins short. A few songs will do it', bought: 'It is yours', undo: 'Undo', free: 'Free', turn: 'Drag to turn', ownd: 'Owned', locked: 'Locked',
     map: 'Tour', chN: 'Chapter {0}', needS: '{0} more stars to open', prevS: 'Clear the stage before', goal: 'Goals', rival: 'Rival', go: 'Go', stageN: 'Stage {0}', reward: 'Reward', passed: 'Cleared', allst: 'All stars',
     r_win: 'First place', r_pl: 'Place {0}', r_solo: 'Finished', r_new: 'New best', r_score: 'Score', r_acc: 'Accuracy', r_combo: 'Best combo', r_full: 'Full combo', r_all: 'All perfect', r_coins: 'Coins', again: 'Again', nextst: 'Next', next1: 'Next', tosongs: 'Songs', tomap: 'Map', home: 'Home', r_pass: 'Cleared', r_failst: 'So close', you: 'You', r_old: 'Best so far {0}',
@@ -2160,7 +2340,7 @@ DN.words({
     S.dancer = str(o.dancer); S.coins = int(o.coins, 0, 0, 1e7); S.plays = int(o.plays, 0, 0, 1e9); S.off = num(o.off, 0, -.6, .6); S.cal = o.cal ? 1 : 0; S.own = fit(o.own, v => v ? 1 : undefined); S.seen = fit(o.seen, v => v ? 1 : undefined); S.stars = fit(o.stars, v => Number.isInteger(v) && v > 0 && v < 8 ? v : undefined);
     S.look = fit(o.look, l => { const q = {}; l = obj(l); for (const p of ['hair', 'top', 'bottom', 'shoes', 'eyes']) if (typeof l[p] === 'string' && HEX.test(l[p])) q[p] = l[p]; q.acc = (Array.isArray(l.acc) ? l.acc : []).filter(str).slice(0, 8); return q; });
     S.best = fit(o.best, b => { b = obj(b); return typeof b.score === 'number' && isFinite(b.score) && b.score >= 0 ? { score: Math.floor(b.score), grade: GR.includes(b.grade) ? b.grade : 'D', acc: num(b.acc, 0, 0, 1), best: int(b.best, 0, 0, 1e5), full: b.full ? 1 : 0, all: b.all ? 1 : 0 } : undefined; });
-    S.sel = { song: str(se.song), mode: ['classic', 'fall', 'bubble'].includes(se.mode) ? se.mode : 'classic', lv: int(se.lv, 0, 0, 2), bots: int(se.bots, 2, 0, 5), skill: int(se.skill, 1, 0, 5), scene: str(se.scene) };
+    S.sel = { song: str(se.song), mode: ['classic', 'fall', 'bubble', 'star'].includes(se.mode) ? se.mode : 'classic', lv: int(se.lv, 0, 0, 2), bots: int(se.bots, 2, 0, 5), skill: int(se.skill, 1, 0, 5), scene: str(se.scene) };
     S.opts = { music: num(op.music, .8, 0, 1), sfx: num(op.sfx, .8, 0, 1), q: int(op.q, -1, -1, 2), buzz: op.buzz === 0 ? 0 : 1, keys: op.keys === 0 ? 0 : 1, side: op.side === 0 ? 0 : 1, speed: num(op.speed, 1, .5, 3) }; return S; };
   const hash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h.toString(36); };
   let S = clean(get(KEY, null) || fresh()), tm = 0;
@@ -2546,7 +2726,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
   App.setLang = l => { St.setLang(l); try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {} location.reload(); };
 })();
 /* ==== src/app/31-pics.js ==== */
-/* Drawn pictures of the page: record sleeves (one motif for each song, in the song's two colours), small pictures of the three modes, the steps of the instructions, scene cards. */
+/* Drawn pictures of the page: record sleeves (one motif for each song, in the song's two colours), small pictures of the four modes, the steps of the instructions, scene cards. */
 (function () {
   'use strict';
   const ACOL = DN.UI.ACOL, ROT = [0, -90, 90, 180], AP = 'M21 9 7 24l14 15M9 24h31', f1 = v => +v.toFixed(1); let gid = 0;
@@ -2583,25 +2763,35 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
   const lines = n => { if (/[^\x20-\x7e]/.test(n)) return n.length > 5 ? [n.slice(0, Math.ceil(n.length / 2)), n.slice(Math.ceil(n.length / 2))] : [n]; const w = n.split(' '); if (w.length < 2 || n.length < 9) return [n]; let best = null; for (let i = 1; i < w.length; i++) { const a = w.slice(0, i).join(' '), b = w.slice(i).join(' '), m = Math.max(a.length, b.length); if (!best || m < best.m) best = { m, l: [a, b] }; } return best.l; };
   P.sleeve = (s, bare) => { const g = 'sl' + (++gid), [a, b] = s.col, nm = DN.name(s.name), L = lines(nm.length > 20 ? nm.slice(0, 19).trim() + '…' : nm), zh = /[^\x20-\x7e…]/.test(nm), fs = Math.min(zh ? 22 : 17, 88 / Math.max(...L.map(x => x.length)) / (zh ? 1 : .66)); return svg(100, 100, `<defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="${g}d" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#0c0a1e" stop-opacity="0"/><stop offset="1" stop-color="#0c0a1e" stop-opacity=".88"/></linearGradient></defs><rect width="100" height="100" fill="url(#${g})"/>${M[motif(s)](a, b)}${bare ? '' : `<rect width="100" height="100" fill="url(#${g}d)"/>` + L.map((t, i) => `<text x="7" y="${f1(93 - (L.length - 1 - i) * fs * 1.02)}" font-size="${f1(fs)}" class="sn">${t.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`).join('')}<path d="M0 0H58L30 100H0Z" fill="#fff" opacity=".09"/>`); };
   P.disc = s => { const [a, b] = s.col; return svg(100, 100, `<circle cx="50" cy="50" r="49" fill="#0a0718"/><g fill="none" stroke="#fff" opacity=".13"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="39"/><circle cx="50" cy="50" r="34"/><circle cx="50" cy="50" r="29"/><circle cx="50" cy="50" r="24"/></g><path d="M50 50L22 8A50 50 0 0 1 50 1zM50 50L78 92A50 50 0 0 1 50 99z" fill="#fff" opacity=".13"/><circle cx="50" cy="50" r="18" fill="${a}"/><path d="M50 32a18 18 0 0 1 0 36z" fill="${b}"/><circle cx="50" cy="50" r="3.500" fill="#0a0718"/>`); };
-  /* ---- the three modes, 84 x 48 ---- */
+  /* ---- the four modes, 84 x 48 ---- */
+  /* star: five points on a glowing line, a falling star with its tail, a ribbon (list of points), a bar with an arrow head */
+  const SB = '#4f8dff', pts = (xs, y, r, on) => { const a = xs[0], z = xs[xs.length - 1]; return `<path d="M${f1(a - r * 1.7)} ${y}H${f1(z + r * 1.7)}" stroke="${SB}" stroke-width="${f1(r * .5)}" stroke-linecap="round" opacity=".55"/><path d="M${f1(a - r * 1.7)} ${y}H${f1(z + r * 1.7)}" stroke="#d6f6ff" stroke-width="${f1(r * .2)}" stroke-linecap="round"/>` + xs.map((x, i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${i === on ? '#bfeaff' : '#17307f'}" stroke="${SB}" stroke-width="${f1(r * .5)}"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#eafcff" stroke-width="${f1(r * .22)}"/>`).join(''); };
+  const five = (x, y, r) => { let d = ''; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i & 1 ? r * .46 : r; d += (i ? 'L' : 'M') + f1(x + Math.cos(a) * q) + ' ' + f1(y + Math.sin(a) * q); } return `<path d="${d}Z" fill="#fff" stroke="#fff" stroke-width="${f1(r * .22)}" stroke-linejoin="round"/>`; };
+  const nst = (x, y, r, tail) => (tail ? `<path d="${tail}" fill="none" stroke="#9fe3ff" stroke-width="${f1(r * .75)}" stroke-linecap="round" opacity=".5"/>` : '') + `<circle cx="${x}" cy="${y}" r="${r}" fill="${SB}" stroke="#fff" stroke-width="${f1(r * .22)}"/>` + five(x, y, r * .62);
+  const rib = (d, w) => `<path d="${d}" fill="none" stroke="${SB}" stroke-width="${w * 1.55}" stroke-linejoin="round" stroke-linecap="round" opacity=".55"/><path d="${d}" fill="none" stroke="#f4fdff" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
   P.mode = m => m === 'classic' ? svg(84, 48, ar(0, 13, 15, 15, { key: 1, on: 1 }) + ar(2, 32.500, 15, 15, { key: 1, on: 1 }) + ar(3, 52, 15, 15, { key: 1 }) + ar(1, 71.500, 15, 15, { key: 1 }) + `<rect x="5" y="33" width="74" height="9" rx="4.500" fill="#0c0820" stroke="#fff" stroke-width="1.600"/><rect x="50" y="33" width="15" height="9" fill="#ffe14a"/><circle class="mb" cx="24" cy="37.500" r="6" fill="#fff" stroke="#ff3d8b" stroke-width="2.200"/>`) :
+    m === 'star' ? svg(84, 48, rib('M58 38V20H74V12Q74 5 64 3', 3.6) + pts([10, 26, 42, 58, 74], 38, 6.2, 3) + `<g class="mf">${nst(10, 17, 5.6, 'M31 3Q12 1 10 12')}</g>` + `<g class="mf">${nst(33, 22, 5.6)}</g>`) :
     m === 'fall' ? svg(84, 48, `<path d="M26 0H58L80 48H4Z" fill="#0c0820" opacity=".85"/><path d="M26 0L4 48M34 0L23 48M42 0V48M50 0L61 48M58 0L80 48" stroke="#fff" stroke-width="1" opacity=".5"/><path d="M8.500 38.500H75.500" stroke="#fff" stroke-width="3"/><path class="mf" d="M11 33.500h13l-1.200 5.500h-13.600z" fill="${ACOL[0]}" stroke="#fff"/><path class="mf" d="M30 20h11v4.800H28.900z" fill="${ACOL[1]}" stroke="#fff"/><path class="mf" d="M43.500 8h7.400l1 4h-8.400z" fill="${ACOL[2]}" stroke="#fff"/><path d="M56 12h5.800l6 14.500h-8.200z" fill="${ACOL[3]}" stroke="#fff" opacity=".95"/>`) :
       svg(84, 48, `<path d="M57 34Q75 32 72 13" stroke="#fff" stroke-width="15" stroke-linecap="round" fill="none" opacity=".95"/><path d="M57 34Q75 32 72 13" stroke="#3b2a86" stroke-width="11.500" stroke-linecap="round" fill="none"/>` + ring(17, 27, 9, ACOL[0], 1.550) + ring(38, 14, 8, ACOL[1], 1.250) + ring(57, 34, 8, ACOL[2], 1.100) + '<g class="sn" font-size="11" text-anchor="middle"><text x="16.500" y="31">1</text><text x="37.500" y="18">2</text><text x="56.500" y="38" style="fill:#150c34">3</text></g>');
   /* ---- the instructions, 240 x 104 ---- */
   const bar = (x, on) => `<rect x="24" y="76" width="192" height="15" rx="7.500" fill="#0c0820" stroke="#fff" stroke-width="2"/><rect x="150" y="76" width="30" height="15" fill="${on ? '#ffe14a' : '#b89b1c'}"/><path d="M165 74v19" stroke="#fff" stroke-width="2.500"/><circle cx="${x}" cy="83.500" r="10" fill="#fff" stroke="#ff3d8b" stroke-width="3.500"/>`;
   const lanes = d => `<path d="M92 0H148L196 104H44Z" fill="#0c0820" opacity=".8"/><path d="M92 0L44 104M106 0L82 104M120 0V104M134 0L158 104M148 0L196 104" stroke="#fff" stroke-width="1.200" opacity=".45"/><path d="M53 84H187" stroke="#fff" stroke-width="4"/>` + d;
   const nt = (l, y, h, c) => { const e = (k, v) => 120 + (k - 2) * (14 + 24 * v / 104); return `<path d="M${f1(e(l, y) + 2)} ${y}H${f1(e(l + 1, y) - 2)}L${f1(e(l + 1, y + h) - 2)} ${y + h}H${f1(e(l, y + h) + 2)}Z" fill="${c || ACOL[l]}" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/>`; };
+  const LX = [24, 72, 120, 168, 216], arr = (x, y, x2) => `<path d="M${x} ${y}H${x2}M${x2 - 11} ${y - 10}L${x2} ${y}l-11 10" fill="none" stroke="#ffe14a" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/>`;
   const num = (x, y, t, d) => `<text class="sn" x="${x}" y="${y}" font-size="17" text-anchor="middle"${d ? ' style="fill:#150c34"' : ''}>${t}</text>`;
   P.step = (m, i) => svg(240, 104, m === 'classic' ? [
     [0, 2, 2, 3, 1].map((d, k) => ar(d, 40 + k * 40, 40, 28, { key: 1, on: k < 3 })).join('') + hand(150, 52, 1.250),
     ar(0, 70, 50, 42, { key: 1, rev: 1 }) + `<path d="M108 50h26M126 41l10 9-10 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` + ar(3, 174, 50, 42, { key: 1 }) + hand(182, 58, 1.150),
-    [0, 2, 3].map((d, k) => ar(d, 78 + k * 42, 34, 28, { key: 1, on: 1 })).join('') + bar(165, 1) + hand(172, 62, 1.100)][i] : m === 'fall' ? [
+    [0, 2, 3].map((d, k) => ar(d, 78 + k * 42, 34, 28, { key: 1, on: 1 })).join('') + bar(165, 1) + hand(172, 62, 1.100)][i] : m === 'star' ? [
+      nst(168, 27, 12, 'M126 6Q160 -4 167 12') + pts(LX, 76, 15, 1) + nst(72, 68, 14, 'M114 7Q74 4 72 48') + `<circle cx="72" cy="75" r="27" fill="none" stroke="#ffe14a" stroke-width="3"/>` + hand(74, 76, 1.150),
+      rib('M72 76V38H120V22Q120 8 140 3', 11) + pts(LX, 76, 15, 1) + arr(84, 57, 116) + hand(70, 74, 1.150),
+      pts(LX, 76, 15, 2) + `<path d="M120 76H164" stroke="#fff" stroke-width="10"/><path d="M160 62L182 76l-22 14z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>` + nst(120, 76, 15) + arr(122, 44, 172) + hand(117, 78, 1.150)][i] : m === 'fall' ? [
       lanes(nt(0, 40, 9) + nt(1, 62, 11) + nt(2, 18, 7) + nt(3, 30, 8) + `<path d="M214 22v40M204 52l10 12 10-12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`),
       lanes(`<path d="M81 88L84 0H102L100 88Z" fill="${ACOL[1]}" opacity=".22"/>` + nt(1, 78, 12) + `<circle cx="101" cy="84" r="24" fill="none" stroke="#ffe14a" stroke-width="3"/>` + hand(96, 76, 1.100)),
       lanes(nt(2, 14, 72, 'rgba(255,225,74,.55)') + nt(2, 78, 12) + hand(136, 74, 1.100) + '<path d="M212 78V26M202 38l10-12 10 12" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>')][i] : [
         ring(56, 62, 20, ACOL[0], 1.150) + ring(118, 38, 20, ACOL[1], 1.450) + ring(184, 60, 20, ACOL[3], 1.750) + num(56, 68, 1) + num(118, 44, 2) + num(184, 66, 3),
         ring(62, 52, 21, ACOL[0], 1.950) + num(62, 58, 1) + `<path d="M112 52h22M126 43l10 9-10 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>` + ring(182, 52, 21, ACOL[0], 1.140) + num(182, 58, 1) + hand(186, 58, 1.150),
-        `<path d="M58 72Q120 0 184 62" stroke="#fff" stroke-width="42" stroke-linecap="round" fill="none"/><path d="M58 72Q120 0 184 62" stroke="#2c1f6e" stroke-width="36" stroke-linecap="round" fill="none"/><path d="M58 72Q120 0 184 62" stroke="${ACOL[2]}" stroke-width="2.500" stroke-dasharray="3 8" stroke-linecap="round" fill="none"/>` + ring(58, 72, 17, ACOL[2], 1) + num(58, 78, 1, 1) + `<circle cx="126" cy="36" r="15" fill="#fff" stroke="#ff3d8b" stroke-width="4"/>` + hand(130, 42, 1.150)][i]);
+        `<path d="M58 72Q120 0 184 62" stroke="#fff" stroke-width="42" stroke-linecap="round" fill="none"/><path d="M58 72Q120 0 184 62" stroke="#2c1f6e" stroke-width="36" stroke-linecap="round" fill="none"/><path d="M58 72Q120 0 184 62" stroke="${ACOL[2]}" stroke-width="2.500" stroke-dasharray="3 8" stroke-linecap="round" fill="none"/>` + ring(58, 72, 17, ACOL[2], 1) + num(58, 78, 1, 1) + `<circle cx="126" cy="38" r="30" fill="#ffe14a" fill-opacity=".16" stroke="#ffe14a" stroke-width="2.500" stroke-dasharray="5 6"/><circle cx="126" cy="36" r="15" fill="#fff" stroke="#ff3d8b" stroke-width="4"/>` + hand(136, 46, 1.150)][i]);
   P.ar = ar;
 })();
 /* ==== src/app/32-home.js ==== */
@@ -2641,7 +2831,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
 /* Choosing a song: sleeves in a row that can be pushed along, what is in the song, mode, difficulty, rivals, stage, speed. */
 (function () {
   'use strict';
-  const UI = DN.UI, h = UI.h, St = DN.Store, T = DN.T, App = DN.App, MODES = ['classic', 'fall', 'bubble'];
+  const UI = DN.UI, h = UI.h, St = DN.Store, T = DN.T, App = DN.App, MODES = ['classic', 'fall', 'bubble', 'star'];
   const time = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
   App.grade = (g, cls) => h('span.gr-' + (g || 'none') + '.grade' + (cls ? '.' + cls : ''), g || '');
   App.screens.songs = { back: 'home', shot: 'lobby', key: null,
@@ -2652,11 +2842,12 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
       const info = h('div.sinfo'), modes = h('div.modes', { role: 'group' }), lvs = h('div.lvs', { role: 'group' }), opts = h('div.opts');
       const go = UI.btn('play', T('start'), () => start(), { cls: 'hot big go', snd: 'go' });
       const best = () => { const b = St.best(s.id, sel.mode, sel.lv); info.replaceChildren(h('h2', DN.name(s.name)), h('p', DN.name(s.style)), App.meta(T('bpm', s.bpm), time(s.len)), h('p.bst', b ? [App.grade(b.grade), h('span.n', DN.fmt(b.score)), b.all ? h('em', T('r_all')) : b.full ? h('em', T('r_full')) : null] : h('span.no', T('nobest')))); };
-      const drawModes = () => modes.replaceChildren(...MODES.map(m => h('button.mode', { 'aria-pressed': String(m === sel.mode), tap: () => { sel.mode = m; St.save(); drawModes(); drawLv(); drawOpts(); best(); } }, h('span.mp', { html: DN.Pics.mode(m) }), h('b', T('m_' + m)), h('small', T('mt_' + m)))));
+      const drawModes = () => modes.replaceChildren(...MODES.map(m => h('button.mode', { 'aria-pressed': String(m === sel.mode), tap: () => { sel.mode = m; App.met(m); St.save(); drawModes(); drawLv(); drawOpts(); best(); } }, h('span.mp', { html: DN.Pics.mode(m) }), h('b', T('m_' + m)), h('small', T('mt_' + m)), App.newMark(m))));
       const drawLv = () => lvs.replaceChildren(...[0, 1, 2].map(i => { const b = St.best(s.id, sel.mode, i); return h('button.lv.lv' + i, { 'aria-pressed': String(i === sel.lv), tap: () => { sel.lv = i; St.save(); drawLv(); best(); } }, h('b', T('l' + i)), h('span.lvn', { 'aria-label': T('lvN', s.lv[i]) }, h('i', { html: UI.icon.star }), h('span.n', String(s.lv[i]))), b ? App.grade(b.grade) : null); }));
       const opt = (ic, name, val, tap) => h('button.opt', { tap, 'aria-label': name + ' ' + val }, h('i', { html: UI.icon[ic] }), h('span', h('small', name), h('b', val)));
       const scName = () => { const q = (DN.SCENES || []).find(x => x.id === sel.scene); return q ? DN.name(q.name) : T('sceneAuto'); };
-      const drawOpts = () => { opts.replaceChildren(opt('vs', T('opp'), bots() ? T('oppN', bots()) : T('solo'), rivals), ...((DN.SCENES || []).length > 1 ? [opt('scene', T('scene'), scName(), scenes)] : []), sel.mode === 'fall' ? opt('fast', T('speed'), '× ' + (+St.s.opts.speed).toFixed(1), speed) : opt('help', T('howto'), T('m_' + sel.mode), () => App.howto(sel.mode, true))); };
+      const drawOpts = () => { opts.replaceChildren(opt('vs', T('opp'), bots() ? T('oppN', bots()) : T('solo'), rivals), ...((DN.SCENES || []).length > 1 ? [opt('scene', T('scene'), scName(), scenes)] : []), ...(quick() ? [opt('fast', T('speed'), '× ' + (+St.s.opts.speed).toFixed(1), speed), h('button.opt.qm', { 'aria-label': T('howto'), tap: guide }, h('i', { html: UI.icon.help }))] : [opt('help', T('howto'), T('m_' + sel.mode), guide)])); opts.classList.toggle('four', quick()); };
+      const quick = () => sel.mode === 'fall' || sel.mode === 'star', guide = () => App.howto(sel.mode, true);   /* modes with a flow: speed, and the guide as a small button */
       const rivals = () => { let n = bots(); const sk = h('div.fr', h('span.lab', T('skill')), h('div.skills', T('skills').map((t, i) => h('button', { 'aria-pressed': String(i === sel.skill), tap: e => { sel.skill = i; [...e.currentTarget.parentNode.children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))); } }, h('span.meter', { style: { '--k': (i + 1) / 6 } }), h('b', t))))); const f = () => { sk.inert = !n; sk.classList.toggle('dimmed', !n); }; f(); UI.sheet({ title: T('opp'), body: [h('div.fr', UI.seg([[0, T('solo')], ...[1, 2, 3, 4, 5].map(i => [i, String(i)])], n, v => { n = v; App.vs = v ? 1 : 0; if (v) sel.bots = v; f(); }, T('opp'))), sk], onshut: () => { St.save(); drawOpts(); } }); };
       const scenes = () => { const has = q => !App.scCost(q) || St.has('s:' + q.id) || DN.cheat; const set = id => { sel.scene = id; St.save(); drawOpts(); App.scene(id === 'auto' ? s.scene : id); UI.shut(x); }; const x = UI.sheet({ title: T('scene'), body: h('div.scards', h('button.scard', { 'aria-pressed': String(!sel.scene || sel.scene === 'auto'), tap: () => set('auto') }, h('span.sp.auto', { html: UI.icon.note }), h('b', T('sceneAuto'))), (DN.SCENES || []).map(q => h('button.scard', { 'aria-pressed': String(sel.scene === q.id), tap: () => { if (has(q)) return set(q.id); UI.shut(x); App.go('wardrobe', { tab: 'scene', item: q.id }); } }, App.scenePic(q), h('b', DN.name(q.name)), has(q) ? null : UI.coin(App.scCost(q))))) }); };
       const speed = () => { const o = St.s.opts, val = h('span.n.big'), show = () => { val.textContent = '× ' + (+o.speed).toFixed(1); }; show(); const step = d => { o.speed = +DN.clamp(Math.round((o.speed + d) * 10) / 10, .5, 3).toFixed(1); sl.value = o.speed; sl.style.setProperty('--p', (o.speed - .5) / 2.5 * 100 + '%'); show(); fl.style.setProperty('--d', (1.5 / o.speed).toFixed(2) + 's'); }; const sl = UI.slide(o.speed, .5, 3, .1, v => { o.speed = v; show(); fl.style.setProperty('--d', (1.5 / v).toFixed(2) + 's'); }, T('speed')), fl = h('div.flow', { style: { '--d': (1.5 / o.speed).toFixed(2) + 's' }, 'aria-hidden': 'true' }, [0, 1, 2, 3].map(i => h('i', { style: { '--c': UI.ACOL[i], '--i': i } }))); UI.sheet({ title: T('speed'), body: [fl, h('div.fr.mid', val), h('div.fr.step', UI.ib('minus', '-', () => step(-.1)), sl, UI.ib('plus', '+', () => step(.1)))], onshut: () => { St.save(); drawOpts(); } }); };
@@ -2669,6 +2860,8 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
       this.key = e => { const i = L.indexOf(s), d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0, a = document.activeElement; if (!d || !(rail.contains(a) || a === go || a === document.body)) return false; const n = DN.clamp(i + d, 0, L.length - 1); if (n !== i) { pick(L[n], true); if (rail.contains(a)) covs[n].focus({ preventScroll: true }); } return true; };
       go.dataset.first = 1; el.append(App.head(T('songs'), App.purse()), h('div.left', h('div.lt', info, h('div.free')), rail), h('div.pick', modes, lvs, opts, go)); drawModes(); drawOpts(); App.solo({ mode: 'show', song: s }); pick(s, false, true); requestAnimationFrame(() => center(false)); this.fitR = new ResizeObserver(() => center(false)); this.fitR.observe(rail);
     }, leave() { if (this.fitR) this.fitR.disconnect(); if (DN.Audio && DN.Audio.previewStop) DN.Audio.previewStop(); } };
+  /* a mode that came later carries a small mark until it was picked once */
+  App.newMark = m => m === 'star' && !St.s.seen.nstar && !St.s.seen.hstar ? h('em.newm', T('newm')) : null; App.met = m => { if (m === 'star') St.s.seen.nstar = 1; };
   /* a small number is a price class, a big one the price */
   App.scCost = q => !q || !q.cost ? 0 : q.cost > 9 ? q.cost : [0, 800, 1500, 2500][Math.min(3, q.cost)];
   App.scenePic = q => { const n = 'ui-scene-' + q.id + '.webp'; return h('span.sp', { style: DN.Files.ver[n] ? { 'background-image': `url(${DN.Files.url(n)})` } : {}, html: DN.Files.ver[n] ? '' : UI.icon.scene }); };
@@ -2711,7 +2904,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
   App.accPic = a => { const n = 'ui-acc-' + a.id + '.webp'; return DN.Files.ver[n] ? `<img src="${DN.Files.url(n)}" alt="">` : UI.icon.acc; };
 })();
 /* ==== src/app/35-map.js ==== */
-/* The campaign: chapters, six stages each, the card of the chosen stage with its rival, song, rules and goals. */
+/* The campaign: seven chapters (shown in the order in which they open), six stages each, the card of the chosen stage with its rival, song, rules and goals. */
 (function () {
   'use strict';
   const UI = DN.UI, h = UI.h, St = DN.Store, T = DN.T, App = DN.App;
@@ -2722,15 +2915,15 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
   App.playStage = async s => { await App.howto(s.mode); App.play({ song: s.song, mode: s.mode, lv: s.lv, stage: s, seed: s.id, bots: s.foe ? 1 : 0, scene: 'auto' }); };
   App.screens.map = { back: 'home', shot: 'lobby',
     enter(el, data) {
-      const C = DN.CHAPTERS || [], sum = St.starAll(); let cur = data.stage ? DN.STAGES.find(s => s.id === data.stage) || App.nextStage() : App.map && DN.STAGES.find(s => s.id === App.map) || App.nextStage(), ch = cur.ch, tm = 0;
+      const C = DN.CHAPTERS || [], ORD = C.map((c, i) => i).sort((a, b) => C[a].need - C[b].need || a - b), sum = St.starAll(); let cur = data.stage ? DN.STAGES.find(s => s.id === data.stage) || App.nextStage() : App.map && DN.STAGES.find(s => s.id === App.map) || App.nextStage(), ch = cur.ch, tm = 0;
       const chs = h('div.chs.scroll', { role: 'tablist' }), nodes = h('div.nodes', { role: 'group' }), card = h('div.stc.pan');
       const foeShow = () => { clearTimeout(tm); tm = setTimeout(() => { if (App.cur !== 'map' || App.playing) return; const f = App.cast({ stage: cur, seed: 1 })[1]; App.solo(f ? { id: f.id, look: f.look, mode: 'show', fresh: 1 } : { mode: 'show', fresh: 1 }); }, 260); };
-      const drawCh = () => { chs.replaceChildren(...C.map((c, i) => { const open = sum >= c.need || DN.cheat; let n = 0; for (const s of DN.STAGES) if (s.ch === i) n += St.starN(s.id); return h('button.chb', { role: 'tab', 'aria-selected': String(i === ch), tap: () => { ch = i; const L = DN.STAGES.filter(s => s.ch === i); cur = L.find(s => App.open(s) && !St.star(s.id)) || L[0]; drawCh(); drawN(); drawCard(); } }, h('b', DN.name(c.name)), open ? h('small', h('i', { html: UI.icon.star }), n + ' / 18') : h('small', h('i', { html: UI.icon.lock }), String(c.need))); })); const a = chs.children[ch]; if (a) chs.scrollLeft = a.offsetLeft - (chs.clientWidth - a.offsetWidth) / 2; };
-      const drawN = () => nodes.replaceChildren(...DN.STAGES.filter(s => s.ch === ch).map(s => { const op = App.open(s), n = St.starN(s.id); return h('button.nod' + (s.boss ? '.boss' : '') + (op ? '' : '.shut'), { 'aria-pressed': String(s === cur), 'aria-label': T('stageN', s.id) + ' ' + DN.name(s.name), style: { '--c1': s.song.col[0], '--c2': s.song.col[1], '--i': s.n }, tap: () => { cur = s; App.map = s.id; drawN(); drawCard(); } }, h('span.nb', op ? h('span.n', String(s.n + 1)) : h('i', { html: UI.icon.lock })), UI.stars(n, 3)); }));
+      const drawCh = () => { chs.replaceChildren(...ORD.map(i => { const c = C[i], open = sum >= c.need || DN.cheat; let n = 0; for (const s of DN.STAGES) if (s.ch === i) n += St.starN(s.id); return h('button.chb', { role: 'tab', 'aria-selected': String(i === ch), tap: () => { ch = i; const L = DN.STAGES.filter(s => s.ch === i); cur = L.find(s => App.open(s) && !St.star(s.id)) || L[0]; drawCh(); drawN(); drawCard(); } }, h('b', DN.name(c.name)), open ? h('small', h('i', { html: UI.icon.star }), n + ' / 18', c.tag && !n && App.newMark('star')) : h('small', h('i', { html: UI.icon.lock }), String(c.need))); })); const a = chs.children[ORD.indexOf(ch)]; if (a) chs.scrollLeft = a.offsetLeft - (chs.clientWidth - a.offsetWidth) / 2; };
+      const drawN = () => nodes.replaceChildren(...DN.STAGES.filter(s => s.ch === ch).map(s => { const op = App.open(s), n = St.starN(s.id); return h('button.nod' + (s.boss ? '.boss' : '') + (op ? '' : '.shut'), { 'aria-pressed': String(s === cur), 'aria-label': T('stageN', DN.stageNo(s)) + ' ' + DN.name(s.name), style: { '--c1': s.song.col[0], '--c2': s.song.col[1], '--i': s.n }, tap: () => { cur = s; App.map = s.id; drawN(); drawCard(); } }, h('span.nb', op ? h('span.n', String(s.n + 1)) : h('i', { html: UI.icon.lock })), UI.stars(n, 3)); }));
       const drawCard = () => { const s = cur, op = App.open(s), mods = Object.keys(s.mod || {}).filter(k => s.mod[k]); App.moveTo(s.song); foeShow();
         const why = () => { const c = C[s.ch]; return sum < c.need ? T('needS', c.need - sum) : T('prevS'); };
         const go = UI.btn(op ? 'play' : 'lock', op ? T('go') : why(), () => op && App.playStage(s), { cls: op ? 'hot big' : 'sm', off: !op, snd: 'go' }); go.dataset.first = 1;
-        card.replaceChildren(...[h('div.sth', h('span.slv', { html: DN.Pics.sleeve(s.song, true) }), h('div', h('small', s.id + (s.foe ? ' · ' + T('rival') + ' ' + DN.name(s.foe.name) : '')), h('h2', DN.name(s.name)), App.meta(DN.name(s.song.name), T('m_' + s.mode), T('l' + s.lv))), h('span.mp', { html: DN.Pics.mode(s.mode) })), mods.length ? h('p.mods', mods.map(k => h('span', h('b', T('mod_' + k)), T('modx_' + k)))) : null, App.goalList(s, St.star(s.id)), go].filter(Boolean)); requestAnimationFrame(() => App.fit()); };
+        card.replaceChildren(...[h('div.sth', h('span.slv', { html: DN.Pics.sleeve(s.song, true) }), h('div', h('small', DN.stageNo(s) + (s.foe ? ' · ' + T('rival') + ' ' + DN.name(s.foe.name) : '')), h('h2', DN.name(s.name)), App.meta(DN.name(s.song.name), T('m_' + s.mode), T('l' + s.lv))), h('span.mp', { html: DN.Pics.mode(s.mode) })), mods.length ? h('p.mods', mods.map(k => h('span', h('b', T('mod_' + k)), T('modx_' + k)))) : null, App.goalList(s, St.star(s.id)), go].filter(Boolean)); requestAnimationFrame(() => App.fit()); };
       el.append(App.head(T('map'), h('span.chip.starsum', h('i', { html: UI.icon.star }), h('span.n', sum + ' / ' + DN.STAGES.length * 3))), chs, h('div.free'), nodes, card); drawCh(); drawN(); drawCard(); if (DN.Audio && DN.Audio.menu && App.un) try { DN.Audio.menu(true); } catch (e) {}
     } };
 })();
@@ -2946,12 +3139,12 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
     zh: { pl_perfect: '完美', pl_great: '很棒', pl_good: '不错', pl_bad: '偏了', pl_miss: '漏了', pl_early: '早了', pl_late: '晚了', pl_combo: '连击', pl_fever: '全场沸腾', pl_go: '跳起来', pl_ready: '准备',
       pl_full: '全连', pl_all: '全部完美', pl_end: '跳完了', pl_next: '下一轮', pl_ok: '确认', pl_space: '空格', pl_fin: '收尾动作',
       pl_pause: '暂停', pl_paused: '已暂停', pl_cont: '继续跳', pl_again: '重新开始', pl_quit: '不跳了', pl_online: '歌还在继续', pl_back: '接着跳', pl_leave: '离开这局', pl_load: '正在布置舞台', pl_fail: '没能加载完，检查一下网络', pl_retry: '再试一次', pl_loadback: '返回',
-      pl_kclassic: '右手按方向键，白球进亮区时左手按空格', pl_kfall: '按 D F J K 或方向键', pl_kbubble: '圆圈合拢时点它（鼠标或 Z / X）', pl_tclassic: '右手按方向，白球进亮区时左手点确认', pl_tclassicL: '左手按方向，白球进亮区时右手点确认', pl_tfall: '方块落到亮线时点它那一道', pl_tbubble: '圆圈合拢时点它',
+      pl_kclassic: '右手按方向键，白球进亮区时左手按空格', pl_kfall: '按 D F J K 或方向键', pl_kbubble: '圆圈合拢时点它（鼠标或 Z / X）', pl_kstar: '星星落进圈里时按 D F 空格 J K；带箭头的，再按旁边那个键', pl_tstar: '星星落进圈里时点它；带箭头的，按住往那边滑', pl_tclassic: '右手按方向，白球进亮区时左手点确认', pl_tclassicL: '左手按方向，白球进亮区时右手点确认', pl_tfall: '方块落到亮线时点它那一道', pl_tbubble: '圆圈合拢时点它',
       cal_t: '对准节拍', cal_s: '听着“嗒”声，跟着点，至少 8 下', cal_bt: '蓝牙耳机的声音会晚到一些，戴着耳机校准最准。', cal_tap: '跟着点这里', cal_n: '还差 {0} 下', cal_ok: '很稳，可以保存了', cal_wide: '点得有点散，再点几下会更准', cal_ms: '{0} 毫秒', cal_late: '声音晚 {0} 毫秒', cal_early: '声音早 {0} 毫秒', cal_zero: '不用调整', cal_again: '重来', cal_save: '保存', cal_x: '关闭', cal_fine: '微调' },
     en: { pl_perfect: 'PERFECT', pl_great: 'GREAT', pl_good: 'GOOD', pl_bad: 'BAD', pl_miss: 'MISS', pl_early: 'EARLY', pl_late: 'LATE', pl_combo: 'COMBO', pl_fever: 'FEVER', pl_go: 'DANCE', pl_ready: 'READY',
       pl_full: 'FULL COMBO', pl_all: 'ALL PERFECT', pl_end: 'FINISH', pl_next: 'Next', pl_ok: 'OK', pl_space: 'SPACE', pl_fin: 'FINISHER',
       pl_pause: 'Pause', pl_paused: 'Paused', pl_cont: 'Keep dancing', pl_again: 'Start over', pl_quit: 'Quit song', pl_online: 'The song is still going', pl_back: 'Back to it', pl_leave: 'Leave this round', pl_load: 'Setting the stage', pl_fail: 'Loading stopped. Check your connection.', pl_retry: 'Try again', pl_loadback: 'Back',
-      pl_kclassic: 'Right hand types the arrows, left hand hits Space in the bright zone', pl_kfall: 'Press D F J K or the arrow keys', pl_kbubble: 'Hit each circle as its ring closes (mouse or Z / X)', pl_tclassic: 'Right hand taps the arrows, left hand taps OK in the bright zone', pl_tclassicL: 'Left hand taps the arrows, right hand taps OK in the bright zone', pl_tfall: 'Tap the lane when a note reaches the line', pl_tbubble: 'Tap each circle as its ring closes',
+      pl_kclassic: 'Right hand types the arrows, left hand hits Space in the bright zone', pl_kfall: 'Press D F J K or the arrow keys', pl_kbubble: 'Hit each circle as its ring closes (mouse or Z / X)', pl_kstar: 'Press D F Space J K as a star lands; for an arrow also press the key beside it', pl_tstar: 'Tap a ring when a star lands in it; for an arrow, swipe that way', pl_tclassic: 'Right hand taps the arrows, left hand taps OK in the bright zone', pl_tclassicL: 'Left hand taps the arrows, right hand taps OK in the bright zone', pl_tfall: 'Tap the lane when a note reaches the line', pl_tbubble: 'Tap each circle as its ring closes',
       cal_t: 'Match the beat', cal_s: 'Listen to the click and tap along, at least 8 times', cal_bt: 'Bluetooth headphones delay the sound a little, so calibrate with them on.', cal_tap: 'Tap here in time', cal_n: '{0} more', cal_ok: 'Steady. Ready to save', cal_wide: 'A bit scattered. A few more taps will help', cal_ms: '{0} ms', cal_late: 'Sound is {0} ms late', cal_early: 'Sound is {0} ms early', cal_zero: 'No change needed', cal_again: 'Again', cal_save: 'Save', cal_x: 'Close', cal_fine: 'Fine tune' }
   });
   /* options are in the save (DN.Store.s.opts): speed .5 to 3, buzz 0/1, keys 0/1 (show which keys to press), side 1/0 (classic by touch: arrows under the right or the left hand) */
@@ -2985,17 +3178,23 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
       L.word = { x: L.cx, y: L.row.y - ks / 2 - L.em * .88 }; L.combo = up ? { x: l + (big ? 24 : 14), y: L.word.y - L.em * 1.5, side: 1 } : { x: L.cx - Math.max(bw / 2, L.em * 3.4), y: L.word.y, side: 1 };
       L.ins = { top: t + (up ? 46 : 30), bottom: H - (L.row.y - ks / 2 - 6), left: 0, right: 0 };
     } else if (mode === 'fall') {
-      const w = !touch ? c(W * .4, 380, 540) : up ? Math.min(iw - 14, big ? 620 : 460) : Math.min(iw * .6, 640), ts = up ? .5 : .46;
-      const line = !touch ? H - b - Math.max(74, H * .13) : up ? H - b - c(H * .18, 96, 190) : H - b - c(H * .2, 60, 150), top = up ? H * (big ? .3 : .36) : H * .17;
+      const w = !touch ? c(W * .4, 380, 540) : up ? Math.min(iw - 14, big ? 620 : 460) : Math.min(iw * .6, 640), ts = up ? .74 : .7;
+      const line = !touch ? H - b - Math.max(74, H * .13) : up ? H - b - c(H * .18, 96, 190) : H - b - c(H * .2, 60, 150), top = up ? H * .19 : H * .1;
       L.cx = l + iw / 2; L.w = w; L.lw = w / 4; L.line = line; L.top = top; L.ts = ts; L.vy = (top - line * ts) / (1 - ts); L.nh = L.lw * (up && !big ? .42 : .36) * small; L.nw = L.lw * .94 * (small < 1 ? .86 : 1);
-      L.word = { x: L.cx, y: line - (line - top) * .42 }; L.combo = { x: L.cx, y: L.word.y - L.em * 1.02 };
-      L.ins = { top: t + (up ? 46 : 30), bottom: up ? H * .42 : H * .16, left: 0, right: 0 };
+      L.wk = .6; L.word = { x: L.cx, y: line - (line - top) * .5 }; L.combo = { x: L.cx, y: L.word.y - L.em * .82 };
+      L.ins = { top: t + (up ? 46 : 30), bottom: up ? H * .36 : H * .16, left: 0, right: 0 };
+    } else if (mode === 'star') {
+      /* five points on a line in the lower part, the dancer stands behind it; sideways as wide as two hands need */
+      L.cx = l + iw / 2; L.gap = touch ? up ? Math.min((iw - 18) / 5, 132) : c(iw * .165, 72, 168) : c(Math.min(iw * .125, H * .19), 72, 172); L.r = Math.min(L.gap * (up ? .37 : .31), 46) * small;
+      L.line = touch ? up ? H - b - c(H * .2, 104, 230) : H - b - c(H * .24, 66, 210) : H - b - Math.max(112, H * .2); L.top = up ? t + Math.max(big ? 190 : 138, H * .22) : t + (H < 420 ? 58 : Math.max(84, H * .16));
+      L.word = { x: L.cx, y: L.line - (L.line - L.top) * .45 }; L.combo = up ? { x: l + (big ? 24 : 14), y: t + (big ? 176 : 128), side: 1 } : { x: W - r - (H < 420 ? 66 : 96), y: t + (H < 420 ? 34 : 52), side: 2 };
+      L.ins = { top: t + (up ? 70 : 24), bottom: H - L.line + L.r * .4, left: 0, right: 0 };
     } else {
-      /* upright: below the score and a short list; sideways: between the list at the left and the pause button */
-      const y = up ? t + (big ? 156 : 122) : t + (big ? 40 : 14), x0 = up ? l + 6 : l + (big ? 226 : 148), x1 = up ? W - r - 6 : W - r - (big ? 84 : 60); let fw = Math.min(x1 - x0, 1000), fh = Math.min(H - b - y - (up ? 12 : big ? 30 : 10), up ? 1000 : 640); if (!up && fw > fh * 1.9) fw = fh * 1.9;
+      /* upright: the lower two thirds, where thumbs reach; sideways: between the list at the left and the pause button */
+      const y = up ? Math.max(t + (big ? 156 : 128), H * .325) : t + (big ? 40 : 14), x0 = up ? l + 6 : l + (big ? 226 : 148), x1 = up ? W - r - 6 : W - r - (big ? 84 : 60); let fw = Math.min(x1 - x0, up ? 700 : 1000), fh = Math.min(H - b - y - (up ? 12 : big ? 30 : 10), up ? 1000 : 640); if (!up && fw > fh * 1.9) fw = fh * 1.9;
       L.free = { x: (x0 + x1 - fw) / 2, y: up ? y : y + (H - b - y - (big ? 30 : 10) - fh) / 2, w: fw, h: fh }; P.fit(L);
-      L.cx = l + iw / 2; L.word = { x: L.cx, y: H * .5 }; L.combo = { x: L.cx, y: up ? H * .8 : H * .84 };
-      L.ins = { top: t + (up ? 60 : 30), bottom: up ? H * .12 : 8, left: 0, right: 0 };
+      L.cx = l + iw / 2; L.word = { x: L.cx, y: H * .5 }; L.combo = { x: l + (big ? 24 : 14), y: up ? L.free.y - (big ? 40 : 22) : H - b - (big ? 60 : 40), side: 1 };
+      L.ins = { top: t + (up ? 60 : 30), bottom: up ? H * .24 : 8, left: 0, right: 0 };
     }
     return L;
   };
@@ -3080,7 +3279,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
     S.sp = [star(22, '#ffffff', 4, .1), star(20, '#ffe14a', 5, .22), star(18, '#ff8fbd', 4, .14), star(18, '#7fecff', 4, .14), spr(16, 16, g => { poly(g, slab(12, 6), 1); g.fillStyle = '#fff'; g.fill(); })];
     for (let i = 0; i < 4; i++) S.sp.push(spr(18, 18, g => { poly(g, slab(12, 7), 1.5); g.fillStyle = P.LANE[i]; g.fill(); }));
     S.ring = {}; for (const j of P.J) S.ring[j] = ring(60, 7, P.JC[j][j === 'perfect' ? 0 : 1]);
-    if (L.mode === 'classic') classic(S, L); else if (L.mode === 'fall') fall(S, L); else bubble(S, L);
+    if (L.mode === 'classic') classic(S, L); else if (L.mode === 'fall') fall(S, L); else if (L.mode === 'star') stars(S, L); else bubble(S, L);
   };
   function classic(S, L) {
     const k = L.key; S.key = { on: [], lit: [], ron: [], rlit: [] }; for (let d = 0; d < 4; d++) { S.key.on.push(key(k, d, 'on')); S.key.lit.push(key(k, d, 'lit')); S.key.ron.push(key(k, d, 'on', 1)); S.key.rlit.push(key(k, d, 'lit', 1)); }
@@ -3127,9 +3326,42 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
   const BC = A.BC = ['#ff3d8b', '#25c4ff', '#ffb52a', '#3fd873'];
   function bubble(S, L) {
     const r = L.r; S.bub = BC.map(c => spr(r * 2.7, r * 2.7, g => { g.save(); g.shadowColor = rgba(c, .9); g.shadowBlur = r * .3 * A.dpr; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = INK; g.fill(); g.restore(); let q = g.createRadialGradient(-r * .25, -r * .4, r * .1, 0, 0, r); q.addColorStop(0, mix(c, '#ffffff', .5)); q.addColorStop(.55, c); q.addColorStop(1, mix(c, INK, .4)); g.beginPath(); g.arc(0, 0, r - 1, 0, 7); g.fillStyle = q; g.fill(); g.beginPath(); g.arc(0, 0, r * .9, 0, 7); g.lineWidth = r * .14; g.strokeStyle = '#fff'; g.stroke(); g.save(); g.beginPath(); g.arc(0, 0, r * .8, 0, 7); g.clip(); q = g.createLinearGradient(0, -r * .8, 0, 0); q.addColorStop(0, 'rgba(255,255,255,.6)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.beginPath(); g.ellipse(0, -r * .6, r * .7, r * .46, 0, 0, 7); g.fill(); g.restore(); }));
-    S.apr = BC.map(c => ring(r * 2, r * .13, mix(c, '#ffffff', .45))); S.num = A.digits(r * 1.02, '#fff', '#fff', { edge: r * .1, plain: 1 });
+    /* a circle that waits: dark, its colour grows from the middle and fills it when it is time */
+    S.wait = BC.map(c => spr(r * 2.5, r * 2.5, g => { g.save(); g.shadowColor = 'rgba(4,2,18,.8)'; g.shadowBlur = r * .22 * A.dpr; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = mix(c, INK, .74); g.fill(); g.restore(); g.beginPath(); g.arc(0, 0, r * .92, 0, 7); g.lineWidth = r * .15; g.strokeStyle = '#fff'; g.stroke(); }));
+    S.fill = BC.map(c => spr(r * 2, r * 2, g => { const q = g.createRadialGradient(-r * .2, -r * .3, r * .1, 0, 0, r * .86); q.addColorStop(0, mix(c, '#ffffff', .45)); q.addColorStop(.6, c); q.addColorStop(1, mix(c, INK, .2)); g.beginPath(); g.arc(0, 0, r * .86, 0, 7); g.fillStyle = q; g.fill(); }));
+    S.halo = BC.map(c => spr(r * 4.4, r * 4.4, g => { const q = g.createRadialGradient(0, 0, r * .9, 0, 0, r * 2.2); q.addColorStop(0, rgba(c, .85)); q.addColorStop(.35, rgba(c, .36)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.beginPath(); g.arc(0, 0, r * 2.2, 0, 7); g.closePath(); g.moveTo(r * .9, 0); g.arc(0, 0, r * .9, 0, 7); g.fill('evenodd'); }));
+    S.now = spr(r * 3.2, r * 3.2, g => { g.save(); g.shadowColor = '#ffe14a'; g.shadowBlur = r * .4 * A.dpr; g.beginPath(); g.arc(0, 0, r * 1.12, 0, 7); g.lineWidth = r * .2; g.strokeStyle = '#ffe14a'; g.stroke(); g.restore(); });
+    /* the end of a slide: a target; the arrow that runs before the ball, to be seen beside a finger */
+    S.goal = BC.map(c => spr(r * 2, r * 2, g => { g.beginPath(); g.arc(0, 0, r * .66, 0, 7); g.fillStyle = INK; g.fill(); g.lineWidth = r * .14; g.strokeStyle = '#fff'; g.stroke(); g.beginPath(); g.arc(0, 0, r * .34, 0, 7); g.fillStyle = '#ffe14a'; g.fill(); }));
+    const chev = (s, col, edge) => spr(s * 1.6, s * 1.6, g => { g.lineCap = g.lineJoin = 'round'; const p = () => { g.beginPath(); g.moveTo(-s * .24, -s * .42); g.lineTo(s * .24, 0); g.lineTo(-s * .24, s * .42); g.stroke(); }; if (edge) { g.lineWidth = s * .46; g.strokeStyle = INK; p(); } g.lineWidth = s * .24; g.strokeStyle = col; p(); });
+    S.chev = chev(r * .62, '#ffffff'); S.lead = chev(r * .4, '#ffffff', 1); S.aim = chev(r * .86, '#ffe14a', 1);
+    S.apr = BC.map(c => ring(r * 2, r * .2, mix(c, '#ffffff', .62))); S.num = A.digits(r * 1.02, '#fff', '#fff', { edge: r * .1, plain: 1 });
     S.balls = BC.map(c => spr(r * 2.9, r * 2.9, g => { let q = g.createRadialGradient(0, 0, r * .3, 0, 0, r * 1.45); q.addColorStop(0, rgba(c, .8)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.fillRect(-r * 1.45, -r * 1.45, r * 2.9, r * 2.9); q = g.createRadialGradient(-r * .2, -r * .25, 0, 0, 0, r * .62); q.addColorStop(0, '#fff'); q.addColorStop(.6, '#fffbe0'); q.addColorStop(1, mix(c, '#ffffff', .5)); g.beginPath(); g.arc(0, 0, r * .62, 0, 7); g.fillStyle = q; g.fill(); g.lineWidth = r * .1; g.strokeStyle = INK; g.stroke(); for (let i = 0; i < 3; i++) { g.save(); g.rotate(i * 2.094); g.beginPath(); g.moveTo(r * .16, -r * .16); g.lineTo(r * .42, 0); g.lineTo(r * .16, r * .16); g.closePath(); g.fillStyle = c; g.fill(); g.restore(); } }));
-    S.follow = ring(r * 1.5, r * .11, '#ffffff'); S.wordS = {}; const e = Math.max(17, r * .52); for (const j of P.J) S.wordS[j] = label(DN.T('pl_' + j), e * (DN.lang === 'zh' ? 1.1 : .9), P.JC[j][0], P.JC[j][1], { edge: e * .16, plain: 1 });
+    S.follow = ring(r * 1.5, r * .13, '#ffffff'); S.wordS = {}; const e = Math.max(17, r * .52); for (const j of P.J) S.wordS[j] = label(DN.T('pl_' + j), e * (DN.lang === 'zh' ? 1.1 : .9), P.JC[j][0], P.JC[j][1], { edge: e * .16, plain: 1 });
+  }
+  /* star: four looks of the line (0 blue, 1 green, 2 orange, 3 pink while the crowd is wild) */
+  const TH = A.TH = ['#2f8bff', '#22cf7a', '#ff9322', '#ff3d8b'], TL = A.TL = ['#9fe8ff', '#c4ffd8', '#ffe27a', '#ffd0f0'];
+  function stars(S, L) {
+    const r = L.r, G = L.gap, disc = (g, R, c1, c2, c3) => { const q = g.createRadialGradient(-R * .28, -R * .4, R * .08, 0, 0, R); q.addColorStop(0, c1); q.addColorStop(.55, c2); q.addColorStop(1, c3); g.beginPath(); g.arc(0, 0, R, 0, 7); g.fillStyle = q; g.fill(); }, circ = (g, R, w, col) => { g.beginPath(); g.arc(0, 0, R, 0, 7); g.lineWidth = w; g.strokeStyle = col; g.stroke(); };
+    const dia = (s, c, o) => spr(s, s, g => { g.beginPath(); g.moveTo(0, -s * .46); g.lineTo(s * .34, 0); g.lineTo(0, s * .46); g.lineTo(-s * .34, 0); g.closePath(); if (o) { g.lineWidth = s * .1; g.strokeStyle = c; g.stroke(); } else { g.fillStyle = c; g.fill(); } });
+    for (let i = 0; i < 4; i++) S.sp.push(dia(19, TL[i]), dia(24, TH[i], 1)); S.sp.push(dia(16, '#ffffff'), dia(26, '#ffffff', 1));
+    /* the line: a dark band to read it on a bright stage, a bright bar with a dark edge */
+    S.rail = TH.map((c, i) => spr(L.W, r * 7, (g, W, h) => { let q = g.createLinearGradient(0, -h / 2, 0, h / 2); q.addColorStop(0, 'rgba(8,6,26,0)'); q.addColorStop(.42, 'rgba(8,6,26,.5)'); q.addColorStop(.62, 'rgba(8,6,26,.5)'); q.addColorStop(1, 'rgba(8,6,26,0)'); g.fillStyle = q; g.fillRect(-W / 2, -h / 2, W, h);
+      const x = Math.min(W / 2 + 4, G * 2.75), bar = (w, col) => { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(-x, 0); g.lineTo(x, 0); g.stroke(); }, fade = (a, b) => { const k = g.createLinearGradient(-x, 0, x, 0); k.addColorStop(0, a); k.addColorStop(.12, b); k.addColorStop(.88, b); k.addColorStop(1, a); return k; }; g.lineCap = 'butt'; g.save(); g.shadowColor = c; g.shadowBlur = r * .5 * A.dpr; bar(r * .34, fade(rgba(c, 0), rgba(c, .9))); g.restore(); bar(r * .2, fade('rgba(255,255,255,0)', TL[i])); bar(r * .07, fade('rgba(255,255,255,0)', '#ffffff'));
+      if (!L.touch) for (let k = 0; k < 5; k++) { const y = r * 1.95, w = k === 2 ? r * 1.9 : r * .92; g.save(); g.translate((k - 2) * G, y); poly(g, slab(w, r * .86), r * .16); g.fillStyle = 'rgba(12,10,30,.86)'; g.fill(); g.lineWidth = 1.8; g.strokeStyle = 'rgba(255,255,255,.75)'; g.stroke(); g.font = k === 2 && DN.lang === 'zh' ? '400 ' + r * .5 + 'px ' + A.font : '900 ' + r * (k === 2 ? .4 : .54) + 'px ' + A.num; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(k === 2 ? DN.T('pl_space') : 'DF JK'[k], 0, r * (k === 2 ? .17 : .2)); g.restore(); } }));
+    const point = (i, on) => spr(r * 3.4, r * 3.4, g => { const c = TH[i]; g.save(); g.shadowColor = on ? '#ffffff' : c; g.shadowBlur = r * (on ? .7 : .45) * A.dpr; g.beginPath(); g.arc(0, 0, r * 1.06, 0, 7); g.fillStyle = INK; g.fill(); g.restore(); disc(g, r * .98, TL[i], mix(TL[i], c, .5), c); disc(g, r * .76, on ? '#ffffff' : mix(c, INK, .3), on ? TL[i] : mix(c, INK, .52), on ? c : mix(c, INK, .72)); circ(g, r * .76, r * .05, 'rgba(12,10,30,.55)'); circ(g, r * 1.0, r * .06, '#ffffff'); circ(g, r * .4, r * .07, on ? '#ffffff' : rgba(TL[i], .75)); });
+    S.pt = TH.map((c, i) => point(i, 0)); S.ptOn = TH.map((c, i) => point(i, 1));
+    /* notes: a bright ball; a ribbon starts with a white one; a swipe has an arrow */
+    const orb = (c, l, k) => spr(r * 3, r * 3, g => { let q = g.createRadialGradient(0, 0, r * .5, 0, 0, r * 1.5); q.addColorStop(0, rgba(c, .75)); q.addColorStop(.5, rgba(c, .3)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.fillRect(-r * 1.5, -r * 1.5, r * 3, r * 3); g.beginPath(); g.arc(0, 0, r * .98, 0, 7); g.fillStyle = INK; g.fill(); if (k === 'hold') { disc(g, r * .92, '#ffffff', '#f2f8ff', l); circ(g, r * .56, r * .13, c); disc(g, r * .26, '#ffffff', l, c); } else { disc(g, r * .92, '#ffffff', '#ffffff', l); disc(g, r * .74, l, mix(l, c, .55), c); g.save(); g.beginPath(); g.arc(0, 0, r * .74, 0, 7); g.clip(); q = g.createLinearGradient(0, -r * .74, 0, 0); q.addColorStop(0, 'rgba(255,255,255,.85)'); q.addColorStop(1, 'rgba(255,255,255,.05)'); g.fillStyle = q; g.beginPath(); g.ellipse(0, -r * .5, r * .58, r * .36, 0, 0, 7); g.fill(); g.restore();
+      if (k === undefined) { const p = []; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, R = r * (i & 1 ? .16 : .46); p.push([Math.cos(a) * R, Math.sin(a) * R]); } poly(g, p, r * .03); g.fillStyle = '#ffffff'; g.fill(); } else arrow(g, k ? 3 : 0, r * .98, '#ffffff', INK, r * .2); } });
+    S.orb = TH.map((c, i) => orb(c, TL[i])); S.orbH = TH.map((c, i) => orb(c, TL[i], 'hold')); S.orbS = [0, 1].map(k => orb('#8a4bff', '#e2d3ff', k));
+    /* the way of a swipe: a pointed band from the note to the next point */
+    S.swipe = [-1, 1].map(d => spr(G + r * 2.2, r * 2, (g, w) => { g.scale(d, 1); const x0 = -G / 2, x1 = G / 2 + r * .75, h = r * .5, sh = () => { g.beginPath(); g.moveTo(x0, -h); g.lineTo(x1 - r * .95, -h); g.lineTo(x1 - r * .95, -h * 1.75); g.lineTo(x1, 0); g.lineTo(x1 - r * .95, h * 1.75); g.lineTo(x1 - r * .95, h); g.lineTo(x0, h); g.closePath(); }; g.lineJoin = 'round'; sh(); g.lineWidth = r * .24; g.strokeStyle = INK; g.stroke(); const q = g.createLinearGradient(x0, 0, x1, 0); q.addColorStop(0, '#8a4bff'); q.addColorStop(1, '#dcc9ff'); g.fillStyle = q; g.fill(); g.lineWidth = r * .08; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = r * .14; g.strokeStyle = 'rgba(255,255,255,.9)'; for (let i = 0; i < 3; i++) { const x = G * (-.02 + i * .16); if (x + r * .2 > x1 - r) break; g.beginPath(); g.moveTo(x, -h * .55); g.lineTo(x + r * .22, 0); g.lineTo(x, h * .55); g.stroke(); } }));
+    S.bend = [-1, 1].map(d => spr(r * 1.5, r * 1.1, g => { g.scale(d, 1); g.lineJoin = g.lineCap = 'round'; for (const [w, c] of [[.34, INK], [.17, '#ffffff']]) { g.lineWidth = r * w; g.strokeStyle = c; for (const x of [-.26, .16]) { g.beginPath(); g.moveTo(r * (x - .1), -r * .28); g.lineTo(r * (x + .17), 0); g.lineTo(r * (x - .1), r * .28); g.stroke(); } } }));
+    S.tail = TH.concat('#7d74a8').map((c, i) => spr(r * 2.4, r * 2.4, g => { g.beginPath(); g.arc(0, 0, r * .8, 0, 7); g.fillStyle = INK; g.fill(); disc(g, r * .7, '#ffffff', '#eef6ff', TL[i] || '#b9b2d6'); circ(g, r * .36, r * .12, c); }));
+    S.halo = TH.map(c => glow(r * 2.3, c, 1, .45)); S.apr = ring(r * 1.02, Math.max(2.4, r * .12), '#ffffff');
+    S.beam = TH.map((c, i) => spr(r * 3.2, (L.line - L.top) * 1.05, (g, w, h) => { const q = g.createLinearGradient(0, -h / 2, 0, h / 2); q.addColorStop(0, rgba(c, 0)); q.addColorStop(.6, rgba(TL[i], .3)); q.addColorStop(1, rgba(TL[i], .95)); g.fillStyle = q; for (const k of [.5, .3, .13]) { g.globalAlpha = k === .5 ? .35 : .6; g.beginPath(); g.moveTo(-w * k * .55, -h / 2); g.lineTo(w * k * .55, -h / 2); g.lineTo(w * k, h / 2); g.lineTo(-w * k, h / 2); g.fill(); } }));
+    S.combo = A.digits(L.em * .82, '#ffffff', '#bfe9ff'); S.wordS = {}; const e = Math.max(15, Math.min(r * .62, 27)); for (const j of P.J) S.wordS[j] = label(DN.T('pl_' + j), e * (DN.lang === 'zh' ? 1.16 : .92), P.JC[j][0], P.JC[j][1], { edge: e * .16, plain: 1 });
   }
   /* fonts: canvas text only takes a font that is already there */
   A.fonts = async () => { const cs = getComputedStyle(document.documentElement), f = cs.getPropertyValue('--font-show').trim() || cs.getPropertyValue('--fd').trim(), n = cs.getPropertyValue('--font-num').trim() || cs.getPropertyValue('--fn').trim(); if (f) A.font = f; if (n) A.num = n; if (document.fonts && document.fonts.load) { const t = Object.values(DN.WORDS[DN.lang]).filter(s => typeof s === 'string').join('').slice(0, 1) + P.J.map(j => DN.T('pl_' + j)).join('') + DN.T('pl_combo') + DN.T('pl_fever') + DN.T('pl_go') + DN.T('pl_ready') + DN.T('pl_full') + DN.T('pl_all') + DN.T('pl_end') + DN.T('pl_ok'); await Promise.race([Promise.all([document.fonts.load('900 40px ' + A.font, t), document.fonts.load('900 40px ' + A.num, '0123456789×')]).catch(() => { }), new Promise(r => setTimeout(r, 2500))]); } A.ready = 1; };
@@ -3152,7 +3384,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
     glow(x, y, j, r) { const i = this.hn = (this.hn + 1) % M; this.hx[i] = x; this.hy[i] = y; this.ht[i] = 0; this.hr[i] = r; this.hj[i] = j; }
     hit(x, y, j, r) { if (j === 'miss') { this.glow(x, y, j, r); return; } this.glow(x, y, j, r * 1.5); this.ring(x, y, j, r * .55, r * (j === 'perfect' ? 1.9 : 1.45)); if (j === 'perfect') { this.ring(x, y, 'great', r * .3, r * 1.4, .42); this.burst(x, y, 12, r * 6, K.p, 1); } else if (j === 'great') this.burst(x, y, 7, r * 4.6, K.g, .85); else if (j === 'good') this.burst(x, y, 3, r * 3.4, K.w, .7); }
     word(j, px, d) { const w = this.w; w.j = j; w.px = px; w.d = d; w.t = 0; }
-    small(j, x, y) { const w = this.ws[this.wi = (this.wi + 1) % 10]; w.j = j; w.x = x; w.y = y; w.t = 0; }
+    small(j, x, y, d) { const w = this.ws[this.wi = (this.wi + 1) % 10]; w.j = j; w.x = x; w.y = y; w.t = 0; w.d = d || 0; }
     setCombo(n) { if (n > this.combo) this.ct = 0; const was = this.combo; this.combo = n; for (const m of MILE) if (was < m && n >= m) { this.ms = 0; this.msN = m; return m; } if (n > 200 && n % 100 === 0 && was < n) { this.ms = 0; this.msN = n; return n; } return 0; }
     show(name, l) { this.big = name; this.bt = 0; this.bl = l || 1.6; }
     step(dt) { const t = this.t; for (let i = 0; i < N; i++) if (t[i] < this.l[i]) { t[i] += dt; this.vy[i] += this.g[i] * dt; const q = 1 - 2.2 * dt; this.vx[i] *= q; this.vy[i] *= q; this.x[i] += this.vx[i] * dt; this.y[i] += this.vy[i] * dt; this.a[i] += this.va[i] * dt; } for (let i = 0; i < M; i++) { this.rt[i] += dt; this.ht[i] += dt; } this.w.t += dt; for (const w of this.ws) w.t += dt; this.ct += dt; this.ms += dt; this.bt += dt; }
@@ -3160,20 +3392,20 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
     /* where notes come through the middle, words lie under them */
     below(g, L, fever) { if (L.mode === 'classic') return; if (this.big === 'fever') this.banner(g, L, .66); this.words(g, L, fever); }
     banner(g, L, z) { const S = A.S;
-      if (this.big && this.bt < this.bl) { const s = S[this.big], t = this.bt, r = this.bl - t, k = t < .14 ? 2.1 - 1.2 * (t / .14) : t < .24 ? .9 + (t - .14) : 1 + t * .02, u = k * z, x = L.W / 2 + (r < .2 ? (1 - r / .2) * L.W * .25 : 0), y = L.mode === 'classic' && this.big === 'fever' ? Math.min(L.H * .3, L.word.y - L.em * .62 - s.h * .34) : L.H * (z < 1 ? .24 : L.up ? .3 : .32); g.globalAlpha = C(Math.min(t / .08, r / .2), 0, 1); const h = s.h * .62 * z, q = Math.min(1, t / .16); g.fillStyle = 'rgba(12,10,30,.55)'; g.beginPath(); const hw = L.W * .5 * q, o = h * .14; g.moveTo(L.W / 2 - hw + o, y - h / 2); g.lineTo(L.W / 2 + hw + o, y - h / 2); g.lineTo(L.W / 2 + hw - o, y + h / 2); g.lineTo(L.W / 2 - hw - o, y + h / 2); g.fill(); A.put(g, s, x, y, u); g.globalAlpha = 1; }
+      if (this.big && this.bt < this.bl) { const s = S[this.big], t = this.bt, r = this.bl - t, k = t < .14 ? 2.1 - 1.2 * (t / .14) : t < .24 ? .9 + (t - .14) : 1 + t * .02, u = k * z, x = L.W / 2 + (r < .2 ? (1 - r / .2) * L.W * .25 : 0), y = L.mode === 'classic' && this.big === 'fever' ? Math.min(L.H * .3, L.word.y - L.em * .62 - s.h * .34) : L.H * (z < 1 ? L.mode === 'star' && L.up ? .4 : .24 : L.up ? .3 : .32); g.globalAlpha = C(Math.min(t / .08, r / .2), 0, 1); const h = s.h * .62 * z, q = Math.min(1, t / .16); g.fillStyle = 'rgba(12,10,30,.55)'; g.beginPath(); const hw = L.W * .5 * q, o = h * .14; g.moveTo(L.W / 2 - hw + o, y - h / 2); g.lineTo(L.W / 2 + hw + o, y - h / 2); g.lineTo(L.W / 2 + hw - o, y + h / 2); g.lineTo(L.W / 2 - hw - o, y + h / 2); g.fill(); A.put(g, s, x, y, u); g.globalAlpha = 1; }
     }
     words(g, L, fever) { const S = A.S;
       /* combo: bottom layer of the words */
-      if (this.combo >= 3 && L.combo && !(L.mode === 'classic' && this.big && this.bt < this.bl)) { const k = this.ct < .16 ? 1 + .32 * (1 - this.ct / .16) : 1, m = this.ms < .5 ? 1 + .35 * Math.sin(this.ms / .5 * Math.PI) : 1, d = fever ? S.comboF : S.combo, x = L.combo.x, y = L.combo.y; g.globalAlpha = L.mode === 'classic' ? C(1.7 - this.ct, .0, 1) : L.mode === 'fall' ? .92 : .62; if (g.globalAlpha > .01) { const w = d.adv * k * m * (this.combo > 99 ? 3 : this.combo > 9 ? 2 : 1); if (L.combo.side) { const q = A.number(g, d, this.combo, x, y, k * m, 'l'); A.put(g, S.comboW, x + S.comboW.w * .5, y + d.px * .72, 1); } else { A.number(g, d, this.combo, x - S.comboW.w * .36, y, k * m); A.put(g, S.comboW, x - S.comboW.w * .36 + w / 2 + S.comboW.w * .5, y + d.px * .2, 1); } } g.globalAlpha = 1; }
-      const w = this.w, W = .72; if (w.j && w.t < W) { const s = S.word[w.j], k = w.t < .07 ? 1.55 - .65 * w.t / .07 : w.t < .14 ? .9 + .1 * (w.t - .07) / .07 : 1, o = w.t > W - .2 ? (W - w.t) / .2 : 1, up = w.t > W - .2 ? (1 - o) * -10 : 0, sh = w.j === 'miss' || w.j === 'bad' ? Math.sin(w.t * 60) * Math.max(0, .18 - w.t) * 40 : 0; g.globalAlpha = o; let x = L.word.x + sh; const y = L.word.y + up + (w.j === 'miss' ? w.t * 14 : 0);
+      if (this.combo >= 3 && L.combo && !(L.mode === 'classic' && this.big && this.bt < this.bl)) { const k = Math.sqrt(L.wk || 1) * (this.ct < .16 ? 1 + .32 * (1 - this.ct / .16) : 1), m = this.ms < .5 ? 1 + .35 * Math.sin(this.ms / .5 * Math.PI) : 1, d = fever ? S.comboF : S.combo, x = L.combo.x, y = L.combo.y; g.globalAlpha = L.mode === 'classic' ? C(1.7 - this.ct, .0, 1) : L.mode === 'fall' ? .92 : L.mode === 'star' ? 1 : .62; if (g.globalAlpha > .01) { const w = d.adv * k * m * (this.combo > 99 ? 3 : this.combo > 9 ? 2 : 1); if (L.combo.side === 2) { A.number(g, d, this.combo, x, y, k * m * 1.1, 'r'); A.put(g, S.comboW, x - S.comboW.w * .5, y + d.px * .8, 1.05); } else if (L.combo.side) { const q = A.number(g, d, this.combo, x, y, k * m, 'l'); A.put(g, S.comboW, x + S.comboW.w * .5, y + d.px * .72, 1); } else { A.number(g, d, this.combo, x - S.comboW.w * .36, y, k * m); A.put(g, S.comboW, x - S.comboW.w * .36 + w / 2 + S.comboW.w * .5, y + d.px * .2, 1); } } g.globalAlpha = 1; }
+      const w = this.w, W = .72, z = L.wk || 1; if (w.j && w.t < W) { const s = S.word[w.j], k = z * (w.t < .07 ? 1.55 - .65 * w.t / .07 : w.t < .14 ? .9 + .1 * (w.t - .07) / .07 : 1), o = w.t > W - .2 ? (W - w.t) / .2 : 1, up = w.t > W - .2 ? (1 - o) * -10 : 0, sh = w.j === 'miss' || w.j === 'bad' ? Math.sin(w.t * 60) * Math.max(0, .18 - w.t) * 40 : 0; g.globalAlpha = o; let x = L.word.x + sh; const y = L.word.y + up + (w.j === 'miss' ? w.t * 14 : 0);
         if (w.j === 'perfect' && w.px > 1) { const dw = S.pxn.adv * (w.px > 9 ? 2 : 1), x0 = x - (dw + S.x.tw) * k / 2; A.put(g, s, x0, y, k); const xx = x0 + (s.tw / 2 + S.x.tw * .62) * k; A.put(g, S.x, xx, y + L.em * .04, k); A.number(g, S.pxn, w.px, xx + S.x.tw * .55 * k, y, k * (w.t < .2 ? 1.25 - w.t : 1), 'l'); } else A.put(g, s, x, y, k);
-        if (w.d && w.t > .03 && w.j !== 'miss') { const e = w.d < 0 ? S.early : S.late; A.put(g, e, x + (w.d < 0 ? -1 : 1) * (s.tw * .5 + e.w * .5), y - L.em * .5, 1); } g.globalAlpha = 1; }
+        if (w.d && w.t > .03 && w.j !== 'miss') { const e = w.d < 0 ? S.early : S.late; A.put(g, e, x + (w.d < 0 ? -1 : 1) * (s.tw * .5 * z + e.w * .5), y - L.em * .5 * z, 1); } g.globalAlpha = 1; }
     }
     over(g, L, dpr, fever) {
       const S = A.S; g.globalCompositeOperation = 'lighter'; for (let i = 0; i < M; i++) if (this.rt[i] < this.rl[i]) { const k = this.rt[i] / this.rl[i], e = 1 - (1 - k) * (1 - k); g.globalAlpha = 1 - k; A.put(g, S.ring[this.rj[i]], this.rx[i], this.ry[i], (this.r0[i] + (this.r1[i] - this.r0[i]) * e) / 60); } g.globalCompositeOperation = 'source-over';
       for (let i = 0; i < N; i++) if (this.t[i] < this.l[i]) { const k = this.t[i] / this.l[i], c = Math.cos(this.a[i]) * dpr, s = Math.sin(this.a[i]) * dpr; g.setTransform(c, s, -s, c, this.x[i] * dpr, this.y[i] * dpr); g.globalAlpha = k > .6 ? (1 - k) * 2.5 : 1; A.put(g, S.sp[this.k[i]], 0, 0, this.s[i] * (1 - k * .5)); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1;
       if (L.mode === 'classic') this.words(g, L, fever);
-      for (const q of this.ws) if (q.t < .5) { const k = q.t < .1 ? 1.4 - 4 * q.t : 1; g.globalAlpha = q.t > .32 ? (.5 - q.t) / .18 : 1; A.put(g, S.wordS[q.j], q.x, q.y - q.t * 26, k); } g.globalAlpha = 1;
+      for (const q of this.ws) if (q.t < .5) { const k = q.t < .1 ? 1.4 - 4 * q.t : 1; g.globalAlpha = q.t > .32 ? (.5 - q.t) / .18 : 1; A.put(g, S.wordS[q.j], q.x, q.y - q.t * 26, k); if (q.d) { const e = q.d < 0 ? S.early : S.late; A.put(g, e, q.x + (q.d < 0 ? -1 : 1) * (S.wordS[q.j].tw * .5 + e.w * .42), q.y - q.t * 26, .9); } } g.globalAlpha = 1;
       if (this.big && (L.mode === 'classic' || this.big !== 'fever')) this.banner(g, L, 1);
       if (this.count >= 0) { const s = S.count[this.count], q = this.cb, k = q < .16 ? 1.9 - .95 * (q / .16) : .95 + .05 * q, o = q > .72 ? (1 - q) / .28 : 1; g.globalAlpha = C(o, 0, 1); A.put(g, s, L.W / 2, L.H * (L.up ? .4 : .42), k); g.globalAlpha = 1; }
     }
@@ -3238,18 +3470,18 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
   };
 })();
 /* ==== src/app/44-play-fall.js ==== */
-/* Fall: notes run down four lanes to the line. Any place in a lane counts, several fingers at once, a finger that slides over to the next lane does nothing. */
+/* Fall: notes run down four lanes to the line. Any place in a lane counts, several fingers at once, a finger that slides over to the next lane does nothing. A touch near the edge of a lane goes to the neighbour when only that one has a note (DN.Judge pick). */
 (function () {
   'use strict';
   const P = DN.Play, A = P.Art, C = DN.clamp, KEY = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
   P.Fall = class {
     constructor(G) { this.G = G; this.N = G.chart.notes; this.st = new Uint8Array(this.N.length); this.head = 0; this.keyT = new Float32Array(4).fill(9); this.on = new Uint8Array(4); this.ptr = new Map(); this.kd = new Set(); this.sp = 0; this.ap = 0; this.rel = []; }
     step(dt) { for (let i = 0; i < 4; i++) this.keyT[i] += dt; this.sp += dt; }
-    lane(x, y) { const L = this.G.L, s = Math.max(.3, (y - L.vy) / (L.line - L.vy)); return C(Math.floor((x - L.cx) / (L.lw * s)) + 2, 0, 3); }
+    lane(x, y) { const L = this.G.L, s = Math.max(.3, (y - L.vy) / (L.line - L.vy)); return (x - L.cx) / (L.lw * s) + 2; }
     hit(l, T, why) { this.keyT[l] = 0; this.on[l]++; this.G.press(l, T); if (why) P.vib('tap'); }
     off(l, T) { this.on[l] = Math.max(0, this.on[l] - 1); if (!this.on[l]) this.G.release(l, T); }
     key(code, T, on) { const l = KEY[code]; if (l === undefined) return false; if (on) { this.kd.add(code); this.hit(l, T); } else if (this.kd.delete(code)) this.off(l, T); return true; }
-    down(id, x, y, T, type) { const L = this.G.L; if (type === 'mouse' && Math.abs(x - L.cx) > L.w * .75) return; if (y < L.top + (L.line - L.top) * .3) return; const l = this.lane(x, y); this.ptr.set(id, l); this.hit(l, T, 1); }
+    down(id, x, y, T, type) { const L = this.G.L; if (type === 'mouse' && Math.abs(x - L.cx) > L.w * .75) return; if (y < L.top + (L.line - L.top) * .3) return; const u = this.lane(x, y), a = C(Math.floor(u), 0, 3), f = u - a, l = this.G.judge.pick(a, f < .27 ? a - 1 : f > .73 ? a + 1 : -1, T); this.ptr.set(id, l); this.hit(l, T, 1); }
     move() { } up(id, T) { const l = this.ptr.get(id); if (l === undefined) return; this.ptr.delete(id); this.off(l, T); }
     clear(T) { for (const l of this.ptr.values()) this.off(l, T); this.ptr.clear(); for (const c of this.kd) this.off(KEY[c], T); this.kd.clear(); this.on.fill(0); }
     ev(e) {
@@ -3277,7 +3509,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
   };
 })();
 /* ==== src/app/45-play-bubble.js ==== */
-/* Bubble: tap circles as their ring closes, follow the ball along the slides. */
+/* Bubble: tap circles as their colour fills them and the ring closes, follow the ball along the slides. The circle to tap now is bright, the later ones are weaker. */
 (function () {
   'use strict';
   const P = DN.Play, A = P.Art, C = DN.clamp;
@@ -3293,31 +3525,138 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
     pos(n, t) { const f = this.G.L.field, o = this.o; let x = n.x, y = n.y; if (n.path && t > n.at) { const p = n.path, k = C((t - n.at) / (n.end - n.at), 0, 1) * (p.length - 1), i = Math.min(p.length - 2, k | 0), q = k - i; x = p[i][0] + (p[i + 1][0] - p[i][0]) * q; y = p[i][1] + (p[i + 1][1] - p[i][1]) * q; } o.x = f.x + x * f.w; o.y = f.y + y * f.h; return o; }
     ev(e) {
       const G = this.G;
-      if (e.type === 'judge') { const n = this.N[e.i]; if (!n) return; const end = n.end && e.long; this.st[e.i] = n.end && !end ? (e.j === 'miss' ? 2 : 3) : e.j === 'miss' ? 2 : 1; this.pt[e.i] = 0; const p = this.pos(n, end ? n.end : n.at); G.fx.hit(p.x, p.y, e.j, G.L.r); G.fx.small(e.j, p.x, p.y - G.L.r * 1.25); if (e.j !== 'miss') P.sfx('tap', { vol: .55, pan: (n.x - .5) * .8 }); }
+      if (e.type === 'judge') { const n = this.N[e.i]; if (!n) return; const end = n.end && e.long; this.st[e.i] = n.end && !end ? (e.j === 'miss' ? 4 : 3) : e.j === 'miss' ? 2 : 1; this.pt[e.i] = 0; const p = this.pos(n, end ? n.end : n.at), d = end || e.j === 'perfect' || e.j === 'miss' ? 0 : Math.sign(e.delta); G.fx.hit(p.x, p.y, e.j, G.L.r); G.fx.small(e.j, p.x, p.y - G.L.r * 1.25, d); if (e.j !== 'miss') P.sfx('tap', { vol: .55, pan: (n.x - .5) * .8 }); }
       else if (e.type === 'hold') { if (this.st[e.i] !== 1 && this.st[e.i] !== 2) this.st[e.i] = e.on ? 3 : 4; }
     }
+    /* the place u (0..1) of the way of a slide, in px, and where it goes from there */
+    way(n, u, o) { const f = this.G.L.field, p = n.path, k = C(u, 0, 1) * (p.length - 1), i = Math.min(p.length - 2, k | 0), q = k - i, a = p[i], b = p[i + 1]; o.x = f.x + (a[0] + (b[0] - a[0]) * q) * f.w; o.y = f.y + (a[1] + (b[1] - a[1]) * q) * f.h; o.a = Math.atan2((b[1] - a[1]) * f.h, (b[0] - a[0]) * f.w); return o; }
+    turned(g, s, x, y, a, k) { const c = Math.cos(a) * (k || 1), n = Math.sin(a) * (k || 1), d = this.G.dpr; g.setTransform(c * d, n * d, -n * d, c * d, x * d, y * d); A.put(g, s, 0, 0); g.setTransform(d, 0, 0, d, 0, 0); }
     track(g, n) { const f = this.G.L.field, p = n.path; g.beginPath(); g.moveTo(f.x + p[0][0] * f.w, f.y + p[0][1] * f.h); for (let i = 1; i < p.length; i++) g.lineTo(f.x + p[i][0] * f.w, f.y + p[i][1] * f.h); }
     draw(g) {
-      const G = this.G, S = A.S, L = G.L, t = G.t, N = this.N, st = this.st, r = L.r, pre = G.chart.pre || 1, hid = G.chart.mod && G.chart.mod.hidden;
+      const G = this.G, S = A.S, L = G.L, t = G.t, N = this.N, st = this.st, r = L.r, pre = G.chart.pre || 1, hid = G.chart.mod && G.chart.mod.hidden, o = this.w || (this.w = { x: 0, y: 0, a: 0 }), F = L.field, beat = G.beat - Math.floor(G.beat), pu = Math.exp(-beat * 5);
       while (this.head < N.length && (N[this.head].end || N[this.head].at) < t - .7) this.head++; let z = this.head; while (z < N.length && N[z].at < t + pre) z++;
+      let nx = this.head; while (nx < z && (st[nx] || N[nx].at < t - .22)) nx++;                      // the circle to tap now
       G.fx.below(g, L, G.judge.state.fever); g.lineCap = g.lineJoin = 'round';
+      const show = (n, i) => { const k = (n.at - t) / pre; let a = C((1 - k) / .16, 0, 1); if (hid) a *= C((k - .25) / .25, 0, 1); return a * (i <= nx ? 1 : i === nx + 1 ? .8 : .5); };
+      /* tracks of slides lie under everything */
+      for (let i = z - 1; i >= this.head; i--) { const n = N[i], q = st[i]; if (!n.path || t > n.end + .12) continue; const ci = (n.g || 0) % 4, live = q === 3, a = show(n, i) * (t > n.end ? .4 : 1), run = C((t - n.at) / (n.end - n.at), 0, 1);
+        this.track(g, n); g.globalAlpha = a * .95; g.lineWidth = r * 1.86; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = r * 1.62; g.strokeStyle = A.mix(A.BC[ci], P.INK, .62); g.stroke();
+        if (run > 0) { g.globalAlpha = a * (live ? .85 : .3); g.lineWidth = r * 1.5; g.strokeStyle = A.BC[ci]; g.beginPath(); g.moveTo(F.x + n.path[0][0] * F.w, F.y + n.path[0][1] * F.h); for (let u = 0; u < run; u += .06) { this.way(n, u, o); g.lineTo(o.x, o.y); } this.way(n, run, o); g.lineTo(o.x, o.y); g.stroke(); }
+        const len = this.len(n), m = Math.max(1, Math.floor((len - r * 1.7) / (r * .72))); for (let j = 0; j < m; j++) { const u = (r * 1.15 + (len - r * 2.1) * (j + .5) / m) / len; if (u <= run) continue; this.way(n, u, o); g.globalAlpha = a * (.5 + .5 * Math.max(0, Math.cos((G.beat - j * .22) * 6.283))); this.turned(g, S.chev, o.x, o.y, o.a); }
+        this.way(n, 1, o); g.globalAlpha = a; A.put(g, S.goal[ci], o.x, o.y, 1); }
+      /* the way from one circle to the next */
+      for (let i = Math.max(this.head, nx - 1); i + 1 < z; i++) { const n = N[i], m = N[i + 1]; if (st[i + 1] || hid) continue; if (st[i] && st[i] !== 3 && !(n.path && t < n.end)) continue; if (n.path) this.way(n, 1, o); else { const p = this.pos(n, 0); o.x = p.x; o.y = p.y; } const x = o.x, y = o.y, p = this.pos(m, 0), d = Math.hypot(p.x - x, p.y - y) || 1, ux = (p.x - x) / d, uy = (p.y - y) / d, d0 = r * (n.path ? .9 : 1.25), free = d - d0 - r * 1.25; if (free < r * .3) continue; const c = Math.max(1, Math.round(free / (r * .55))), a = Math.min(show(m, i + 1) * 1.1, 1) * (i <= nx ? .95 : .5), an = Math.atan2(uy, ux); for (let j = 0; j < c; j++) { const q = d0 + free * (j + .5) / c; g.globalAlpha = a; this.turned(g, S.lead, x + ux * q, y + uy * q, an); } }
       for (let i = z - 1; i >= this.head; i--) {
-        const n = N[i], q = st[i], ci = (n.g || 0) % 4, k = (n.at - t) / pre, col = A.BC[ci]; let a = C((1 - k) / .28, 0, 1); if (hid) a *= C((k - .25) / .25, 0, 1);
-        /* the way to the next circle of the group */
-        if (!q && i + 1 < z && N[i + 1].g === n.g && !n.path) { const p = this.pos(n, 0), x = p.x, y = p.y, m = this.pos(N[i + 1], 0), d = Math.hypot(m.x - x, m.y - y) || 1, ux = (m.x - x) / d, uy = (m.y - y) / d; if (d > r * 2.3) { g.globalAlpha = a * .4; g.lineWidth = 3; g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(x + ux * r * 1.12, y + uy * r * 1.12); g.lineTo(m.x - ux * r * 1.12, m.y - uy * r * 1.12); g.stroke(); } }
-        if (q === 1 && !(n.end && false)) { const u = this.pt[i] / .18; if (u < 1) { const p = this.pos(n, n.end || 0); g.globalAlpha = (1 - u) * .8; A.put(g, S.bub[ci], p.x, p.y, 1 + u * .45); } continue; }
-        if (q === 2 && !n.path) { const u = this.pt[i] / .3; if (u < 1) { const p = this.pos(n, 0); g.globalAlpha = (1 - u) * .5; A.put(g, S.bub[ci], p.x, p.y + u * u * 16, 1 - u * .15); } continue; }
-        if (n.path) {
-          if (t > n.end + .12) continue; const live = q === 3, dim = q === 2 || q === 4; const al = a * (dim ? .45 : 1) * (t > n.end ? 0.4 : 1);
-          this.track(g, n); g.globalAlpha = al * .95; g.lineWidth = r * 1.9; g.strokeStyle = live ? '#fff' : 'rgba(255,255,255,.92)'; g.stroke(); g.lineWidth = r * 1.62; g.strokeStyle = '#1a1440'; g.stroke(); g.globalAlpha = al * (live ? .8 : .5); g.lineWidth = r * 1.5; g.strokeStyle = col; g.stroke(); g.globalAlpha = al * .7; g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
-          const e = n.path[n.path.length - 1], f = L.field; g.globalAlpha = al; A.put(g, S.follow, f.x + e[0] * f.w, f.y + e[1] * f.h, .46);
-          if (t >= n.at) { const p = this.pos(n, t); g.globalAlpha = dim ? .6 : 1; if (live) A.put(g, S.follow, p.x, p.y, 1 + .06 * Math.sin(G.now * 20)); A.put(g, S.balls[ci], p.x, p.y, 1); if (live && this.sp > .04) { this.sp = 0; G.fx.burst(p.x, p.y, 1, 200, P.K.w, .7); } continue; }
+        const n = N[i], q = st[i], ci = (n.g || 0) % 4, k = (n.at - t) / pre, a = show(n, i), first = i === nx;
+        if (q === 1) { const u = this.pt[i] / .18; if (u < 1) { const p = this.pos(n, n.end || 0); g.globalAlpha = (1 - u) * .8; A.put(g, S.bub[ci], p.x, p.y, 1 + u * .45); } continue; }
+        if (q === 2) { const u = this.pt[i] / .3; if (u < 1 && !n.path) { const p = this.pos(n, 0); g.globalAlpha = (1 - u) * .5; A.put(g, S.bub[ci], p.x, p.y + u * u * 16, 1 - u * .15); } continue; }
+        if (n.path && t >= n.at && (q || t > n.at + .2)) {
+          if (t > n.end + .12) continue; const live = q === 3; this.way(n, (t - n.at) / (n.end - n.at), o); g.globalAlpha = live ? .95 : .55 + .45 * Math.sin(G.now * 14); A.put(g, S.follow, o.x, o.y, live ? 1.22 + .05 * pu : 1.05); g.globalAlpha = 1; A.put(g, S.balls[ci], o.x, o.y, 1.15);
+          if (t < n.end - .12) { const x = o.x, y = o.y, an = o.a, e = r * (1.62 + .14 * Math.sin(G.now * 12)); this.turned(g, S.aim, x + Math.cos(an) * e, y + Math.sin(an) * e, an); } if (live && this.sp > .04) { this.sp = 0; G.fx.burst(o.x, o.y, 1, 200, P.K.w, .7); } continue;
         }
-        const p = this.pos(n, 0), late = k < 0 ? C(1 + k * pre / .25, .2, 1) : 1; g.globalAlpha = a * late; const pop = 1 - C((1 - k) / .16, 0, 1); A.put(g, S.bub[ci], p.x, p.y, 1 - pop * .35); A.number(g, S.num, n.n, p.x, p.y, n.n > 9 ? .78 : 1);
-        if (k > 0) { g.globalAlpha = Math.min(a, .95); A.put(g, S.apr[ci], p.x, p.y, (1 + 1.75 * k) / 2); }
+        const p = this.pos(n, 0), x = p.x, y = p.y, late = k < 0 ? C(1 + k * pre / .25, .25, 1) : 1, pop = 1 - C((1 - k) / .1, 0, 1), near = Math.abs(n.at - t) < .075, u = C(1 - k, 0, 1), s = (1 - pop * .35) * (near ? 1.08 : 1);
+        if (first) { g.globalAlpha = a * late * (.6 + .4 * u); A.put(g, S.halo[ci], x, y, .92 + .1 * u); } g.globalAlpha = a * late; A.put(g, S.wait[ci], x, y, s); A.put(g, S.fill[ci], x, y, s * (k <= 0 ? 1 : .3 + .7 * u * u)); if (near) A.put(g, S.now, x, y, 1); A.number(g, S.num, n.n, x, y, n.n > 9 ? .78 : 1);
+        if (k > 0) { g.globalAlpha = a * (first ? 1 : .32); A.put(g, S.apr[ci], x, y, (1 + (first ? 1.5 : 1.15) * k) / 2); }
       } g.globalAlpha = 1;
     }
+    len(n) { const f = this.G.L.field, p = n.path; let l = 0; for (let i = 1; i < p.length; i++) l += Math.hypot((p[i][0] - p[i - 1][0]) * f.w, (p[i][1] - p[i - 1][1]) * f.h); return l; }
     auto(t) { const N = this.N; if (this.sl) { const n = this.sl; if (t >= n.end) { const e = n.path ? n.path[n.path.length - 1] : [n.x, n.y]; this.G.jmove('a', e[0], e[1], n.end); this.G.jup('a', n.end); this.sl = null; } else { const f = this.G.L.field, p = this.pos(n, t); this.G.jmove('a', (p.x - f.x) / f.w, (p.y - f.y) / f.h, t); } } if (!this.sl) while (this.ap < N.length && t >= N[this.ap].at) { const n = N[this.ap++]; this.G.jdown('a', n.x, n.y, n.at); if (n.end) { this.sl = n; break; } this.G.jup('a', n.at + .02); } }
+  };
+})();
+/* ==== src/app/45-play-star.js ==== */
+/* Star: five points on a line. Notes rise from the dancer like a fountain and fall on the points; ribbons bend over to another point and the finger goes along. */
+(function () {
+  'use strict';
+  const P = DN.Play, A = P.Art, C = DN.clamp, KEY = { KeyD: 0, KeyF: 1, Space: 2, KeyJ: 3, KeyK: 4, Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4 }, TOP = .802;
+  P.Star = class {
+    constructor(G) {
+      const f = n => new Float32Array(n).fill(9), N = this.N = G.chart.notes; this.G = G; this.st = new Uint8Array(N.length); this.pt = f(N.length); this.head = 0; this.beam = f(5); this.bj = new Array(5).fill('perfect'); this.tapT = f(5); this.on = new Uint8Array(5); this.ptr = new Map(); this.kd = new Set(); this.sp = 0;
+      this.th = this.was = 0; this.tt = 9; this.mile = 9; this.mn = 0; this.o = { x: 0, y: 0, s: 1, k: 1 }; this.ap = 0; this.plan = null;
+      this.ray = Array.from({ length: 26 }, (_, i) => [i / 26 * 6.283 + (i % 3) * .07, .55 + (i * 7 % 5) * .12, 1.2 + (i * 5 % 4) * .8]);
+    }
+    step(dt) { for (let i = 0; i < 5; i++) { this.beam[i] += dt; this.tapT[i] += dt; } this.sp += dt; this.tt += dt; this.mile += dt; for (let i = this.head; i < Math.min(this.N.length, this.head + 24); i++) this.pt[i] += dt; }
+    /* place on the way: l = point (also between two), p = 1 at the dancer … 0 on the line */
+    at(l, p) { const L = this.G.L, o = this.o, q = p > .75 ? (p - .75) / .25 : 0, f = p <= .75 ? p : .75 + .25 * (q - 1.2 * q * q), u = DN.smooth(C(p / .8, 0, 1)); o.k = (1 - .3 * u) * (1 - .62 * q * q); o.s = 1 - .4 * u - .22 * q; o.x = L.cx + (l - 2) * L.gap * o.k; o.y = L.line - (L.line - L.top) * f / TOP; return o; }
+    lx(x) { const L = this.G.L; return C((x - L.cx) / L.gap + 2, -.3, 4.3); }
+    /* ---- hands ---- */
+    tap(x) { const l = C(Math.round(x), 0, 4); this.tapT[l] = 0; }
+    key(code, T, on) { const l = KEY[code]; if (l === undefined) return false; if (on) { this.kd.add(code); this.on[l]++; this.tapT[l] = 0; this.G.press(l, T); } else if (this.kd.delete(code)) { this.on[l] = Math.max(0, this.on[l] - 1); if (!this.on[l]) this.G.release(l, T); } return true; }
+    down(id, x, y, T, type) { const L = this.G.L; if (y < L.top + (L.line - L.top) * .3) return; const l = this.lx(x); this.ptr.set(id, l); this.tap(l); if (type !== 'mouse') P.vib('tap'); this.G.jdown(id, l, 0, T); }
+    move(id, x, y, T) { if (!this.ptr.has(id)) return; const l = this.lx(x); this.ptr.set(id, l); this.G.jmove(id, l, 0, T); }
+    up(id, T) { if (this.ptr.delete(id)) this.G.jup(id, T); }
+    clear(T) { for (const id of this.ptr.keys()) this.G.jup(id, T); for (const c of this.kd) this.G.release(KEY[c], T); this.ptr.clear(); this.kd.clear(); this.on.fill(0); }
+    /* ---- what the referee says ---- */
+    ev(e) {
+      const G = this.G, L = G.L, n = e.i !== undefined ? this.N[e.i] : null;
+      if (e.type === 'judge' && n) {
+        const x = L.cx + (e.lane - 2) * L.gap, y = L.line, miss = e.j === 'miss'; if (e.bend) { if (!miss) this.tapT[e.lane] = 0; } else { this.st[e.i] = n.end && !e.long ? (miss ? 4 : 3) : miss ? 2 : 1; this.pt[e.i] = 0; }
+        if (miss) G.fx.glow(x, y, 'miss', L.r); else { this.beam[e.lane] = 0; this.bj[e.lane] = e.j; const d = 9 + this.th * 2, w = e.j === 'perfect' ? 10 : e.j === 'great' ? 6 : 3; G.fx.glow(x, y, e.j, L.r * 1.7); G.fx.ring(x, y, e.j, L.r * .8, L.r * (e.j === 'perfect' ? 2.3 : 1.7)); G.fx.burst(x, y - L.r * .4, w, L.r * 7, [d, d + 1, 17, 18], L.r / 26, L.r * 7); P.sfx('tap', { vol: .6, pan: (e.lane - 2) * .22 }); }
+        G.fx.small(e.j, x, y - L.r * 2.05);
+        const s = G.judge.state, th = s.fever ? 3 : e.combo >= 50 ? 2 : e.combo >= 20 ? 1 : 0; this.theme(th);
+      } else if (e.type === 'fever') this.theme(e.on ? 3 : G.judge.state.combo >= 50 ? 2 : G.judge.state.combo >= 20 ? 1 : 0);
+      else if (e.type === 'arm') { this.st[e.i] = 5; this.pt[e.i] = 0; }
+      else if (e.type === 'hold') { if (this.st[e.i] === 3 || this.st[e.i] === 4) { if (e.on) this.st[e.i] = 3; else if (this.st[e.i] === 3) { this.st[e.i] = 4; } } }
+    }
+    theme(k) { if (k === this.th) return; const up = k > this.th; this.was = this.th; this.th = k; this.tt = 0; if (up) { this.mile = 0; this.mn = this.G.judge.state.combo; } }
+    /* sprite of the colour now, or while it changes the old one below it; the change runs from the middle to the sides */
+    two(g, set, l, x, y, k, a) { const u = C((this.tt - Math.abs(l - 2) * .07) / .16, 0, 1); if (u < 1) { g.globalAlpha = a; A.put(g, set[this.was], x, y, k); } if (u > 0) { g.globalAlpha = a * u; A.put(g, set[this.th], x, y, k); } }
+    /* ---- the picture ---- */
+    draw(g) {
+      const G = this.G, S = A.S, L = G.L, t = G.t, N = this.N, st = this.st, r = L.r, la = this.la = (G.chart.pre || 1.6) / P.opt('speed'), hid = G.chart.mod && G.chart.mod.hidden, fever = G.judge.state.fever, pu = Math.exp(-(G.beat - Math.floor(G.beat)) * 5), help = G.lv < 2 && P.opt('keys');
+      if (this.mile < .8) this.burst(g, S, L);
+      G.fx.below(g, L, fever); this.two(g, S.rail, 2, L.cx, L.line, 1, 1);
+      while (this.head < N.length && (N[this.head].end || N[this.head].at) < t - .6) this.head++; let z = this.head; while (z < N.length && N[z].at < t + la) z++;
+      /* rings closing on the points: when to tap */
+      if (help) for (let i = this.head; i < z; i++) { const n = N[i], d = (n.at - t) / .5; if (!st[i] && d > 0 && d < 1) { g.globalAlpha = Math.min(1, (1 - d) * 2.4) * .85; A.put(g, S.apr, L.cx + (n.lane - 2) * L.gap, L.line, 1 + d * 1.15); } }
+      for (let l = 0; l < 5; l++) {
+        const x = L.cx + (l - 2) * L.gap, a = this.on[l] ? 1 : C(1 - this.tapT[l] / .2, 0, 1), q = this.beam[l]; let held = this.on[l] > 0; if (!held) for (const v of this.ptr.values()) if (Math.abs(v - l) < .5) held = true;
+        if (q < .36) { const k = q / .36; g.globalAlpha = (1 - k) * (1 - k) * (this.bj[l] === 'perfect' ? 1 : .55); g.globalCompositeOperation = 'lighter'; A.put(g, S.beam[this.th], x, L.line - S.beam[0].h * .5, 1); g.globalCompositeOperation = 'source-over'; }
+        this.two(g, S.pt, l, x, L.line, (held ? .93 : 1) + .035 * pu, 1); if (a > 0 || held) { g.globalAlpha = held ? .9 : a * .9; A.put(g, S.ptOn[this.th], x, L.line, held ? .95 : 1); }
+      }
+      for (let i = z - 1; i >= this.head; i--) if (N[i].end && t < N[i].end + .05) this.ribbon(g, S, L, N[i], st[i], t, la, hid);
+      /* pairs belong together */
+      g.lineCap = 'butt'; for (let i = this.head; i < z; i++) { const n = N[i]; if (n.two === undefined || n.two < i || st[i] || st[n.two] || n.at < t) continue; const p = (n.at - t) / la, o = this.at(n.lane, p), x = o.x, y = o.y, s = o.s, x1 = this.at(N[n.two].lane, p).x; g.globalAlpha = Math.min(1, (1 - p) / .15) * .7; g.lineWidth = Math.max(2, r * .14 * s); g.strokeStyle = '#fff'; g.beginPath(); g.moveTo(Math.min(x, x1) + r * s * .8, y); g.lineTo(Math.max(x, x1) - r * s * .8, y); g.stroke(); }
+      for (let i = z - 1; i >= this.head; i--) {
+        const n = N[i], q = st[i]; if (q === 1 || q === 3 || q === 4) continue; let p = (n.at - t) / la, a = Math.min(1, (1 - p) / .12), k = 1; const dir = n.dir || 0;
+        if (q === 5) { const o = this.at(n.lane, 0), u = Math.min(1, this.pt[i] / .3); g.globalAlpha = 1; A.put(g, S.swipe[dir > 0 ? 1 : 0], o.x + dir * L.gap * .5, o.y, 1 + .04 * Math.sin(G.now * 30)); A.put(g, S.orbS[dir > 0 ? 1 : 0], o.x + dir * u * r * .5, o.y, 1.06); continue; }
+        if (p < 0) { a *= C(1 + p * la / .24, 0, 1); p = Math.max(p, -.12); } if (q === 2) { a *= .4; } if (hid) a *= C((p - .3) / .2, 0, 1); if (a <= 0) continue;
+        const o = this.at(n.lane, p), x = o.x, y = p < 0 ? L.line - p * la * L.r * 4 : o.y, s = o.s * k; g.globalAlpha = a;
+        if (dir) { A.put(g, S.swipe[dir > 0 ? 1 : 0], x + dir * L.gap * o.k * .5, y, o.k * (.9 + .1 * s)); A.put(g, S.orbS[dir > 0 ? 1 : 0], x, y, s); } else A.put(g, (n.end ? S.orbH : S.orb)[this.th], x, y, s);
+      } g.globalAlpha = 1;
+    }
+    /* a ribbon: thick strokes in three layers (dark edge, light body, coloured core), piece by piece because it gets thinner with distance */
+    ribbon(g, S, L, n, q, t, la, hid) {
+      const W = n.way || [{ at: n.at, lane: n.lane }], live = q === 3, dead = q === 4 || q === 2, r = L.r, X = this._x || (this._x = []), t0 = Math.max(t, n.at), t1 = Math.min(n.end, t + la * .985); if (t1 <= t0 && !live) return; let c = 0; const put = (l, T) => { const o = this.at(l, (T - t) / la), v = X[c] || (X[c] = { x: 0, y: 0, w: 0, b: 0 }); c++; v.x = o.x; v.y = o.y; v.w = r * .94 * o.s * Math.min(1, .35 + (t + la - T) / (la * .16)); v.b = 0; return v; };
+      const dt = la / 26; let k = 0; while (k + 1 < W.length && W[k + 1].at <= t0) k++;
+      for (; k < W.length && W[k].at <= t1; k++) { const a = Math.max(t0, W[k].at), b = Math.min(t1, k + 1 < W.length ? W[k + 1].at : n.end); for (let T = a; T < b - 1e-4; T += dt) put(W[k].lane, T); put(W[k].lane, b); if (k + 1 < W.length && W[k + 1].at <= t1) X[c - 1].b = Math.sign(W[k + 1].lane - W[k].lane); }
+      if (c < 1) return; const core = A.TH[this.th]; g.globalAlpha = hid ? .4 : dead ? .72 : 1;
+      g.fillStyle = dead ? '#3a3358' : A.mix(core, P.INK, .5); this.body(g, X, c, r * .13); g.fillStyle = dead ? '#8f88ad' : live ? '#ffffff' : A.TL[this.th]; this.body(g, X, c, 0); if (!dead && !live) { g.fillStyle = '#f4faff'; this.body(g, X, c, -r * .13); }
+      g.lineJoin = 'round'; g.lineCap = 'butt'; g.strokeStyle = dead ? '#6f688f' : core; g.lineWidth = Math.max(2, r * .16); g.setLineDash([r * .5, r * .7]); g.lineDashOffset = this.G.now * r * (live ? 9 : 3); g.beginPath(); g.moveTo(X[0].x, X[0].y); for (let i = 1; i < c; i++) g.lineTo(X[i].x, X[i].y); g.stroke(); g.setLineDash([]);
+      /* bends: which way to go */
+      for (let i = 0; i + 1 < c; i++) if (X[i].b) { const a = X[i], b = X[i + 1], s = a.w / r, near = C(1 - (L.line - a.y) / (r * 5), 0, 1); if (!dead) { g.globalAlpha = 1; A.put(g, S.bend[a.b > 0 ? 1 : 0], (a.x + b.x) / 2, a.y, s * (1 + near * .22)); } }
+      const e = X[c - 1]; if (n.end <= t1 + 1e-4) { g.globalAlpha = dead ? .6 : 1; A.put(g, S.tail[dead ? 4 : this.th], e.x, e.y, e.w / r); }
+      if (t >= n.at) { const x = X[0].x, y = L.line; if (live) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .75 + .25 * Math.sin(this.G.now * 28); A.put(g, S.halo[this.th], x, y, 1); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; A.put(g, S.orbH[this.th], x, y, 1.05 + .04 * Math.sin(this.G.now * 28)); if (this.sp > .04) { this.sp = 0; this.G.fx.burst(x, y - r * .5, 1, r * 6, [9 + this.th * 2, 17], r / 30, r * 7); } }
+        else { g.globalAlpha = .55 + .45 * Math.sin(this.G.now * 14); A.put(g, S.apr, x, y, 1.25); } }
+      g.globalAlpha = 1;
+    }
+    /* the outline of a ribbon in one path; everything turns the same way round, so the parts melt together */
+    body(g, X, c, e) {
+      g.beginPath(); const dot = v => { const R = v.w / 2 + e; if (R > .5) { g.moveTo(v.x + R, v.y); g.arc(v.x, v.y, R, 0, 6.2832, true); } };
+      for (let i = 0; i < c;) {
+        let k = i; if (X[i].b) k = i + 1; else while (k + 1 < c && !X[k].b) k++;
+        dot(X[i]); dot(X[k]); for (let q = i + 1; q < k; q++) if ((X[q].y - X[q - 1].y) * (X[q + 1].y - X[q].y) < 0) dot(X[q]); if (k > i) for (let s = 1; s > -2; s -= 2) for (let q = 0; q <= k - i; q++) { const j = s > 0 ? i + q : k - q, p = X[Math.max(i, j - 1)], n = X[Math.min(k, j + 1)], dx = n.x - p.x, dy = n.y - p.y, l = Math.hypot(dx, dy) || 1, R = Math.max(.5, X[j].w / 2 + e) * s, x = X[j].x - dy / l * R, y = X[j].y + dx / l * R; if (s > 0 && !q) g.moveTo(x, y); else g.lineTo(x, y); }
+        if (k === i || k + 1 >= c) break; i = k;
+      }
+      g.fill();
+    }
+    /* the combo reaches a new colour: rays out of the middle and the number, behind the notes */
+    burst(g, S, L) { const k = this.mile / .8, e = 1 - (1 - k) * (1 - k), cy = L.line - (L.line - L.top) * .45, R = Math.hypot(L.W, L.H) * .55; g.strokeStyle = A.mix(A.TH[this.th], '#ffffff', .45); g.lineCap = 'butt'; for (const [a, l, w] of this.ray) { const r0 = R * (.12 + e * .8), r1 = r0 + R * l * .5 * (1 - k); g.globalAlpha = (1 - k) * .75; g.lineWidth = w * 1.6; g.beginPath(); g.moveTo(L.cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * .8); g.lineTo(L.cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * .8); g.stroke(); }
+      if (this.mn > 2 && this.th < 3) { g.globalAlpha = k > .7 ? (1 - k) / .3 : 1; const z = 1.5 * (k < .12 ? 1.6 - 5 * k : 1); A.number(g, S.combo, this.mn, L.cx, cy, z); A.put(g, S.comboW, L.cx, cy + S.combo.px * z * .72, 1.35); } g.globalAlpha = 1; }
+    /* the scripted player */
+    auto(t) {
+      if (!this.plan) { const Q = this.plan = [], G = this.G; for (const n of this.N) { const id = 'a' + n.i; Q.push([n.at, () => { this.ptr.set(id, n.lane); this.tap(n.lane); G.jdown(id, n.lane, 0, n.at); }]); if (n.dir) Q.push([n.at + .05, () => G.jmove(id, n.lane + n.dir, 0, n.at + .05)]); for (const w of (n.way || []).slice(1)) Q.push([w.at, () => { this.ptr.set(id, w.lane); G.jmove(id, w.lane, 0, w.at); }]); const e = (n.end || n.at) + .07; Q.push([e, () => { this.ptr.delete(id); G.jup(id, e); }]); } Q.sort((a, b) => a[0] - b[0]); }
+      while (this.ap < this.plan.length && t >= this.plan[this.ap][0]) this.plan[this.ap++][1]();
+    }
   };
 })();
 /* ==== src/app/46-play-hud.js ==== */
@@ -3338,7 +3677,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
       this.order = this.rows.slice(); this.sort(true);
     }
     /* small: the list stands under the score (upright) or at the right (sideways) */
-    place(L) { const c = this.el.classList; c.toggle('up', L.up); c.toggle('big', L.big); c.toggle('tch', !!L.touch); c.toggle('low', L.H < 420); this.tip.style.top = Math.round(L.mode === 'classic' ? L.row.y : L.mode === 'fall' ? (L.line + L.top) / 2 : L.H * .62) + 'px'; this.tip.style.left = Math.round(L.cx) + 'px'; this.tip.style.maxWidth = Math.round(L.mode === 'classic' && L.bar ? L.bar.w + 20 : L.W - 32) + 'px'; this.rh = L.big ? 25 : 19; c.toggle('lft', L.mode === 'bubble' && !L.up); this.max = L.up && !L.big ? (this.rows.length > 4 || L.mode === 'bubble' ? 3 : 4) : L.H < 420 ? 5 : 6; for (const r of this.rows) r.y = -1; for (const t of this.tag) t._w = t.offsetWidth || 50; this.sort(true);
+    place(L) { const c = this.el.classList; c.toggle('up', L.up); c.toggle('big', L.big); c.toggle('tch', !!L.touch); c.toggle('low', L.H < 420); this.tip.style.top = Math.round(L.mode === 'classic' ? L.row.y : L.mode === 'fall' ? (L.line + L.top) / 2 : L.mode === 'star' ? L.top + (L.line - L.top) * .5 : L.H * .62) + 'px'; this.tip.style.left = Math.round(L.cx) + 'px'; this.tip.style.maxWidth = Math.round(L.mode === 'classic' && L.bar ? L.bar.w + 20 : L.W - 32) + 'px'; this.rh = L.big ? 25 : 19; c.toggle('lft', (L.mode === 'bubble' || L.mode === 'star') && !L.up); this.max = L.up && !L.big ? (this.rows.length > 4 || L.mode === 'bubble' ? 3 : 4) : L.H < 420 ? 5 : 6; for (const r of this.rows) r.y = -1; for (const t of this.tag) t._w = t.offsetWidth || 50; this.sort(true);
       /* a name would be unreadable under the score or the list: hidden there */
       const o = this.el.getBoundingClientRect(), R = (e, x, y) => { const r = e.getBoundingClientRect(); return [r.left - o.left - x, r.right - o.left + x, r.bottom - o.top + y]; }, k = this.rows.length > 1 ? R(this.rank, 44, 0) : [0, 0, 0]; k[2] += Math.min(this.max, this.rows.length) * this.rh + 14; const sc = this.num.parentNode.getBoundingClientRect(); this.box = [k, [0, Math.max(sc.right - o.left, 130) + 26, sc.bottom - o.top + 16]]; }
     hint(s) { this.tip.firstChild.textContent = s || ''; this.tip.classList.toggle('on', !!s); }
@@ -3387,7 +3726,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
 (function () {
   'use strict';
   const P = DN.Play, A = P.Art, T = DN.T, h = (...a) => DN.UI.h(...a), C = DN.clamp, safe = f => { try { return f(); } catch (e) { console.error(e); } };
-  const TIER = { classic: [1, 3, 6], fall: [12, 35, 80], bubble: [8, 25, 55] };
+  const TIER = { classic: [1, 3, 6], fall: [12, 35, 80], bubble: [8, 25, 55], star: [10, 30, 70] };
   class Game {
     constructor(o, el) {
       this.o = o; this.el = el; this.song = o.song; this.mode = o.mode; this.lv = o.lv | 0; this.cast = o.cast && o.cast.length ? o.cast : [{ id: '', name: '', me: true }]; this.me = Math.max(0, this.cast.findIndex(c => c.me)); this.stage = o.stage || null; this.online = o.online || null; this.spb = 60 / this.song.bpm; this.end = this.song.beats * this.spb;
@@ -3405,7 +3744,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
       if (this.mode === 'bubble') { if (this.judge) { const a = L.field.w / L.field.h; if (Math.abs(a - this.aspect) > .06) { this.aspect = a; this.chart = this.makeChart(); this.judge.place(this.chart); this.M.N = this.chart.notes; } } if (this.chart) P.fit(L, this.chart.aspect || this.aspect, this.chart.r); }
       if (A.ready) A.build(L, dpr); this.hud.place(L); if (this.show) { safe(() => this.show.resize && this.show.resize()); safe(() => this.show.insets && this.show.insets(L.ins)); }
     }
-    rules() { this.fx = new P.Fx(); this.aspect = this.L.field ? this.L.field.w / this.L.field.h : 1; this.chart = this.makeChart(); this.judge = new DN.Judge(this.chart, { onEvent: e => this.ev(e), assist: this.o.assist }); this.M = new P[{ classic: 'Classic', fall: 'Fall', bubble: 'Bubble' }[this.mode]](this);
+    rules() { this.fx = new P.Fx(); this.aspect = this.L.field ? this.L.field.w / this.L.field.h : 1; this.chart = this.makeChart(); this.judge = new DN.Judge(this.chart, { onEvent: e => this.ev(e), assist: this.o.assist }); this.M = new P[{ classic: 'Classic', fall: 'Fall', bubble: 'Bubble', star: 'Star' }[this.mode]](this);
       this.bots = this.cast.map((c, i) => { if (!c.bot || !DN.Bot) return null; const b = new DN.Bot(this.chart, typeof c.bot === 'object' ? c.bot.skill : +c.bot || 1, (this.o.seed || '') + ':' + i + ':' + (this.o.rseed || Date.now() % 1e5)); b.onEvent = e => this.botEv(i, e); return b; }); this.scores.forEach(s => { s.score = s.combo = 0; }); this.hud.sc = 0; this.hud.fever(false); this.size(); }
     async load(cur) {
       const F = DN.Files, base = F ? F.part() : 0, jobs = []; let done = 0; const add = p => jobs.push(Promise.resolve(p).then(v => { done++; return v; })); this.perf = []; this.dan = [];
@@ -3435,7 +3774,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
     ev(e) {
       const s = this.judge.state; this.M.ev(e); DN.emit('playev', e); if (this.online && this.online.ev) safe(() => this.online.ev(e, s));
       if (e.type === 'judge') {
-        const j = e.j, px = e.px, d = j === 'perfect' || j === 'miss' ? 0 : Math.sign(e.delta), w = this.mode !== 'bubble'; if (w) this.fx.word(j, this.mode === 'classic' ? px : 0, d); const m = this.fx.setCombo(e.combo); P.sfx(j, { vol: this.mode === 'classic' ? .9 : j === 'miss' || j === 'bad' ? .45 : j === 'perfect' ? .26 : .3 }); P.vib(m ? 'big' : j);
+        const j = e.j, px = e.px, d = j === 'perfect' || j === 'miss' ? 0 : Math.sign(e.delta), w = this.mode === 'classic' || this.mode === 'fall'; if (w) this.fx.word(j, this.mode === 'classic' ? px : 0, d); const m = this.fx.setCombo(e.combo); P.sfx(j, { vol: this.mode === 'classic' ? .9 : j === 'miss' || j === 'bad' ? .45 : j === 'perfect' ? .26 : .3 }); P.vib(m ? 'big' : j);
         if (m) { P.sfx('combo'); this.vfx('combo', this.me, { n: m, combo: m }); } if (j === 'miss' || j === 'bad') this.hud.hurt(); this.dance(this.me, e, s); this.vfx(j, this.me, { px, combo: e.combo, fin: !!e.fin });
       } else if (e.type === 'fever') { this.hud.fever(e.on); if (e.on) { this.fx.show('fever', 1.25); P.sfx('fever'); P.vib('big'); } this.vfx('fever', this.me, { on: e.on }); }
       else if (e.type === 'end') this.finish();
@@ -3447,7 +3786,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
     other(i, d) { const s = this.scores[i]; if (!s || i === this.me) return; if (d.score !== undefined) s.score = d.score; if (d.combo !== undefined) s.combo = d.combo; if (d.result) s.result = d.result; if (d.gone) { s.gone = true; this.hud.rows[i].el.classList.add('gone'); } if (d.j) { this.vfx(d.j, i, { px: d.px || 0, combo: s.combo, bot: true }); this.dance(i, { j: d.j, px: d.px || 0, combo: s.combo }, { fever: !!d.fever }); } }
     /* ---- pause ---- */
     esc() { if (this.over || !this.playing) return; if (!this.hud.menu.hidden) return this.online ? this.hud.shut() : this.resume(); if (this.online) { this.M.clear(this.clock()); return this.hud.open(T('pl_online'), [['play', T('pl_back'), 'hot', () => this.hud.shut()], ['x', T('pl_leave'), '', () => this.leave({ quit: true })]]); } this.pause(); }
-    pause() { if (this.frozen || !this.playing || this.over) return; this.frozen = true; const t = this.clock(); this.hold = Math.max(this.hold, t); if (DN.Audio) safe(() => DN.Audio.pause()); this.t = t; const J = this.judge; if (J.live && J.fing) for (const f of J.fing) if (J.live.length) f.auto = J.live[0].i; if (this.M.ptr) this.M.ptr.clear(); if (this.M.on) this.M.on.fill(0); if (this.M.kd) this.M.kd.clear(); this.inp.keys.clear();
+    pause() { if (this.frozen || !this.playing || this.over) return; this.frozen = true; const t = this.clock(); this.hold = Math.max(this.hold, t); if (DN.Audio) safe(() => DN.Audio.pause()); this.t = t; const J = this.judge; if (J.live && J.fing) { if (this.mode === 'star') { J.fing.length = 0; for (const k of J.live) J.fing.push({ id: 'z' + k.i, x: -9, auto: k.i }); } else for (const f of J.fing) if (J.live.length) f.auto = J.live[0].i; } if (this.M.ptr) this.M.ptr.clear(); if (this.M.on) this.M.on.fill(0); if (this.M.kd) this.M.kd.clear(); this.inp.keys.clear();
       this.hud.open(T('pl_paused'), [['play', T('pl_cont'), 'hot', () => this.resume()], ['again', T('pl_again'), '', () => this.again()], ['x', T('pl_quit'), '', () => this.leave({ quit: true })]]); DN.emit('playpause', true); }
     resume() { if (!this.frozen) return; this.hud.shut(); const lead = Math.max(3, Math.ceil(1.6 / this.spb)) * this.spb; this.count0 = this.hold; if (DN.Audio) safe(() => { DN.Audio.unlock && DN.Audio.unlock(); DN.Audio.resume(lead); }); this.frozen = false; this.tick = -99; DN.emit('playpause', false); }
     again() { if (DN.Audio) safe(() => DN.Audio.stop(.05)); this.begin(); }
@@ -3512,12 +3851,12 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
 /* Rooms: what may come in. Everything from another phone goes through here before it is used: types, ranges, lengths, known names. No page and no 3D needed (dev/online/check.test.js). */
 (function () {
   'use strict';
-  const DN = globalThis.DN, MAX = 6, MODES = ['classic', 'fall', 'bubble'], J = ['perfect', 'great', 'good', 'bad', 'miss'], GR = ['SSS', 'SS', 'S', 'A', 'B', 'C', 'D'], HEX = /^#[0-9a-f]{6}$/i, ID = /^[\w-]{1,30}$/, TOP = 4e6;
+  const DN = globalThis.DN, MAX = 6, MODES = ['classic', 'fall', 'bubble', 'star'], J = ['perfect', 'great', 'good', 'bad', 'miss'], GR = ['SSS', 'SS', 'S', 'A', 'B', 'C', 'D'], HEX = /^#[0-9a-f]{6}$/i, ID = /^[\w-]{1,30}$/, TOP = 4e6;
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {}, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k), num = (v, a, b, d) => typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d, int = (v, a, b, d) => Math.round(num(v, a, b, d)), bit = v => v ? 1 : 0;
   const known = (L, id, d) => typeof id === 'string' && (L || []).some(q => q.id === id) ? id : d;
-  const K = DN.NetCheck = { MAX, MODES, J, PRE: 'yejudn-v1-', VER: 1, PHRASES: 10, REACTS: 8,
+  const K = DN.NetCheck = { MAX, MODES, J, PRE: 'yejudn-v1-', VER: 2, PHRASES: 10, REACTS: 8,
     song: id => typeof id === 'string' ? (DN.SONGS || []).find(s => s.id === id) || null : null,
-    /* two pages can only dance together when they know the same songs, dancers and stages */
+    /* two pages can only dance together when they know the same songs, dancers and stages, and make the same charts: a change in modes or charts needs a new VER */
     sig() { const s = JSON.stringify([K.VER, (DN.SONGS || []).map(q => [q.id, q.bpm, q.beats]), (DN.DANCERS || []).map(q => q.id), (DN.SCENES || []).map(q => q.id)]); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return K.VER + '.' + h.toString(36); },
     /* a name: no signs that break lines, turn the writing direction or take no room; ten letters */
     name: v => [...String(typeof v === 'string' ? v : '').slice(0, 80).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff<>]/g, '').replace(/\s+/g, ' ').trim()].slice(0, 10).join('').trim(),
@@ -3805,7 +4144,7 @@ DN.AVATARS = [{"zh":"猫","en":"Cat","bg":["#3fb3a5","#1f6f69"],"svg":"<ellipse 
   const songs = () => { const r = N.room, x = UI.sheet({ title: T('rm_song'), cls: 'wide', body: h('div.rsongs', DN.SONGS.map(s => h('button.rsg1', { 'aria-pressed': String(s.id === r.song), style: { '--c1': s.col[0], '--c2': s.col[1] }, tap: () => { N.set({ song: s.id }); UI.shut(x); } }, h('span.slv', { html: DN.Pics.sleeve(s) }), h('span.rst', h('b', DN.name(s.name)), h('small', DN.name(s.style)), h('small', T('bpm', s.bpm), R.stars(s, r.lv))))) ) }); const at = x.querySelector('[aria-pressed=true]'); if (at) requestAnimationFrame(() => at.scrollIntoView({ block: 'center' })); };
   const levels = (at, set) => h('div.lvs', { role: 'group', 'aria-label': T('rm_lv') }, [0, 1, 2].map(i => h('button.lv.lv' + i, { 'aria-pressed': String(i === at), tap: e => { [...e.currentTarget.parentNode.children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))); set(i); } }, h('b', T('l' + i)), R.stars(R.song(), i))));
   const rules = () => { const r = N.room, one = (L, i) => [...L.children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === i))), max = K.MAX - r.p.filter(Boolean).length, sc = (DN.SCENES || []).filter(q => !q.cost || St.has('s:' + q.id) || DN.cheat);
-    const modes = h('div.modes', { role: 'group', 'aria-label': T('rm_mode') }, K.MODES.map((m, i) => h('button.mode', { 'aria-pressed': String(m === r.mode), tap: () => { N.set({ mode: m }); one(modes, i); } }, h('span.mp', { html: DN.Pics.mode(m) }), h('b', T('m_' + m)))));
+    const modes = h('div.modes', { role: 'group', 'aria-label': T('rm_mode') }, K.MODES.map((m, i) => h('button.mode', { 'aria-pressed': String(m === r.mode), tap: e => { N.set({ mode: m }); App.met(m); St.save(); const nw = e.currentTarget.querySelector('.newm'); if (nw) nw.remove(); one(modes, i); } }, h('span.mp', { html: DN.Pics.mode(m) }), h('b', T('m_' + m)), App.newMark(m))));
     const sk = h('div.skills', { role: 'group', 'aria-label': T('skill') }, T('skills').map((t, i) => h('button', { 'aria-pressed': String(i === r.skill), tap: () => { N.set({ skill: i }); one(sk, i); } }, h('span.meter', { style: { '--k': (i + 1) / 6 } }), h('b', t)))), dim = () => { sk.inert = !N.room.bots; sk.classList.toggle('dimmed', !N.room.bots); };
     const scen = sc.length > 1 ? h('div.scards', { role: 'group', 'aria-label': T('rm_scene') }, [{ id: 'auto' }, ...sc].map((q, i) => h('button.scard', { 'aria-pressed': String(q.id === r.scene), tap: () => { N.set({ scene: q.id }); one(scen, i); } }, q.name ? App.scenePic(q) : h('span.sp.auto', { html: UI.icon.note }), h('b', q.name ? DN.name(q.name) : T('sceneAuto'))))) : null;
     UI.sheet({ title: T('rm_rules'), cls: 'wide rrules', body: h('div.rcols', h('div', h('span.lab', T('rm_mode')), modes, h('span.lab', T('rm_lv')), levels(r.lv, v => N.set({ lv: v })), h('div.row.rown', h('span.rt', h('b', T('rm_own')), h('small', T('rm_ownS'))), UI.sw(r.own, v => N.set({ own: v ? 1 : 0 }), T('rm_own')))), h('div', max > 0 ? [h('span.lab', T('rm_bots')), UI.seg([[0, T('rm_none')], ...Array.from({ length: max }, (_, i) => [i + 1, String(i + 1)])], Math.min(r.bots, max), v => { N.set({ bots: v }); dim(); }, T('rm_bots')), sk] : null, scen ? [h('span.lab', T('rm_scene')), scen] : null)), foot: UI.btn('check', T('done'), () => UI.shut(), { cls: 'hot' }) }); dim(); };

@@ -33,11 +33,13 @@ Plain scripts, no modules, no framework. Everything hangs on the global `DN` (se
 Sound names: `tap, wrong, ok, perfect, great, good, bad, miss, combo, fever, ui, back, open, pick, buy, star, count, go, win, lose, cheer, clap, coin, finish`.
 
 ## Rules (D)
-Modes `classic`, `fall`, `bubble`; difficulty `lv` 0,1,2 (easy, normal, hard). Judgements `perfect|great|good|bad|miss`.
+Modes `classic`, `fall`, `bubble`, `star`; difficulty `lv` 0,1,2 (easy, normal, hard). Judgements `perfect|great|good|bad|miss`.
 - `DN.Chart.make(song, mode, lv, {seed, aspect}) -> chart`: `{ mode, lv, song, notes|rounds:[...], total }`, always the same for the same input. `seed` default is the song id.
   - classic: `rounds:[{ i, show, at, keys:[0..3], rev:[0/1], n, fin }]`: from time `show` the row can be typed, confirm at time `at` (always on beat 4 of the bar). `fin` marks a finish move. Keys: 0 left, 1 down, 2 up, 3 right; confirm is `'ok'`. `rev`: a red key, press the opposite direction.
   - fall: `notes:[{ i, lane:0..3, at, end? }]` (`end` = long note).
   - bubble: `notes:[{ i, x, y, at, path?:[[x,y],...], end?, n }]`, x and y 0..1 inside the play field, `path` = slide, `n` = number to show. `aspect` = width/height of the field; times do not depend on it.
+  - star: `notes:[{ i, lane:0..4, at, dir?:-1|1, end?, way?:[{at, lane},...], two? }]`: `dir` = swipe to the next point, `end` = hold, `way` = ribbon that bends (its first entry is the start; every further one is a bend that is judged by itself), `two` = the other note of a pair. `chart.pre` = seconds in view. `DN.Chart.parts(n)` = how many judgements a note has.
+- star rules are in `core/26-judge-star.js` (called by the referee): fingers have a place on the line 0..4 (`down(id, x, 0, t)`), keys `press(0..4)` are fingers too. A swipe without its move is at most `good`; a missed start can still be caught later; any finger may go on with a hold. More events: `{type:'arm', i}` (swipe touched, move still to come); judge events carry `bend: k` for a bend and `long: true` for the end.
 - `new DN.Judge(chart, {onEvent, assist})`: `press(key, t)`, `release(key, t)`, `down(id, x, y, t)`, `move(id, x, y, t)`, `up(id, t)` (bubble), `update(t)`, `state` (score, combo, best, px = perfects in a row, counts, acc 0..1, life/heat, round index, typed count), `result()` -> `{score, acc, counts, best, full, all, grade:'SSS|SS|S|A|B|C|D'}`.
   Events: `{type:'judge', j, i, delta, combo, px, add, lane|x,y, long?}`, `{type:'key', ok, k, pos}`, `{type:'reset'}` (wrong key in classic), `{type:'round', i}`, `{type:'fever', on}`, `{type:'hold', i, on}`, `{type:'end'}`.
 - `new DN.Bot(chart, skill 0..5, seed)`: `update(t)` sends the same events to `onEvent`, has the same `state` and `result()`.

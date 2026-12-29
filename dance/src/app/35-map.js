@@ -13,7 +13,7 @@
   /* one line: what is still missing for a closed stop, '' for an open one */
   App.whyShut = s => { if (App.open(s)) return ''; const c = DN.CHAPTERS[s.ch], n = c.need - St.starAll(); return n > 0 ? T('needS', n) : T('mp_prev', s.n); };
   /* places of the six stops in the page (shares of width and height), the thing beside the road, how big a stop is */
-  const AT = [[.15, .75], [.48, .81], [.84, .70], [.60, .46], [.20, .41], [.46, .13]], ART = [[.10, .12], [.90, .30], [.37, .63]], names = ['classic', 'fall', 'bubble', 'star'];
+  const AT = [[.15, .75], [.48, .785], [.84, .70], [.60, .46], [.20, .41], [.46, .13]], ART = [[.10, .12], [.90, .30], [.37, .63]], names = ['classic', 'fall', 'bubble', 'star'];
   App.screens.map = { back: 'home', shot: 'lobby', leave() { clearTimeout(this.tm); if (this.ro) this.ro.disconnect(); App.placed = 1; },
     enter(el, data) {
       const me = this; me.who = ''; const C = DN.CHAPTERS || [], ORD = C.map((c, i) => i).sort((a, b) => C[a].need - C[b].need || a - b), sum = St.starAll(), won = App.won; App.won = null;

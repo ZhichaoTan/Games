@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const UI = DN.UI, h = UI.h, St = DN.Store, T = DN.T, App = DN.App, J = ['perfect', 'great', 'good', 'bad', 'miss'], safe = (f, d) => { try { return f(); } catch (e) { console.error(e); return d; } };
-  App.screens.result = { shot: 'result', back: () => App.go(App.data.cfg && App.data.cfg.stage ? 'map' : 'songs', { back: 1, vs: App.vs }), leave() { for (const t of this.tm || []) clearTimeout(t); this.tm = []; this.skip = null; App.castKind = ''; },
+  App.screens.result = { shot: 'result', back: () => App.go(App.data.cfg && App.data.cfg.stage ? 'map' : 'songs', { back: 1, vs: App.vs }), leave() { for (const t of this.tm || []) clearTimeout(t); this.tm = []; this.skip = null; if (this.kd) removeEventListener('keydown', this.kd, true); this.kd = null; App.castKind = ''; },
     key(e) { if (this.skip) { this.skip(); return true; } return false; },
     enter(el, { res, cfg, cast }) {
       const me = this; this.tm = []; const quiet = DN.calm(), at = (ms, f) => this.tm.push(setTimeout(() => { if (el.isConnected) safe(f); }, quiet ? 0 : ms)), st = cfg.stage, P = res.players || [], multi = P.length > 1, song = cfg.song, ex = !st && cfg.ex && Object.keys(cfg.ex).length ? cfg.ex : null;
@@ -35,11 +35,11 @@
       let on = false; const show = () => { if (on || !el.isConnected) return; on = true; me.skip = null; stamp.classList.add('on'); free.dataset.low = innerWidth > innerHeight ? Math.round(innerHeight * .08) : 100; el.classList.remove('open'); el.classList.add('done'); box.inert = false; if (group.length > 1) stand(group); App.fit(); if (document.documentElement.classList.contains('keys')) first.focus({ preventScroll: true }); requestAnimationFrame(more); at(650, more);
         at(260, () => UI.run(score, Math.round(res.score), 900, DN.fmt)); if (rec.score) at(1200, () => { const e = mid.querySelector('.new'); if (e) e.classList.add('on'); });
         if (st) st.goals.forEach((g, i) => { const li = mid.querySelectorAll('.goals li')[i]; if (fresh >> i & 1) { li.classList.add('wait'); at(700 + i * 280, () => { li.classList.remove('wait'); li.classList.add('got'); DN.snd('star', { rate: 1 + i * .12 }); }); } });
-        if (gain) at(1150 + nf * 200, () => fly(gain)); };
+        if (gain) at(950 + nf * 160, () => fly(gain)); };
       /* coins from the sum into the purse */
       const fly = n => { const a = gainB.getBoundingClientRect(), b = purse.querySelector('svg').getBoundingClientRect(), num = purse.querySelector('b'), k = quiet ? 0 : Math.min(9, 3 + Math.round(n / 25)), done = () => { num.textContent = DN.fmt(purse0 + n); purse.classList.remove('bump'); void purse.offsetWidth; purse.classList.add('bump'); }; if (!k || !a.width || !b.width) return done(); const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2, dx = b.left + b.width / 2 - x0, dy = b.top + b.height / 2 - y0; let c = 0;
         for (let i = 0; i < k; i++) { const e = h('i.flyc', { html: UI.icon.coin, style: { left: x0 + 'px', top: y0 + 'px' } }); el.append(e); const an = e.animate([{ transform: 'translate(-50%, -50%) scale(.6)', opacity: 0 }, { transform: `translate(-50%, -50%) translate(${(dx * .3).toFixed(0)}px, ${(dy * .3 - 34 - i % 3 * 12).toFixed(0)}px) scale(1.15)`, opacity: 1, offset: .4 }, { transform: `translate(-50%, -50%) translate(${dx.toFixed(0)}px, ${dy.toFixed(0)}px) scale(.7)`, opacity: 1 }], { duration: 520, delay: i * 70, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'both' }); an.onfinish = () => { e.remove(); c++; num.textContent = DN.fmt(purse0 + Math.round(n * c / k)); if (c === 1 || c === k) DN.snd('coin', { vol: c === 1 ? .8 : .5 }); if (c === k) done(); }; } };
-      this.skip = show; el.addEventListener('pointerdown', e => { if (!on) { e.stopPropagation(); e.preventDefault(); show(); } }, true); at(quiet ? 0 : 1950, show);
+      this.skip = show; this.kd = e => { if (!on && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); show(); } }; addEventListener('keydown', this.kd, true); el.addEventListener('pointerdown', e => { if (!on) { e.stopPropagation(); e.preventDefault(); show(); } }, true); at(quiet ? 0 : 1950, show);
       if (DN.Audio && DN.Audio.menu) at(3600, () => { try { DN.Audio.menu(true); } catch (e) {} });
     } };
 })();

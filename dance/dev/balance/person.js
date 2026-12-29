@@ -8,7 +8,8 @@ module.exports = DN => {
     usual: [{ sd: .066, miss: .078, slip: .055, react: .56, key: .33, pace: 2.1, turn: .14 }, { sd: .047, miss: .038, slip: .028, react: .44, key: .2, pace: 4, turn: .06 }],
     quick: [{ sd: .05, miss: .045, slip: .035, react: .46, key: .25, pace: 2.8, turn: .08 }, { sd: .034, miss: .016, slip: .014, react: .34, key: .155, pace: 5.4, turn: .03 }] };
   const person = (kind, songs) => { const [a, b] = KIND[kind], k = Math.exp(-(songs || 0) / 45), o = { kind }; for (const q in a) o[q] = b[q] + (a[q] - b[q]) * k; return o; };
-  const play = (c, p, seed) => {
+  /* tie(judge) -> f(time): somebody else who wants to know the time before every move (the game master of the extra rules) */
+  const play = (c, p, seed, tie) => {
     const r = DN.rng('p|' + seed + '|' + p.kind + c.song.id + c.mode + c.lv), z = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(6.28318 * r()), J = new DN.Judge(c), A = [], add = (t, f) => A.push([t, f, A.length]);
     const day = Math.exp(z() * .14), sd = p.sd * day, miss = p.miss * day, slip = p.slip * day, bias = z() * .012 + .006; let lost = 0;        // some days are better than others; after a miss the next one is likelier
     const gone = (load, k) => { const x = r() < Math.min(.6, miss * (k || 1) * (lost ? 2.2 : 1) * (1 + Math.max(0, load - 1) * 2.2)); lost = x ? 1 : 0; return x; };
@@ -26,7 +27,7 @@ module.exports = DN => {
         else { const k = c.r * (c.mod.small ? .62 : .5), x = n.x + z() * k / c.sx, w = n.y + z() * k / c.sy; add(u, () => J.down('f' + i, x, w, u)); if (n.end) for (let t = u + .04; t < end; t += .05) { const v = t; add(v, () => { const q = DN.Chart.at(n, v - .1 - sd * .5); J.move('f' + i, q[0] + z() * .02, q[1] + z() * .02, v); }); } const v = Math.max(u + .06, end); add(v, () => J.up('f' + i, v)); }
       }
     }
-    A.sort((a, b) => a[0] - b[0] || a[2] - b[2]); for (const a of A) a[1](); J.update(1e4); return J.result();
+    A.sort((a, b) => a[0] - b[0] || a[2] - b[2]); const see = tie ? tie(J) : () => {}; for (const a of A) { see(a[0]); a[1](); } see(c.song.beats * 60 / c.song.bpm + 6); J.update(1e4); return J.result();
   };
   return { KIND, person, play };
 };

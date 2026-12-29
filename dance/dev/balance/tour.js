@@ -5,7 +5,10 @@
 const DN = require('../../tests/load.js'), P = require('./person.js')(DN), S = DN.STAGES, C = DN.CHAPTERS; DN.lang = 'en';
 const ORD = C.map((c, i) => i).sort((a, b) => C[a].need - C[b].need || a - b), LIST = ORD.flatMap(c => S.filter(s => s.ch === c)), chart = {}, ch = s => chart[s.id] = chart[s.id] || DN.stageChart(s), pct = v => String(Math.round(v * 100)).padStart(4), mid = a => a.sort((x, y) => x - y)[a.length >> 1];
 /* one try -> which goals, and the rival's points against the player's. A partner (duo) or no rival: no race. */
-const run = (s, kind, songs, seed, fails) => { const c = ch(s), r = P.play(c, P.person(kind, songs), s.id + seed); let q = 0; if (s.foe) { const b = Math.max(...s.foes.map((f, i) => DN.Bot.run(c, Math.max(0, f.skill - DN.ease(fails)), seed + ':' + i).score)); q = b / Math.max(1, r.score); r.win = r.score > b; } return { ok: DN.stageCheck(s, r), q, r }; };
+const ruled = (s, kind, songs, seed, fails) => { const c = ch(s), n = 1 + s.foes.length, bots = s.foes.map((f, i) => new DN.Bot(c, Math.max(0, f.skill - (s.mate ? 0 : DN.ease(fails))), seed + ':' + i)); let x, at = 0;
+  const r = P.play(c, P.person(kind, songs), s.id + seed, J => { x = new DN.XGame({ ex: s.ex, chart: c, n, me: 0, bot: [false].concat(bots.map(() => true)), seed: s.id + seed }); x.attach(0, J); bots.forEach((b, i) => x.attach(i + 1, b.judge || b.J)); return t => { for (; at < t; at += .15) { J.update(at); bots.forEach(b => b.update(at)); x.step(at); } J.update(t); }; });
+  const R = [r].concat(bots.map(b => b.result())), f = x.final(R.map((q, i) => ({ i, score: q.score }))); r.ex = x.ex4(f, 0); r.rank = f.place[0]; if (n > 1) r.win = r.rank === 1; return { ok: DN.stageCheck(s, r), q: n > 1 ? Math.max(...R.slice(1).map(q => q.score)) / Math.max(1, r.score) : 0, r }; };
+const run = (s, kind, songs, seed, fails) => { if (s.ex && DN.XGame) return ruled(s, kind, songs, seed, fails); const c = ch(s), r = P.play(c, P.person(kind, songs), s.id + seed); let q = 0; if (s.foe) { const b = Math.max(...s.foes.map((f, i) => DN.Bot.run(c, Math.max(0, f.skill - DN.ease(fails)), seed + ':' + i).score)); q = b / Math.max(1, r.score); r.win = r.score > b; } return { ok: DN.stageCheck(s, r), q, r }; };
 module.exports = { DN, P, run, LIST };
 if (require.main === module) {
   const N = process.argv[2] === undefined ? 40 : +process.argv[2];

@@ -3,10 +3,10 @@
   'use strict';
   const DN = globalThis.DN, n2 = (zh, en) => ({ zh, en });
   DN.words({
-    zh: { g_beat: '战胜{0}', g_clear: '跳完整首歌', g_grade: '评级达到 {0}', g_combo: '连击达到 {0}', g_px: '连续 {0} 个完美', g_perfect: '拿到 {0} 个完美', g_miss: '漏掉不超过 {0} 个', g_miss0: '一个都不漏', g_miss1: '最多漏掉一个', g_live: '撑到最后，不出局', g_first: '拿到第一名', g_fin: '{0} 个收尾动作拿到完美', g_fin1: '收尾动作拿到完美', g_finall: '收尾动作全部完美', g_fever: '进入 {0} 次全场沸腾', g_fever1: '进入一次全场沸腾', g_wrong: '按错不超过 {0} 次',
+    zh: { g_beat: '战胜{0}', g_clear: '跳完整首歌', g_grade: '评级达到 {0}', g_combo: '连击达到 {0}', g_px: '连续 {0} 个完美', g_perfect: '拿到 {0} 个完美', g_miss: '漏掉不超过 {0} 个', g_miss0: '一个都不漏', g_miss1: '最多漏掉一个', g_live: '撑到最后，不出局', g_first: '拿到第一名', g_gold: '踩中 {0} 个金音符', g_hearts: '点亮 {0} 颗爱心', g_fin: '{0} 个收尾动作拿到完美', g_fin1: '收尾动作拿到完美', g_finall: '收尾动作全部完美', g_fever: '进入 {0} 次全场沸腾', g_fever1: '进入一次全场沸腾', g_wrong: '按错不超过 {0} 次',
       mod_hidden: '隐身', mod_fast: '加速', mod_rev: '反向键', mod_small: '小圆圈', mod_mirror: '镜像', modx_hidden: '音符到判定线前会消失', modx_fast: '音符来得更快', modx_rev: '红色箭头要按相反方向', modx_small: '圆圈更小', modx_mirror: '左右互换',
       c_song: '表演', c_grade: '评级', c_full: '全连', c_all: '全部完美', c_win: '胜利', c_star: '新星星', c_first: '首次过关', c_online: '联机' },
-    en: { g_beat: 'Beat {0}', g_clear: 'Finish the song', g_grade: 'Grade {0} or better', g_combo: '{0} combo', g_px: '{0} PERFECTs in a row', g_perfect: '{0} PERFECTs', g_miss: 'At most {0} MISSes', g_miss0: 'No MISS', g_miss1: 'At most one MISS', g_live: 'Stay in until the end', g_first: 'Come first', g_fin: 'PERFECT on {0} finish moves', g_fin1: 'PERFECT on a finish move', g_finall: 'PERFECT on every finish move', g_fever: 'Reach fever {0} times', g_fever1: 'Reach fever', g_wrong: 'At most {0} wrong keys',
+    en: { g_beat: 'Beat {0}', g_clear: 'Finish the song', g_grade: 'Grade {0} or better', g_combo: '{0} combo', g_px: '{0} PERFECTs in a row', g_perfect: '{0} PERFECTs', g_miss: 'At most {0} MISSes', g_miss0: 'No MISS', g_miss1: 'At most one MISS', g_live: 'Stay in until the end', g_first: 'Come first', g_gold: 'Hit {0} golden notes', g_hearts: 'Light {0} hearts', g_fin: 'PERFECT on {0} finish moves', g_fin1: 'PERFECT on a finish move', g_finall: 'PERFECT on every finish move', g_fever: 'Reach fever {0} times', g_fever1: 'Reach fever', g_wrong: 'At most {0} wrong keys',
       mod_hidden: 'Hidden', mod_fast: 'Fast', mod_rev: 'Reversed keys', mod_small: 'Small circles', mod_mirror: 'Mirror', modx_hidden: 'Notes fade before the line', modx_fast: 'Notes come faster', modx_rev: 'Red arrows: press the opposite way', modx_small: 'Smaller circles', modx_mirror: 'Left and right are swapped',
       c_song: 'Show', c_grade: 'Grade', c_full: 'Full combo', c_all: 'All PERFECT', c_win: 'Win', c_star: 'New stars', c_first: 'First clear', c_online: 'Online' } });
 
@@ -53,7 +53,7 @@
     [n2('四强', 'Semi-final'), .75, b, 2, 'xing', 3.2, 0, { beat: 1, fever: 3, miss: 12 }],
     [n2('红色警报', 'Red Alert'), .85, c, 1, 'ye', 2.3, { rev: 1 }, { beat: 1, px: .08, wrong: 9 }],
     [n2('最后的考验', 'The Last Test'), .8, b, 2, 'mo', 3, { small: 1, fast: 1.15 }, { beat: 1, combo: .08, perfect: .62 }],
-    [n2('决赛前夜', 'The Night Before'), .9, f, 2, 'lei', 2.4, { hidden: 1 }, { beat: 1, perfect: .28, grade: 'B' }],
+    [n2('决赛前夜', 'The Night Before'), .9, f, 2, 'lei', 2.25, { hidden: 1 }, { beat: 1, perfect: .28, grade: 'B' }],
     [n2('舞王', 'The Champion'), 1, c, 1, 'king', 3.3, 0, { beat: 1, fin: 2, miss: 1 }]], [
     [n2('第一颗星', 'First Star'), .05, s, 0, 0, 0, 0, { clear: 1, combo: .25, grade: 'A' }],
     [n2('按住光带', 'Hold the Light'), .25, s, 0, 'qi', .9, 0, { beat: 1, combo: .25, fever: 4 }],
@@ -61,14 +61,16 @@
     [n2('双子座', 'Gemini'), .3, s, 1, 'xing', 1.7, { mirror: 1 }, { beat: 1, combo: .12, miss: 20 }],
     [n2('云层后面', 'Behind the Clouds'), .55, s, 1, 'ye', 1.5, { hidden: 1 }, { beat: 1, perfect: .4, combo: .15 }],
     [n2('银河', 'Milky Way'), .5, s, 1, 'xing', 1.9, { fast: 1.2 }, { beat: 1, combo: .1, grade: 'A' }]], [
-    [n2('金色的月亮', 'Golden Moon'), ['moon', .1], c, 0, 0, 0, 0, { clear: 1, combo: .35, fever: 2 }, { ex: { gold: 1 } }],
+    [n2('金色的月亮', 'Golden Moon'), ['moon', .1], c, 0, 0, 0, 0, { clear: 1, combo: .35, gold: .75 }, { ex: { gold: 1 } }],
     [n2('街机厅', 'The Arcade'), ['coin', .4], f, 0, 'qi', 1.2, 0, { beat: 1, combo: .2, fever: 4 }, { ex: { items: 1 } }],
     [n2('撑过雪夜', 'Through the Snow'), ['snow', .3], b, 0, 0, 0, 0, { live: 1, combo: .3, miss: 4 }, { ex: { life: 1 } }],
-    [n2('双人舞', 'Dance for Two'), ['moon', .1], s, 0, 'xing', 1.8, 0, { clear: 1, combo: .25, miss: 6 }, { ex: { duo: 1 }, mate: 1 }],
+    [n2('双人舞', 'Dance for Two'), ['moon', .1], s, 0, 'xing', 1.8, 0, { clear: 1, combo: .25, hearts: 4 }, { ex: { duo: 1 }, mate: 1 }],
     [n2('谁留到最后', 'Last One Standing'), ['orbit', .5], c, 0, 'hao', 1.2, 0, { first: 1, combo: .4, grade: 'A' }, { ex: { ko: 1 }, more: [['lin', .8], ['kai', .5]] }],
-    [n2('零点', 'Midnight'), ['snow', .3], f, 1, 'king', 1.9, 0, { beat: 1, combo: .12, grade: 'A' }, { ex: { gold: 1, items: 1 } }]]];
+    [n2('零点', 'Midnight'), ['snow', .3], f, 1, 'king', 1.85, 0, { beat: 1, combo: .12, grade: 'A' }, { ex: { gold: 1, items: 1 } }]]];
 
   const nice = v => v >= 60 ? Math.round(v / 10) * 10 : v >= 18 ? Math.round(v / 5) * 5 : Math.max(3, Math.round(v));
+  /* how many golden notes a chart has (a goal is a share of them) */
+  const golds = c => DN.Extras ? DN.Extras.gold(c, c.song.id).size : 5;
   DN.stageChart = (s, aspect) => DN.Chart.make(s.song, s.mode, s.lv, { seed: s.id, mod: s.mod, aspect });
   /* the songs of the old chapters come from the list of the eight old songs in order of their stars; songs with `add` came later and never move them. A newer song that is missing gives its place to an old one */
   DN.makeStages = all => {
@@ -80,7 +82,7 @@
       const s = { id: (ci + 1) + '-' + (i + 1), i: out.length, ch: ci, n: i, name: r[0], song, mode: r[2], lv: r[3], foe: foes[0] || null, foes, mod: r[6] || {}, boss: i === 5 }; if (X.ex) s.ex = X.ex; if (X.mate) s.mate = 1; let goals = null;
       Object.defineProperty(s, 'goals', { enumerable: true, get() {           // made when first asked for: the numbers need the chart
         if (goals) return goals; const c = DN.stageChart(s), T = c.total, fins = c.rounds ? c.rounds.filter(x => x.fin).length : 0;
-        return goals = Object.keys(r[7]).map(k => { const v = r[7][k]; return { k, v: k === 'combo' || k === 'perfect' ? nice(v * T) : k === 'px' ? Math.max(3, Math.min(12, Math.round(v * T))) : k === 'fin' ? v === 'all' ? fins : Math.min(v, fins) : k === 'fever' ? Math.min(v, Math.max(1, Math.floor(c.total / 14))) : v, all: v === 'all' || undefined }; });
+        return goals = Object.keys(r[7]).map(k => { const v = r[7][k]; return { k, v: k === 'gold' ? Math.max(2, Math.round(v * golds(c))) : k === 'combo' || k === 'perfect' ? nice(v * T) : k === 'px' ? Math.max(3, Math.min(12, Math.round(v * T))) : k === 'fin' ? v === 'all' ? fins : Math.min(v, fins) : k === 'fever' ? Math.min(v, Math.max(1, Math.floor(c.total / 14))) : v, all: v === 'all' || undefined }; });
       } });
       out.push(s);
     }));
@@ -88,12 +90,12 @@
   };
   DN.STAGES = DN.SONGS && DN.SONGS.length ? DN.makeStages(DN.SONGS) : [];
   DN.goalText = (stage, g) => g.k === 'beat' ? DN.T('g_beat', DN.name(stage.foe.name)) : g.k === 'miss' && g.v < 2 ? DN.T('g_miss' + g.v) : g.k === 'fin' && g.all ? DN.T('g_finall') : (g.k === 'fin' || g.k === 'fever') && g.v === 1 ? DN.T('g_' + g.k + '1') : DN.T('g_' + g.k, g.v);
-  /* result as from DN.Judge, plus win: true (or rank: 1) when the opponent was beaten */
+  /* result as from DN.Judge, plus ex as from the game master of the extra rules (whoever is out of a survival song meets no goal), plus win: true (or rank: 1) when the opponent was beaten */
   DN.goalMet = (g, r) => {
-    const done = r.judged >= r.total && !r.dead; if (!done) return false;
+    const x = r.ex || {}, done = r.judged >= r.total && !r.dead && !(x.life && x.life.out); if (!done) return false;
     switch (g.k) {
       case 'beat': case 'first': return r.win === true || r.rank === 1; case 'clear': case 'live': return true; case 'grade': return DN.GRADES.indexOf(r.grade) <= DN.GRADES.indexOf(g.v); case 'combo': return r.best >= g.v; case 'px': return r.px >= g.v;
-      case 'perfect': return r.counts.perfect >= g.v; case 'miss': return r.counts.miss <= g.v; case 'fin': return r.finPerfect >= g.v; case 'fever': return r.fevers >= g.v; case 'wrong': return r.wrong <= g.v && r.counts.miss <= r.total * .25;   // standing still is not a clean run
+      case 'perfect': return r.counts.perfect >= g.v; case 'miss': return r.counts.miss <= g.v; case 'fin': return r.finPerfect >= g.v; case 'fever': return r.fevers >= g.v; case 'gold': return !!x.gold && x.gold.got >= g.v; case 'hearts': return !!x.duo && x.duo.hearts >= g.v; case 'wrong': return r.wrong <= g.v && r.counts.miss <= r.total * .25;   // standing still is not a clean run
     } return false;
   };
   DN.stageCheck = (stage, r) => stage.goals.map(g => DN.goalMet(g, r));

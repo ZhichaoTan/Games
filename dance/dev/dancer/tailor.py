@@ -43,7 +43,7 @@ def cloth(b, f, name, low, arm=None, hole=None, neck=None, off=.007, trunk=None,
     s = b.copy(name); s.D = {}; s.vcat = None; s.outline = 1.; s.lock = None; lo = low if np.isscalar(low) else f.crotch + .02; C = s.P[s.T].mean(1); lim = arm if arm is not None else f.sh + .09; s.take((C[:, 1] > lo - .05) & (C[:, 1] < f.head + .02) & (np.abs(C[:, 0]) < lim + .03) & (np.abs(C[:, 0]) < f.wr + .035))
     if fine: finer(s)
     ids = weld_ids(s.P); N = smooth_normals(s.P, s.T, ids); P0 = s.P.copy(); o = np.broadcast_to(off(P0) if callable(off) else off, len(P0)).copy(); P = P0 + N * o[:, None]; wa = armshare(s); ax, sg = np.abs(P[:, 0]), np.sign(P[:, 0])
-    if trunk: cz = mid(f, P[:, 1]); d = np.hypot(P[:, 0], P[:, 2] - cz); a = np.arctan2(P[:, 0], P[:, 2] - cz); w, fr, bk = trunk(P[:, 1]); R = oval(w, fr, bk)(a); k = (1 - wa) * ss(f.army + .03, f.army - .05, P[:, 1]); g = 1 + (np.maximum(R / np.maximum(d, 1e-4), 1) - 1) * k; P[:, 0] *= g; P[:, 2] = cz + (P[:, 2] - cz) * g
+    if trunk: cz = mid(f, P[:, 1]); d = np.hypot(P[:, 0], P[:, 2] - cz); a = np.arctan2(P[:, 0], P[:, 2] - cz); w, fr, bk = trunk(P[:, 1]); R = oval(w, fr, bk)(a); k = (1 - wa) * (ss(f.army + .03, f.army - .05, P[:, 1]) if hole is None else ss(f.army - .03, f.army - .10, P[:, 1])); g = 1 + (np.maximum(R / np.maximum(d, 1e-4), 1) - 1) * k; P[:, 0] *= g; P[:, 2] = cz + (P[:, 2] - cz) * g
     if sleeve: ay, az = armaxis(f, ax); dy, dz = P[:, 1] - ay, P[:, 2] - az; d = np.hypot(dy, dz); t = (ax - f.sh) / (f.wr - f.sh); R = sleeve(np.clip(t, 0, 1.1), np.arctan2(dy, dz)); k = ss(.3, .9, wa) * ss(f.sh + .0, f.sh + .05, ax); g = 1 + (np.maximum(R / np.maximum(d, 1e-4), 1) - 1) * k; P[:, 1] = ay + dy * g; P[:, 2] = az + dz * g
     Nw = np.zeros((ids.max() + 1, 3)); np.add.at(Nw, ids, N); Nw /= np.linalg.norm(Nw, axis=1, keepdims=True) + 1e-9; B0 = np.zeros_like(Nw); np.add.at(B0, ids, P0); cn = np.bincount(ids)[:, None]; B0 /= cn; ow = np.zeros(len(Nw)); np.add.at(ow, ids, o); ow /= cn[:, 0]
     hold = lambda A, _: A + Nw * np.maximum(ow * .75 - ((A - B0) * Nw).sum(1), 0)[:, None]; s.P = even(P0, s.T, P, .5, smooth, hold)
@@ -55,10 +55,12 @@ def cloth(b, f, name, low, arm=None, hole=None, neck=None, off=.007, trunk=None,
     if neck: s = clip(s, neck(s.P))
     s.N = smooth_normals(s.P, s.T)
     if thick: hem(s, thick)
-    s.cat = cat; s.scale = scale; s.ratio = 1; s.low = .45; s.name = name; return s
-def crew(f, d=.0, slope=.95):
+    s.cat = cat; s.scale = scale; s.ratio = .5; s.low = .45; s.name = name; return s
+def crew(f, d=.0, wide=None):
     """round neckline: d > 0 = lower and wider"""
-    return lambda P: np.where(np.abs(P[..., 0]) > .13, .1, f.neck + .004 - d - np.where(P[..., 2] > f.nz, slope, .25) * (P[..., 2] - f.nz) - P[..., 1])
+    k = 1.22 if f.sh > .1 else 1.; rw, y0 = (wide or .058 * k + d * .7), f.neck + .012
+    def g(P): dp = .018 + (.034 * k + d - .008) * ss(f.nz - .025, f.nz + .045, P[..., 2]); x, v = np.abs(P[..., 0]) / rw, np.maximum(y0 - P[..., 1], 0) / dp; return np.where(np.abs(P[..., 0]) > .14, .1, (np.hypot(x, v) - 1) * dp)
+    return g
 def vee(f, y, w=.052, d=0., p=1.):
     """V neckline down to height y, w = half width at the neck"""
     c = crew(f, d)
@@ -98,14 +100,15 @@ def line_of(rig, root, pts, kind='string', st=60, dr=5, g=3, lim=.7, r=.012, **k
     b = []
     for q in pts[:-1]: b.append(len(rig.names)); rig.names.append(f's{len(rig.names)}'); rig.pos.append(np.array(q, float)); rig.parent.append(rig.idx[root] if len(b) == 1 else b[-2])
     rig.chains.append(dict(kind=kind, b=b, tail=[float(x) for x in pts[-1]], r=r, st=st, dr=dr, g=g, lim=lim, **k)); return b
-def gown(rig, f, name, y0, rad, length, n=48, rows=8, chains=12, bones=2, a0=0., a1=2 * PI, root='hips', cz=None, wtop=.25, spring=(95, 7, 5), under=None, gap=.006, cat=3, scale=.5, zig=0., r=.012, thick=0, st2=None):
+def gown(rig, f, name, y0, rad, length, n=48, rows=8, chains=12, bones=2, a0=0., a1=2 * PI, root='hips', cz=None, wtop=.25, spring=(95, 7, 5), under=None, low=None, gap=.006, cat=3, scale=.5, zig=0., r=.012, thick=0, st2=None):
     """skirts, coat tails, frills round the trunk: rad(t, a) = distance from the axis at t = 0 waist .. 1 hem in direction a (0 = front, the dancer's left is +), length: number or function of a. Swings on `chains` lines of `bones` bones"""
     hip = rig.idx[root]; cz = mid(f, y0) if cz is None else cz; full = a1 - a0 > 6.2; a = np.linspace(a0, a1, n + 1); L = np.broadcast_to(length(a) if callable(length) else length, n + 1).astype(float); t = np.linspace(0, 1, rows + 1)[:, None]; A = np.broadcast_to(a, (rows + 1, n + 1)); R = rad(np.broadcast_to(t, A.shape), A).copy(); Y = y0 - L[None] * t
     if under:
         for i in range(rows + 1):
             for yy in {round(float(v), 2) for v in Y[i]}:
-                if yy < f.crotch - .04: continue
-                on = np.abs(Y[i] - yy) < .006; R[i, on] = np.maximum(R[i, on], radius_at(under, yy, a[on], 0, cz) + gap)
+                on = np.abs(Y[i] - yy) < .006
+                if yy >= f.crotch - .04: R[i, on] = np.maximum(R[i, on], radius_at(under, yy, a[on], 0, cz) + gap)
+                elif low: R[i, on] = np.maximum(R[i, on], radius_at(low, yy, a[on], 0, cz, .03) + gap)      # over wide trousers
         R = gaussian_filter(R, (.6, 1.2), mode=('nearest', 'wrap' if full else 'nearest')) if n >= 24 else R
     if zig: R = R + (np.arange(n + 1) % 2 * 2 - 1)[None] * zig * np.minimum(1, t * 2.5)
     if full: R[:, -1] = R[:, 0]
@@ -128,6 +131,9 @@ def overlay(q, name, fn, d=.004, thick=.004, cat=None, scale=None, sm=0):
     s = q.copy(name); s.rim = np.zeros((0, 2), int); s.img = s.mask = None; s = clip(s, fn(s.P)); s.N = smooth_normals(s.P, s.T); s.P = s.P + s.N * (d(s.P)[:, None] if callable(d) else d); s.ratio = 1
     if sm: s.P = even(s.P, s.T, s.P, .4, sm)
     s.rim = edge_of(s); hem(s, thick); s.cat = q.cat if cat is None else cat; s.scale = scale or q.scale; return s
+def zat(q, x, y, side=1):
+    """how far to the front (side 1) or the back (-1) the cloth reaches at x, y"""
+    T = q.P[q.T]; x = float(x); h, d, _, _ = M._ray(np.array([[x, y, side * 1.]]), np.array([[0, 0, -1. * side]]), T[:, 0], T[:, 1] - T[:, 0], T[:, 2] - T[:, 0], 3., 0.); assert h[0] >= 0, (q.name, x, y); return side * (1 - d[0])
 def disc(name, at, nrm, r, h=.004, n=10, up=(0, 1, 0), body=None, bone=None, cat=6, scale=.05, shape=None):
     """a button, a gem, a badge"""
     z = np.array(nrm, float); z /= np.linalg.norm(z); x = np.cross(up, z); x /= np.linalg.norm(x); y = np.cross(z, x); a = np.linspace(0, 2 * PI, n + 1); g = shape(a) if shape else 1.; e = np.stack([np.cos(a) * g, np.sin(a) * g], 1); Q = np.stack([np.array(at) + (e[:, :1] * x + e[:, 1:] * y) * r * k + z * hh for k, hh in ((1.06, -h), (1.0, h * .6), (.72, h), (0, h * 1.15))]); uv = np.concatenate([.5 + e * .49 * k for k in (1, .98, .7, 0)]); uv[:, 1] = 1 - uv[:, 1]; return grid(name, Q, body=body, bone=bone, cat=cat, scale=scale, out=np.array(at) - z * .05, uv=uv)
@@ -186,10 +192,12 @@ def folds_of(src, rig, f, sex):
     if key not in _fold:
         q = base(S)[0][kind]; im = q.img; l = lum(im); on = im[..., 3] > .5
         if S == 'C' and kind == 'top':
-            red = im[..., 0] > im[..., 1] + .08; y, x = np.mgrid[0:l.shape[0], 0:l.shape[1]] / l.shape[0] * 2048; sleeves = y < 425; bad = red | (sleeves & (l > .33)) | (sleeves & (y > 85) & (np.abs(y - 205) < 34)) | ((np.abs(x - 1105) < 26) & (y > 720) & (y < 925)) | ((np.abs(x - 988) < 5) | (np.abs(x - 1026) < 9)) & (y > 540); light = (l > .36) & ~sleeves; light = grey_opening(grey_closing(light, (15, 15)), (9, 9)); ed = binary_dilation(light, iterations=9) & binary_dilation(~light & on, iterations=9) & ~sleeves; bad |= ed; thin = grey_closing(l, (7, 7)) - l > .05; bad |= binary_dilation(thin, iterations=1) & ~light; ref = np.where(light, .67, np.where(sleeves, .165, .175)); v = l / ref; v = np.where(light, 1 + (v - 1) * 1.15, 1 + (v - 1) * .75)
-        elif S == 'C': bad = ~on; ref = np.median(l[on]); v = 1 + (l / ref - 1) * .45
-        else: r = median_filter(l[::4, ::4], 61); r = np.repeat(np.repeat(r, 4, 0), 4, 1); bad = ~on; v = np.clip((l + .12) / (r + .12), .4, 2.2) ** .5
-        bad |= ~on; from scipy.ndimage import distance_transform_edt; i = distance_transform_edt(bad, return_distances=False, return_indices=True); v = gaussian_filter(np.clip(v[i[0], i[1]], .45, 1.5).astype('f4'), 1.4); _fold[key] = (v, bad)
+            red = im[..., 0] > im[..., 1] + .08; y, x = np.mgrid[0:l.shape[0], 0:l.shape[1]] / l.shape[0] * 2048; sleeves = y < 425; bad = red | (sleeves & (l > .33)) | (sleeves & (y > 85) & (np.abs(y - 205) < 34)) | ((np.abs(x - 1105) < 26) & (y > 720) & (y < 925)) | ((np.abs(x - 988) < 5) | (np.abs(x - 1026) < 9)) & (y > 540); light = (l > .36) & ~sleeves; light = grey_opening(grey_closing(light, (15, 15)), (9, 9)); ed = binary_dilation(light, iterations=9) & binary_dilation(~light & on, iterations=9) & ~sleeves; soft = (np.abs(x - 1024) < 56) & (y > 540); bad |= ed | soft; thin = grey_closing(l, (7, 7)) - l > .05; bad |= binary_dilation(thin, iterations=1) & ~light; ref = np.where(light, .67, np.where(sleeves, .165, .175)); v = l / ref; v = np.where(light, 1 + (v - 1) * 1.15, 1 + (v - 1) * .75)
+        elif S == 'C': y, x = np.mgrid[0:l.shape[0], 0:l.shape[1]] / l.shape[0] * 1024; x = np.minimum(x, 1023 - x); soft = bad = ((x > 205) & (x < 425) & (y > 95) & (y < 490)) | ((y > 590) & (y < 685)); ref = np.median(l[on]); v = 1 + (l / ref - 1) * .45
+        else: soft = None; r = median_filter(l[::4, ::4], 61); r = np.repeat(np.repeat(r, 4, 0), 4, 1); bad = ~on; v = np.clip((l + .12) / (r + .12), .4, 2.2) ** .5
+        bad |= ~on; from scipy.ndimage import distance_transform_edt; i = distance_transform_edt(bad, return_distances=False, return_indices=True); v = gaussian_filter(np.clip(v[i[0], i[1]], .45, 1.5).astype('f4'), 1.4)
+        if soft is not None: k = gaussian_filter(soft.astype('f4'), 6); v = v * (1 - k) + gaussian_filter(v, 14) * k
+        _fold[key] = (v, bad)
     v, bad = _fold[key]; q, r = base(S); q = q[kind]
     if (S, sex) in (('C', 'f'), ('B', 'm')): q = fitto(q, r, rig, .80 if sex == 'f' else 1.2, arm=.74 if sex == 'f' else 1.3)
     else:
@@ -220,6 +228,10 @@ class Sketch:
     def flower(s, x, y, r, col, heart, a0=0., n=5):
         for i in range(n): a = a0 + 2 * PI * i / n; s.disc(x + np.cos(a) * r * .58, y + np.sin(a) * r * .58, r * .44, col)
         s.disc(x, y, r * .34, heart); [s.disc(x + np.cos(a0 + PI / n + 2 * PI * i / n) * r * .5, y + np.sin(a0 + PI / n + 2 * PI * i / n) * r * .5, r * .07, heart) for i in range(n)]; return s
+def stars(c, on=1, per=1500, seed=1, size=1., col='#ffffff', glow=.85):
+    """little round stars, `per` on a square metre, most of them tiny"""
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(seed); H = np.argwhere(c.hit); n = int(min(per * len(H) * c.px ** 2, 6000)); q = H[r.integers(0, len(H), n)]; P = c.P[q[:, 0], q[:, 1]]; R = (.0008 + .0020 * r.random(n) ** 3) * size; d, i = cKDTree(P).query(c.P, workers=2); c.paint(np.clip((R[i] * 1.2 - d) / .0009 + .3, 0, 1) * on, col, glow=glow); return c
 def stamp(c, sk, X, Y, on=1, tint=0, glow=None, gloss=None, k=1.):
     im = np.asarray(sk.im.resize((max(1, sk.w // 2), max(1, sk.h // 2)), Image.LANCZOS)).astype('f4') / 255; h, w = im.shape[:2]; u = (X - sk.box[0]) / (sk.box[1] - sk.box[0]); v = (sk.box[3] - Y) / (sk.box[3] - sk.box[2]); ok = (u > 0) & (u < 1) & (v > 0) & (v < 1); A = im[..., 3:]; pre = np.concatenate([im[..., :3] * A, A], 2); r = M.sample(pre, np.stack([np.clip(u, 0, 1).ravel(), np.clip(v, 0, 1).ravel()], 1), False).reshape(X.shape + (4,)); a = r[..., 3] * ok * on * k; c.paint(a, np.where(r[..., 3:] > 1e-3, r[..., :3] / np.maximum(r[..., 3:], 1e-3), 0), tint=tint, glow=glow, gloss=gloss); return c
 def fluff(c, col=None, k=.16, f=70):
@@ -232,7 +244,7 @@ def knit(c, X, Y, size=.011, k=.20):
     u = X / size; v = Y / size * 1.15; g = np.abs((u % 1) - .5) * 2; d = np.abs(((v + g * .55) % 1) - .5) * 2; c.dark(k * (np.clip(1.25 - 2.4 * g, 0, 1) * .55 + np.clip(d * 2.2 - 1.2, 0, 1) * .5)); return c
 def bare(c, f, b, y1=None):
     """clean skin on the trunk, where the picture of the sample has a shirt; the neck keeps its own"""
-    on = (c.y > f.neck + .005) & (c.y < f.neck + .03) & (c.z > f.nz) & (c.ax < .05); t = ~c.isarm & (c.y < f.neck + .0) & (c.y > f.crotch - .12); arm = c.isarm & (c.ax > f.sh + .06) & (c.ax < f.wr - .06); s = np.median(c.rgb[arm & c.hit], 0); k = gaussian_filter((t & (c.y < f.neck - .012)).astype('f4'), 3); c.paint(k, s, tint=0); c.dark(k * .05 * ss(.2, 1., np.abs(c.N[..., 0]))); sh = (np.abs(c.x) > .012) * (np.abs(c.x) < .085) * (c.z > .02); c.dark(k * sh * .10 * np.clip(1 - np.abs(c.y - (f.neck - .040 + .10 * np.abs(c.x) - .5 * c.x ** 2)) / .0035, 0, 1)); c.rgb[..., 1] *= 1; return c
+    arm = c.isarm & (c.ax > f.el + .06) & (c.ax < f.wr - .06); sk = np.median(c.rgb[arm & c.hit], 0); t = ((c.y < f.neck - .012) & (c.y > f.crotch - .12) & (c.ax < f.sh + .13)) | ((c.y > f.up) & (c.y < f.neck + .012) & (c.ax > .046) & (c.ax < f.sh + .13)); k = gaussian_filter(t.astype('f4'), 2.5); c.paint(k, sk, tint=0); c.dark(k * .05 * ss(.2, 1., np.abs(c.N[..., 0])) * ~c.isarm); sh = (c.ax > .012) * (c.ax < .085) * (c.z > .0); c.dark(k * sh * .12 * np.clip(1 - np.abs(c.y - (f.neck - .036 + .12 * c.ax - .5 * c.x ** 2)) / .0032, 0, 1)); return c
 def sock(c, f, hi, col, on=1): k = c.edge(hi - c.y) * (c.y < f.crotch + .03) * ~c.isarm * on; c.paint(k, col); c.dark(k * .14 * ss(.3, 1., np.abs(c.N[..., 0]))); c.m[..., 0] *= 1 - k; return k
 def glove(c, f, x, col, tint=None, fingers=True):
     """painted on the hand, from |x| = x"""
@@ -245,6 +257,29 @@ def gpaper(p, f, tall, a0=0., a1=2 * PI, wide=1536, grey=.9): return rolled(p, a
 def pleats(c, n, k=.32, sharp=.12):
     """painted knife pleats: a dark edge that fades to one side, and a thin light"""
     u = (c.a_ * n / (2 * PI)) % 1; g = ss(.02, .25, c.t); c.dark(k * g * (np.exp(-u / .22) * .8 + .35 * c.edge(.0012 - np.minimum(u, 1 - u) * .03))); c.rgb = np.clip(c.rgb * (1 + K(.07 * g * np.exp(-((u - .8) / .12) ** 2))), 0, 1); return c
+def boytrunk(f, w=0., fr=0., bk=0.): return pro([(f.crotch, .152 + w, .092 + fr, .084 + bk), (f.hipy, .146 + w, .100 + fr, .090 + bk), (f.spine, .120 + w, .100 + fr, .070 + bk), (f.chest, .122 + w, .100 + fr, .078 + bk), (f.up, .138 + w, .100 + fr, .086 + bk)])
+def girltrunk(f, w=0., fr=0., bk=0.): return pro([(f.crotch, .136 + w, .070 + fr, .080 + bk), (f.hipy, .130 + w, .078 + fr, .084 + bk), (f.spine, .108 + w, .084 + fr, .074 + bk), (f.chest - .03, .094 + w, .086 + fr, .062 + bk), (f.up, .104 + w, .092 + fr, .068 + bk)])
+def round_neck(b, f, name, w, d, h, rx, ry, y=0., zb=0., n=30, m=8, cat=2, scale=.5, rough=0., tilt=.03, front=.35, power=2.):
+    """a roll round the neck: scarf, fur collar, hood that hangs down (front < 1 = thinner in front). w, d = half width and depth of the ring"""
+    a = np.linspace(0, 2 * PI, n + 1)[:-1]; bk = (1 - np.cos(a)) / 2; k = front + (1 - front) * bk ** 1.2; pt = np.stack([np.sin(a) * w, f.neck + y - tilt * (1 - bk) + h * bk, f.nz + .012 + np.cos(a) * d - zb * bk], 1); p = tube(name, pt, rx * k, ry * k, n=m, closed=True, rough=rough, body=b, cat=cat, scale=scale, power=power); p.low = .6; return p
+def fur_on(q, name, pts, r, m=6, rough=.16, scale=.35, closed=True, seed=1):
+    """a roll of fur along points of another part, moving with it"""
+    p = tube(name, pts, r, n=m, closed=closed, rough=rough, seed=seed, body=q, cat=6, scale=scale); p.low = .6; c = limb(Canvas(p, (512, 64), None, .97), f_dummy); c.m[..., 0] = 0; fluff(c, '#fffaf4', .2, 90); c.done(); return p
+class _F: sh = legx = 0; army = armz = legz = 0
+f_dummy = _F()
+def hempoints(g, up=0., step=1):
+    """points along the hem of a gown()"""
+    n, rows = g.size; Q = g.P[:(n + 1) * (rows + 1)].reshape(rows + 1, n + 1, 3); return (Q[-1] + (Q[-2] - Q[-1]) * up)[:-1:step]
+def cufftube(t, f, x, r0, r1, name='fur', n=16, m=6, **k):
+    """rolls round both wrists at |x|"""
+    L = []
+    for s in (1, -1): ay, az = armaxis(f, x); a = np.linspace(0, 2 * PI, n + 1)[:-1]; L.append(tube(name, np.stack([np.full(n, s * x), ay + np.sin(a) * r0, az + np.cos(a) * r0], 1), r1, n=m, closed=True, body=t, up=(1, 0, 0), **k))
+    p = M.join(name, L, scale=L[0].scale, ratio=1.); p.low = .6; p.cat = L[0].cat; p.rim = np.zeros((0, 2), int); return p
+def ribbon(rig, name, root, pts, w, nrm=(0, 0, 1), bones=3, thick=.004, cat=2, scale=.25, st=55, g=5, flare=0., fringe=0, r=.014, lim=.72):
+    """a hanging end of cloth (scarf, sash, strap) on a swinging line of its own"""
+    pts = np.array(pts, float); u = np.linspace(0, 1, len(pts)); v = np.linspace(0, 1, 9); q = np.stack([np.interp(v, u, pts[:, i]) for i in range(3)], 1); d = np.gradient(q, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); s = np.cross(d, nrm); s /= np.linalg.norm(s, axis=1, keepdims=True); z = np.cross(s, d); W = w * (1 + flare * v); e = [(-1, 0), (-.9, 1), (0, 1.25), (.9, 1), (1, 0), (.9, -1), (0, -1), (-.9, -1), (-1, 0)]; Q = np.stack([q + s * (a * W)[:, None] + z * (b * thick / 2) for a, b in e], 1); b = line_of(rig, root, [np.array([np.interp(t, v, q[:, i]) for i in range(3)]) for t in np.linspace(0, 1, bones + 1)], 'string', st, 6, g, lim, r); p = grid(name, Q, cat=cat, scale=scale); t = np.repeat(v, 9) * bones; F = {rig.idx[root]: 1 - ss(0, .35, t)}
+    for i in range(bones): lo = ss(i - .3, i + .3, t) if i else 1.; up = ss(i + .7, i + 1.3, t) if i < bones - 1 else 0.; F[b[i]] = np.maximum(lo - up, 0) * (1 - F[rig.idx[root]])
+    bind(p, F); p.low = .7; return p
 def shoes_of(src, rig, f, k=1., cat=4):
     """shoes of a sample on this foot, with the sole on the floor"""
     q = fitto(base(src)[0]['shoes'], base(src)[1], rig, 1., leg=k); y = q.P[:, 1]; lo = y.min(); q.P[:, 1] = np.where(y < f.ank, (y - lo) / (f.ank - lo) * f.ank, y); q.N = smooth_normals(q.P, q.T); q.name = 'shoes'; q.cat = cat; q.scale = .42; q.ratio = .95; return q

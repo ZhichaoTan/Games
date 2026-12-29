@@ -6,12 +6,12 @@
     zh: { pl_perfect: '完美', pl_great: '很棒', pl_good: '不错', pl_bad: '偏了', pl_miss: '漏了', pl_early: '早了', pl_late: '晚了', pl_combo: '连击', pl_fever: '全场沸腾', pl_go: '跳起来', pl_ready: '准备',
       pl_full: '全连', pl_all: '全部完美', pl_end: '跳完了', pl_next: '下一轮', pl_ok: '确认', pl_space: '空格', pl_fin: '收尾动作',
       pl_pause: '暂停', pl_paused: '已暂停', pl_cont: '继续跳', pl_again: '重新开始', pl_quit: '不跳了', pl_online: '歌还在继续', pl_back: '接着跳', pl_leave: '离开这局', pl_load: '正在布置舞台', pl_fail: '没能加载完，检查一下网络', pl_retry: '再试一次', pl_loadback: '返回',
-      pl_kclassic: '右手按方向键，白球进亮区时左手按空格', pl_kfall: '按 D F J K 或方向键', pl_kbubble: '圆圈合拢时点它（鼠标或 Z / X）', pl_tclassic: '右手按方向，白球进亮区时左手点确认', pl_tclassicL: '左手按方向，白球进亮区时右手点确认', pl_tfall: '方块落到亮线时点它那一道', pl_tbubble: '圆圈合拢时点它',
+      pl_kclassic: '右手按方向键，白球进亮区时左手按空格', pl_kfall: '按 D F J K 或方向键', pl_kbubble: '圆圈合拢时点它（鼠标或 Z / X）', pl_kstar: '星星落进圈里时按 D F 空格 J K；带箭头的，再按旁边那个键', pl_tstar: '星星落进圈里时点它；带箭头的，按住往那边滑', pl_tclassic: '右手按方向，白球进亮区时左手点确认', pl_tclassicL: '左手按方向，白球进亮区时右手点确认', pl_tfall: '方块落到亮线时点它那一道', pl_tbubble: '圆圈合拢时点它',
       cal_t: '对准节拍', cal_s: '听着“嗒”声，跟着点，至少 8 下', cal_bt: '蓝牙耳机的声音会晚到一些，戴着耳机校准最准。', cal_tap: '跟着点这里', cal_n: '还差 {0} 下', cal_ok: '很稳，可以保存了', cal_wide: '点得有点散，再点几下会更准', cal_ms: '{0} 毫秒', cal_late: '声音晚 {0} 毫秒', cal_early: '声音早 {0} 毫秒', cal_zero: '不用调整', cal_again: '重来', cal_save: '保存', cal_x: '关闭', cal_fine: '微调' },
     en: { pl_perfect: 'PERFECT', pl_great: 'GREAT', pl_good: 'GOOD', pl_bad: 'BAD', pl_miss: 'MISS', pl_early: 'EARLY', pl_late: 'LATE', pl_combo: 'COMBO', pl_fever: 'FEVER', pl_go: 'DANCE', pl_ready: 'READY',
       pl_full: 'FULL COMBO', pl_all: 'ALL PERFECT', pl_end: 'FINISH', pl_next: 'Next', pl_ok: 'OK', pl_space: 'SPACE', pl_fin: 'FINISHER',
       pl_pause: 'Pause', pl_paused: 'Paused', pl_cont: 'Keep dancing', pl_again: 'Start over', pl_quit: 'Quit song', pl_online: 'The song is still going', pl_back: 'Back to it', pl_leave: 'Leave this round', pl_load: 'Setting the stage', pl_fail: 'Loading stopped. Check your connection.', pl_retry: 'Try again', pl_loadback: 'Back',
-      pl_kclassic: 'Right hand types the arrows, left hand hits Space in the bright zone', pl_kfall: 'Press D F J K or the arrow keys', pl_kbubble: 'Hit each circle as its ring closes (mouse or Z / X)', pl_tclassic: 'Right hand taps the arrows, left hand taps OK in the bright zone', pl_tclassicL: 'Left hand taps the arrows, right hand taps OK in the bright zone', pl_tfall: 'Tap the lane when a note reaches the line', pl_tbubble: 'Tap each circle as its ring closes',
+      pl_kclassic: 'Right hand types the arrows, left hand hits Space in the bright zone', pl_kfall: 'Press D F J K or the arrow keys', pl_kbubble: 'Hit each circle as its ring closes (mouse or Z / X)', pl_kstar: 'Press D F Space J K as a star lands; for an arrow also press the key beside it', pl_tstar: 'Tap a ring when a star lands in it; for an arrow, swipe that way', pl_tclassic: 'Right hand taps the arrows, left hand taps OK in the bright zone', pl_tclassicL: 'Left hand taps the arrows, right hand taps OK in the bright zone', pl_tfall: 'Tap the lane when a note reaches the line', pl_tbubble: 'Tap each circle as its ring closes',
       cal_t: 'Match the beat', cal_s: 'Listen to the click and tap along, at least 8 times', cal_bt: 'Bluetooth headphones delay the sound a little, so calibrate with them on.', cal_tap: 'Tap here in time', cal_n: '{0} more', cal_ok: 'Steady. Ready to save', cal_wide: 'A bit scattered. A few more taps will help', cal_ms: '{0} ms', cal_late: 'Sound is {0} ms late', cal_early: 'Sound is {0} ms early', cal_zero: 'No change needed', cal_again: 'Again', cal_save: 'Save', cal_x: 'Close', cal_fine: 'Fine tune' }
   });
   /* options are in the save (DN.Store.s.opts): speed .5 to 3, buzz 0/1, keys 0/1 (show which keys to press), side 1/0 (classic by touch: arrows under the right or the left hand) */
@@ -45,17 +45,23 @@
       L.word = { x: L.cx, y: L.row.y - ks / 2 - L.em * .88 }; L.combo = up ? { x: l + (big ? 24 : 14), y: L.word.y - L.em * 1.5, side: 1 } : { x: L.cx - Math.max(bw / 2, L.em * 3.4), y: L.word.y, side: 1 };
       L.ins = { top: t + (up ? 46 : 30), bottom: H - (L.row.y - ks / 2 - 6), left: 0, right: 0 };
     } else if (mode === 'fall') {
-      const w = !touch ? c(W * .4, 380, 540) : up ? Math.min(iw - 14, big ? 620 : 460) : Math.min(iw * .6, 640), ts = up ? .5 : .46;
-      const line = !touch ? H - b - Math.max(74, H * .13) : up ? H - b - c(H * .18, 96, 190) : H - b - c(H * .2, 60, 150), top = up ? H * (big ? .3 : .36) : H * .17;
+      const w = !touch ? c(W * .4, 380, 540) : up ? Math.min(iw - 14, big ? 620 : 460) : Math.min(iw * .6, 640), ts = up ? .74 : .7;
+      const line = !touch ? H - b - Math.max(74, H * .13) : up ? H - b - c(H * .18, 96, 190) : H - b - c(H * .2, 60, 150), top = up ? H * .19 : H * .1;
       L.cx = l + iw / 2; L.w = w; L.lw = w / 4; L.line = line; L.top = top; L.ts = ts; L.vy = (top - line * ts) / (1 - ts); L.nh = L.lw * (up && !big ? .42 : .36) * small; L.nw = L.lw * .94 * (small < 1 ? .86 : 1);
-      L.word = { x: L.cx, y: line - (line - top) * .42 }; L.combo = { x: L.cx, y: L.word.y - L.em * 1.02 };
-      L.ins = { top: t + (up ? 46 : 30), bottom: up ? H * .42 : H * .16, left: 0, right: 0 };
+      L.wk = .6; L.word = { x: L.cx, y: line - (line - top) * .5 }; L.combo = { x: L.cx, y: L.word.y - L.em * .82 };
+      L.ins = { top: t + (up ? 46 : 30), bottom: up ? H * .36 : H * .16, left: 0, right: 0 };
+    } else if (mode === 'star') {
+      /* five points on a line in the lower part, the dancer stands behind it; sideways as wide as two hands need */
+      L.cx = l + iw / 2; L.gap = touch ? up ? Math.min((iw - 18) / 5, 132) : c(iw * .165, 72, 168) : c(Math.min(iw * .125, H * .19), 72, 172); L.r = Math.min(L.gap * (up ? .37 : .31), 46) * small;
+      L.line = touch ? up ? H - b - c(H * .2, 104, 230) : H - b - c(H * .24, 66, 210) : H - b - Math.max(112, H * .2); L.top = up ? t + Math.max(big ? 190 : 138, H * .22) : t + (H < 420 ? 58 : Math.max(84, H * .16));
+      L.word = { x: L.cx, y: L.line - (L.line - L.top) * .45 }; L.combo = up ? { x: l + (big ? 24 : 14), y: t + (big ? 176 : 128), side: 1 } : { x: W - r - (H < 420 ? 66 : 96), y: t + (H < 420 ? 34 : 52), side: 2 };
+      L.ins = { top: t + (up ? 70 : 24), bottom: H - L.line + L.r * .4, left: 0, right: 0 };
     } else {
-      /* upright: below the score and a short list; sideways: between the list at the left and the pause button */
-      const y = up ? t + (big ? 156 : 122) : t + (big ? 40 : 14), x0 = up ? l + 6 : l + (big ? 226 : 148), x1 = up ? W - r - 6 : W - r - (big ? 84 : 60); let fw = Math.min(x1 - x0, 1000), fh = Math.min(H - b - y - (up ? 12 : big ? 30 : 10), up ? 1000 : 640); if (!up && fw > fh * 1.9) fw = fh * 1.9;
+      /* upright: the lower two thirds, where thumbs reach; sideways: between the list at the left and the pause button */
+      const y = up ? Math.max(t + (big ? 156 : 128), H * .325) : t + (big ? 40 : 14), x0 = up ? l + 6 : l + (big ? 226 : 148), x1 = up ? W - r - 6 : W - r - (big ? 84 : 60); let fw = Math.min(x1 - x0, up ? 700 : 1000), fh = Math.min(H - b - y - (up ? 12 : big ? 30 : 10), up ? 1000 : 640); if (!up && fw > fh * 1.9) fw = fh * 1.9;
       L.free = { x: (x0 + x1 - fw) / 2, y: up ? y : y + (H - b - y - (big ? 30 : 10) - fh) / 2, w: fw, h: fh }; P.fit(L);
-      L.cx = l + iw / 2; L.word = { x: L.cx, y: H * .5 }; L.combo = { x: L.cx, y: up ? H * .8 : H * .84 };
-      L.ins = { top: t + (up ? 60 : 30), bottom: up ? H * .12 : 8, left: 0, right: 0 };
+      L.cx = l + iw / 2; L.word = { x: L.cx, y: H * .5 }; L.combo = { x: l + (big ? 24 : 14), y: up ? L.free.y - (big ? 40 : 22) : H - b - (big ? 60 : 40), side: 1 };
+      L.ins = { top: t + (up ? 60 : 30), bottom: up ? H * .24 : 8, left: 0, right: 0 };
     }
     return L;
   };

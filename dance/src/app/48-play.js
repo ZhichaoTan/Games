@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const P = DN.Play, A = P.Art, T = DN.T, h = (...a) => DN.UI.h(...a), C = DN.clamp, safe = f => { try { return f(); } catch (e) { console.error(e); } };
-  const TIER = { classic: [1, 3, 6], fall: [12, 35, 80], bubble: [8, 25, 55] };
+  const TIER = { classic: [1, 3, 6], fall: [12, 35, 80], bubble: [8, 25, 55], star: [10, 30, 70] };
   class Game {
     constructor(o, el) {
       this.o = o; this.el = el; this.song = o.song; this.mode = o.mode; this.lv = o.lv | 0; this.cast = o.cast && o.cast.length ? o.cast : [{ id: '', name: '', me: true }]; this.me = Math.max(0, this.cast.findIndex(c => c.me)); this.stage = o.stage || null; this.online = o.online || null; this.spb = 60 / this.song.bpm; this.end = this.song.beats * this.spb;
@@ -20,7 +20,7 @@
       if (this.mode === 'bubble') { if (this.judge) { const a = L.field.w / L.field.h; if (Math.abs(a - this.aspect) > .06) { this.aspect = a; this.chart = this.makeChart(); this.judge.place(this.chart); this.M.N = this.chart.notes; } } if (this.chart) P.fit(L, this.chart.aspect || this.aspect, this.chart.r); }
       if (A.ready) A.build(L, dpr); this.hud.place(L); if (this.show) { safe(() => this.show.resize && this.show.resize()); safe(() => this.show.insets && this.show.insets(L.ins)); }
     }
-    rules() { this.fx = new P.Fx(); this.aspect = this.L.field ? this.L.field.w / this.L.field.h : 1; this.chart = this.makeChart(); this.judge = new DN.Judge(this.chart, { onEvent: e => this.ev(e), assist: this.o.assist }); this.M = new P[{ classic: 'Classic', fall: 'Fall', bubble: 'Bubble' }[this.mode]](this);
+    rules() { this.fx = new P.Fx(); this.aspect = this.L.field ? this.L.field.w / this.L.field.h : 1; this.chart = this.makeChart(); this.judge = new DN.Judge(this.chart, { onEvent: e => this.ev(e), assist: this.o.assist }); this.M = new P[{ classic: 'Classic', fall: 'Fall', bubble: 'Bubble', star: 'Star' }[this.mode]](this);
       this.bots = this.cast.map((c, i) => { if (!c.bot || !DN.Bot) return null; const b = new DN.Bot(this.chart, typeof c.bot === 'object' ? c.bot.skill : +c.bot || 1, (this.o.seed || '') + ':' + i + ':' + (this.o.rseed || Date.now() % 1e5)); b.onEvent = e => this.botEv(i, e); return b; }); this.scores.forEach(s => { s.score = s.combo = 0; }); this.hud.sc = 0; this.hud.fever(false); this.size(); }
     async load(cur) {
       const F = DN.Files, base = F ? F.part() : 0, jobs = []; let done = 0; const add = p => jobs.push(Promise.resolve(p).then(v => { done++; return v; })); this.perf = []; this.dan = [];
@@ -50,7 +50,7 @@
     ev(e) {
       const s = this.judge.state; this.M.ev(e); DN.emit('playev', e); if (this.online && this.online.ev) safe(() => this.online.ev(e, s));
       if (e.type === 'judge') {
-        const j = e.j, px = e.px, d = j === 'perfect' || j === 'miss' ? 0 : Math.sign(e.delta), w = this.mode !== 'bubble'; if (w) this.fx.word(j, this.mode === 'classic' ? px : 0, d); const m = this.fx.setCombo(e.combo); P.sfx(j, { vol: this.mode === 'classic' ? .9 : j === 'miss' || j === 'bad' ? .45 : j === 'perfect' ? .26 : .3 }); P.vib(m ? 'big' : j);
+        const j = e.j, px = e.px, d = j === 'perfect' || j === 'miss' ? 0 : Math.sign(e.delta), w = this.mode === 'classic' || this.mode === 'fall'; if (w) this.fx.word(j, this.mode === 'classic' ? px : 0, d); const m = this.fx.setCombo(e.combo); P.sfx(j, { vol: this.mode === 'classic' ? .9 : j === 'miss' || j === 'bad' ? .45 : j === 'perfect' ? .26 : .3 }); P.vib(m ? 'big' : j);
         if (m) { P.sfx('combo'); this.vfx('combo', this.me, { n: m, combo: m }); } if (j === 'miss' || j === 'bad') this.hud.hurt(); this.dance(this.me, e, s); this.vfx(j, this.me, { px, combo: e.combo, fin: !!e.fin });
       } else if (e.type === 'fever') { this.hud.fever(e.on); if (e.on) { this.fx.show('fever', 1.25); P.sfx('fever'); P.vib('big'); } this.vfx('fever', this.me, { on: e.on }); }
       else if (e.type === 'end') this.finish();
@@ -62,7 +62,7 @@
     other(i, d) { const s = this.scores[i]; if (!s || i === this.me) return; if (d.score !== undefined) s.score = d.score; if (d.combo !== undefined) s.combo = d.combo; if (d.result) s.result = d.result; if (d.gone) { s.gone = true; this.hud.rows[i].el.classList.add('gone'); } if (d.j) { this.vfx(d.j, i, { px: d.px || 0, combo: s.combo, bot: true }); this.dance(i, { j: d.j, px: d.px || 0, combo: s.combo }, { fever: !!d.fever }); } }
     /* ---- pause ---- */
     esc() { if (this.over || !this.playing) return; if (!this.hud.menu.hidden) return this.online ? this.hud.shut() : this.resume(); if (this.online) { this.M.clear(this.clock()); return this.hud.open(T('pl_online'), [['play', T('pl_back'), 'hot', () => this.hud.shut()], ['x', T('pl_leave'), '', () => this.leave({ quit: true })]]); } this.pause(); }
-    pause() { if (this.frozen || !this.playing || this.over) return; this.frozen = true; const t = this.clock(); this.hold = Math.max(this.hold, t); if (DN.Audio) safe(() => DN.Audio.pause()); this.t = t; const J = this.judge; if (J.live && J.fing) for (const f of J.fing) if (J.live.length) f.auto = J.live[0].i; if (this.M.ptr) this.M.ptr.clear(); if (this.M.on) this.M.on.fill(0); if (this.M.kd) this.M.kd.clear(); this.inp.keys.clear();
+    pause() { if (this.frozen || !this.playing || this.over) return; this.frozen = true; const t = this.clock(); this.hold = Math.max(this.hold, t); if (DN.Audio) safe(() => DN.Audio.pause()); this.t = t; const J = this.judge; if (J.live && J.fing) { if (this.mode === 'star') { J.fing.length = 0; for (const k of J.live) J.fing.push({ id: 'z' + k.i, x: -9, auto: k.i }); } else for (const f of J.fing) if (J.live.length) f.auto = J.live[0].i; } if (this.M.ptr) this.M.ptr.clear(); if (this.M.on) this.M.on.fill(0); if (this.M.kd) this.M.kd.clear(); this.inp.keys.clear();
       this.hud.open(T('pl_paused'), [['play', T('pl_cont'), 'hot', () => this.resume()], ['again', T('pl_again'), '', () => this.again()], ['x', T('pl_quit'), '', () => this.leave({ quit: true })]]); DN.emit('playpause', true); }
     resume() { if (!this.frozen) return; this.hud.shut(); const lead = Math.max(3, Math.ceil(1.6 / this.spb)) * this.spb; this.count0 = this.hold; if (DN.Audio) safe(() => { DN.Audio.unlock && DN.Audio.unlock(); DN.Audio.resume(lead); }); this.frozen = false; this.tick = -99; DN.emit('playpause', false); }
     again() { if (DN.Audio) safe(() => DN.Audio.stop(.05)); this.begin(); }

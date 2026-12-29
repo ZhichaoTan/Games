@@ -1,15 +1,15 @@
-/* Fall: notes run down four lanes to the line. Any place in a lane counts, several fingers at once, a finger that slides over to the next lane does nothing. */
+/* Fall: notes run down four lanes to the line. Any place in a lane counts, several fingers at once, a finger that slides over to the next lane does nothing. A touch near the edge of a lane goes to the neighbour when only that one has a note (DN.Judge pick). */
 (function () {
   'use strict';
   const P = DN.Play, A = P.Art, C = DN.clamp, KEY = { KeyD: 0, KeyF: 1, KeyJ: 2, KeyK: 3, ArrowLeft: 0, ArrowDown: 1, ArrowUp: 2, ArrowRight: 3 };
   P.Fall = class {
     constructor(G) { this.G = G; this.N = G.chart.notes; this.st = new Uint8Array(this.N.length); this.head = 0; this.keyT = new Float32Array(4).fill(9); this.on = new Uint8Array(4); this.ptr = new Map(); this.kd = new Set(); this.sp = 0; this.ap = 0; this.rel = []; }
     step(dt) { for (let i = 0; i < 4; i++) this.keyT[i] += dt; this.sp += dt; }
-    lane(x, y) { const L = this.G.L, s = Math.max(.3, (y - L.vy) / (L.line - L.vy)); return C(Math.floor((x - L.cx) / (L.lw * s)) + 2, 0, 3); }
+    lane(x, y) { const L = this.G.L, s = Math.max(.3, (y - L.vy) / (L.line - L.vy)); return (x - L.cx) / (L.lw * s) + 2; }
     hit(l, T, why) { this.keyT[l] = 0; this.on[l]++; this.G.press(l, T); if (why) P.vib('tap'); }
     off(l, T) { this.on[l] = Math.max(0, this.on[l] - 1); if (!this.on[l]) this.G.release(l, T); }
     key(code, T, on) { const l = KEY[code]; if (l === undefined) return false; if (on) { this.kd.add(code); this.hit(l, T); } else if (this.kd.delete(code)) this.off(l, T); return true; }
-    down(id, x, y, T, type) { const L = this.G.L; if (type === 'mouse' && Math.abs(x - L.cx) > L.w * .75) return; if (y < L.top + (L.line - L.top) * .3) return; const l = this.lane(x, y); this.ptr.set(id, l); this.hit(l, T, 1); }
+    down(id, x, y, T, type) { const L = this.G.L; if (type === 'mouse' && Math.abs(x - L.cx) > L.w * .75) return; if (y < L.top + (L.line - L.top) * .3) return; const u = this.lane(x, y), a = C(Math.floor(u), 0, 3), f = u - a, l = this.G.judge.pick(a, f < .27 ? a - 1 : f > .73 ? a + 1 : -1, T); this.ptr.set(id, l); this.hit(l, T, 1); }
     move() { } up(id, T) { const l = this.ptr.get(id); if (l === undefined) return; this.ptr.delete(id); this.off(l, T); }
     clear(T) { for (const l of this.ptr.values()) this.off(l, T); this.ptr.clear(); for (const c of this.kd) this.off(KEY[c], T); this.kd.clear(); this.on.fill(0); }
     ev(e) {

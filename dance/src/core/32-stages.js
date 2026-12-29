@@ -1,4 +1,4 @@
-/* The campaign: DN.CHAPTERS (6) and DN.STAGES (36, in order), goals and their words, coins and prices. */
+/* The campaign: DN.CHAPTERS (7) and DN.STAGES (42, in order; the star chapter came later, stands at the end of the lists so that saved stars keep their stages, and opens early), goals and their words, coins and prices. */
 (function () {
   'use strict';
   const DN = globalThis.DN, n2 = (zh, en) => ({ zh, en });
@@ -12,10 +12,10 @@
 
   DN.CHAPTERS = [
     { name: n2('街角', 'Street Corner'), need: 0 }, { name: n2('地铁站', 'Subway'), need: 8 }, { name: n2('天台', 'Rooftop'), need: 19 },
-    { name: n2('霓虹街', 'Neon Street'), need: 32 }, { name: n2('海边音乐节', 'Seaside Festival'), need: 46 }, { name: n2('总决赛', 'Grand Final'), need: 62 }];
+    { name: n2('霓虹街', 'Neon Street'), need: 32 }, { name: n2('海边音乐节', 'Seaside Festival'), need: 46 }, { name: n2('总决赛', 'Grand Final'), need: 62 }, { name: n2('天文馆', 'Planetarium'), need: 3, tag: n2('星', 'S') }];
   const FOE = { qi: [n2('小七', 'Seven'), 0], hao: [n2('阿浩', 'Hao'), 1], lin: [n2('琳达', 'Linda'), 2], kai: [n2('凯文', 'Kevin'), 3], mo: [n2('墨墨', 'Momo'), 4], ye: [n2('夜枭', 'Night Owl'), 5], xing: [n2('星野', 'Stella'), 2], lei: [n2('雷震', 'Thunder'), 3], king: [n2('舞王零', 'Zero'), 5] };
   /* name, song (0 easiest .. 1 hardest of the list), mode, lv, opponent and skill, mod, goals. combo / px / perfect are shares of the whole chart and become round numbers */
-  const c = 'classic', f = 'fall', b = 'bubble';
+  const c = 'classic', f = 'fall', b = 'bubble', s = 'star';
   const RAW = [[
     [n2('第一步', 'First Step'), 0, c, 0, 0, 0, 0, { clear: 1, combo: .2, fever: 1 }],
     [n2('踩住节拍', 'On the Beat'), .1, f, 0, 0, 0, 0, { clear: 1, combo: .15, grade: 'B' }],
@@ -52,7 +52,13 @@
     [n2('红色警报', 'Red Alert'), .85, c, 2, 'ye', 3.3, { rev: 1 }, { beat: 1, px: .12, wrong: 6 }],
     [n2('最后的考验', 'The Last Test'), .8, b, 2, 'mo', 3.5, { small: 1, fast: 1.15 }, { beat: 1, combo: .35, grade: 'S' }],
     [n2('决赛前夜', 'The Night Before'), .9, f, 2, 'lei', 3.7, { hidden: 1 }, { beat: 1, perfect: .75, grade: 'SS' }],
-    [n2('舞王', 'The Champion'), 1, c, 2, 'king', 4, 0, { beat: 1, fin: 'all', miss: 0 }]]];
+    [n2('舞王', 'The Champion'), 1, c, 2, 'king', 4, 0, { beat: 1, fin: 'all', miss: 0 }]], [
+    [n2('第一颗星', 'First Star'), .05, s, 0, 0, 0, 0, { clear: 1, combo: .15, grade: 'B' }],
+    [n2('按住光带', 'Hold the Light'), .25, s, 0, 'qi', .5, 0, { beat: 1, combo: .25, fever: 1 }],
+    [n2('流星雨', 'Meteor Shower'), .4, s, 0, 'hao', 1.1, { fast: 1.25 }, { beat: 1, px: .08, grade: 'A' }],
+    [n2('双子座', 'Gemini'), .3, s, 1, 'xing', 1.6, { mirror: 1 }, { beat: 1, combo: .25, miss: 8 }],
+    [n2('云层后面', 'Behind the Clouds'), .55, s, 1, 'ye', 2.2, { hidden: 1 }, { beat: 1, perfect: .5, grade: 'A' }],
+    [n2('银河', 'Milky Way'), .5, s, 2, 'xing', 2.7, 0, { beat: 1, combo: .25, grade: 'S' }]]];
 
   const nice = v => v >= 60 ? Math.round(v / 10) * 10 : v >= 18 ? Math.round(v / 5) * 5 : Math.max(3, Math.round(v));
   DN.stageChart = (s, aspect) => DN.Chart.make(s.song, s.mode, s.lv, { seed: s.id, mod: s.mod, aspect });
@@ -82,6 +88,7 @@
   };
   DN.stageCheck = (stage, r) => stage.goals.map(g => DN.goalMet(g, r));
   /* stars: { '1-1': 3, ... }. A chapter opens with enough stars, a stage when the one before has at least one */
+  DN.stageNo = s => { const c = DN.CHAPTERS[s.ch]; return c.tag ? DN.name(c.tag) + '-' + (s.n + 1) : s.id; };   // what the player reads
   DN.starSum = stars => { let n = 0; for (const s of DN.STAGES) n += stars[s.id] || 0; return n; };
   DN.stageOpen = (stage, stars) => DN.starSum(stars) >= DN.CHAPTERS[stage.ch].need && (stage.n === 0 || (stars[DN.STAGES[stage.i - 1].id] || 0) > 0);
 

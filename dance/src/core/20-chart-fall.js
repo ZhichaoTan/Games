@@ -30,6 +30,6 @@
     }
     if (mod.mirror) for (const n of notes) n.lane = 3 - n.lane;
     notes.sort((a, b) => a.at - b.at || a.lane - b.lane).forEach((n, i) => n.i = i);
-    c.notes = notes; c.pre = [1.8, 1.45, 1.15][lv] / (mod.fast || 1);     // seconds from the top to the line at normal speed
+    c.notes = notes; c.pre = [2.1, 1.7, 1.3][lv] / (mod.fast || 1);     // seconds from the top to the line at normal speed
   };
 })();

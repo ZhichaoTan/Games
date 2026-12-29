@@ -70,12 +70,15 @@ A pose `P = { q: Float32Array(22*4) (x,y,z,w local rotations), hip: [x,y,z] (off
 
 ## Hooks: how a new part joins in without touching the others
 - **Song:** `DN.Play.addons.push(G => ({ … }))` (see the head of `app/48-play.js`): `rules begin ev botEv other step under over size down move up key pause finish close leave`. `G` is the running game: `G.mode G.lv G.song G.cast G.me G.judge G.bots G.scores G.L` (places) `G.fx G.hud G.show G.beat G.spb G.t G.now G.online G.stage G.ex G.o` (options of start), `G.vfx(name, i, data)`, `G.clock()`, `G.live()`.
-- **Extra rules:** `cfg.ex = { id: 1, … }` in `DN.App.play(cfg)`; `DN.Extras.mods(ex)` turns the ones that change notes into `mods`; `G.ex` has all. Everything off = exactly the normal game. Songs with extras do not touch the normal records.
+- **Extra rules:** `cfg.ex = { id: 1, … }` in `DN.App.play(cfg)`, for a stage of the tour `stage.ex`; `DN.Extras.mods(ex)` turns the ones that change notes into `mods`; `G.ex` has all. Everything off = exactly the normal game. Songs with extras do not touch the normal records.
 - **Lessons:** `DN.App.perform(song, options of DN.Play.start)` with `chart, clock, silent, tail`.
 - **Save:** a file in `src/core` sets `DN.SAVE = DN.SAVE || {}; DN.SAVE.name = { fresh() {…}, clean(v) {…} }`; the value is `DN.Store.s.name`, saved with `DN.Store.save()`. `clean` must turn anything into the right kind.
 - **Events:** `DN.on('playdone', ({ res, cfg, cast }) => …)` once after every finished song (also stages and rooms), before the result is shown; `'playev'` every event of the player; `'playstart'` (G), `'screen'` (name), `'coins'` (n).
 - **Outfits:** `DN.DANCERS[…].fits = [{ id, name, cost, parts }]`, `look.fit`, `DN.Dancer.load(id, fit)`, `DN.partsOf(id, fit)`.
 - **Camera by hand:** `show.lead({ y, p, z, r, f })` in degrees, `null` ends it. `show.calm` 1 = few and gentle moves (default), 0 = lively (`opts.cam`).
+- **Photos:** `show.snap(w, h)` -> a 2D canvas with one picture in that size (after `lead`, without the page).
+- **3D effects of other parts:** `DN.SHOWFX.push((show, dt, beat, playing) => …)` with `show.parts`, `DN.Burst`, `show.people[i].lx`.
+- **Curtain:** `P.curtain(el, song, mode, lv, o)` gets the options of start (`stage, cast, ex`); its `min` (ms) and `go` (promise) say how long it stays.
 - **Pace:** `show.frame(dt, { gap })` leaves out pictures; `opts.eco` = 30 a second for the 3D picture. Callers go on calling it for every picture of the browser.
 - **Optional parts** are asked for by name and may be missing: `DN.Extras`, `DN.Lesson`, `DN.Goals`, `DN.Daily`, `DN.Album`, `DN.Photo`, `DN.GEAR`.
 

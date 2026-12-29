@@ -8,6 +8,8 @@
   const HOME = { at: 0, n: 1e9, kind: 'home', e: .7 }, NOSEC = { at: 0, n: 1e9, kind: 'intro', e: .4 }, LV = { bass: .3, mid: .3, high: .3, all: .3 };
   const hex = (o, c) => { if (c && c.isVector3) return o.copy(c); return o.set(...K.rgb(c)); };
 
+  /* DN.SHOWFX: functions (show, dt, beat, playing) of other parts, called for every picture before the particles move; show.people[i] has x, y, z, h, me and lx = places of the hands and feet (left hand, right hand, left foot, right foot; 3 numbers each) */
+  DN.SHOWFX = DN.SHOWFX || [];
   DN.Show = class {
     constructor(canvas) {
       this.canvas = canvas; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, stencil: false, powerPreference: 'high-performance' }); r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.setClearColor(0x05050f, 1); r.info.autoReset = false;
@@ -90,7 +92,7 @@
         if (d.light) { p.flash *= Math.exp(-dt * 5); const g = this.mode === 'result' ? .95 : 1, pu = play ? .97 + .06 * U.uPulse.value + U.uFlash.value * .06 : 1, r = (lc.rim || 1) * (.72 + .28 * U.uEn.value + .25 * U.uPulse.value * U.uEn.value); hex(li.key, lc.key).multiplyScalar(pu * g); hex(li.fill, lc.fill); li.fill.lerp(h1, .13 * (lc.wash === undefined ? 1 : lc.wash)); if (lc.rimc) { hex(li.rim, lc.rimc); li.rim.lerp(i & 1 ? h1 : h0, .35); } else li.rim.copy(p.x > .6 ? h1 : p.x < -.6 ? h0 : (sec.e > .7 ? h1 : h0)); li.rim.multiplyScalar(r); if (p.flash > .01) { R0.copy(p.fc).multiplyScalar(1.7); li.rim.lerp(R0, p.flash * .8); } li.dir.set(...lc.dir); this.lit(d, li); } }
       if (this.fev > .3) { this.spk = (this.spk || 0) + dt * [10, 22, 40][this.q]; while (this.spk > 1 && pl.length) { this.spk--; const p = pl[Math.floor(Math.random() * pl.length)], k = Math.floor(Math.random() * 4) * 3; DN.Burst.spark(this.parts, p.lx[k], p.lx[k + 1], p.lx[k + 2], Math.random() < .5 ? h0 : h1, .045); } }
       for (let i = this.jobs.length - 1; i >= 0; i--) { const j = this.jobs[i]; j.t -= dt; while (j.t <= 0 && j.k < j.n) { j.f(j.k++); j.t += j.gap; } if (j.k >= j.n) this.jobs.splice(i, 1); }
-      for (const g of FU.uRing.value) g.z += dt; this.parts.step(dt);
+      for (const f of DN.SHOWFX) try { f(this, dt, beat, play); } catch (e) { console.error(e); } for (const g of FU.uRing.value) g.z += dt; this.parts.step(dt);
       // lights and camera
       const fin = this.mode === 'finish' || (play && this.now - this.fin < 3.2); if (s.beams) s.beams.step(dt, beat, fin ? 1 : this.fev > .5 ? 3 : this.pat, (.35 + .75 * U.uEn.value) * (.8 + .2 * U.uPulse.value) * (s.gain || 1) * (play ? 1 : .8), this.hue, this.fev); s.step && s.step(dt, beat, U, this);
       this.view(dt, sec, beat, fin, play); this.draw(s); }
@@ -100,6 +102,9 @@
     draw(s) { const r = this.r, c = this.cam.c, ward = this.mode === 'wardrobe'; r.info.reset(); if (!ward) this.vis.draw(r); r.clear(); const mir = this.q === 2 && s.mirror !== 0 && this.people.length && !this.noMir; FU.uMir.value = mir ? 1 : 0;
       if (mir) { const m = MC; m.position.set(c.position.x, -c.position.y, c.position.z); m.quaternion.set(-c.quaternion.x, c.quaternion.y, -c.quaternion.z, c.quaternion.w); m.updateMatrixWorld(); m.projectionMatrix.copy(c.projectionMatrix); const e = m.projectionMatrix.elements; e[5] = -e[5]; m.projectionMatrixInverse.copy(m.projectionMatrix).invert(); this.setMir(true); r.render(this.stage, m); this.setMir(false); r.clearDepth(); }
       r.render(this.world, c); /* glow of the stage comes before the dancers are drawn, so their faces stay clean */ if (this.q === 2 && !this.noBloom && DN.Bloom) { this.bloom = this.bloom || new DN.Bloom(r); this.bloom.draw(r, ward ? .15 : s.bloom === undefined ? 1 : s.bloom); } r.render(this.stage, c); if (this.trails.mesh.visible) this.trails.build(c, this.people.length); r.render(this.top, c); }
+    /* one picture in another size, for photos: w, h in real dots -> a 2D canvas. The live picture is as before afterwards */
+    snap(w, h) { const r = this.r, k = 2, c = this.cam, out = document.createElement('canvas'), f = [c.free, c.want], keep = this.bloom; if (!this.sc || this.lost) return null; out.width = w; out.height = h; c.free = [0, 0, 0, 0]; c.want = [0, 0, 0, 0]; this.bloom = null;
+      try { const W = this.W, H = this.H; this.W = w / k; this.H = h / k; r.setPixelRatio(k); r.setSize(w / k, h / k, false); c.size(w / k, h / k); this.pr = k; O.side = 0; c.place(O); U.uPx.value = 2 * c.ty / (c.h * k); if (this.sc.view) this.sc.view(c); this.draw(this.sc); out.getContext('2d').drawImage(this.canvas, 0, 0, w, h); if (this.bloom) this.bloom.free(); this.W = W; this.H = H; } finally { this.bloom = keep; [c.free, c.want] = f; this.resize(true); } return out; }
     /* numbers for tests */
     stats() { const i = this.r.info; return { calls: i.render.calls, tris: i.render.triangles, geo: i.memory.geometries, tex: i.memory.textures, prog: i.programs.length, step: this.step, q: this.q, pr: this.pr }; }
     free() { this.dead = true; if (this.sc) K.free(this.sc.group); for (const k in this.sets) K.free(this.sets[k].group); this.bloom && this.bloom.free(); this.r.dispose(); }

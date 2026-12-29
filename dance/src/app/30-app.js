@@ -59,7 +59,7 @@
   App.play = async cfg => {
     if (App.playing || !DN.Play || !DN.Play.start) return; const song = typeof cfg.song === 'string' ? (DN.SONGS || []).find(s => s.id === cfg.song) : cfg.song; if (!song) return; cfg.song = song; if (cfg.seed === undefined) cfg.seed = song.id; cfg.rseed = Date.now() % 1e6; const cast = App.cast(Object.assign({}, cfg, { seed: cfg.rseed }));
     /* cfg.ex: extra rules { id: 1, … } (src/core/27-extras.js); those that change the notes become mods */
-    const sc = cfg.scene && cfg.scene !== 'auto' ? cfg.scene : song.scene, ex = !cfg.stage && cfg.ex && Object.keys(cfg.ex).length ? cfg.ex : null, res = await App.perform(song, { mode: cfg.mode, lv: cfg.lv, seed: cfg.seed, cast, stage: cfg.stage, online: cfg.online, scene: sc, ex, mods: ex && DN.Extras ? DN.Extras.mods(ex) : undefined });
+    const sc = cfg.scene && cfg.scene !== 'auto' ? cfg.scene : song.scene, x0 = cfg.stage ? cfg.stage.ex : cfg.ex, ex = x0 && Object.keys(x0).length ? x0 : null, res = await App.perform(song, { mode: cfg.mode, lv: cfg.lv, seed: cfg.seed, cast, stage: cfg.stage, online: cfg.online, scene: sc, ex, mods: ex && DN.Extras ? DN.Extras.mods(ex) : undefined });
     St.s.plays++; St.save(); if (res && !res.quit && res.grade) DN.emit('playdone', { res, cfg, cast });
     if (cfg.online && cfg.done) return cfg.done(res); if (!res || res.quit || !res.grade) { if (res && res.again) return App.play(Object.assign({}, cfg)); return App.go(cfg.stage ? 'map' : 'songs', { back: 1, vs: cfg.bots > 0 }); } App.go('result', { res, cfg, cast });
   };

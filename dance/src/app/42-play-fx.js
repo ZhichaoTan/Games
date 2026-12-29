@@ -1,24 +1,33 @@
-/* Everything that pops: judgement words, combo, sparks, rings, countdown and the big words. Works from fixed lists, so nothing is made while a song runs. */
+/* Everything that pops: judgement words, combo, sparks, rings, countdown and the big words. Works from fixed lists, so nothing is made while a song runs.
+   What a hit looks like can be chosen (DN.GEAR.hit): HIT[id](fx, x, y, j, r, d); j is never 'miss' there, d is set in the star mode (first of its two colours in S.sp). Its pictures come from A.hits (41-play-skins.js), numbers in P.SP. */
 (function () {
   'use strict';
-  const P = DN.Play, A = P.Art, C = DN.clamp, N = 260, M = 26;
+  const P = DN.Play, A = P.Art, C = DN.clamp, N = 280, M = 26, Q = 30;
   P.Fx = class {
-    constructor() {
+    constructor(style) {
+      this.style = HIT[style === undefined ? A.hit() : style] || HIT['']; P.K = this.style.k || K; this.few = DN.calm && DN.calm() ? .5 : 1; this.last = 0;
       const f = n => new Float32Array(n); this.x = f(N); this.y = f(N); this.vx = f(N); this.vy = f(N); this.a = f(N); this.va = f(N); this.t = f(N).fill(9); this.l = f(N).fill(1); this.s = f(N); this.g = f(N); this.k = new Uint8Array(N); this.n = 0;
       this.rx = f(M); this.ry = f(M); this.rt = f(M).fill(9); this.rl = f(M).fill(1); this.r0 = f(M); this.r1 = f(M); this.rj = new Array(M).fill('perfect'); this.rn = 0;
       this.hx = f(M); this.hy = f(M); this.ht = f(M).fill(9); this.hr = f(M); this.hj = new Array(M).fill('perfect'); this.hn = 0;
+      this.qx = f(Q); this.qy = f(Q); this.qt = f(Q).fill(9); this.ql = f(Q).fill(1); this.q0 = f(Q); this.q1 = f(Q); this.qa = f(Q); this.qv = f(Q); this.qk = new Uint8Array(Q); this.qn = 0;
       this.w = { j: null, t: 9, px: 0, d: 0 }; this.ws = []; for (let i = 0; i < 10; i++) this.ws.push({ j: 'perfect', t: 9, x: 0, y: 0 }); this.wi = 0; this.combo = 0; this.ct = 9; this.ms = 9; this.msN = 0; this.big = null; this.bt = 9; this.bl = 1; this.count = -1; this.cb = 0; this.seed = 1; }
     rnd() { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
     /* n sparks flying out from (x, y) */
-    burst(x, y, n, sp, kinds, size, up) { for (let i = 0; i < n; i++) { const j = this.n = (this.n + 1) % N, a = this.rnd() * 6.283, v = sp * (.35 + .65 * this.rnd()); this.x[j] = x; this.y[j] = y; this.vx[j] = Math.cos(a) * v; this.vy[j] = Math.sin(a) * v * .8 - (up || 0); this.a[j] = a; this.va[j] = (this.rnd() - .5) * 14; this.t[j] = 0; this.l[j] = .35 + .4 * this.rnd(); this.s[j] = size * (.5 + .8 * this.rnd()); this.g[j] = up ? 900 : 260; this.k[j] = kinds[(this.rnd() * kinds.length) | 0]; } }
+    burst(x, y, n, sp, kinds, size, up) { n = Math.ceil(n * this.few); for (let i = 0; i < n; i++) this.one(x, y, this.rnd() * 6.283, sp * (.35 + .65 * this.rnd()), kinds[(this.rnd() * kinds.length) | 0], size * (.5 + .8 * this.rnd()), .35 + .4 * this.rnd(), up ? 900 : 260, up, 0); }
+    /* one spark: angle, speed, picture, size, life, weight, push upwards, seconds to wait */
+    one(x, y, a, v, k, size, life, g, up, wait) { const j = this.n = (this.n + 1) % N; this.x[j] = x; this.y[j] = y; this.vx[j] = Math.cos(a) * v; this.vy[j] = Math.sin(a) * v * .85 - (up || 0); this.a[j] = MO[k] === 1 ? a : this.rnd() * 6.283; this.va[j] = (this.rnd() - .5) * (MO[k] > 1 ? 5 : 14); this.t[j] = -(wait || 0); this.l[j] = life; this.s[j] = size; this.g[j] = g; this.k[j] = k; }
+    /* n sparks in even steps round the circle */
+    fan(x, y, n, v, kinds, size, life, g, wait) { n = Math.ceil(n * this.few); const a0 = this.rnd() * 6.283; for (let i = 0; i < n; i++) this.one(x, y, a0 + (i + .3 * this.rnd()) / n * 6.283, v * (.8 + .35 * this.rnd()), kinds[i % kinds.length], size * (.8 + .4 * this.rnd()), life * (.8 + .4 * this.rnd()), g, 0, wait); }
     ring(x, y, j, r0, r1, l) { const i = this.rn = (this.rn + 1) % M; this.rx[i] = x; this.ry[i] = y; this.rt[i] = 0; this.rl[i] = l || .34; this.r0[i] = r0; this.r1[i] = r1; this.rj[i] = j; }
     glow(x, y, j, r) { const i = this.hn = (this.hn + 1) % M; this.hx[i] = x; this.hy[i] = y; this.ht[i] = 0; this.hr[i] = r; this.hj[i] = j; }
-    hit(x, y, j, r) { if (j === 'miss') { this.glow(x, y, j, r); return; } this.glow(x, y, j, r * 1.5); this.ring(x, y, j, r * .55, r * (j === 'perfect' ? 1.9 : 1.45)); if (j === 'perfect') { this.ring(x, y, 'great', r * .3, r * 1.4, .42); this.burst(x, y, 12, r * 6, K.p, 1); } else if (j === 'great') this.burst(x, y, 7, r * 4.6, K.g, .85); else if (j === 'good') this.burst(x, y, 3, r * 3.4, K.w, .7); }
+    /* a picture that jumps out: from size r0 to r1 (half its width), turned by a, turning on with va */
+    pop(x, y, k, r0, r1, l, a, va, wait) { const i = this.qn = (this.qn + 1) % Q; this.qx[i] = x; this.qy[i] = y; this.qk[i] = k; this.q0[i] = r0; this.q1[i] = r1; this.ql[i] = l; this.qa[i] = a || 0; this.qv[i] = va || 0; this.qt[i] = -(wait || 0); }
+    hit(x, y, j, r, d) { if (j === 'miss') { this.glow(x, y, j, r); return; } if (j === 'bad') { this.glow(x, y, j, r * 1.1); this.ring(x, y, j, r * .5, r * 1.1, .24); return; } this.style.f(this, x, y, j, r, d); }
     word(j, px, d) { const w = this.w; w.j = j; w.px = px; w.d = d; w.t = 0; }
     small(j, x, y, d) { const w = this.ws[this.wi = (this.wi + 1) % 10]; w.j = j; w.x = x; w.y = y; w.t = 0; w.d = d || 0; }
     setCombo(n) { if (n > this.combo) this.ct = 0; const was = this.combo; this.combo = n; for (const m of MILE) if (was < m && n >= m) { this.ms = 0; this.msN = m; return m; } if (n > 200 && n % 100 === 0 && was < n) { this.ms = 0; this.msN = n; return n; } return 0; }
     show(name, l) { this.big = name; this.bt = 0; this.bl = l || 1.6; }
-    step(dt) { const t = this.t; for (let i = 0; i < N; i++) if (t[i] < this.l[i]) { t[i] += dt; this.vy[i] += this.g[i] * dt; const q = 1 - 2.2 * dt; this.vx[i] *= q; this.vy[i] *= q; this.x[i] += this.vx[i] * dt; this.y[i] += this.vy[i] * dt; this.a[i] += this.va[i] * dt; } for (let i = 0; i < M; i++) { this.rt[i] += dt; this.ht[i] += dt; } this.w.t += dt; for (const w of this.ws) w.t += dt; this.ct += dt; this.ms += dt; this.bt += dt; }
+    step(dt) { const t = this.t; for (let i = 0; i < N; i++) if (t[i] < this.l[i]) { t[i] += dt; if (t[i] < 0) continue; const m = MO[this.k[i]], q = Math.max(0, 1 - (m === 1 ? 4.2 : m > 1 ? 3.4 : 2.4) * dt); this.vy[i] += (m === 2 ? 120 : m === 3 ? -150 : this.g[i]) * dt; this.vx[i] *= q; this.vy[i] *= q; if (m > 1) this.x[i] += Math.sin(t[i] * 7 + i) * 34 * dt; this.x[i] += this.vx[i] * dt; this.y[i] += this.vy[i] * dt; if (m === 1) this.a[i] = Math.atan2(this.vy[i], this.vx[i]); else if (m !== 3) this.a[i] += this.va[i] * dt; } for (let i = 0; i < M; i++) { this.rt[i] += dt; this.ht[i] += dt; } for (let i = 0; i < Q; i++) if (this.qt[i] < this.ql[i]) this.qt[i] += dt; this.w.t += dt; for (const w of this.ws) w.t += dt; this.ct += dt; this.ms += dt; this.bt += dt; }
     under(g) { const S = A.S; g.globalCompositeOperation = 'lighter'; for (let i = 0; i < M; i++) if (this.ht[i] < .26) { const k = this.ht[i] / .26; g.globalAlpha = (1 - k) * (1 - k); A.put(g, S.glow[this.hj[i]], this.hx[i], this.hy[i], this.hr[i] / 40 * (1 + k * .3)); } g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
     /* where notes come through the middle, words lie under them */
     below(g, L, fever) { if (L.mode === 'classic') return; if (this.big === 'fever') this.banner(g, L, .66); this.words(g, L, fever); }
@@ -32,14 +41,38 @@
         if (w.j === 'perfect' && w.px > 1) { const dw = S.pxn.adv * (w.px > 9 ? 2 : 1), x0 = x - (dw + S.x.tw) * k / 2; A.put(g, s, x0, y, k); const xx = x0 + (s.tw / 2 + S.x.tw * .62) * k; A.put(g, S.x, xx, y + L.em * .04, k); A.number(g, S.pxn, w.px, xx + S.x.tw * .55 * k, y, k * (w.t < .2 ? 1.25 - w.t : 1), 'l'); } else A.put(g, s, x, y, k);
         if (w.d && w.t > .03 && w.j !== 'miss') { const e = w.d < 0 ? S.early : S.late; A.put(g, e, x + (w.d < 0 ? -1 : 1) * (s.tw * .5 * z + e.w * .5), y - L.em * .5 * z, 1); } g.globalAlpha = 1; }
     }
+    sparks(g, S, dpr) { for (let i = 0; i < N; i++) if (this.t[i] >= 0 && this.t[i] < this.l[i]) { const s0 = S.sp[this.k[i]]; if (!s0) continue; const k = this.t[i] / this.l[i], c = Math.cos(this.a[i]) * dpr, s = Math.sin(this.a[i]) * dpr; g.setTransform(c, s, -s, c, this.x[i] * dpr, this.y[i] * dpr); g.globalAlpha = k > .6 ? (1 - k) * 2.5 : 1; A.put(g, s0, 0, 0, this.s[i] * (MO[this.k[i]] > 1 ? 1 : 1 - k * .5)); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1; }
     over(g, L, dpr, fever) {
-      const S = A.S; g.globalCompositeOperation = 'lighter'; for (let i = 0; i < M; i++) if (this.rt[i] < this.rl[i]) { const k = this.rt[i] / this.rl[i], e = 1 - (1 - k) * (1 - k); g.globalAlpha = 1 - k; A.put(g, S.ring[this.rj[i]], this.rx[i], this.ry[i], (this.r0[i] + (this.r1[i] - this.r0[i]) * e) / 60); } g.globalCompositeOperation = 'source-over';
-      for (let i = 0; i < N; i++) if (this.t[i] < this.l[i]) { const k = this.t[i] / this.l[i], c = Math.cos(this.a[i]) * dpr, s = Math.sin(this.a[i]) * dpr; g.setTransform(c, s, -s, c, this.x[i] * dpr, this.y[i] * dpr); g.globalAlpha = k > .6 ? (1 - k) * 2.5 : 1; A.put(g, S.sp[this.k[i]], 0, 0, this.s[i] * (1 - k * .5)); } g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = 1;
+      const S = A.S; g.globalCompositeOperation = 'lighter'; for (let i = 0; i < M; i++) if (this.rt[i] < this.rl[i]) { const k = this.rt[i] / this.rl[i], e = 1 - (1 - k) * (1 - k); g.globalAlpha = 1 - k; A.put(g, S.ring[this.rj[i]], this.rx[i], this.ry[i], (this.r0[i] + (this.r1[i] - this.r0[i]) * e) / 60); }
+      for (let i = 0; i < Q; i++) if (this.qt[i] >= 0 && this.qt[i] < this.ql[i]) { const s0 = S.pop && S.pop[this.qk[i]]; if (!s0) continue; const k = this.qt[i] / this.ql[i], e = 1 - (1 - k) * (1 - k) * (1 - k), z = (this.q0[i] + (this.q1[i] - this.q0[i]) * e) / 50, a = this.qa[i] + this.qv[i] * e, c = Math.cos(a) * z * dpr, s = Math.sin(a) * z * dpr; g.globalCompositeOperation = s0.add ? 'lighter' : 'source-over'; g.setTransform(c, s, -s, c, this.qx[i] * dpr, this.qy[i] * dpr); g.globalAlpha = k < .35 ? 1 : 1 - (k - .35) / .65; A.put(g, s0, 0, 0); }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'source-over'; this.sparks(g, S, dpr);
       if (L.mode === 'classic') this.words(g, L, fever);
       for (const q of this.ws) if (q.t < .5) { const k = q.t < .1 ? 1.4 - 4 * q.t : 1; g.globalAlpha = q.t > .32 ? (.5 - q.t) / .18 : 1; A.put(g, S.wordS[q.j], q.x, q.y - q.t * 26, k); if (q.d) { const e = q.d < 0 ? S.early : S.late; A.put(g, e, q.x + (q.d < 0 ? -1 : 1) * (S.wordS[q.j].tw * .5 + e.w * .42), q.y - q.t * 26, .9); } } g.globalAlpha = 1;
       if (this.big && (L.mode === 'classic' || this.big !== 'fever')) this.banner(g, L, 1);
       if (this.count >= 0) { const s = S.count[this.count], q = this.cb, k = q < .16 ? 1.9 - .95 * (q / .16) : .95 + .05 * q, o = q > .72 ? (1 - q) / .28 : 1; g.globalAlpha = C(o, 0, 1); A.put(g, s, L.W / 2, L.H * (L.up ? .4 : .42), k); g.globalAlpha = 1; }
     }
   };
-  const K = { p: [0, 1, 2, 3, 4], g: [0, 3, 4], w: [0, 4] }, MILE = [10, 25, 50, 100, 150, 200]; P.K = K;
+  /* ---- numbers of the pictures ---- S.sp: 0 to 4 small stars and a chip, 5 to 8 chips in the colours of the arrows, 9 to 18 diamonds of the star mode, 19 to 23 streaks (white, lemon, pink, cyan, green), from 24 on those of the chosen hit. S.pop: 0 flare, from 1 on those of the chosen hit.
+     MO: how a picture moves: 0 turns and falls, 1 points where it flies, 2 sails like a petal, 3 rises like a bubble */
+  const SP = P.SP = { streak: 19, own: 24, pop: 1 }, MO = P.MO = new Uint8Array(64); for (let i = 19; i < 24; i++) MO[i] = 1;
+  const K = { p: [0, 1, 2, 3, 4], g: [0, 3, 4], w: [0, 4] }, MILE = [10, 25, 50, 100, 150, 200], o = SP.own, rank = j => j === 'perfect' ? 2 : j === 'great' ? 1 : 0;
+  const PK = [[23, 19], [22, 19], [20, 21, 19]], usual = (F, x, y, j, r, d) => {
+    const n = rank(j); F.glow(x, y, j, r * [1.2, 1.5, 1.9][n]); F.ring(x, y, j, r * .55, r * [1.25, 1.65, 2.1][n], [.26, .3, .34][n]);
+    if (n) { F.pop(x, y, 0, r * .5, r * (n > 1 ? 2.3 : 1.5), n > 1 ? .24 : .18, .12, n > 1 ? .35 : .2); F.fan(x, y, n > 1 ? 11 : 7, r * (n > 1 ? 17 : 12), PK[n], r / 34, n > 1 ? .42 : .34, 700); } else F.fan(x, y, 4, r * 7, PK[0], r / 46, .3, 500);
+    if (n > 1) F.ring(x, y, 'great', r * .3, r * 1.45, .42); if (d !== undefined) F.burst(x, y - r * .4, [2, 4, 7][n], r * 7, STAR[d] || (STAR[d] = [d, d + 1, 17, 18]), r / 26, r * 7); else if (n > 1) F.burst(x, y, 6, r * 6, K.p, r / 36, r * 5); }, STAR = {};
+  /* own pictures of a hit: o + number in S.sp, SP.pop + number in S.pop */
+  const HIT = P.HIT = {
+    '': { f: usual },
+    /* stars: a big open star jumps out, small ones tumble down */
+    star: { k: { p: [o, o + 1, o + 2], g: [o + 1, o + 3], w: [o, o + 1] }, f(F, x, y, j, r) { const n = rank(j), up = F.last = 1 - F.last; F.glow(x, y, j, r * [1.1, 1.4, 1.8][n]); F.pop(x, y, n > 1 ? 1 : n ? 2 : 3, r * .4, r * [1.15, 1.6, 2.1][n], [.26, .32, .4][n], up ? -.25 : .25, up ? .5 : -.5); if (n > 1) { F.pop(x, y, 0, r * .4, r * 1.5, .2, 0, .2); F.pop(x, y, 2, r * .2, r * 1.35, .42, 0, up ? -.7 : .7, .06); } F.fan(x, y, [3, 6, 9][n], r * [7, 9.5, 12][n], this.q[n], r / 30, [.45, .55, .7][n], 760); }, q: [[o + 1, o + 3], [o + 1, o + 3, o], [o, o + 2, o + 1]] },
+    /* bubbles: one bursts, the others rise */
+    bubble: { k: { p: [o, o + 1, o + 2], g: [o + 1, o], w: [o, o + 1] }, f(F, x, y, j, r) { const n = rank(j); F.glow(x, y, j, r * [1, 1.3, 1.7][n]); F.pop(x, y, 1, r * .7, r * [1.2, 1.6, 2][n], [.24, .28, .34][n], 0, .1); if (n > 1) F.pop(x, y, 2, r * .8, r * 2.4, .4, 0, .15, .05); if (n) F.fan(x, y, n > 1 ? 8 : 5, r * 10, [19], r / 60, .22, 0, .04); F.fan(x, y, [3, 6, 10][n], r * [5, 8, 10][n], this.q, r / 34, [.5, .65, .85][n], 0); }, q: [o, o + 1, o + 2] },
+    /* petals: a flower opens and loses its petals */
+    petal: { k: { p: [o, o + 1, o + 2], g: [o + 1, o + 2], w: [o + 1, o + 2] }, f(F, x, y, j, r) { const n = rank(j), up = F.last = 1 - F.last; F.glow(x, y, j, r * [1.1, 1.4, 1.8][n]); F.pop(x, y, n > 1 ? 1 : 2, r * .35, r * [1, 1.35, 1.75][n], [.3, .36, .46][n], up * .6, up ? .8 : -.8); if (n > 1) F.ring(x, y, 'perfect', r * .6, r * 2, .32); F.fan(x, y, [3, 6, 10][n], r * [6, 9, 12][n], this.q[n], r / 32, [.6, .75, .95][n], 0); }, q: [[o + 1], [o + 1, o + 2], [o, o + 1, o + 2]] },
+    /* lightning: short bolts out of the point, once more a moment later */
+    bolt: { k: { p: [o, o + 1, 19], g: [o, 19], w: [19, o] }, f(F, x, y, j, r) { const n = rank(j), a = F.rnd() * 6.283, m = [2, 3, 5][n]; F.glow(x, y, n > 1 ? 'great' : j, r * [1.1, 1.5, 2][n]); for (let i = 0; i < m; i++) F.pop(x, y, 1 + (i + F.last) % 3, r * [1.4, 1.9, 2.6][n], r * [1.5, 2.1, 2.9][n], .15, a + (i + F.rnd() * .4) / m * 6.283, 0, 0); F.last = (F.last + 1) % 3; if (n) { for (let i = 0; i < m - 1; i++) F.pop(x, y, 1 + (i + F.last) % 3, r * 1.5, r * [0, 1.7, 2.3][n], .16, a + 1 + i / (m - 1) * 6.283, 0, .1); F.pop(x, y, 0, r * .5, r * (n > 1 ? 1.9 : 1.3), .2, .4, .3); } F.ring(x, y, 'great', r * .4, r * [1, 1.5, 2][n], .2); F.fan(x, y, [2, 5, 8][n], r * [9, 13, 18][n], this.q, r / 36, .3, 500); }, q: [o, o + 1, 19] },
+    /* fireworks: two rings of streaks, then it crackles */
+    boom: { k: { p: [20, 21, 22], g: [22, 19], w: [19, 20] }, f(F, x, y, j, r) { const n = rank(j), q = this.q[n > 1 ? 2 + (F.last = (F.last + 1) % 3) : n]; F.glow(x, y, j, r * [1.1, 1.5, 1.9][n]); F.pop(x, y, 0, r * .3, r * [.9, 1.4, 1.9][n], .18, 0, .3); F.fan(x, y, [6, 10, 14][n], r * [10, 15, 21][n], q, r / 32, [.4, .5, .6][n], 420); if (n) F.fan(x, y, n > 1 ? 9 : 6, r * (n > 1 ? 11 : 8), q, r / 40, .5, 420); if (n > 1) for (let i = 0; i < 8 * F.few; i++) { const a = i * .785 + F.rnd() * .5; F.one(x + Math.cos(a) * r * (1.3 + F.rnd()), y + Math.sin(a) * r * (1.1 + F.rnd()), a, r * 1.5, o + i % 3, r / 34 * (.7 + F.rnd() * .6), .2 + .12 * F.rnd(), 60, 0, .2 + .16 * F.rnd()); } }, q: [[23, 19], [22, 19, 22], [20, 21, 20], [21, 19, 22], [20, 23, 19]] }
+  };
+  P.K = K;
 })();

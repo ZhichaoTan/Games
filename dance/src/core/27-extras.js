@@ -99,7 +99,7 @@
     aimAny(i) { let m = -1; for (const q of this.P) if (this.foe(i, q.i) && !q.out && !this.gone(q.i) && (m < 0 || this.score(q.i) > this.score(m))) m = q.i; return m; }
     add(u) { const id = u.i + ':' + u.c; if (this.seen.has(id)) return false; this.seen.add(id); if (!this.o.bot[u.i]) this.log.push(u); if (I[u.k].at) { u.land = u.b + FLY / this.spb; this.P[u.to].rest = u.land + REST; this.fly.push(u); this.tell('use', u.i, u); } else { this.tell('use', u.i, u); this.land(u); } return true; }
     /* news of a friend's item; what is too old only counts as known */
-    hear(u) { if (!this.ex.items || !u || this.o.bot[u.i] || u.i === this.me || !I[u.k] || !this.P[u.to] || (I[u.k].at ? !this.foe(u.i, u.to) : u.to !== u.i)) return false; if (this.b - u.b > 24 && u.k !== 'steal') { this.seen.add(u.i + ':' + u.c); return false; } return this.add(Object.assign({}, u)); }
+    hear(u, again) { if (!this.ex.items || !u || this.o.bot[u.i] || u.i === this.me && !(again && I[u.k] && I[u.k].at) || !I[u.k] || !this.P[u.to] || (I[u.k].at ? !this.foe(u.i, u.to) : u.to !== u.i)) return false; if (this.b - u.b > 24 && u.k !== 'steal') { this.seen.add(u.i + ':' + u.c); return false; } return this.add(Object.assign({}, u)); }
     land(u) {
       const k = u.k, q = I[k], p = this.P[u.to], J = this.J[u.to]; u.on = Math.max(u.b, u.land || u.b);
       if (q.at) { if (p.out) return this.tell('land', u.to, { u, no: true }); if (this.has(u.to, 'shield', u.on)) { p.until.shield = u.on; return this.tell('land', u.to, { u, block: true }); } }
@@ -121,7 +121,7 @@
       const b = t / this.spb; if (!(b > this.b)) return; this.b = b;
       for (let q = this.fly.length - 1; q >= 0; q--) if (b >= this.fly[q].land) { const u = this.fly[q]; this.fly.splice(q, 1); this.land(u); }
       if (this.ex.items) for (const p of this.P) if (p.item && this.J[p.i] && b >= p.due) this.use(p.i, b);
-      while (this.cutI < this.cuts.length && b >= this.cuts[this.cutI] + (this.o.online ? this.o.decide ? .8 / this.spb : 4 / this.spb : 0)) { const j = this.cutI, i = this.low(); if (this.left() < 2) { this.cutI++; continue; } this.setCut(j, i); if (this.o.decide !== false) this.tell('cut', i, { j }); }
+      while (this.cutI < this.cuts.length && b >= this.cuts[this.cutI] + (this.known && this.known[this.cutI] !== undefined ? 0 : this.o.online ? this.o.decide ? .8 / this.spb : 4 / this.spb : 0)) { const j = this.cutI, w = this.known && this.known[j], i = this.P[w] ? w : this.low(); if (this.left() < 2) { this.cutI++; continue; } this.setCut(j, i); if (this.o.decide !== false) this.tell('cut', i, { j }); }
       if (this.units) { const lag = this.o.online ? 1 / this.spb : .4; while (this.unit < this.units && b >= (this.unit + 1) * UNIT + lag) { this.match(this.unit++); } }
     }
     match(q) { const a = this.P[0].u[q], c = this.P[1] ? this.P[1].u[q] : -1; if (a < 0 || c < 0) return; this.both++; const v = a === 2 && c === 2 ? 1 : a && c ? .6 : 0, h = Math.floor(this.hearts()); this.all += v; this.run = v ? this.run + 1 : 0; this.tell(v ? 'sync' : 'off', -1, { v, run: this.run }); if (Math.floor(this.hearts()) > h) this.tell('heart', -1, { n: Math.floor(this.hearts()) }); }
@@ -150,6 +150,6 @@
       let c = 0; if (q.gold) c += q.gold.got; if (q.life && !p.out || q.ko && f.place[i] === 1 || q.team && q.team.win) c += 10; else if (q.life || q.ko || q.team) c += 4; if (q.duo) c += Math.round(q.duo.match / 7); if (q.items) c += 4; q.coins = Math.min(30, c); return q;
     }
     /* the whole song at once, for tests and for a phone that has to know the end without having seen it: bots = [DN.Bot or null], log = items of friends */
-    static run(x, bots, log, to) { const e = to === undefined ? x.beats + 12 : to, L = (log || []).slice(); for (let b = 0; b <= e; b += .25) { const t = b * x.spb; for (let q = L.length - 1; q >= 0; q--) if (L[q].b <= b) x.hear(L.splice(q, 1)[0]); bots.forEach(o => { if (o) o.update(t); }); x.step(t); } }
+    static run(x, bots, log, to) { const e = to === undefined ? x.beats + 12 : to, L = (log || []).slice(); for (let b = 0; b <= e; b += .25) { const t = b * x.spb; for (let q = L.length - 1; q >= 0; q--) if (L[q].b <= b) x.hear(L.splice(q, 1)[0], 1); bots.forEach(o => { if (o) o.update(t); }); x.step(t); } }
   };
 })();

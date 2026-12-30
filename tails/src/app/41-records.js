@@ -26,10 +26,6 @@
   R.board = o => {
     const r = o.rec, col = (k, v, d, c, q) => h('div' + (c ? '.' + c : ''), h('small', T(k)), h('b', v), h('i' + (q ? '.' + q : ''), d || '\u00a0')), by = v => v < -.004 ? 'up' : v > .004 ? 'dn' : ''; return h('div.recb', col('time', T.time(r.t), r.first ? T('recFirst') : r.ok ? T('newbest') : '', r.ok && !r.first ? 'new' : ''), r.first ? null : col('recMine', T.time(r.old), T(r.t < r.old ? 'recFast' : 'recSlow', Math.abs(r.t - r.old).toFixed(2)), '', by(r.t - r.old)), r.room ? col('recRoom', T.time(r.room.t), r.room.me ? T(r.room.fresh ? 'newbest' : 'you') : r.room.name + ' ' + diff(r.t - r.room.t), r.room.me && r.room.fresh ? 'new' : '') : null);
   };
-  /* ---- the line in the room: the records of what is set there. Opens the page with all of them */
-  R.line = () => {
-    const N = net(), k = N ? N.key() : '', q = R.room(k), m = k ? St.s.best[k] : 0; return h('button.rrec', { 'aria-label': T('recs'), tap: () => R.sheet() }, h('i.ck', { html: I.clock }), k ? h('span', h('small', T('recRoom')), q ? [h('b', T.time(q.t)), h('em', who(q))] : h('em', T('recNone'))) : h('span', h('em', T('recsAll'))), k && m ? h('span.mi2', h('small', T('recMine')), h('b', T.time(m))) : null, h('i.fw', { html: I.fwd }));
-  };
   R.link = flat => h('button.btn.pale.wide', { tap: () => R.sheet({ flat: !!flat }) }, h('i', { html: I.clock }), h('b', T('recsAll')));
   /* one's own record as a line of text */
   R.mine = k => h('p.sm', T('recMine') + ' ' + (St.s.best[k] ? T.time(St.s.best[k]) : '· ' + T('noBest')));

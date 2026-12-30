@@ -9,7 +9,7 @@
     wallow: { d: 3.6, v: 1.21, smash: 1 }, gale: { d: 3, v: 1.25, smash: 1 }, lane: { d: 1.2 }, lives: { d: 5, v: 1.15 }, moon: { d: 3.2, v: 1.22, mag: 9 }, fleece: { d: 4.2, v: 1.16, smash: 1, size: 1.4 }, steam: { d: 3.4, rate: .35 }, boo: { d: 1, b: 1.9 },
     steal: { d: 2.8, v: 1.22, smash: 1, mag: 15 }, glide: { d: 4, v: 1.17, fly: 1 }, spikes: { d: 4.2, v: 1.17, smash: 1 }, rollup: { d: 3, v: 1.25, smash: 1 }, surf: { d: 3.8, v: 1.2, smash: 1, low: 1 }, icepath: { d: 4, v: 1.19, smash: 1 },
     leaps: { d: 5, v: 1.14, leaps: 1 }, roar: { d: 1, b: 2.3 }, chomp: { d: 4.5, v: 1.16, smash: 1 }, shower: { d: 1.6, b: 2.3 }, hitch: { d: 3.4, v: 1.21, fly: 1 }, kick: { d: 3.5, v: 1.2 }, dodge: { d: 3.5, v: 1.2 }, herd: { d: 4.5, v: 1.16 }, wheel: { d: 4, v: 1.18, smash: 1, size: 1.35 },
-    halo: { d: 4.5, fly: 1 }, tailing: { d: 3, v: 1.5, smash: 1 }, fever: { d: 5 }, storm: { d: 5, rate: .3 }, mimic: { d: 0 }, treasure: { d: 4 } };
+    halo: { d: 4.5, v: 1.165, fly: 1 }, tailing: { d: 3, v: 1.25, smash: 1 }, fever: { d: 5, v: 1.15 }, storm: { d: 5, v: 1.15, rate: .3 }, mimic: { d: 0 }, treasure: { d: 4, v: 1.13 } };
   /* for the pumpkin: how far behind it starts. For the snacks: how many seconds */
   F.GAP = 7; F.TIME = 60;
   P0.begin = function (o) {

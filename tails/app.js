@@ -283,7 +283,7 @@
       this.e('hit', r, { how, kind: src.kind, s: r.s, x: r.x }); return true;
     }
     jump(r) { if (r.air || r.tum > 0 || r.spin > 0 || r.splash > 0 || r.sleep > .3 || r.sticky > .5 || r.mole > 0) return false; r.vy = C.JUMP * (this.low ? .84 : 1) * (r.P === 'jump' ? 1.13 : 1) * (r.big > 0 ? .92 : 1); r.air = 1; r.trick = 0; r.ramp = 0; this.e('jump', r); return true; }
-    dash(r) { const cost = r.sk > 0 && r.K === 'fever' ? .5 : 1; if (r.energy < cost || r.tum > 0 || r.splash > 0 || r.spin > 0 || r.dashT > .25 || this.t < 0 || r.finish) return false; r.energy -= cost; r.dashes++; r.dashT = C.DASHT * r.S.dash; r.dashD = r.dashT; r.sleep = r.slow = r.tug = r.sticky = 0; if (r.bees > 0) { r.bees = 0; this.e('beesoff', r); } r.safe = max(r.safe, .15); this.e('dash', r); return true; }
+    dash(r) { if (r.energy < 1 || r.tum > 0 || r.splash > 0 || r.spin > 0 || r.dashT > .25 || this.t < 0 || r.finish) return false; r.energy -= 1; r.dashes++; r.dashT = C.DASHT * r.S.dash; r.dashD = r.dashT; r.sleep = r.slow = r.tug = r.sticky = 0; if (r.bees > 0) { r.bees = 0; this.e('beesoff', r); } r.safe = max(r.safe, .15); this.e('dash', r); return true; }
     draw(r) { const n = this.R.length, q = n > 1 ? min(1, (r.place - 1) / (n - 1) * .8 + .3 * (r.cu || 0) + (r.P === 'luck' ? .45 : 0)) : .5; let sum = 0; const w = TT.ITEMS.map(k => { const L = LUCK[k], a = this.giant ? HUNT[k] || 0 : q < .5 ? lerp(L[0], L[1], q * 2) : lerp(L[1], L[2], q * 2 - 1), z = this.giant ? a : (r.place === 1 && FRONT[k]) || (n === 1 && OTHERS[k]) || (COOL[k] && this.cool[k] > this.t) || (k === 'bees' && this.shots.some(s => s.k === k)) ? 0 : a; sum += z; return z; }); let p = this.r() * sum; for (let i = 0; i < w.length; i++) { p -= w[i]; if (p < 0) return TT.ITEMS[i]; } return 'bubble'; }
     nid(r) { return r.g === undefined ? this.sid++ : r.g * 1000 + (r.un = (r.un || 0) + 1); }
     ahead(r, d) { let tg = null; for (const q of this.R) if (q !== r && !q.finish && !(q.splash > 0) && q.s > r.s + .5 && q.s < r.s + d && (!tg || q.s < tg.s)) tg = q; return tg; }
@@ -421,9 +421,9 @@
 (function (g) {
   'use strict';
   const TT = g.TT, { clamp, lerp, damp } = TT, abs = Math.abs, min = Math.min, max = Math.max, sin = Math.sin, cos = Math.cos, C = TT.RULES, P = TT.Race.prototype;
-  TT.SKILLS = { wallow: 4, gale: 3.2, lane: 2, lives: 5, moon: 3.2, fleece: 4.6, steam: 1.4, boo: 2, steal: 1.6, glide: 4, spikes: 5, rollup: 3, surf: 4.2, icepath: 4.2, leaps: 5, roar: 1.8, chomp: 4.5, shower: 2.6, hitch: 3.4, kick: 3.5, dodge: 3.5, herd: 4.5, wheel: 4, halo: 4.5, tailing: 4, fever: 5, storm: 3, mimic: 1, treasure: 1 };
+  TT.SKILLS = { wallow: 4, gale: 3.2, lane: 2, lives: 5, moon: 3.2, fleece: 4.6, steam: 1.4, boo: 2, steal: 1.6, glide: 4, spikes: 5, rollup: 3, surf: 4.2, icepath: 4.2, leaps: 5, roar: 1.8, chomp: 4.5, shower: 2.6, hitch: 3.4, kick: 3.5, dodge: 3.5, herd: 4.5, wheel: 4, halo: 3.9, tailing: 4, fever: 5, storm: 3, mimic: 1, treasure: 1 };
   TT.SHARED = { halo: 8, tailing: 20, fever: 36, storm: 55, mimic: 78, treasure: 105 };
-  const FAST = { wallow: 1.33, gale: 1.42, lane: 1.42, lives: 1.06, glide: 1.28, spikes: 1.11, rollup: 1.27, surf: 1.35, icepath: 1.37, fleece: 1.09, boo: 1.34, steal: 1.45, roar: 1.38, steam: 1.1, chomp: 1.15, shower: 1.38, kick: 1.2, dodge: 1.23, herd: 1.2, wheel: 1.21, halo: 1.13, fever: 1.14, storm: 1.2, treasure: 1.25 };
+  const FAST = { wallow: 1.33, gale: 1.42, lane: 1.42, lives: 1.06, glide: 1.28, spikes: 1.11, rollup: 1.27, surf: 1.35, icepath: 1.37, fleece: 1.09, boo: 1.34, steal: 1.45, roar: 1.38, steam: 1.1, chomp: 1.15, shower: 1.38, kick: 1.2, dodge: 1.23, herd: 1.2, wheel: 1.21, halo: 1.08, fever: 1, storm: 1.46, treasure: 1.25 };
   const boost = (r, t, k) => { r.boost = max(r.boost, t); r.boostK = max(r.boostK, k); };
   Object.assign(P, {
     skill(r) {
@@ -639,8 +639,8 @@
       if (!(r.sk > 0)) return; const k = r.K;
       if (k === 'herd') { if (this.tick % 3 === 0) this.clear(r, r.s + 2, r.s + 9.5, 3, r.x, 1.9); }
       else if (k === 'kick') { if (this.tick % 2 === 0) this.kicks(r); }
-      else if (k === 'fever') r.energy = min(C.SEG, r.energy + dt * .3);
-      else if (k === 'tailing' && r.tq >= 0) { const q = this.R[r.tq], d = q ? q.s - r.s : -1; if (!q || q.finish || q.out || d < 1.9 || d > 60 || r.sk < .1) { const got = d > 0 && d < 4; r.sk = 0; r.tq = -1; boost(r, got ? 1.6 : .9, got ? 1.52 : 1.35); this.push(r, .3); r.safe = max(r.safe, .5); if (got) this.e('sling', r); } else { r.boost = max(r.boost, .15); r.boostK = max(r.boostK, 1.6); } }
+      else if (k === 'fever') r.energy = min(C.SEG, r.energy + dt * .14);
+      else if (k === 'tailing' && r.tq >= 0) { const q = this.R[r.tq], d = q ? q.s - r.s : -1; if (!q || q.finish || q.out || d < 1.9 || d > 60 || r.sk < .1) { const got = d > 0 && d < 4; r.sk = 0; r.tq = -1; boost(r, got ? 1.3 : .9, got ? 1.5 : 1.32); this.push(r, .3); r.safe = max(r.safe, .5); if (got) this.e('sling', r); } else { r.boost = max(r.boost, .15); r.boostK = max(r.boostK, 1.45); } }
     },
     lead3(r, st, dt) {
       if (r.K === 'dodge' && !r.bot) { const b = r.pilot || (r.pilot = new TT.Bot(4, 5 + r.id, { greed: .7, dash: 0 })), was = r.inp, I = r.inp = { steer: 0, jump: 0, dash: 0, item: 0, skill: 0 }; b.think(this, r, dt); r.inp = was; if (I.jump) this.jump(r); return clamp(I.steer + st * .25, -1, 1); }
@@ -661,8 +661,8 @@
       if (k === 'shower') { if (me) this.clear(r, o.s, o.s + 30, 14, undefined, 0, 1); near(.5, 26, q => { this.shove(q, side(q, o.x) * 5.5, .74, .75); q.stain = 0; this.e('soaked', q, { by: r.id }); }); }
       else if (k === 'hitch') { const q = this.R[o.to]; r.hq = -1; if (q && o.ok) { if (me) { r.hq = q.id; r.hu = 0; r.hs = r.s; r.hx = r.x; r.hy = r.y; r.zip = 0; } else r.hv = q.id; if (!q.pup) { q.load = r.sk; this.e('hitched', q, { by: r.id }); } } else { r.hv = -1; r.sk = min(r.sk, 2.6); if (me) boost(r, 2.6, 1.32); } }
       else if (k === 'tailing') { r.tq = o.to; if (me && !(o.to >= 0)) { r.sk = min(r.sk, 2.8); boost(r, 2.8, 1.3); } }
-      else if (k === 'fever') { if (me) { r.energy = max(r.energy, 2); if (this.gears && r.gear < 4) { r.gear = 4; r.gm = 0; this.e('gear', r, { n: 4, d: 1 }); } } }
-      else if (k === 'storm') near(.5, 90, q => { q.wet = max(q.wet, 3.8); q.wetT = t + 1; q.combo = 0; this.e('rained', q, { by: r.id }); });
+      else if (k === 'fever') { if (me) { r.energy = max(r.energy, .5); if (this.gears && r.gear < 4) { r.gear = 4; r.gm = 0; this.e('gear', r, { n: 4, d: 1 }); } } }
+      else if (k === 'storm') { /* the own rain does not come back to the one who called it */ r.wetT = t + 6; if (me) r.wet = 0; near(.5, 90, q => { q.wet = max(q.wet, 4.6); q.wetT = t + 1; q.combo = 0; this.e('rained', q, { by: r.id }); }); }
       else if (k === 'treasure') { if (me) { if (r.item) { r.gold = 1; this.e('gold', r, { k: r.item }); } else { r.spinT = 0; r.item = this.items ? this.draw(r) : 'chili'; r.gold = 1; r.itemAt = t; this.e('item', r, { k: r.item, g: 1 }); } } }
     },
     aura() {
@@ -792,7 +792,7 @@
     }
     skillNow(R, r) {
       if (r.tum > 0 || r.splash > 0 || r.zip) return false; const k = r.K, near = (a, b) => R.R.some(q => q !== r && !q.finish && q.s - r.s > a && q.s - r.s < b), kap = abs(R.T.val(R.T.kap, r.s + 12));
-      if (k === 'boo' || k === 'roar') return near(1, 20); if (k === 'steal') return !r.item && near(-6, 50); if (k === 'steam') return near(-15, 15) || r.energy < 1; if (k === 'wallow' || k === 'icepath') return r.place < R.R.length && near(-25, 0); if (k === 'gale' || k === 'surf' || k === 'lane') return kap < .03 && !r.air; if (k === 'spikes' || k === 'fleece') return near(-5, 7); if (k === 'chomp') return this.wall(R, r) || r.pow === 1 && this.r() < .3; if (k === 'moon' || k === 'rollup' || k === 'glide' || k === 'wheel' || k === 'dodge') return this.wall(R, r) || near(0, 30); if (k === 'shower') return near(1, 22); if (k === 'hitch' || k === 'tailing') return near(5, 38); if (k === 'kick') return this.wall(R, r) || near(.5, 9); if (k === 'herd') return this.wall(R, r) || near(2, 12); if (k === 'storm') return r.place > 1; if (k === 'treasure') return !r.item || !r.gold; return true;
+      if (k === 'boo' || k === 'roar') return near(1, 20); if (k === 'steal') return !r.item && near(-6, 50); if (k === 'steam') return near(-15, 15) || r.energy < 1; if (k === 'wallow' || k === 'icepath') return r.place < R.R.length && near(-25, 0); if (k === 'gale' || k === 'surf' || k === 'lane') return kap < .03 && !r.air; if (k === 'spikes' || k === 'fleece') return near(-5, 7); if (k === 'chomp') return this.wall(R, r) || r.pow === 1 && this.r() < .3; if (k === 'moon' || k === 'rollup' || k === 'glide' || k === 'wheel' || k === 'dodge') return this.wall(R, r) || near(0, 30); if (k === 'shower') return near(1, 22); if (k === 'hitch' || k === 'tailing') return near(5, 38); if (k === 'kick') return this.wall(R, r) || near(.5, 9); if (k === 'herd') return this.wall(R, r) || near(2, 12); if (k === 'treasure') return !r.item || !r.gold; return true;
     }
     wall(R, r) { for (let s = r.s + 5; s < r.s + 13; s += 2) for (const o of R.T.near(s)) if (TT.KINDS[o.kind].cls === 'hard' && abs(o.x - r.x) < o.hw + .8 && !R.isGone(o)) return true; return false; }
     items(R, r) {
@@ -1144,7 +1144,7 @@
     wallow: { d: 3.6, v: 1.21, smash: 1 }, gale: { d: 3, v: 1.25, smash: 1 }, lane: { d: 1.2 }, lives: { d: 5, v: 1.15 }, moon: { d: 3.2, v: 1.22, mag: 9 }, fleece: { d: 4.2, v: 1.16, smash: 1, size: 1.4 }, steam: { d: 3.4, rate: .35 }, boo: { d: 1, b: 1.9 },
     steal: { d: 2.8, v: 1.22, smash: 1, mag: 15 }, glide: { d: 4, v: 1.17, fly: 1 }, spikes: { d: 4.2, v: 1.17, smash: 1 }, rollup: { d: 3, v: 1.25, smash: 1 }, surf: { d: 3.8, v: 1.2, smash: 1, low: 1 }, icepath: { d: 4, v: 1.19, smash: 1 },
     leaps: { d: 5, v: 1.14, leaps: 1 }, roar: { d: 1, b: 2.3 }, chomp: { d: 4.5, v: 1.16, smash: 1 }, shower: { d: 1.6, b: 2.3 }, hitch: { d: 3.4, v: 1.21, fly: 1 }, kick: { d: 3.5, v: 1.2 }, dodge: { d: 3.5, v: 1.2 }, herd: { d: 4.5, v: 1.16 }, wheel: { d: 4, v: 1.18, smash: 1, size: 1.35 },
-    halo: { d: 4.5, fly: 1 }, tailing: { d: 3, v: 1.5, smash: 1 }, fever: { d: 5 }, storm: { d: 5, rate: .3 }, mimic: { d: 0 }, treasure: { d: 4 } };
+    halo: { d: 4.5, v: 1.165, fly: 1 }, tailing: { d: 3, v: 1.25, smash: 1 }, fever: { d: 5, v: 1.15 }, storm: { d: 5, v: 1.15, rate: .3 }, mimic: { d: 0 }, treasure: { d: 4, v: 1.13 } };
   F.GAP = 7; F.TIME = 60;
   P0.begin = function (o) {
     this.P = o.perk || ''; this.K = this.sw.plain ? '' : o.skill || ''; this.pow = .35; this.sk = this.skT = this.used2 = this.nib = this.woolT = this.peaT = this.lost = 0; this.skK = ''; this.calm = 0; this.mire = 1; this.partyT = 4; this.growT = 8; this.gap = F.GAP; this.left = F.TIME; if (this.P === 'wool') this.on.shield = 1;

@@ -4,7 +4,7 @@
    The host chooses the picture for everybody: the 3D tracks or the flat lane. The lines are the same for both; the rules for others on the flat lane are in core/53-flatfar.js. */
 (function () {
   'use strict';
-  const { clamp } = TT, T = TT.T, St = TT.Store, UI = TT.UI, G = TT.G, MAX = 6, PRE = 'yejutl-v9-', LEAD = 5.6, LEAD2 = 4.2, POINTS = [10, 7, 5, 3, 2, 1], now = () => performance.now(), Q = new URLSearchParams(location.search);
+  const { clamp } = TT, T = TT.T, St = TT.Store, UI = TT.UI, G = TT.G, MAX = 6, PRE = 'yejutl-v10-', LEAD = 5.6, LEAD2 = 4.2, POINTS = [10, 7, 5, 3, 2, 1], now = () => performance.now(), Q = new URLSearchParams(location.search);
   const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }, wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const rid = n => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let o = ''; for (let i = 0; i < n; i++) o += a[Math.floor(Math.random() * a.length)]; return o; };
   let token = rd('mh_token', null); if (!token) { token = rid(16); wr('mh_token', token); } if (Q.get('tk')) token = Q.get('tk');
@@ -26,18 +26,36 @@
   N.what = () => { const r = N.room, t = TT.track(r.track); return r.view === 'flat' ? [r.place ? TT.flatPlace(r.place) : T('fAll'), T('flatS2')] : [T.of(t), T(t.world)]; };
   /* the library for the lines between phones comes only when somebody wants to run with friends */
   let lib = null; const need = () => window.Peer ? Promise.resolve() : lib || (lib = new Promise((ok, no) => { const s = document.createElement('script'); s.src = TT.Files.root + 'net.js?v=' + (TT.NETV || 0); s.onload = ok; s.onerror = () => { lib = null; no(new Error('net.js')); }; document.head.appendChild(s); }));
-  const say = (k, bad) => { N.note = k; N.bad = !!bad; if (N.onsay) N.onsay(k, bad); }, fresh = () => { if (G.scene && G.scene.isRoom) G.scene.refresh(); }, hold = () => { try { if (window.KeepAlive) KeepAlive.hold(T('title') + ' · ' + N.room.code); } catch (e) {} };
+  const say = (k, bad) => { N.note = k; N.bad = !!bad; if (N.onsay) N.onsay(k, bad); }, fresh = () => { if (G.scene && G.scene.isRoom) G.scene.refresh(); if (TT.Rec.fresh) TT.Rec.fresh(); }, hold = () => { try { if (window.KeepAlive) KeepAlive.hold(T('title') + ' · ' + N.room.code); } catch (e) {} };
   const reset = () => { const p = N.peer; N.dead = 1; if (p) setTimeout(() => { try { p.destroy(); } catch (e) {} }, 350); Object.assign(N, { on: 0, host: 0, room: null, seat: -1, peer: null, link: null, fast: null, links: [], off: 0, rtt: 0, race: null, gen: (N.gen || 0) + 1 }); clearInterval(N.beat); try { if (window.KeepAlive) KeepAlive.release(); } catch (e) {} if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
   N.leave = () => { if (!N.on) return; tell({ t: 'bye' }); reset(); };
   N.link2 = () => location.origin + location.pathname + '#' + N.room.code;
+  /* ================= records =================
+     Everybody brings the best times of the own phone along; the host puts them together and tells everybody. The record of the room on a map is the best of all who have been in this room.
+     N.pals = { u: name }: u is a number for everybody who has come in; N.recs = { key: { u: [seconds, animal] } }, for the keys see St.rk */
+  const isKey = k => { if (typeof k !== 'string' || k.length > 90) return false; const [a, ...m] = k.split('+'), [id, sp, x] = a.split('@'); return x === undefined && (sp === undefined || /^[0-4]$/.test(sp)) && (id.startsWith('f:') ? id === 'f:*' || TT.FLATP.includes(id.slice(2)) : !!TT.track(id)) && m.every(q => q === 'team' || TT.SWITCHES.includes(q)); };
+  const isRec = (k, t, kind) => isKey(k) && Number.isFinite(t) && t > 5 && t < 3600 && (kind === '' || own(TT.ANIMALS, kind)), SLICE = 90, sName = v => String(v || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 10);
+  const recs0 = () => { N.recs = {}; N.pals = {}; N.uid = {}; }; recs0();
+  /* the best times of this phone, all or those that have just been run */
+  const ownRecs = L => (L || Object.keys(St.s.best)).filter(k => isRec(k, St.s.best[k], '')).slice(-600).map(k => [k, St.s.best[k], (St.s.pb[k] || [''])[0]]);
+  const uidOf = tk => { tk = '_' + tk; if (N.uid[tk] === undefined) N.uid[tk] = Object.keys(N.uid).length; return N.uid[tk]; };
+  /* the host takes in what somebody has brought along, and tells the others what is new */
+  const recIn = (tk, name, L) => { const u = uidOf(tk), out = [], named = N.pals[u] === name; if (u > 40) return; N.pals[u] = name; for (const e of Array.isArray(L) ? L.slice(0, SLICE) : []) { if (!Array.isArray(e) || !isRec(e[0], e[1], e[2])) continue; const o = N.recs[e[0]] || (N.recs[e[0]] = {}); if (o[u] && o[u][0] <= e[1]) continue; o[u] = [e[1], e[2]]; out.push([e[0], u, e[1], e[2]]); } if (out.length || !named) tell({ t: 'rec', p: { [u]: name }, r: out }); if (out.length) fresh(); };
+  /* everything at once for somebody who has just come in */
+  const recAll = c => { const L = []; for (const k in N.recs) for (const u in N.recs[k]) L.push([k, +u, ...N.recs[k][u]]); for (let i = 0; !i || i < L.length; i += SLICE) post(c, { t: 'rec', p: i ? {} : N.pals, r: L.slice(i, i + SLICE) }); };
+  const recHear = m => { if (m.p && typeof m.p === 'object') for (const u in m.p) if (+u >= 0 && +u < 41) N.pals[+u] = sName(m.p[u]); let n = 0; for (const e of Array.isArray(m.r) ? m.r.slice(0, SLICE) : []) if (Array.isArray(e) && e[1] >= 0 && e[1] < 41 && isRec(e[0], e[2], e[3])) { (N.recs[e[0]] || (N.recs[e[0]] = {}))[e[1] | 0] = [e[2], e[3]]; n++; } if (n) fresh(); };
+  N.told = L => { const b = ownRecs(L); if (N.host) for (let i = 0; !i || i < b.length; i += SLICE) recIn(token, N.name() || T.nick(St.s.animal), b.slice(i, i + SLICE)); else if (N.on) for (let i = 0; i < b.length; i += SLICE) post(N.link, { t: 'pb', b: b.slice(i, i + SLICE) }); };
+  /* which record counts for what is set in the room; everybody's best there, the fastest first: [{ t, kind, name }] */
+  N.key = () => { const r = N.room; return !r ? '' : St.rk(r.view === 'flat' ? St.fk(r.place) : r.track, r.speed, r.rule, r.sw); };
+  N.best = k => { const o = N.recs[k] || {}; return Object.keys(o).map(u => ({ u: +u, t: o[u][0], kind: o[u][1], name: N.pals[u] || '' })).sort((a, b) => a.t - b.t || a.u - b.u); };
   /* ================= host ================= */
-  const pub = () => { const r = N.room; return { code: r.code, track: r.track, view: r.view, place: r.place, level: r.level, speed: r.speed, rule: r.rule, sw: r.sw, fill: r.fill, n: r.n, st: r.st, p: r.p.map(p => p && { name: p.name, kind: p.kind, coat: p.coat, wear: p.wear, trail: p.trail, look: p.look, on: p.on, pts: p.pts }) }; };
+  const pub = () => { const r = N.room; return { code: r.code, track: r.track, view: r.view, place: r.place, level: r.level, speed: r.speed, rule: r.rule, sw: r.sw, fill: r.fill, n: r.n, st: r.st, p: r.p.map(p => p && { u: p.u, name: p.name, kind: p.kind, coat: p.coat, wear: p.wear, trail: p.trail, look: p.look, on: p.on, pts: p.pts }) }; };
   N.sync = () => { if (N.host) tell({ t: 'room', room: pub() }); fresh(); };
   N.set = o => { Object.assign(N.room, o); if (o.view !== undefined) { Object.assign(N.room, how(N.room)); wr('mh_view', N.room.view); } N.sync(); };
   /* somebody changed clothes or animal */
-  N.redress = () => { const m = N.mine(); if (N.host) { Object.assign(N.room.p[0], m); N.sync(); } else { if (N.room && N.room.p[N.seat]) Object.assign(N.room.p[N.seat], m); post(N.link, Object.assign({ t: 'set' }, m)); fresh(); } };
+  N.redress = () => { const m = N.mine(); if (N.host) { Object.assign(N.room.p[0], m); N.told([]); N.sync(); } else { if (N.room && N.room.p[N.seat]) Object.assign(N.room.p[N.seat], m); post(N.link, Object.assign({ t: 'set' }, m)); fresh(); } };
   N.open = async () => {
-    await need(); reset(); const gen = N.gen; N.on = N.host = 1; N.dead = 0; N.seat = 0; N.room = { code: rid(4), p: [Object.assign(N.mine(), { on: 1, pts: 0, tk: token })].concat(Array(MAX - 1).fill(null)), track: TT.nextTrack(), view: rd('mh_view', '') === 'flat' ? 'flat' : '', place: '', level: Math.round(St.lvl()), speed: St.s.speed, rule: '', sw: {}, fill: 1, n: 0, st: 'room' }; hold(); say('conn'); let tries = 0;
+    await need(); reset(); recs0(); const gen = N.gen; N.on = N.host = 1; N.dead = 0; N.seat = 0; N.room = { code: rid(4), p: [Object.assign(N.mine(), { u: uidOf(token), on: 1, pts: 0, tk: token })].concat(Array(MAX - 1).fill(null)), track: TT.nextTrack(), view: rd('mh_view', '') === 'flat' ? 'flat' : '', place: '', level: Math.round(St.lvl()), speed: St.s.speed, rule: '', sw: {}, fill: 1, n: 0, st: 'room' }; N.told(); hold(); say('conn'); let tries = 0;
     await new Promise((ok, no) => {
       const open = () => {
         if (gen !== N.gen) return; const p = N.peer = new Peer(PRE + N.room.code, opts()); p.on('open', () => { say(''); ok(); fresh(); });
@@ -53,10 +71,10 @@
     if (!m || typeof m !== 'object' || !N.host) return; l.last = now(); const r = N.room, p = l.seat >= 0 ? r.p[l.seat] : null;
     if (m.t === 'hello') {
       l.tk = String(m.tk || '').slice(0, 40); if (m.v !== PRE) { post(l.c, { t: 'old' }); return; } let k = r.p.findIndex(q => q && q.tk === l.tk && l.tk); if (k === 0) k = -1; const back = k > 0; if (!back) k = r.p.findIndex((q, i) => i && !q); if (k < 1) { post(l.c, { t: 'full' }); return; }
-      const was = back ? r.p[k] : null; if (was && was.link && was.link !== l) { try { was.link.seat = -1; was.link.c.close(); } catch (e) {} } l.seat = k; r.p[k] = Object.assign(clean(m), { on: 1, pts: was ? was.pts : 0, tk: l.tk, link: l }); post(l.c, { t: 'welcome', seat: k, h: now(), room: pub() }); N.sync(); if (!was) { TT.snd('unlock'); if (G.scene && !G.scene.isRoom) UI.note(T('came', r.p[k].name)); } return;
+      const was = back ? r.p[k] : null; if (was && was.link && was.link !== l) { try { was.link.seat = -1; was.link.c.close(); } catch (e) {} } l.seat = k; r.p[k] = Object.assign(clean(m), { u: uidOf(l.tk), on: 1, pts: was ? was.pts : 0, tk: l.tk, link: l }); post(l.c, { t: 'welcome', seat: k, h: now(), room: pub() }); recIn(l.tk, r.p[k].name, []); recAll(l.c); N.sync(); if (!was) { TT.snd('unlock'); if (G.scene && !G.scene.isRoom) UI.note(T('came', r.p[k].name)); } return;
     }
     if (!p) return; if (m.t === 'ping') { post(l.c, { t: 'pong', c: m.c, h: now() }); p.rtt = +m.rtt || 0; }
-    else if (m.t === 'set') { Object.assign(p, clean(m)); N.sync(); }
+    else if (m.t === 'set') { Object.assign(p, clean(m)); recIn(l.tk, p.name, []); N.sync(); } else if (m.t === 'pb') recIn(l.tk, p.name, m.b);
     else if (m.t === 'bye') { l.last = 0; const k = l.seat; l.seat = -1; p.link = null; p.on = 0; const f = N.race; if (f) f.adopt(k); if (!(f && f.running())) r.p[k] = null; else p.away = 1; UI.note(T('left1', p.name)); N.sync(); }
     else if (N.race && m.n === N.race.n) { if (m.t === 'ready') N.race.isReady(l.seat); else if (m.t === 's') N.race.take(m, l.seat); else if (m.t === 'e') { if (N.race.hear(m, l.seat)) tell(m, l.c); } }
   }
@@ -73,13 +91,13 @@
   /* ================= guest ================= */
   N.join = code => new Promise(async (ok, no) => {
     try { await need(); } catch (e) { return no(new Error('loadErr')); } reset(); const gen = N.gen; N.on = 1; N.dead = 0; let ever = 0, fails = 0, last = now(), lost = 0; const quit = k => { if (gen !== N.gen) return; const was = N.race; reset(); no(new Error(k)); if (ever) hostLost(was, k); };
-    const connect = () => {
+    recs0(); const connect = () => {
       if (gen !== N.gen) return; say('conn'); let p = N.peer; if (!p || p.destroyed || p.disconnected) { if (p) try { p.destroy(); } catch (e) {} p = N.peer = new Peer(opts()); p.on('open', link); p.on('error', e => { if (gen !== N.gen || p !== N.peer) return; if (e.type === 'peer-unavailable') { if (!ever || ++lost > 6) quit(ever ? 'lost' : 'notFound'); else setTimeout(connect, 1500); } else if (++fails > 6) quit(ever ? 'lost' : 'noServer'); else { say('noServer', 1); try { p.destroy(); } catch (x) {} setTimeout(connect, 2000); } }); } else link();
     };
     const link = () => {
       if (gen !== N.gen) return; const c = N.link = N.peer.connect(PRE + code, { reliable: true, serialization: 'json' }), to = setTimeout(() => { if (c === N.link && !c.open && gen === N.gen) { if (++fails > 3) return quit(ever ? 'lost' : 'noWay'); connect(); } }, 9000);
       c.on('open', () => { clearTimeout(to); fails = 0; last = now(); post(c, Object.assign({ t: 'hello', v: PRE, tk: token }, N.mine())); try { if (N.fast) N.fast.close(); } catch (e) {} const f = N.fast = N.peer.connect(PRE + code, { reliable: false, serialization: 'json', metadata: { fast: 1, tk: token } }); f.on('data', m => { last = now(); hear(m); }); f.on('error', () => {}); });
-      c.on('data', m => { last = now(); if (m && m.t === 'welcome') { ever = 1; lost = 0; say(''); hear(m); ok(); for (let i = 0; i < 5; i++) setTimeout(ping, i * 140); return; } if (m && (m.t === 'full' || m.t === 'old' || m.t === 'bye')) { quit(m.t === 'bye' ? 'hostGone' : m.t); return; } hear(m); }); c.on('close', () => { if (c === N.link && gen === N.gen) { say('again1', 1); setTimeout(connect, 700); } }); c.on('error', () => {});
+      c.on('data', m => { last = now(); if (m && m.t === 'welcome') { ever = 1; lost = 0; say(''); hear(m); ok(); N.told(); for (let i = 0; i < 5; i++) setTimeout(ping, i * 140); return; } if (m && (m.t === 'full' || m.t === 'old' || m.t === 'bye')) { quit(m.t === 'bye' ? 'hostGone' : m.t); return; } hear(m); }); c.on('close', () => { if (c === N.link && gen === N.gen) { say('again1', 1); setTimeout(connect, 700); } }); c.on('error', () => {});
     };
     const S = N.samp = [], ping = () => post(N.link, { t: 'ping', c: now(), rtt: Math.round(N.rtt) }); N.beat = setInterval(() => { ping(); if (ever && now() - last > 9000) { last = now(); try { N.peer.destroy(); } catch (e) {} connect(); } }, 1500); connect();
     /* the host's clock is read off the answers that came back fastest */
@@ -87,8 +105,8 @@
   });
   function hear(m) {
     if (!m || typeof m !== 'object' || N.host) return; const f = N.race;
-    if (m.t === 'welcome' || m.t === 'room') { const r = m.room; if (!r || !Array.isArray(r.p) || !TT.track(r.track)) return; r.p = r.p.slice(0, MAX).map(p => p && Object.assign(clean(p), { on: p.on ? 1 : 0, pts: +p.pts || 0 })); Object.assign(r, how(r)); r.code = String(r.code).slice(0, 8); const had = N.room; N.room = r; if (m.t === 'welcome') { N.seat = clamp(m.seat | 0, 1, MAX - 1); if (!had) N.off = m.h - now(); hold(); } fresh(); }
-    else if (m.t === 'pong') N.pong(m); else if (m.t === 'go') { if (Array.isArray(m.list) && TT.track(m.id)) begin(m); } else if (m.t === 'end') { if (f && f.close && m.n === f.n) f.close(m.o, m.e); if (N.onend) N.onend(); }
+    if (m.t === 'welcome' || m.t === 'room') { const r = m.room; if (!r || !Array.isArray(r.p) || !TT.track(r.track)) return; r.p = r.p.slice(0, MAX).map(p => p && Object.assign(clean(p), { u: Number.isInteger(p.u) ? p.u : -1, on: p.on ? 1 : 0, pts: +p.pts || 0 })); Object.assign(r, how(r)); r.code = String(r.code).slice(0, 8); const had = N.room; N.room = r; if (m.t === 'welcome') { N.seat = clamp(m.seat | 0, 1, MAX - 1); if (!had) N.off = m.h - now(); hold(); } fresh(); }
+    else if (m.t === 'pong') N.pong(m); else if (m.t === 'rec') recHear(m); else if (m.t === 'go') { if (Array.isArray(m.list) && TT.track(m.id)) begin(m); } else if (m.t === 'end') { if (f && f.close && m.n === f.n) f.close(m.o, m.e); if (N.onend) N.onend(); }
     else if (f && m.n === f.n) { if (m.t === 't0') f.clock(+m.at); else if (m.t === 's') f.take(m, -1); else if (m.t === 'e') f.hear(m, -1); }
   }
   /* the host is gone: a race that is on goes on with computer runners, otherwise back to the lobby */

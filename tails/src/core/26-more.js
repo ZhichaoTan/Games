@@ -44,15 +44,15 @@
     },
     /* every step of a runner of one's own */
     more(r, dt, F, hw) {
-      const t = this.t; if (!(r.sk > 0) && r.K !== r.K0) r.K = r.K0; if (r.shG && !(r.shield > 0)) r.shG = 0; if (r.mirG && !(r.mirror > 0)) r.mirG = 0; if (r.P === 'milk' && !r.finish && t > 0) this.gain(r, dt * .045);
+      const t = this.t; if (!(r.sk > 0) && r.K !== r.K0) r.K = r.K0; if (r.shG && !(r.shield > 0)) r.shG = 0; if (r.mirG && !(r.mirror > 0)) r.mirG = 0; if (r.P === 'milk' && !r.finish && t > 0) this.gain(r, dt * .03);
       if (r.ach > 0 && (r.achT -= dt) <= 0) { r.achT = .72; r.ach--; if (!r.zip) { if (!r.air) { r.vy = 3.1; r.air = 1; r.y += .02; } r.v *= .74; r.slow = max(r.slow, .28); r.dashT = 0; r.combo = 0; } this.e('sneeze', r); }
       if (r.mole > 0) r.moleOn = 1; else if (r.moleOn) { r.moleOn = 0; r.veil = 0; r.vy = 5.4; r.air = 1; r.y += .02; r.ramp = 1; r.trick = 0; r.safe = max(r.safe, .8); this.e('moleup', r, { s: r.s, x: r.x }); this.moleUp(r, r.s, r.x); }
       if (this.rivers && r.y < 3) for (const o of this.T.near(r.s)) if (o.kind === 'river' && abs(r.s - o.s) < o.hl) { if (!(r.raft > 0) && !r.finish) this.e('rafton', r, { s: r.s, x: r.x }); r.raft = .25; }
       if (!(r.sk > 0)) return; const k = r.K;
       if (k === 'herd') { if (this.tick % 3 === 0) this.clear(r, r.s + 2, r.s + 9.5, 3, r.x, 1.9); }
       else if (k === 'kick') { if (this.tick % 2 === 0) this.kicks(r); }
-      else if (k === 'fever') r.energy = min(C.SEG, r.energy + dt * .3);
-      else if (k === 'tailing' && r.tq >= 0) { const q = this.R[r.tq], d = q ? q.s - r.s : -1; if (!q || q.finish || q.out || d < 1.9 || d > 60 || r.sk < .1) { const got = d > 0 && d < 4; r.sk = 0; r.tq = -1; boost(r, got ? 1.6 : .9, got ? 1.52 : 1.35); this.push(r, .3); r.safe = max(r.safe, .5); if (got) this.e('sling', r); } else { r.boost = max(r.boost, .15); r.boostK = max(r.boostK, 1.6); } }
+      else if (k === 'fever') r.energy = min(C.SEG, r.energy + dt * .14);
+      else if (k === 'tailing' && r.tq >= 0) { const q = this.R[r.tq], d = q ? q.s - r.s : -1; if (!q || q.finish || q.out || d < 1.9 || d > 60 || r.sk < .1) { const got = d > 0 && d < 4; r.sk = 0; r.tq = -1; boost(r, got ? 1.3 : .9, got ? 1.5 : 1.32); this.push(r, .3); r.safe = max(r.safe, .5); if (got) this.e('sling', r); } else { r.boost = max(r.boost, .15); r.boostK = max(r.boostK, 1.45); } }
     },
     /* skills that steer */
     lead3(r, st, dt) {
@@ -69,22 +69,24 @@
       for (const o of this.T.near(r.s + 1.6)) { const c = TT.KINDS[o.kind].cls; if ((c !== 'hard' && c !== 'soft' && c !== 'light') || this.isGone(o)) continue; if (o.mv) { this.T.at(o, this.t); if (o.on === 0) continue; } else { o.cs = o.s; o.cx = o.x; o.cy = o.y; } const d = o.cs - r.s; if (d < -.3 || d > 2.9 + o.hl || abs(o.cx - r.x) > o.hw + .75 || o.cy > 1.4) continue;
         this.take(o, 9); this.gain(r, .06); this.e('kicked', r, { o: o.id, s: o.cs, x: o.cx }); const q = { k: 'flung', s: o.cs + .4, x: clamp(o.cx, r.x - 1, r.x + 1), v: max(r.v, 11) + 13, id: this.nid(r), look: o.kind }; this.e('drop', r, q); this.spawn(r, q, 0); return; }
     },
-    moleUp(r, s, x) { for (const q of this.R) if (q !== r && !q.pup && !q.finish && abs(q.s - s) < 3 && abs(q.x - x) < 2.4 && !(q.big > 0) && !(q.safe > 0) && !this.guard(q, r.id)) { q.vx = side(q, x) * 5; if (!q.air) { q.vy = 4; q.air = 1; q.y += .02; } q.v *= .82; q.combo = 0; this.e('shoved', q, { by: r.id }); } },
+    moleUp(r, s, x) { for (const q of this.R) if (q !== r && !q.pup && !q.finish && abs(q.s - s) < 3 && abs(q.x - x) < 2.4 && !(q.big > 0) && !(q.safe > 0) && !this.guard(q, r.id)) { this.shove(q, side(q, x) * 5, .82, 0); if (!q.air) { q.vy = 4; q.air = 1; q.y += .02; } this.e('shoved', q, { by: r.id }); } },
     /* who is too heavy to be blown aside */
     shoo(q) { if (q.P !== 'heavy') return false; this.e('safe', q); return true; },
     /* ---- the skills ---- */
     act3(r, o, l, near, me) {
       const k = o.k, t = this.t;
-      if (k === 'shower') { if (me) this.clear(r, o.s, o.s + 30, 14, undefined, 0, 1); near(.5, 26, q => { q.vx = side(q, o.x) * 5.5; q.v *= .74; q.slow = max(q.slow, .75); q.stain = 0; q.combo = 0; this.e('soaked', q, { by: r.id }); }); }
+      if (k === 'shower') { if (me) this.clear(r, o.s, o.s + 30, 14, undefined, 0, 1); near(.5, 26, q => { this.shove(q, side(q, o.x) * 5.5, .74, .75); q.stain = 0; this.e('soaked', q, { by: r.id }); }); }
       else if (k === 'hitch') { const q = this.R[o.to]; r.hq = -1; if (q && o.ok) { if (me) { r.hq = q.id; r.hu = 0; r.hs = r.s; r.hx = r.x; r.hy = r.y; r.zip = 0; } else r.hv = q.id; if (!q.pup) { q.load = r.sk; this.e('hitched', q, { by: r.id }); } } else { r.hv = -1; r.sk = min(r.sk, 2.6); if (me) boost(r, 2.6, 1.32); } }
       else if (k === 'tailing') { r.tq = o.to; if (me && !(o.to >= 0)) { r.sk = min(r.sk, 2.8); boost(r, 2.8, 1.3); } }
-      else if (k === 'fever') { if (me) { r.energy = max(r.energy, 2); if (this.gears && r.gear < 4) { r.gear = 4; r.gm = 0; this.e('gear', r, { n: 4, d: 1 }); } } }
-      else if (k === 'storm') near(.5, 90, q => { q.wet = max(q.wet, 3.8); q.wetT = t + 1; q.combo = 0; this.e('rained', q, { by: r.id }); });
+      else if (k === 'fever') { if (me) { r.energy = max(r.energy, .5); if (this.gears && r.gear < 4) { r.gear = 4; r.gm = 0; this.e('gear', r, { n: 4, d: 1 }); } } }
+      else if (k === 'storm') { /* the own rain does not come back to the one who called it */ r.wetT = t + 6; if (me) r.wet = 0; near(.5, 90, q => { q.wet = max(q.wet, 4.6); q.wetT = t + 1; q.combo = 0; this.e('rained', q, { by: r.id }); }); }
       else if (k === 'treasure') { if (me) { if (r.item) { r.gold = 1; this.e('gold', r, { k: r.item }); } else { r.spinT = 0; r.item = this.items ? this.draw(r) : 'chili'; r.gold = 1; r.itemAt = t; this.e('item', r, { k: r.item, g: 1 }); } } }
     },
     /* others who come too close to a herd or to a kangaroo that kicks */
     aura() {
-      for (const p of this.R) { if (!(p.sk > 0) || p.finish) continue; const herd = p.K === 'herd'; if (!herd && p.K !== 'kick') continue; for (const q of this.R) { if (q === p || q.pup || q.finish || q.splash > 0 || q.big > 0 || q.veil > 0 || q.zip || q.auT > this.t) continue; const d = q.s - p.s, ax = abs(q.x - p.x); if (herd ? d < 1.5 || d > 8.5 || ax > 2 : d < .1 || d > 2.3 || ax > 1) continue; q.auT = this.t + 1.3; if (this.guard(q, p.id)) continue; q.vx = side(q, p.x) * (herd ? 6 : 5); q.v *= .8; q.slow = max(q.slow, .5); if (!herd && !q.air) { q.vy = 4.8; q.air = 1; q.y += .02; } q.combo = 0; this.e('shoved', q, { by: p.id }); } }
+      /* the tail of the crocodile reaches whoever runs close behind it: they are swept aside, and it pushes itself off */
+      const t = this.t; for (const p of this.R) if (p.P === 'tail' && !p.giant && p.tum <= 0 && p.v > 6 && !p.finish && !p.zip) for (const q of this.R) { const d = p.s - q.s; if (d < .25 || d > 2.4 || abs(q.x - p.x) > .8 || abs(q.y - p.y) > .9 || q.tailT > t || q.finish || q.giant || q.zip || q.tum > 0 || q.splash > 0 || q.veil > 0 || this.mates(p, q)) continue; q.tailT = t + 3; if (!p.pup) boost(p, .6, 1.24); if (q.pup || q.big > 0 || q.dashT > 0 || q.safe > 0) continue; this.shove(q, side(q, p.x) * 5, .80, 0); this.e('shoved', q, { by: p.id, k: 'tail' }); }
+      for (const p of this.R) { if (!(p.sk > 0) || p.finish) continue; const herd = p.K === 'herd'; if (!herd && p.K !== 'kick') continue; for (const q of this.R) { if (q === p || q.pup || q.finish || q.splash > 0 || q.big > 0 || q.veil > 0 || q.zip || q.auT > this.t) continue; const d = q.s - p.s, ax = abs(q.x - p.x); if (herd ? d < 1.5 || d > 8.5 || ax > 2 : d < .1 || d > 2.3 || ax > 1) continue; q.auT = this.t + 1.3; if (this.guard(q, p.id)) continue; this.shove(q, side(q, p.x) * (herd ? 6 : 5), .8, .5); if (!herd && !q.air) { q.vy = 4.8; q.air = 1; q.y += .02; } this.e('shoved', q, { by: p.id }); } }
     },
     /* ---- the items ---- */
     fire3(r, o, l) {

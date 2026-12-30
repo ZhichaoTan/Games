@@ -14,7 +14,7 @@
      round = seconds between two knockouts: longer when there are only a few runners, so that it lasts 40 seconds at least */
   const b0 = P0.begin; P0.begin = function (o) {
     b0.call(this, o); if (!o.net) return; const n = (o.foes || []).length + 1, at = TT.flatGrid(o.g || 0, n); Object.assign(this, { mg: o.g || 0, seat: o.seat || 0, auth: o.auth ? 1 : 0, mail: [], broken: new Set(), gones: [], gt: 0, mout: 0, sent: 0, heard: 0, order: null, late: {}, round: max(F.OUT, 36 / max(1, n - 1)), lastG: '', luckAt: 130, s: at[1] }); this.outAt = this.outT = this.round + 6; this.p.x = this.p.px = at[0];
-    this.foes.forEach((r, i) => { const q = o.foes[i], a = TT.flatGrid(q.g, n); Object.assign(r, { g: q.g, seat: q.seat, bot: q.bot ? 1 : 0, pup: q.pup ? 1 : 0, s: a[1], x: a[0], tx: a[0], xt: 0, ask: 0, size: 1, smash: 0, fly: 0, eat: 6.6 * share(this.lv) * [1.15, .8, 1, .6, .9][i % 5], net: { t: 0, s: a[1], x: a[0], h: 0, v: this.base, vx: 0 } }); });
+    this.foes.forEach((r, i) => { const q = o.foes[i], a = TT.flatGrid(q.g, n); Object.assign(r, { g: q.g, seat: q.seat, bot: q.bot ? 1 : 0, pup: q.pup ? 1 : 0, s: a[1], x: a[0], tx: a[0], xt: 0, ask: 0, size: F.WIDE(r.kind), smash: 0, fly: 0, eat: 6.6 * share(this.lv) * [1.15, .8, 1, .6, .9][i % 5], net: { t: 0, s: a[1], x: a[0], h: 0, v: this.base, vx: 0 } }); });
   };
   P0.who = function (g) { return g === this.mg ? this : this.foes.find(r => r.g === g); };
   P0.post = function (k, o, r) { this.mail.push({ k, g: r ? r.g : this.mg, at: ms(this.t), o }); };
@@ -30,7 +30,7 @@
   };
   /* ---- the news: one runner as whole numbers. r = one of the computer's, otherwise my own */
   P0.pack = function (r) {
-    const p = this.p, M = this.M, on = this.on, a = r ? [r.g, 0, r.s, r.x, r.h, r.v, r.vx, 0, Math.floor(r.n), 1] : [this.mg, 0, this.s, p.x, p.h, this.v, p.vx, (M.fly || p.glide ? 1 : 0) | (M.smash ? 2 : 0), this.snacks, this.size / F.R], v = r || { hurt: this.slow, safe: p.safe, boost: this.boost, sk: this.sk, skK: this.skK, star: on.star, shield: on.shield, chili: on.chili, grow: on.grow, tiny: on.tiny, wings: on.wings, ghost: on.ghost, peas: on.peas, pal: on.pal, magnet: on.magnet, air: p.air, a0: p.a0, big: p.big };
+    const p = this.p, M = this.M, on = this.on, a = r ? [r.g, 0, r.s, r.x, r.h, r.v, r.vx, 0, Math.floor(r.n), r.size] : [this.mg, 0, this.s, p.x, p.h, this.v, p.vx, (M.fly || p.glide ? 1 : 0) | (M.smash ? 2 : 0), this.snacks, this.size / F.R], v = r || { hurt: this.slow, safe: p.safe, boost: this.boost, sk: this.sk, skK: this.skK, star: on.star, shield: on.shield, chili: on.chili, grow: on.grow, tiny: on.tiny, wings: on.wings, ghost: on.ghost, peas: on.peas, pal: on.pal, magnet: on.magnet, air: p.air, a0: p.a0, big: p.big };
     for (let i = 2; i < 7; i++) a[i] = whole(a[i] * 100); a[1] = whole(this.t * 1000); a[9] = whole(a[9] * 100); a.push(v.sk > 0 ? SK.indexOf(v.skK) + 1 : 0); FL.forEach((k, i) => { if (v[k] > .005 && !(KEEP[k] && k !== 'shield' && !(v.air > 0))) a.push(i, whole(min(v[k], 600) * 100)); }); return a;
   };
   /* everybody this phone is responsible for */
@@ -40,7 +40,7 @@
     if (!Array.isArray(a) || a.length < 11 || a.length > 60 || !a.every(num)) return false; const r = this.who(a[0]); if (!r || r === this || seat !== undefined && r.seat !== seat || seat === undefined && !r.pup) return false; const t = a[1] / 1000, p = r.net; if (t > now + 1.5 || t < -1 || r.pup && p && t <= p.t) return false; this.heard = this.t;
     /* somebody whose line was gone is back */ if (!r.pup) { r.pup = 1; r.bot = 0; r.xt = 0; } const late = clamp(now - t, 0, .5), hurt = r.hurt, sk = r.sk, n = r.net = { t, s: clamp(a[2] / 100, 0, 1e4), x: clamp(a[3] / 100, -W, W), h: clamp(a[4] / 100, 0, 4), v: clamp(a[5] / 100, 0, 60), vx: clamp(a[6] / 100, -25, 25) }; if (r.out) return true;
     r.fly = a[7] & 1; r.smash = a[7] & 2 ? 1 : 0; if (!r.fin) r.n = clamp(a[8], 0, 9999); r.size = clamp(a[9] / 100, .4, 2.6); for (const k of FL) r[k] = 0; for (let i = 11; i + 1 < a.length; i += 2) { const k = FL[a[i]], v = max(0, a[i + 1] / 100); if (k) r[k] = KEEP[k] ? v : max(0, v - late); }
-    const k = SK[a[10] - 1]; if (!k) r.sk = 0; else if (r.sk > 0) { if (!(sk > 0) || r.skK !== k) { r.skK = k; r.skT = late; this.e('rskill', { i: r.i, k, x: n.x, s: n.s }); if (k === 'lane') for (const G of [this, this.BL]) if (G) for (let i = 0; i < 4; i++) G.add('pad', n.s + 3 + i * 4.8, clamp(n.x, -2.4, 2.4), { hw: .85, hl: .75 }); } }
+    const k = SK[a[10] - 1]; if (!k) r.sk = 0; else if (r.sk > 0) { if (!(sk > 0) || r.skK !== k) { r.skK = k; r.skT = late; this.e('rskill', { i: r.i, k, x: n.x, s: n.s }); if (k === 'lane') for (const G of [this, this.BL]) if (G) for (let i = 0; i < 4; i++) G.add('pad', n.s + 3 + i * 4.8, clamp(n.x, -2.4, 2.4), { hw: .85, hl: .75, mild: 1 }); } }
     if (r.hurt > .2 && !(hurt > 0)) this.e('rhit', { i: r.i, x: n.x, s: n.s, how: 'far', by: -1 }); if (abs(n.s + n.v * late - r.s) > 9) { r.s = n.s + n.v * late; r.x = n.x; r.v = n.v; } return true;
   };
   /* a runner from afar, once for every step: on with its speed, and towards the last news. Never backwards; without news it gets slower and stands still */
@@ -53,12 +53,12 @@
   /* my own runner and one from afar touch: only my side of it, the other phone does its own */
   P0.meet = function (r) {
     const p = this.p, M = this.M; if (this.dead || r.out || r.h > .5 || p.h > .5 || M.ghost || r.ghost > 0) return; const R = this.size, dx = p.x - r.x || .01, k = R + .38 * r.size - hyp(dx, r.s - this.s); if (k <= 0) return; if (r.smash && !r.fly && !M.smash && this.struck('bowl', r, r.x)) return; if (M.fly || r.fly || M.smash) return;
-    const n = sgn(dx), m = this.P === 'heavy' || this.P === 'tough' ? .15 : .5; p.x = clamp(p.x + n * k * m, -W + R, W - R); if (!(r.kt > this.t)) { r.kt = this.t + .5; p.vx += n * 5 * m; this.shove(r); }
+    const n = sgn(dx), m = this.part(r); p.x = clamp(p.x + n * k * m, -W + R, W - R); if (!(r.kt > this.t)) { r.kt = this.t + .5; p.vx += n * 5 * m; this.prick(r); this.shove(r); }
   };
-  /* somebody has hit me: the same protection and the same loss as with things that stand in the way */
+  /* somebody has hit me: the same protection as with things that stand in the way. Every skill protects as long as it runs, not only those that break things, the short ones for almost three seconds; and nobody is hit twice within four seconds (calm) */
   P0.struck = function (how, r, x) {
-    const p = this.p, P = this.P, M = this.M; if (this.dead || p.safe > 0 || M.ghost || M.fly || M.smash || this.high) return false; if (this.on.shield > 0) { this.on.shield = 0; p.safe = 1.1; this.e('pop', { x: p.x, k: how }); return true; } if (this.sk > 0 && this.skK === 'lives') { p.safe = .45; this.boost = max(this.boost, .7); this.e('nine', { x: p.x, s: this.s }); return true; }
-    const tough = P === 'tough', feet = P === 'feet', n = this.rule === 'snack' ? min(LOOT, this.snacks) : 0; p.safe = feet ? 2.4 : 1.9; this.slow = tough || feet ? .3 : .8; this.v *= tough ? .6 : .35; if (!tough) this.combo = 0; this.star = max(0, this.star - (tough ? 2 : 6)); if (num(x)) p.vx = sgn(p.x - x || 1) * 6; this.snacks -= n; this.lost += n; this.e('hit', { k: how, by: r.i, x: p.x, qx: r.x, s: this.s, z: this.place(this.s), n: 0, lost: n }); this.post('struck', { by: r.g, how }); return true;
+    const p = this.p, M = this.M; if (this.dead || p.safe > 0 || M.ghost || M.fly || M.smash || this.high) return false; if (this.on.shield > 0) { this.on.shield = 0; p.safe = 1.1; this.e('pop', { x: p.x, k: how }); return true; } if (this.sk > 0 && this.skK === 'lives') { p.safe = .45; this.boost = max(this.boost, .7); this.e('nine', { x: p.x, s: this.s }); return true; } if (this.t < this.calm) return false;
+    /* a friend comes from behind, where nobody can see it: that costs less than a wall */ const n = this.rule === 'snack' ? min(LOOT, this.snacks) : 0; this.calm = this.t + 4; this.dent(1); if (num(x)) p.vx = sgn(p.x - x || 1) * 6; this.snacks -= n; this.lost += n; this.e('hit', { k: how, by: r.i, x: p.x, qx: r.x, s: this.s, z: this.place(this.s), n: 0, lost: n }); this.post('struck', { by: r.g, how }); return true;
   };
   /* I bring somebody out of step (by = or another one from afar does it to a computer runner). A friend is only asked: that phone decides */
   const t0 = P0.trip; P0.trip = function (r, how, x, k, by) {
@@ -86,13 +86,13 @@
   };
   /* ---- the lane of the computer runners: the same one, but it reaches from the last to the first of them, and nothing that a player does to the time changes it. Its s = where the middle one of the players is: they stay near it */
   P0.lane2 = function (dt) {
-    const L = this.foes.filter(r => (!r.pup || r.own) && !r.out); if (!L.length) return; let B = this.BL; if (!B) { B = this.BL = new Flat(Object.assign({}, this.o0, { foes: [], perk: '', skill: '' })); B.broken = this.broken; for (const q of B.L) if (B.broken.has(q.no)) q.gone = 1; } let a = 1e9, b = -1e9; for (const r of L) { a = min(a, r.s); b = max(b, r.s); }
+    const L = this.foes.filter(r => (!r.pup || r.own) && !r.out); if (!L.length) return; let B = this.BL; if (!B) { B = this.BL = new Flat(Object.assign({}, this.o0, { foes: [], kind: '', perk: '', skill: '' })); B.broken = this.broken; for (const q of B.L) if (B.broken.has(q.no)) q.gone = 1; } let a = 1e9, b = -1e9; for (const r of L) { a = min(a, r.s); b = max(b, r.s); }
     B.t = B.c = this.t; B.rate = 1; const H = this.foes.filter(r => !r.bot && !r.out && !r.fin); if (!this.dead) H.push(this); const m = (H.length ? H : L).sort((x, y) => y.s - x.s)[((H.length || L.length) - 1) >> 1]; B.s = m.s; B.base = this.pace(m.s); B.v = H.length ? m.v : B.base; if (this.rule === 'snack' && this.t > F.TIME) B.v = B.base * max(.12, exp((F.TIME - this.t) * 1.6));
     let w = 0; for (const q of B.L) { if (q.vy) { if (!q.far && L.some(r => q.s - r.s < 13)) q.far = 1; if (q.far) q.s += q.vy * dt; } if (q.k === 'drop' && q.t0 === undefined && L.some(r => q.s - r.s < q.from)) q.t0 = B.c; if (q.gone || q.s + max(q.hl, q.k === 'arm' ? q.hw : 0) < a - 4.5) continue; B.L[w++] = q; } B.L.length = w; while (B.at < b + 34) B.row();
   };
   /* when the phone that keeps the room is silent for a while (somebody rings, the line is bad), all news stay away. Then this phone lets the others run on by itself, rather a bit too slowly, so that they need not go back when the news come in again; only the runner of that phone stands still, as it really does */
   const o0 = P0.others; P0.others = function (dt) {
-    if (this.net) { const hush = !this.auth && this.t - this.heard > 1.6; for (const r of this.foes) { const own = hush && r.pup && r.seat ? 1 : 0; if (own && !r.own) Object.assign(r, { wait: 0, tx: r.x, mire: 1, smash: 0, fly: 0, size: 1 }); if (own && this.t - this.heard < 12) r.mire = min(r.mire, .86); r.own = own; } this.lane2(dt); } o0.call(this, dt);
+    if (this.net) { const hush = !this.auth && this.t - this.heard > 1.6; for (const r of this.foes) { const own = hush && r.pup && r.seat ? 1 : 0; if (own && !r.own) Object.assign(r, { wait: 0, tx: r.x, mire: 1, smash: 0, fly: 0, size: F.WIDE(r.kind) }); if (own && this.t - this.heard < 12) r.mire = min(r.mire, .86); r.own = own; } this.lane2(dt); } o0.call(this, dt);
   };
   /* ---- time. All phones have the same clock; when this one was asleep, it goes on where the others are. The computer's runners have run on meanwhile */
   P0.skip = function (t) { const d = t - this.t; if (!(d > 0)) return; this.t = this.heard = t; this.c += d; while (this.outAt <= t) this.outAt += this.round; for (const r of this.foes) if (!r.pup && !r.out && !r.fin) r.s += this.pace(r.s) * .85 * d; };
@@ -108,7 +108,7 @@
   /* once for every step after my own runner is through */
   P0.rest = function (dt) { this.t += dt; this.c += dt; if (this.rule === 'snack') this.left = max(0, F.TIME - this.t); this.others(dt); this.judge(); this.through(); };
   /* ---- somebody has gone: the computer goes on with that runner */
-  P0.adopt = function (r) { if (!r || r === this || !r.pup) return false; for (const k of FL) if (k !== 'hurt') r[k] = 0; Object.assign(r, { pup: 0, own: 0, bot: 1, net: null, size: 1, smash: 0, fly: 0, h: 0, wait: 0, mire: 1, tx: r.x, safe: 1, sent: r.fin ? 1 : 0 }); return true; };
+  P0.adopt = function (r) { if (!r || r === this || !r.pup) return false; for (const k of FL) if (k !== 'hurt') r[k] = 0; Object.assign(r, { pup: 0, own: 0, bot: 1, net: null, size: F.WIDE(r.kind), smash: 0, fly: 0, h: 0, wait: 0, mire: 1, tx: r.x, safe: 1, sent: r.fin ? 1 : 0 }); return true; };
   P0.adoptAll = function () { this.auth = 1; while (this.outAt <= this.t + 1) this.outAt += this.round; for (const r of this.foes) this.adopt(r); };
   /* ---- places. Who has the same as another one: the smaller number at the start is in front, on every phone */
   const r0 = P0.rank; P0.rank = function () {

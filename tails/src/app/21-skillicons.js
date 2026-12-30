@@ -7,6 +7,7 @@
   TT.paceIcon = {
     gear: S('<path d="M6 40v-6M15 40V28M24 40V21M33 40V14M42 40V7" stroke-width="6"/>'), drift: S('<path d="M8 44c0-16 4-24 14-28 7-3 13-3 18-3M33 5l8 8-8 8"/><path d="M19 44c0-6 1-10 4-13M30 44c0-3 0-5 2-8" stroke-dasharray="1 6.500"/>'), hill: S('<path d="M3 39c8 0 10-22 19-22 8 0 9 14 23 22z" fill="currentColor"/><path d="M31 8l5 9M36 17l6-7" stroke-width="3"/>'),
     gate: S('<path d="M7 43V21a17 17 0 0 1 34 0v22" stroke-width="5"/><path d="M24 25l4-6M17 33a8 8 0 1 1 14 0"/>'), over: S('<path d="M7 40V12M1 18l6-7 6 7M24 40V8M17 15l7-8 7 8M41 40V12M35 18l6-7 6 7"/>'), deck: S('<path d="M3 40h10l9-18h23"/><path d="M26 22v20M41 22v20" stroke-width="5"/><path d="M29 13l7-7 7 7M36 6v9" stroke-width="3.200"/>'), zip: S(`<path d="M3 8l42 14"/><path d="M24 15v9M15 24h18l-3 15H18z"/><circle ${F} cx="24" cy="15" r="4"/><path d="M15 30h17" stroke-width="2.600"/>`), raft: S('<path d="M8 24h32M8 31h32M13 20v15M24 20v15M35 20v15" stroke-width="4.600"/><path d="M24 17V5l9 6-9 4" stroke-width="3"/><path d="M3 43c4-4 7-4 10 0s7 4 11 0 7-4 11 0 7 4 10 0" stroke-width="3"/>'),
+    catch: S('<path d="M5 14h11M3 24h16M5 34h11"/><path d="M27 9l14 15-14 15" stroke-width="5.600"/>'),
     last: S('<path d="M10 45V5h28v22H10"/><path d="M10 5h7v7h-7zM24 5h7v7h-7zM17 12h7v8h-7zM31 12h7v8h-7zM10 20h7v7h-7zM24 20h7v7h-7z" fill="currentColor" stroke="none"/>'),
   };
   TT.hapIcon = k => ({ wind: 'cloud', treats: 'snack_croc', strays: 'pumpkin', moon: 'spring', gifts: 'box', rush: 'chili', flip: 'rocket', rain: 'cloud', golden: 'goldbox' })[k];

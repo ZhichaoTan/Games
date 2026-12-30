@@ -97,7 +97,7 @@
     }
     /* 3, 2, 1 on the beat, at the start and after a pause */
     counting() {
-      const b = (this.t - (this.hold > -1e8 ? this.hold : 0)) / this.spb, fx = this.fx; if (b >= 0 || b < -90) { fx.count = -1; return; } const n = Math.floor(-b - 1e-6), first = this.hold < -1e8, k = first ? n > 3 ? 4 : n : n + 1; fx.count = first ? k : Math.min(3, k); fx.cb = first && n > 3 ? Math.min(.5, (-this.lead / this.spb - b) * -1) : 1 - (-b - n); if (!first && n > 2) { fx.count = -1; return; }
+      const b = (this.t - (this.hold > -1e8 ? this.hold : 0)) / this.spb, fx = this.fx; if (b > -1e-5 || b < -90) { fx.count = -1; return; } const n = Math.floor(-b - 1e-6), first = this.hold < -1e8, k = first ? n > 3 ? 4 : n : n + 1; fx.count = first ? k : Math.min(3, k); fx.cb = first && n > 3 ? Math.min(.5, (-this.lead / this.spb - b) * -1) : 1 - (-b - n); if (!first && n > 2) { fx.count = -1; return; }
       if (n !== this.tick) { this.tick = n; if (first ? n < 4 : true) P.sfx(first && n === 0 ? 'go' : 'count', { vol: .8 }); }
     }
     loop(now) { if (this.gone) return; if (!this.manual && P.opt('eco') && now - this.ln < 12.5) { this.raf = requestAnimationFrame(n => this.loop(n)); return; } /* saving power: a screen with 120 pictures a second gets 60 */ const dt = Math.min(.1, Math.max(0, (now - (this.ln || now)) / 1000)); this.ln = now; if (!this.manual) this.raf = requestAnimationFrame(n => this.loop(n)); else return; try { this.frame(dt); this.fails = 0; } catch (e) { console.error(e); if (++this.fails > 90) this.leave({ quit: true, error: String(e) }); } }

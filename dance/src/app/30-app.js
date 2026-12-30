@@ -68,7 +68,9 @@
   };
   /* before the first song of a mode: the lesson on the stage if there is one, else three drawn steps. force: asked for by hand */
   App.howto = async (mode, force) => { const L = DN.Lesson; if (!force && St.s.seen['h' + mode]) return; if (L && L[force ? 'open' : 'first'] && (!L.has || safe(() => L.has(mode)))) { const d = App.data; try { await L[force ? 'open' : 'first'](mode); St.s.seen['h' + mode] = 1; St.save(); if (force && !App.el && !App.playing) App.go(App.cur, Object.assign({}, d, { back: 1 })); return; } catch (e) { console.error(e); } } return App.steps(mode); };
-  App.steps = mode => new Promise(ok => { const el = UI.sheet({ cls: 'how', title: T('m_' + mode), body: h('ol.steps', T('h_' + mode).map((t, i) => h('li', h('span.shot', { html: DN.Pics.step(mode, i) }), h('p', h('b.n', String(i + 1)), t)))), foot: UI.btn('check', T('hgo'), () => { St.s.seen['h' + mode] = 1; St.save(); UI.shut(el); }, { cls: 'hot' }), onshut: () => ok() }); });
+  /* in a room friends are waiting: only the drawn steps, once. The lesson comes when that mode is danced alone */
+  App.brief = mode => { const k = St.s.seen, L = DN.Lesson; return k['r' + mode] || k['h' + mode] || L && L.knows && safe(() => L.knows(mode)) ? Promise.resolve() : App.steps(mode, 'r'); };
+  App.steps = (mode, k) => new Promise(ok => { const el = UI.sheet({ cls: 'how', title: T('m_' + mode), body: h('ol.steps', T('h_' + mode).map((t, i) => h('li', h('span.shot', { html: DN.Pics.step(mode, i) }), h('p', h('b.n', String(i + 1)), t)))), foot: UI.btn('check', T('hgo'), () => { St.s.seen[(k || 'h') + mode] = 1; St.save(); UI.shut(el); }, { cls: 'hot' }), onshut: () => ok() }); });
   /* a line of facts with slanted bars between; it breaks only between them */
   App.meta = (...a) => h('p.meta', a.filter(Boolean).map(t => h('span', t)));
   App.head = (title, right) => h('header.hd', UI.ib('back', T('back'), App.back, { snd: '' }), h('h1', title), right || null);

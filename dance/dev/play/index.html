@@ -11,7 +11,7 @@ window.READY = (async () => {
   let css = ''; for (const n of await list('css', '.css')) css += await (await fetch(root + 'src/css/' + n)).text() + '\n'; const st = document.createElement('style'); st.textContent = css.replace(/@@asset:([\w./-]+)@@/g, root + 'assets/$1'); document.head.append(st);
   const gl = Q.get('gl') === '1'; if (gl) await run(root + 'src/vendor/three.min.js');
   for (const n of await list('core', '.js')) await run(root + 'src/core/' + n); for (const n of await list('gfx', '.js')) if (gl || n.startsWith('00')) await run(root + 'src/gfx/' + n); DN.Files.base = root + 'assets/';
-  for (const n of await list('app', '.js')) if (!/^(99|7)/.test(n) && !(n.startsWith('05') && Q.get('real') !== '1')) await run(root + 'src/app/' + n); await run('standin.js'); await run('run.js');
+  for (const n of await list('app', '.js')) if (!/^(99|7)/.test(n) && (gl || !n.startsWith('39-photo')) && !(n.startsWith('05') && Q.get('real') !== '1')) await run(root + 'src/app/' + n); await run('standin.js'); await run('run.js');
 })();
 READY.catch(e => { console.error(e); document.title = 'ERR ' + e; });
 </script></body></html>

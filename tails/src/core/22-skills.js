@@ -6,7 +6,7 @@
   TT.SKILLS = { wallow: 4, gale: 3.2, lane: 2, lives: 5, moon: 3.2, fleece: 4.6, steam: 1.4, boo: 2, steal: 1.6, glide: 4, spikes: 5, rollup: 3, surf: 4.2, icepath: 4.2, leaps: 5, roar: 1.8, chomp: 4.5, shower: 2.6, hitch: 3.4, kick: 3.5, dodge: 3.5, herd: 4.5, wheel: 4, halo: 4.5, tailing: 4, fever: 5, storm: 3, mimic: 1, treasure: 1 };
   /* skills that every animal can learn on the adventure map, and the stars it takes */
   TT.SHARED = { halo: 8, tailing: 20, fever: 36, storm: 55, mimic: 78, treasure: 105 };
-  const FAST = { wallow: 1.33, gale: 1.42, lane: 1.42, lives: 1.06, glide: 1.28, spikes: 1.11, rollup: 1.27, surf: 1.35, icepath: 1.37, fleece: 1.09, boo: 1.34, steal: 1.45, roar: 1.38, steam: 1.1, chomp: 1.15, shower: 1.38, kick: 1.2, dodge: 1.23, herd: 1.2, wheel: 1.21, halo: 1.13, fever: 1.14, storm: 1.2, treasure: 1.25 };
+  const FAST = { wallow: 1.33, gale: 1.42, lane: 1.42, lives: 1.06, glide: 1.28, spikes: 1.11, rollup: 1.27, surf: 1.35, icepath: 1.37, fleece: 1.09, boo: 1.34, steal: 1.45, roar: 1.38, steam: 1.1, chomp: 1.15, shower: 1.38, kick: 1.2, dodge: 1.23, herd: 1.2, wheel: 1.21, halo: 1.08, fever: 1, storm: 1.34, treasure: 1.25 };
   const boost = (r, t, k) => { r.boost = max(r.boost, t); r.boostK = max(r.boostK, k); };
   Object.assign(P, {
     skill(r) {

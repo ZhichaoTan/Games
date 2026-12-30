@@ -36,7 +36,7 @@
     two(g, set, l, x, y, k, a) { const u = C((this.tt - Math.abs(l - 2) * .07) / .16, 0, 1); if (u < 1) { g.globalAlpha = a; A.put(g, set[this.was], x, y, k); } if (u > 0) { g.globalAlpha = a * u; A.put(g, set[this.th], x, y, k); } }
     /* ---- the picture ---- */
     draw(g) {
-      const G = this.G, S = A.S, L = G.L, t = G.t, N = this.N, st = this.st, r = L.r, la = this.la = (G.chart.pre || 1.6) / P.opt('speed'), hid = G.chart.mod && G.chart.mod.hidden, fever = G.judge.state.fever, pu = Math.exp(-(G.beat - Math.floor(G.beat)) * 5), help = G.lv < 2 && P.opt('keys');
+      const G = this.G, S = A.S, L = G.L, t = G.t, N = this.N, st = this.st, r = L.r, la = this.la = P.lead(G), hid = G.chart.mod && G.chart.mod.hidden, fever = G.judge.state.fever, pu = Math.exp(-(G.beat - Math.floor(G.beat)) * 5), help = G.lv < 2 && P.opt('keys');
       if (this.mile < .8) this.burst(g, S, L);
       G.fx.below(g, L, fever); this.two(g, S.rail, 2, L.cx, L.line, 1, 1);
       while (this.head < N.length && (N[this.head].end || N[this.head].at) < t - .6) this.head++; let z = this.head; while (z < N.length && N[z].at < t + la) z++;
@@ -45,6 +45,7 @@
       for (let l = 0; l < 5; l++) {
         const x = L.cx + (l - 2) * L.gap, a = this.on[l] ? 1 : C(1 - this.tapT[l] / .2, 0, 1), q = this.beam[l]; let held = this.on[l] > 0; if (!held) for (const v of this.ptr.values()) if (Math.abs(v - l) < .5) held = true;
         if (q < .36) { const k = q / .36; g.globalAlpha = (1 - k) * (1 - k) * (this.bj[l] === 'perfect' ? 1 : .55); g.globalCompositeOperation = 'lighter'; A.put(g, S.beam[this.th], x, L.line - S.beam[0].h * .5, 1); g.globalCompositeOperation = 'source-over'; }
+        if (S.strip && (a > 0 || held)) { g.globalAlpha = held ? .9 : a * .9; A.put(g, S.strip[this.th], x, L.line + S.strip[0].h / 2); }
         this.two(g, S.pt, l, x, L.line, (held ? .93 : 1) + .035 * pu, 1); if (a > 0 || held) { g.globalAlpha = held ? .9 : a * .9; A.put(g, S.ptOn[this.th], x, L.line, held ? .95 : 1); }
       }
       /* the end of a ribbon snaps, a pair hit together flashes between its points */
@@ -56,7 +57,7 @@
       for (let i = z - 1; i >= this.head; i--) {
         const n = N[i], q = st[i]; if (q === 1 || q === 3 || q === 4) continue; let p = (n.at - t) / la, a = Math.min(1, (1 - p) / .12), k = 1; const dir = n.dir || 0;
         if (q === 5) { const o = this.at(n.lane, 0), u = Math.min(1, this.pt[i] / .3); g.globalAlpha = 1; A.put(g, S.swipe[dir > 0 ? 1 : 0], o.x + dir * L.gap * .5, o.y, 1 + .04 * Math.sin(G.now * 30)); A.put(g, S.orbS[dir > 0 ? 1 : 0], o.x + dir * u * r * .5, o.y, 1.06); continue; }
-        if (p < 0) { a *= C(1 + p * la / .24, 0, 1); p = Math.max(p, -.12); } if (q === 2) { a *= .4; } if (hid) a *= C((p - .3) / .2, 0, 1); if (a <= 0) continue;
+        if (p < 0) { a *= C(1 + p * la / .24, 0, 1); p = Math.max(p, -.12); } if (q === 2) { a *= .4; } if (hid) a *= C((p * L.slow - .3) / .2, 0, 1); if (a <= 0) continue;
         const o = this.at(n.lane, p), x = o.x, y = p < 0 ? L.line - p * la * L.r * 4 : o.y, s = o.s * k; g.globalAlpha = a;
         if (dir) { A.put(g, S.swipe[dir > 0 ? 1 : 0], x + dir * L.gap * o.k * .5, y, o.k * (.9 + .1 * s)); A.put(g, S.orbS[dir > 0 ? 1 : 0], x, y, s); } else A.put(g, (n.end ? S.orbH : S.orb)[this.th], x, y, s);
       } g.globalAlpha = 1;

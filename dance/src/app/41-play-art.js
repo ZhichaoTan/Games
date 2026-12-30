@@ -84,7 +84,7 @@
 
   let sig = '', K = {};
   A.build = (L, dpr) => {
-    const s = [L.mode, dpr, L.W, L.H, L.touch, DN.lang, A.ready, L.r && L.r.toFixed(1), A.want(), A.hit()].join(); if (s === sig) return; sig = s; A.dpr = dpr; A.use(A.want()); const em = L.em, S = A.S = {};
+    const s = [L.mode, dpr, L.W, L.H, L.touch, DN.lang, A.ready, L.r && L.r.toFixed(1), L.gap && L.gap.toFixed(1), L.lw && L.lw.toFixed(1), L.nh && L.nh.toFixed(1), A.want(), A.hit()].join(); if (s === sig) return; sig = s; A.dpr = dpr; A.use(A.want()); const em = L.em, S = A.S = {};
     S.word = {}; for (const j of P.J) { const c = P.JC[j]; S.word[j] = label(DN.T('pl_' + j), em * (DN.lang === 'zh' ? 1 : .86), c[0], c[1], { glow: j === 'perfect' ? 'rgba(255,61,139,.7)' : j === 'great' ? 'rgba(37,224,255,.5)' : null }); }
     S.x = label('×', em * .84, '#ffe14a', '#ff3d8b'); S.pxn = A.digits(em * .92, '#fff3a8', '#ff5a9a');
     S.combo = A.digits(em * .82, '#ffffff', '#7fdcff'); S.comboF = A.digits(em * .82, '#fff3a0', '#ff4f8f', { glow: 'rgba(255,61,139,.5)' });
@@ -203,6 +203,8 @@
     /* the line: a dark band to read it on a bright stage, then the look's own line, keys below it on a computer */
     S.rail = TH.map((c, i) => spr(L.W, r * 7, (g, W, h) => { const q = g.createLinearGradient(0, -h / 2, 0, h / 2); q.addColorStop(0, 'rgba(8,6,26,0)'); q.addColorStop(.42, 'rgba(8,6,26,.5)'); q.addColorStop(.62, 'rgba(8,6,26,.5)'); q.addColorStop(1, 'rgba(8,6,26,0)'); g.fillStyle = q; g.fillRect(-W / 2, -h / 2, W, h); g.lineCap = 'butt'; K.rail(g, L, c, TL[i]);
       if (!L.touch) for (let k = 0; k < 5; k++) { const y = r * 1.95, w = k === 2 ? r * 1.9 : r * .92; g.save(); g.translate((k - 2) * G, y); poly(g, slab(w, r * .86), r * .16); g.fillStyle = 'rgba(12,10,30,.86)'; g.fill(); g.lineWidth = 1.8; g.strokeStyle = 'rgba(255,255,255,.75)'; g.stroke(); g.font = k === 2 && DN.lang === 'zh' ? '400 ' + r * .5 + 'px ' + A.font : '900 ' + r * (k === 2 ? .4 : .54) + 'px ' + A.num; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(k === 2 ? DN.T('pl_space') : 'DF JK'[k], 0, r * (k === 2 ? .17 : .2)); g.restore(); } }));
+    /* by touch the strip below a ring belongs to its key: it lights up under the finger */
+    if (L.touch) S.strip = TH.map((c, i) => spr(G, L.H - L.line, (g, w, h) => { const q = g.createLinearGradient(0, -h / 2, 0, h / 2); q.addColorStop(0, rgba(TL[i], .62)); q.addColorStop(.45, rgba(c, .34)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; for (const k of [1, .78]) { g.globalAlpha = k === 1 ? .45 : .75; g.beginPath(); g.moveTo(-r * .8 * k, -h / 2); g.lineTo(r * .8 * k, -h / 2); g.lineTo(w * .47 * k, h / 2); g.lineTo(-w * .47 * k, h / 2); g.fill(); } }));
     S.pt = all((r, c, l) => K.point(r, c, l, 0)); S.ptOn = all((r, c, l) => K.point(r, c, l, 1));
     /* notes: a bright ball; a ribbon starts with a white one; a swipe has an arrow */
     S.orb = TH.map((c, i) => K.orb(r, c, TL[i])); S.orbH = TH.map((c, i) => K.orb(r, c, TL[i], 'hold')); S.orbS = [0, 1].map(k => K.orb(r, '#8a4bff', '#e2d3ff', k));

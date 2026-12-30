@@ -29,7 +29,7 @@
       const show = (n, i) => { const k = (n.at - t) / pre; let a = C((1 - k) / .16, 0, 1); if (hid) a *= C((k - .25) / .25, 0, 1); return a * (i <= nx ? 1 : i === nx + 1 ? .8 : .5); };
       /* tracks of slides lie under everything */
       for (let i = z - 1; i >= this.head; i--) { const n = N[i], q = st[i]; if (!n.path || t > n.end + .12) continue; const ci = (n.g || 0) % 4, live = q === 3, a = show(n, i) * (t > n.end ? .4 : 1), run = C((t - n.at) / (n.end - n.at), 0, 1);
-        this.track(g, n); g.globalAlpha = a * .95; g.lineWidth = r * 1.86; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = r * 1.62; g.strokeStyle = A.mix(A.BC[ci], P.INK, .62); g.stroke();
+        this.track(g, n); g.globalAlpha = a * .95; g.lineWidth = r * 1.86; g.strokeStyle = A.edge; g.stroke(); g.lineWidth = r * 1.62; g.strokeStyle = A.mix(A.BC[ci], P.INK, .62); g.stroke();
         if (run > 0) { g.globalAlpha = a * (live ? .85 : .3); g.lineWidth = r * 1.5; g.strokeStyle = A.BC[ci]; g.beginPath(); g.moveTo(F.x + n.path[0][0] * F.w, F.y + n.path[0][1] * F.h); for (let u = 0; u < run; u += .06) { this.way(n, u, o); g.lineTo(o.x, o.y); } this.way(n, run, o); g.lineTo(o.x, o.y); g.stroke(); }
         const len = this.len(n), m = Math.max(1, Math.floor((len - r * 1.7) / (r * .72))); for (let j = 0; j < m; j++) { const u = (r * 1.15 + (len - r * 2.1) * (j + .5) / m) / len; if (u <= run) continue; this.way(n, u, o); g.globalAlpha = a * (.5 + .5 * Math.max(0, Math.cos((G.beat - j * .22) * 6.283))); this.turned(g, S.chev, o.x, o.y, o.a); }
         this.way(n, 1, o); g.globalAlpha = a; A.put(g, S.goal[ci], o.x, o.y, 1); }

@@ -24,7 +24,7 @@
       const G = this.G, L = G.L, n = e.i !== undefined ? this.N[e.i] : null;
       if (e.type === 'judge' && n) {
         const x = L.cx + (e.lane - 2) * L.gap, y = L.line, miss = e.j === 'miss'; if (e.bend) { if (!miss) this.tapT[e.lane] = 0; } else { this.st[e.i] = n.end && !e.long ? (miss ? 4 : 3) : miss ? 2 : 1; this.pt[e.i] = 0; }
-        if (miss) G.fx.glow(x, y, 'miss', L.r); else { this.beam[e.lane] = 0; this.bj[e.lane] = e.j; const d = 9 + this.th * 2, w = e.j === 'perfect' ? 10 : e.j === 'great' ? 6 : 3; G.fx.glow(x, y, e.j, L.r * 1.7); G.fx.ring(x, y, e.j, L.r * .8, L.r * (e.j === 'perfect' ? 2.3 : 1.7)); G.fx.burst(x, y - L.r * .4, w, L.r * 7, [d, d + 1, 17, 18], L.r / 26, L.r * 7); P.sfx('tap', { vol: .6, pan: (e.lane - 2) * .22 }); }
+        if (miss) G.fx.glow(x, y, 'miss', L.r); else { this.beam[e.lane] = 0; this.bj[e.lane] = e.j; G.fx.hit(x, y, e.j, L.r, 9 + this.th * 2); P.sfx('tap', { vol: .6, pan: (e.lane - 2) * .22 }); }
         G.fx.small(e.j, x, y - L.r * 2.05);
         const s = G.judge.state, th = s.fever ? 3 : e.combo >= 50 ? 2 : e.combo >= 20 ? 1 : 0; this.theme(th);
       } else if (e.type === 'fever') this.theme(e.on ? 3 : G.judge.state.combo >= 50 ? 2 : G.judge.state.combo >= 20 ? 1 : 0);
@@ -64,7 +64,7 @@
       const dt = la / 26; let k = 0; while (k + 1 < W.length && W[k + 1].at <= t0) k++;
       for (; k < W.length && W[k].at <= t1; k++) { const a = Math.max(t0, W[k].at), b = Math.min(t1, k + 1 < W.length ? W[k + 1].at : n.end); for (let T = a; T < b - 1e-4; T += dt) put(W[k].lane, T); put(W[k].lane, b); if (k + 1 < W.length && W[k + 1].at <= t1) X[c - 1].b = Math.sign(W[k + 1].lane - W[k].lane); }
       if (c < 1) return; const core = A.TH[this.th]; g.globalAlpha = hid ? .4 : dead ? .72 : 1;
-      g.fillStyle = dead ? '#3a3358' : A.mix(core, P.INK, .5); this.body(g, X, c, r * .13); g.fillStyle = dead ? '#8f88ad' : live ? '#ffffff' : A.TL[this.th]; this.body(g, X, c, 0); if (!dead && !live) { g.fillStyle = '#f4faff'; this.body(g, X, c, -r * .13); }
+      g.fillStyle = dead ? '#3a3358' : A.mix(core, P.INK, .5); this.body(g, X, c, r * .13); g.fillStyle = dead ? '#8f88ad' : live ? '#ffffff' : A.TL[this.th]; this.body(g, X, c, 0); if (!dead && !live) { g.fillStyle = A.heart; this.body(g, X, c, -r * .13); }
       g.lineJoin = 'round'; g.lineCap = 'butt'; g.strokeStyle = dead ? '#6f688f' : core; g.lineWidth = Math.max(2, r * .16); g.setLineDash([r * .5, r * .7]); g.lineDashOffset = this.G.now * r * (live ? 9 : 3); g.beginPath(); g.moveTo(X[0].x, X[0].y); for (let i = 1; i < c; i++) g.lineTo(X[i].x, X[i].y); g.stroke(); g.setLineDash([]);
       /* bends: which way to go */
       for (let i = 0; i + 1 < c; i++) if (X[i].b) { const a = X[i], b = X[i + 1], s = a.w / r, near = C(1 - (L.line - a.y) / (r * 5), 0, 1); if (!dead) { g.globalAlpha = 1; A.put(g, S.bend[a.b > 0 ? 1 : 0], (a.x + b.x) / 2, a.y, s * (1 + near * .22)); } }

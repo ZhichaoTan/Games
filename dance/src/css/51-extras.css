@@ -1,6 +1,6 @@
 /* Extra rules: what stands on the screen during a song, the sheet to choose them, the lines on the result */
 .xi { display: inline-grid; flex: none; width: 1em; height: 1em; } .xi svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.xp { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity .3s; } .xp.fin { opacity: 0; } .xrow, .xnews, .xside { position: absolute; }
+.xp { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity .3s; } .xp.fin { opacity: 0; } .xrow, .xnews, .xside { position: absolute; } .xrow, .xnews { transition: opacity .14s; } .cutin .xrow, .cutin .xnews { opacity: 0; }
 .xrow { display: flex; align-items: center; gap: 7px; min-height: 28px; } .xp:not(.up) .xrow { justify-content: center; } .xp.col .xrow { justify-content: flex-start; flex-wrap: wrap; gap: 5px 7px; } .xrow > * { position: relative; isolation: isolate; height: 28px; display: flex; align-items: center; gap: 5px; padding: 0 9px 0 7px; flex: none; color: #fff; font-size: 13px; }
 .xrow > *::before, .xq::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-10deg); border-radius: 6px; background: linear-gradient(180deg, rgba(52, 38, 120, .88), rgba(16, 11, 44, .88)); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .5), 0 0 0 3px rgba(12, 10, 30, .6); }
 .xrow .xi { font-size: 21px; } .xp .n { font-family: var(--fn); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }

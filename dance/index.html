@@ -73,8 +73,8 @@
 <style>
 /* Shared: fonts, colours, the page itself, the first picture, buttons, panels, sheets, notes.
    Colours and sizes to use everywhere (also by the play screen): the custom properties below. Everything slanted takes --sk. */
-@font-face { font-family: DNSpeed; src: url(assets/font-speed.woff2?v=838db201) format('woff2'); font-display: swap; }
-@font-face { font-family: DNNum; src: url(assets/font-num.woff2?v=b1cc70f6) format('woff2'); font-display: swap; font-weight: 900; }
+@font-face { font-family: DNSpeed; src: url(assets/font-speed.woff2?v=f9df53b0) format('woff2'); font-display: swap; }
+@font-face { font-family: DNNum; src: url(assets/font-num.woff2?v=f9b2ce0e) format('woff2'); font-display: swap; font-weight: 900; }
 :root {
   --ink: #0c0a1e; --ink2: #1a1440; --ink3: #2a2160; --pink: #ff3d8b; --cyan: #25e0ff; --lemon: #ffe14a; --violet: #8a6bff; --white: #fff; --soft: #c9c1ee; --dim: #a79fd2;
   --green: #58e08a; --orange: #ff9a3d; --missc: #8d84b5; --red: #ff3b3b;
@@ -531,7 +531,7 @@ html[lang^=zh] .ow-m { font-family: var(--fb); font-weight: 500; }
 .playr.up:not(.big) .pl-tags span { max-width: 68px; padding: 1px 6px 2px; }
 /* Extra rules: what stands on the screen during a song, the sheet to choose them, the lines on the result */
 .xi { display: inline-grid; flex: none; width: 1em; height: 1em; } .xi svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.xp { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity .3s; } .xp.fin { opacity: 0; } .xrow, .xnews, .xside { position: absolute; }
+.xp { position: absolute; inset: 0; z-index: 2; pointer-events: none; transition: opacity .3s; } .xp.fin { opacity: 0; } .xrow, .xnews, .xside { position: absolute; } .xrow, .xnews { transition: opacity .14s; } .cutin .xrow, .cutin .xnews { opacity: 0; }
 .xrow { display: flex; align-items: center; gap: 7px; min-height: 28px; } .xp:not(.up) .xrow { justify-content: center; } .xp.col .xrow { justify-content: flex-start; flex-wrap: wrap; gap: 5px 7px; } .xrow > * { position: relative; isolation: isolate; height: 28px; display: flex; align-items: center; gap: 5px; padding: 0 9px 0 7px; flex: none; color: #fff; font-size: 13px; }
 .xrow > *::before, .xq::before { content: ''; position: absolute; inset: 0; z-index: -1; transform: skewX(-10deg); border-radius: 6px; background: linear-gradient(180deg, rgba(52, 38, 120, .88), rgba(16, 11, 44, .88)); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .5), 0 0 0 3px rgba(12, 10, 30, .6); }
 .xrow .xi { font-size: 21px; } .xp .n { font-family: var(--fn); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
@@ -642,6 +642,6 @@ window.DNLOGO = /*LOGO>*/{"zh":"<svg viewBox=\"0 0 520 150\" aria-hidden=\"true\
   window.BOOTERR = function () { var s = q('.say'), b = d.getElementById('boot'); if (!b) return; s.textContent = z ? '网络断了一下，点这里再试' : 'The connection dropped. Tap to try again'; b.className = 'bad'; b.onclick = function () { location.reload(); }; }; })();
 </script>
 <script src="src/vendor/three.min.js?v=69534542" onerror="BOOTERR()"></script>
-<script src="app.js?v=ce2ad269" onerror="BOOTERR()"></script>
+<script src="app.js?v=39f3607f" onerror="BOOTERR()"></script>
 </body>
 </html>

@@ -2,7 +2,7 @@
 const DN = require('./load.js'), assert = require('assert'), G = DN.Goals, SV = DN.SAVE.goals; let n = 0;
 const test = (name, f) => { try { f(); n++; console.log('ok   ' + name); } catch (e) { console.log('FAIL ' + name + '\n     ' + (e.stack || e).split('\n').slice(0, 5).join('\n     ')); process.exitCode = 1; } };
 let S, now; const start = (o, at) => { S = Object.assign({ coins: 0, plays: 0, best: {}, stars: {}, own: {}, look: {} }, o); S.goals = SV.clean(S.goals); now = new Date(at || '2026-12-29T18:00:00'); G.hold = ''; G.S = () => S; G.now = () => now; G.pay = n => { S.coins += n; }; };
-const song = i => DN.SONGS[i || 0], res = o => Object.assign({ score: 400000, acc: .92, best: 40, px: 6, full: false, all: false, grade: 'S', total: 100, judged: 100, lv: 0, wrong: 0, fevers: 2, finPerfect: 1, counts: { perfect: 60, great: 30, good: 8, bad: 1, miss: 1 }, dead: false, song: 'heat' }, o);
+const song = i => i ? DN.SONGS[i] : DN.SONGS.find(q => q.id === 'heat'), res = o => Object.assign({ score: 400000, acc: .92, best: 40, px: 6, full: false, all: false, grade: 'S', total: 100, judged: 100, lv: 0, wrong: 0, fevers: 2, finPerfect: 1, counts: { perfect: 60, great: 30, good: 8, bad: 1, miss: 1 }, dead: false, song: 'heat' }, o);
 const run = (o, cfg, cast) => G.ran(res(o), Object.assign({ song: song(), mode: 'fall', lv: 0 }, cfg), cast || [{ me: true }]);
 
 test('a day: the same for everybody, never the same twice running, everything comes round', () => {

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const T = DN.T, C = DN.clamp, MAX = 600; let D = [], mode = '', skip = true, el = null, asked = true;
-  DN.words({ zh: { tn_late: '这首你多半点晚了约 {0} 毫秒', tn_early: '这首你多半点早了约 {0} 毫秒', tn_go: '帮我调准', tn_ok: '调好了，下一首就准了', tn_undo: '还原', tn_back: '还原了' }, en: { tn_late: 'Your taps ran about {0} ms late', tn_early: 'Your taps ran about {0} ms early', tn_go: 'Adjust', tn_ok: 'Done. The next song will fit', tn_undo: 'Undo', tn_back: 'Changed back' } });
+  DN.words({ zh: { tn_late: '这首你大约点晚了 {0} 毫秒', tn_early: '这首你大约点早了 {0} 毫秒', tn_go: '帮我调准', tn_ok: '调好了，下一首就准了', tn_undo: '还原', tn_back: '还原了' }, en: { tn_late: 'Your taps ran about {0} ms late', tn_early: 'Your taps ran about {0} ms early', tn_go: 'Adjust', tn_ok: 'Done. The next song will fit', tn_undo: 'Undo', tn_back: 'Changed back' } });
   DN.on('playstart', G => { D = []; el = null; asked = false; mode = G.mode; skip = !!(G.o && G.o.lesson) || !!G.auto; });
   /* "start over" begins the list again: the first note comes back */
   DN.on('playev', e => { if (skip || !e || e.type !== 'judge') return; if (e.i === 0 && !e.long && !e.bend) D.length = 0; if (e.j !== 'miss' && !e.long && !e.bend && D.length < MAX) D.push(e.delta); });

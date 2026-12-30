@@ -67,3 +67,4 @@
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) { .bmst { height: 176px; } }
 @media (min-aspect-ratio: 1/1) and (max-width: 760px) { .alq { font-size: 0; } .alb .shead h2 { font-size: 21px; } }
 .als { overflow: hidden; } @media (min-aspect-ratio: 1/1) { .nsg { max-width: 100%; } .nsb b { white-space: normal; } } @media (min-aspect-ratio: 1/1) and (max-height: 480px) { .alh .brg small { font-size: 11px; } }
+@media (min-aspect-ratio: 1/1) and (max-height: 345px) { .glv .lvh .lvsg { width: 68px; height: 68px; } .glv .lvb { gap: 2px 18px; } .alh h2 { overflow: visible; } }

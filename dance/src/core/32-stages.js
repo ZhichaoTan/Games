@@ -104,7 +104,8 @@
   DN.SAVE = DN.SAVE || {}; DN.SAVE.lost = { fresh: () => ({}), clean: v => { const o = {}; if (v && typeof v === 'object') for (const s of DN.STAGES) if (Number.isInteger(v[s.id]) && v[s.id] > 0) o[s.id] = Math.min(9, v[s.id]); return o; } };
   DN.ease = n => Math.min(1.2, .3 * Math.max(0, (n || 0) - 1)); DN.foeSkill = (s, f) => { const L = DN.Store && DN.Store.s && DN.Store.s.lost; return Math.max(0, f.skill - (s.mate || !L ? 0 : DN.ease(L[s.id]))); };
   DN.on('playdone', d => { const s = d && d.cfg && d.cfg.stage, L = DN.Store && DN.Store.s && DN.Store.s.lost; if (!s || !s.foe || s.mate || !L || !d.res) return; if (DN.goalMet(s.goals[0], d.res)) delete L[s.id]; else L[s.id] = Math.min(9, (L[s.id] || 0) + 1); });
-  DN.stageNo = s => { const c = DN.CHAPTERS[s.ch]; return c.tag ? DN.name(c.tag) + '-' + (s.n + 1) : s.id; };   // what the player reads
+  DN.stageTitle = s => { const c = DN.CHAPTERS[s.ch]; return c.tag ? DN.name(c.name) + ' ' + DN.T('stageN', s.n + 1) : DN.T('stageN', s.id); };   // the same in words
+DN.stageNo = s => { const c = DN.CHAPTERS[s.ch]; return c.tag ? DN.name(c.tag) + '-' + (s.n + 1) : s.id; };   // what the player reads
   DN.starSum = stars => { let n = 0; for (const s of DN.STAGES) n += stars[s.id] || 0; return n; };
   DN.stageOpen = (stage, stars) => DN.starSum(stars) >= DN.CHAPTERS[stage.ch].need && (stage.n === 0 || (stars[DN.STAGES[stage.i - 1].id] || 0) > 0 || stage.n > 1 && (stars[DN.STAGES[stage.i - 2].id] || 0) > 0);
 

@@ -6,7 +6,7 @@
   const P = DN.Play, X = DN.Extras, T = DN.T, UI = DN.UI, App = DN.App, h = (...a) => UI.h(...a), C = DN.clamp, safe = f => { try { return f(); } catch (e) { console.error(e); } };
   DN.words({ zh: {
     ex_t: '花样', ex_k_play: '玩法', ex_k_notes: '音符', ex_rand: '随机来一个', ex_off: '全部关掉', ex_foes: '{0} 位对手', ex_with: '1 位搭档', ex_no: '人数不合适', ex_use: '使用{0}', ex_key: 'G', ex_wait: '跳得好就有道具', ex_skip: '看结果',
-    ex_d_shield: '失误不断连', ex_d_double: '分数翻倍', ex_d_sure: '踩中就算完美', ex_d_magnet: '漏掉的也算踩中', ex_d_hot: '马上全场沸腾', ex_d_fog: '遮住对手的音符', ex_d_steal: '拿走对手一点分', ex_d_slip: '对手最好也只算“很棒”',
+    ex_d_shield: '失误不断连', ex_d_double: '分数翻倍', ex_d_sure: '踩中就算完美', ex_d_magnet: '漏掉的也算踩中', ex_d_hot: '马上全场沸腾', ex_d_fog: '遮住对手的音符', ex_d_steal: '拿走对手一点分', ex_d_slip: '对手踩得再准，也只算“很棒”',
     ex_m_block: '挡住了', ex_m_out: '{0} 先休息', ex_m_me: '先歇一下，接着跳也行', ex_m_lifeMe: '体力用完了，接着跳着玩', ex_m_end: '体力用完了', ex_m_last: '最后一名要离场了', ex_m_final: '决胜局', ex_m_left: '还剩 {0} 人',
     ex_coin: '花样', ex_r_team: ['我们队赢了', '对方队赢了'], ex_r_gold: '金音符 {0} / {1}', ex_r_life: '坚持到 {0}%', ex_r_lifeAll: '一直跳到了最后', ex_r_ko: '第 {0} 名', ex_r_koWin: '留到了最后', ex_r_koOut: '中途下场', ex_r_duo: '默契 {0}%', ex_r_word: ['心有灵犀', '很合拍', '越跳越顺', '刚刚热身'], ex_r_items: '用了 {0} 个道具', ex_talk: '说句话', ex_faces: '表情', ex_says: '短句'
   }, en: {

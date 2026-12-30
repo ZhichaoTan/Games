@@ -1,7 +1,7 @@
 /* numbers for every move and for whole songs: node check.js [moves|songs|all]
    slide: how far a planted foot moves (mm in a frame of 1/60 s) · floor: how deep a toe or heel goes under · spin: fastest joint (radians a second at 120 a minute) · jerk: hardest change of speed · seam: break where the loop closes · in: hand or elbow inside the trunk or head (mm) · off: hips away from the support while standing still */
 const fs = require('fs'), path = require('path'), DN = require('../../tests/load.js'); require('../../src/gfx/20-performer.js'); const { Rig, Q } = DN, NS = Rig.N, FT = Rig.FT;
-{ const b = fs.readFileSync(path.join(__dirname, '../../assets/moves.bin')); DN.Moves.use(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }
+require('./tapes.js')(DN);
 const skel = DN.SKEL, J = (f, i) => [f.p[i * 3], f.p[i * 3 + 1], f.p[i * 3 + 2]], seg = (p, a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, t = DN.clamp(((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1] + (p[2] - a[2]) * d[2]) / (l || 1), 0, 1); return Math.hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t, p[2] - a[2] - d[2] * t); };
 const loc = (f, i, o) => { const r = Q.rot([], f.q.subarray(i * 4, i * 4 + 4), o), p = J(f, i); return [p[0] + r[0], p[1] + r[1], p[2] + r[2]]; };
 /* the trunk is wider than deep: measure in its own frame */

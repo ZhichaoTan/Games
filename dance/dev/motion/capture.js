@@ -1,11 +1,13 @@
-/* Bandai-Namco-Research-Motiondataset (CC BY-NC 4.0) -> assets/moves.bin.   node capture.js <folder with dataset-1_*.bvh files> [more folders]
+/* Bandai-Namco-Research-Motiondataset (CC BY-NC 4.0) -> assets/moves.bin, CMU Graphics Lab Motion Capture Database (free for all uses) -> assets/moves-b.bin.   node capture.js <folder with dataset-1_*.bvh and 94_*.bvh files> [more folders]
+   A file is only written when the takes for all of it are there.
    The pictures of the take are kept one to one (30 a second); here they become states of DN.Rig: turned to the front, floor levelled, feet that stand are locked and flat, knees and head tidied. See clips.js for what is taken. */
-const fs = require('fs'), path = require('path'), DN = require('../../tests/load.js'), bvh = require('./bandai.js'), { Rig, Q } = DN, NS = Rig.N, FT = Rig.FT, dirs = process.argv.slice(2), FPS = 30;
+const fs = require('fs'), path = require('path'), DN = require('../../tests/load.js'), bvh = require('./bandai.js'), cmu = require('./cmu.js'), { Rig, Q } = DN, NS = Rig.N, FT = Rig.FT, dirs = process.argv.slice(2), FPS = 30;
 const SPECS = require('./clips.js'), H = DN.SKEL.hipY, toeY = DN.SKEL.pos[17 * 3 + 1], files = {};
-const load = n => files[n] || (files[n] = bvh(DN, dirs.map(d => path.join(d, 'dataset-1_' + n + '_001.bvh')).find(f => fs.existsSync(f))));
+const where = sp => dirs.map(d => path.join(d, sp.beats ? sp.file + '.bvh' : 'dataset-1_' + sp.file + '_001.bvh')).find(f => fs.existsSync(f));
+const load = sp => { const n = sp.id + sp.file; return files[n] || (files[n] = sp.beats ? cmu(DN, where(sp), sp.beats.map(v => v / 100), sp.bpm) : bvh(DN, where(sp))); };
 const fwd = q => Q.rot([], q, [0, 0, 1]);
 function clip(sp, info) {
-  const B = load(sp.file), f0 = sp.f ? sp.f[0] : Math.round((sp.t0 + sp.from * 60 / sp.bpm) * FPS), f1 = sp.f ? Math.min(sp.f[1], B.n - 1) : Math.min(B.n - 1, Math.round((sp.t0 + sp.to * 60 / sp.bpm) * FPS)), N = f1 - f0 + 1, out = [];
+  const B = load(sp), t00 = sp.t0 || 0, f0 = sp.f ? sp.f[0] : Math.round((t00 + sp.from * 60 / sp.bpm) * FPS), f1 = sp.f ? Math.min(sp.f[1], B.n - 1) : Math.min(B.n - 1, Math.round((t00 + sp.to * 60 / sp.bpm) * FPS)), N = f1 - f0 + 1, out = [];
   /* how the feet are held while they stand: that is flat */
   const pit = [[], []], T = (sp.yaw || 0) * Math.PI / 180, Y = Q.axis([], 0, 1, 0, T), rot = p => Q.rot([], Y, p), fix = [[0, 0, 0, 1], [0, 0, 0, 1]];
   for (let i = 1; i < B.n - 1; i++) { const a = DN.fk(B.frame(i - 1)), p0 = [a.p.slice(48, 51), a.p.slice(60, 63)], b = DN.fk(B.frame(i + 1)); for (let s = 0; s < 2; s++) { const o = 48 + s * 12, v = Math.hypot(b.p[o] - p0[s][0], b.p[o + 1] - p0[s][1], b.p[o + 2] - p0[s][2]) * FPS / 2; if (v < .12) { const c = DN.fk(B.frame(i)), w = fwd(c.q.subarray((16 + s * 4) * 4, (16 + s * 4) * 4 + 4)); pit[s].push([-Math.asin(DN.clamp(w[1], -1, 1)), c.p[o + 1]]); } } }
@@ -39,10 +41,11 @@ function clip(sp, info) {
   const lk = sp.look === undefined ? .35 : sp.look, PP = DN.pose(); for (const S of out) { PP.q.set(S.subarray(3, 59)); const f = DN.fk(PP), nq = f.q.slice(16, 20), hq = f.q.slice(20, 24), fw = fwd(hq), yaw = Math.atan2(fw[0], fw[2]), pi = -Math.asin(DN.clamp(fw[1], -1, 1)), k = DN.smooth((2.2 - Math.abs(yaw)) / 1.2) * lk, turn = Q.mul([], Q.euler([], -Math.max(0, pi - .1) * .3 * k / .35, 0, 0), Q.axis([], 0, 1, 0, -yaw * k)), l = Q.mul([], Q.inv([], nq), Q.mul([], turn, hq)); for (let j = 0; j < 4; j++) S[23 + j] = l[j]; }
   for (const S of out) for (const o of [0, FT, FT + 12]) for (let k = 0; k < 3; k++) S[o + k] /= H;
   if (sp.f) { let x = 0, z = 0; for (const S of out) { x += S[0]; z += S[2]; } for (const S of out) for (const o of [0, FT, FT + 12]) { S[o] -= x / N; S[o + 2] -= z / N; } }
-  const s = new Float32Array(N * NS); out.forEach((S, i) => s.set(S, i * NS)); const R = sp.f ? FPS : FPS * 60 / sp.bpm; return { id: sp.id, R, o: sp.f ? 0 : sp.t0 * FPS - f0, N, s };
+  const s = new Float32Array(N * NS); out.forEach((S, i) => s.set(S, i * NS)); const R = sp.f ? FPS : FPS * 60 / sp.bpm; return { id: sp.id, R, o: sp.f ? 0 : t00 * FPS - f0, N, s };
 }
 module.exports = clip;
 if (require.main === module) {
-  const cl = SPECS.map(s => { const i = [], c = clip(s, i); console.log(c.id, c.N, 'pictures', i.join(' ')); return c; }), b = Rig.pack(cl); fs.writeFileSync(path.join(__dirname, '../../assets/moves.bin'), Buffer.from(b)); console.log(b.byteLength, 'bytes');
-  const back = Rig.unpack(b); let e = 0; for (const c of cl) for (let k = 0; k < c.s.length; k++) { const j = k % NS; if (j < 3 || j >= FT && ((j - FT) % 12 < 3)) e = Math.max(e, Math.abs(c.s[k] - back[c.id].s[k])); } console.log('largest place error', (e * H * 1000).toFixed(2), 'mm');
+  for (const [name, more] of [['moves.bin', 0], ['moves-b.bin', 1]]) { const L = SPECS.filter(s => !!s.more === !!more); if (!L.every(where)) { console.log(name + ': takes are missing, left as it is'); continue; }
+    const cl = L.map(s => { const i = [], c = clip(s, i); console.log(c.id, c.N, 'pictures', i.join(' ')); return c; }), b = Rig.pack(cl); fs.writeFileSync(path.join(__dirname, '../../assets/' + name), Buffer.from(b)); console.log(name, b.byteLength, 'bytes');
+    const back = Rig.unpack(b); let e = 0; for (const c of cl) for (let k = 0; k < c.s.length; k++) { const j = k % NS; if (j < 3 || j >= FT && ((j - FT) % 12 < 3)) e = Math.max(e, Math.abs(c.s[k] - back[c.id].s[k])); } console.log('largest place error', (e * H * 1000).toFixed(2), 'mm'); }
 }

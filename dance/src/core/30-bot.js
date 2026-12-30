@@ -3,11 +3,11 @@
 (function () {
   'use strict';
   const DN = globalThis.DN;
-  /* skill:        0     1     2     3     4     5   */
-  const SPREAD = [.098, .078, .058, .042, .030, .017],   // seconds, one standard deviation
-    MISS = [.13, .075, .038, .016, .005, .0006],          // chance to miss an easy note
-    SLIP = [.075, .045, .026, .013, .005, .0005],          // chance to type a wrong arrow
-    CAN = { classic: [1.9, 2.5, 3.3, 4.3, 5.6, 8], notes: [1.9, 2.8, 4, 5.6, 7.6, 11] };   // keys a second that still go well
+  /* skill:        0     1     2     3     4     5     measured against casual people with dev/balance/free.js: 0 loses to nearly everybody, 2 is a friend who plays now and then, 5 can be beaten on a very good day */
+  const SPREAD = [.098, .082, .067, .054, .043, .029],   // seconds, one standard deviation
+    MISS = [.13, .084, .052, .031, .017, .0035],           // chance to miss an easy note
+    SLIP = [.075, .05, .034, .023, .014, .004],          // chance to type a wrong arrow
+    CAN = { classic: [1.9, 2.4, 2.9, 3.5, 4.3, 6.2], notes: [1.9, 2.6, 3.4, 4.4, 5.6, 8.6] };   // keys a second that still go well
   const val = (a, s) => { const i = Math.min(4, Math.floor(s)); return a[i] + (a[i + 1] - a[i]) * (s - i); };
   DN.Bot = class {
     constructor(chart, skill, seed) {

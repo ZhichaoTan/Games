@@ -2,7 +2,9 @@
 (function () {
   'use strict';
   const { Rig, Q, clamp, smooth } = DN, NS = Rig.N, FT = Rig.FT, FN = 12, mv = () => DN.Moves;
-  DN.Motion = { load: () => DN.Motion._p || (DN.Motion._p = DN.Files.bin('moves.bin').then(b => { DN.Moves.use(b); return true; }).catch(e => { DN.Motion._p = null; throw e; })) };   // the captured dances; without them the others are danced
+  /* the captured dances; without them the others are danced. load: people standing about and the first tapes, for the first page; all: the rest too, before a song */
+  DN.Motion = { load: () => DN.Motion._p || (DN.Motion._p = DN.Files.bin('moves.bin').then(b => { DN.Moves.use(b); return true; }).catch(e => { DN.Motion._p = null; throw e; })),
+    all: () => DN.Motion._q || (DN.Motion._q = Promise.all([DN.Motion.load(), DN.Files.bin('moves-b.bin')]).then(([, b]) => { DN.Moves.use(b, true); return true; }).catch(() => { DN.Motion._q = null; return false; })) };
 
   const swapF = { blinkL: 'blinkR', blinkR: 'blinkL' };
   /* which way round every joint goes in a change, settled once, so that it cannot turn over on the way */
@@ -45,7 +47,7 @@
       this.choreo = choreo || null; const d = (DN.DANCERS || []).find(x => x.id === o.style) || {}; this.sex = o.sex || d.sex || 'f'; const r = DN.rng((o.style || '') + '/' + (o.seed === undefined ? 0 : o.seed)); this.r = r;
       this.st = { amp: .97 + r() * .07, late: r() * .03, head: (r() - .5) * .08, hip: this.sex === 'f' ? 1.15 + r() * .5 : -.1 + r() * .4, wide: this.sex === 'f' ? .92 + r() * .06 : 1.03 + r() * .07, bounce: .92 + r() * .2, ...(o.st || {}) };
       if (o.late !== undefined) this.st.late = o.late; this.skel = o.skel || d.skel || null; if (this.skel && !this.skel.off) this.skel = DN.skel(this.skel); this.tier = 1; this._t = 1; this._m = 'idle'; this._clock = r() * 20; this._mt = r() * 8; this._n = r.int(4); this.beat = 0;
-      if (!this.skel && o.style && DN.Dancer && DN.Dancer.load) Promise.resolve(DN.Dancer.load(o.style)).then(a => { if (a && a.h && a.h.bones) { const m = {}; for (const v of a.h.bones.slice(0, 22)) m[v[0]] = v.slice(2, 5); this.skel = DN.skel(m); } }).catch(() => {});       // legs of the right length
+      if (!this.skel && o.style && DN.Dancer && DN.Dancer.load) Promise.resolve(DN.Dancer.load(o.style, o.fit)).then(a => { if (a && a.h && a.h.bones) { const m = {}; for (const v of a.h.bones.slice(0, 22)) m[v[0]] = v.slice(2, 5); this.skel = DN.skel(m); } }).catch(() => {});       // legs of the right length
       this.S = new Float32Array(NS); this.A = new Float32Array(NS); this.B = new Float32Array(NS); this.C = new Float32Array(NS); this.old = null; this._from = null; this._face = {}; this.miss = null; this.pulse = null; this._pick(); if (choreo && choreo.list && choreo.list.length && mv().caps) this._plan();            // here, not in the first picture of the song
     }
     get now() { return this._m; }
@@ -127,5 +129,5 @@
       return P;
     }
   };
-  DN.Performer.load = DN.Motion.load;
+  DN.Performer.load = () => DN.Motion.load().then(() => DN.Motion.all());
 })();

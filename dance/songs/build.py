@@ -4,12 +4,12 @@ python3 dance/songs/build.py all | <id> ...   makes the sound too: assets/songs/
 python3 dance/songs/build.py check           melody against chords, on paper"""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import songs_a, songs_b
+import songs_a, songs_b, songs_c
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ALL = [songs_a.heat, songs_a.mart, songs_a.ball, songs_a.blink, songs_b.roof, songs_b.lamp, songs_b.cloud, songs_b.over]          # from easy to hard
+ALL = [songs_c.moon, songs_a.heat, songs_a.mart, songs_a.ball, songs_c.snow, songs_a.blink, songs_b.roof, songs_b.lamp, songs_c.coin, songs_b.cloud, songs_c.orbit, songs_b.over]          # from easy to hard
 HEAD = """/* The songs. Written by songs/build.py from the scores in songs/ : change them there. Everything is on a constant tempo; beat 0 is t = 0.
    grid: one character per 16th note. swing: every second 16th comes that much later (in 16ths): use DN.gridTime(song, i) for the time of a grid place.
-   root: the major key of the song in half steps above C (the noises of the game are played in it). */
+   root: the major key of the song in half steps above C (the noises of the game are played in it). up: [beat, half steps]: from there on the song is higher. lo: the midi note of the letter a in m. add: 1 = came later, the first seven chapters of the tour do without it. */
 (function (g) {
   'use strict';
   const DN = g.DN = g.DN || {};

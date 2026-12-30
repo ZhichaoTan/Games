@@ -7,8 +7,15 @@ for f in glob.glob(W + '/face-*.png'):
     n = A + 'ui-face-' + os.path.basename(f)[5:-4] + '.webp'; Image.open(f).convert('RGBA').resize((240, 288), Image.LANCZOS).save(n, quality=86, alpha_quality=90, method=6); print(os.path.basename(n), os.path.getsize(n) // 1024, 'KB')
 for f in glob.glob(W + '/scene-*.png'):
     m = Image.open(f).convert('RGB').resize((320, 200), Image.LANCZOS); n = A + 'ui-scene-' + os.path.basename(f)[6:-4] + '.webp'; m.save(n, quality=80, method=6); print(os.path.basename(n), os.path.getsize(n) // 1024, 'KB')
+def close(m):
+    # things of two pieces (ear rings, bands) move together: long empty rows and columns are taken out
+    for turn in (0, 1):
+        a = m.split()[3]; w, h = m.size; full = [a.crop((x, 0, x + 1, h)).getextrema()[1] > 30 for x in range(w)]; keep, gap = [], 0
+        for x in range(w): gap = 0 if full[x] else gap + 1; (gap <= w * .05) and keep.append(x)
+        q = Image.new('RGBA', (len(keep), h)); [q.paste(m.crop((x, 0, x + 1, h)), (i, 0)) for i, x in enumerate(keep)]; m = q.transpose(Image.TRANSPOSE)
+    return m
 for f in glob.glob(W + '/acc-*.png'):
-    m = Image.open(f).convert('RGBA'); b = m.split()[3].point(lambda v: 255 if v > 30 else 0).getbbox(); m = m.crop(b); k = 112 / max(m.size); m = m.resize((max(1, round(m.width * k)), max(1, round(m.height * k))), Image.LANCZOS); q = Image.new('RGBA', (120, 120)); q.paste(m, ((120 - m.width) // 2, (120 - m.height) // 2)); q.save(A + 'ui-acc-' + os.path.basename(f)[4:-4] + '.webp', quality=88, method=6)
+    m = Image.open(f).convert('RGBA'); b = m.split()[3].point(lambda v: 255 if v > 30 else 0).getbbox(); m = close(m.crop(b)); k = 112 / max(m.size); m = m.resize((max(1, round(m.width * k)), max(1, round(m.height * k))), Image.LANCZOS); q = Image.new('RGBA', (120, 120)); q.paste(m, ((120 - m.width) // 2, (120 - m.height) // 2)); q.save(A + 'ui-acc-' + os.path.basename(f)[4:-4] + '.webp', quality=88, method=6)
 if os.path.exists(W + '/og.png'): Image.open(W + '/og.png').convert('RGB').save(D + '/og.jpg', quality=88, optimize=True, progressive=True); print('og.jpg', os.path.getsize(D + '/og.jpg') // 1024, 'KB')
 if os.path.exists(W + '/icon.png'): Image.open(W + '/icon.png').convert('RGB').save(D + '/icon-180.png', optimize=True)
 def trace(f, eps=.9, N=300):

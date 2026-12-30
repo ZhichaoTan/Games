@@ -1,6 +1,7 @@
 """Score of a song: sections, chords with voice leading, melodies, rhythm patterns. No sound in here (that is synth.py), so the page data (grids) can be made in a second.
 Positions and lengths are in 16th notes. A melody is written 'e5/3 r/1 d5/4 | ...' (note/length, r = rest, every bar must add up to 16)."""
 import re
+from copy import copy
 from collections import defaultdict
 PC = {'c': 0, 'd': 2, 'e': 4, 'f': 5, 'g': 7, 'a': 9, 'b': 11}
 Q = {'': [0, 4, 7], 'm': [0, 3, 7], '5': [0, 7], '6': [0, 4, 7, 9], 'm6': [0, 3, 7, 9], '7': [0, 4, 7, 10], 'maj7': [0, 4, 7, 11], 'm7': [0, 3, 7, 10], '9': [0, 4, 7, 10, 14], 'maj9': [0, 4, 7, 11, 14],
@@ -59,7 +60,7 @@ class Song:
     def __init__(s, id, zh, en, szh, sen, bpm, col, scene, lv, swing=0, scale=('a', 'min')):
         s.id, s.name, s.style, s.bpm, s.col, s.scene, s.lv, s.swing = id, (zh, en), (szh, sen), bpm, col, scene, lv, swing
         s.secs, s.bars, s.ev, s.tr, s.main, s.autos, s.harmony = [], 0, defaultdict(list), {}, [], {}, []
-        s.root = PC[scale[0][0]] + (scale[0][1:] == '#') - (scale[0][1:] == 'b'); s.minor = 'min' in scale[1]; s.scale = [(s.root + i) % 12 for i in SC[scale[1]]]; s.end = 2.4
+        s.root = PC[scale[0][0]] + (scale[0][1:] == '#') - (scale[0][1:] == 'b'); s.minor = 'min' in scale[1]; s.scale = [(s.root + i) % 12 for i in SC[scale[1]]]; s.end = 2.4; s.tape = []; s.up = None; s.late = False
     def sec(s, kind, bars, e): b = s.bars; s.secs.append((b * 4, bars * 4, kind, e)); s.bars += bars; return b
     def t(s, name, patch, lvl, **kw): s.tr[name] = dict(patch=patch, lvl=lvl, **kw)
     def add(s, name, at, ln, midi, vel, **o): assert name in s.tr, name; s.ev[name].append([at, ln, midi, vel, o])
@@ -144,6 +145,15 @@ class Song:
             s.ev[n] = keep
         if names == '*': s.main = [m for m in s.main if not a <= m[0] < b]
     def auto(s, name, what, pts): s.autos.setdefault(name, {})[what] = [(b * 16, v) for b, v in pts]
+    def raise_(s, bar, k):
+        """everything from bar on is k half steps higher (call it last)"""
+        a = bar * 16; s.up = (bar * 4, k); s.main = [(x, l, m + (k if x >= a else 0)) for x, l, m in s.main]
+        for n, evs in s.ev.items():
+            if s.tr[n].get('bus') in ('drum', 'fx'): continue
+            for e in evs:
+                if e[0] >= a: e[2] += k
+        for i, (x, l, c) in enumerate(s.harmony):
+            if x >= a: d = copy(c); d.root = (c.root + k) % 12; d.bass = (c.bass + k) % 12; d.pcs = [(p + k) % 12 for p in c.pcs]; s.harmony[i] = (x, l, d)
     # ---- what the page needs
     def sec_t(s, st):
         i = int(st); f = st - i; d = lambda k: s.swing if k % 2 else 0
@@ -166,7 +176,8 @@ class Song:
     def js(s):
         g = s.grids(); assert s.bars % 4 == 0; q = lambda t: '{ zh: ' + repr(t[0]) + ', en: ' + (repr(t[1]) if "'" not in t[1] else '"' + t[1] + '"') + ' }'
         r = lambda x: ('%.4f' % x).rstrip('0').rstrip('.')
-        o = f"  {{ id: '{s.id}', name: {q(s.name)}, style: {q(s.style)}, bpm: {s.bpm}, beats: {s.bars * 4}, len: {r(s.bars * 240 / s.bpm + s.end)}, swing: {r(s.swing)}, root: {(s.root + (3 if s.minor else 0)) % 12}, file: 'songs/{s.id}.mp3', scene: '{s.scene}', col: {list(s.col)}, lv: {list(s.lv)},\n    secs: ["
+        ms = [m for a, l, m in s.main if a < s.bars * 16]; lo = f'lo: {min(ms)}, ' if max(ms) - min(ms) < 26 else ''
+        o = f"  {{ id: '{s.id}', name: {q(s.name)}, style: {q(s.style)}, bpm: {s.bpm}, beats: {s.bars * 4}, len: {r(s.bars * 240 / s.bpm + s.end)}, swing: {r(s.swing)}, root: {(s.root + (3 if s.minor else 0)) % 12}, {lo}{f'up: [{s.up[0]}, {s.up[1]}], ' if s.up else ''}{'add: 1, ' if s.late else ''}file: 'songs/{s.id}.mp3', scene: '{s.scene}', col: {list(s.col)}, lv: {list(s.lv)},\n    secs: ["
         o += ', '.join(f"{{ at: {a}, n: {n}, kind: '{k}', e: {r(e)} }}" for a, n, k, e in s.secs) + '],\n    grid: { ' + ',\n      '.join(f"{k}: '{v}'" for k, v in g.items()) + ' } }'
         return o
     # ---- checks on paper: does the melody rub against the chords
@@ -179,7 +190,7 @@ class Song:
                 if m % 12 in c.pcs: on += 1; continue
                 rub = [p for p in c.pcs if (m - p) % 12 == 1]                                   # half a step above a chord note
                 if rub and (l >= 3 or at % 8 == 0): bad.append(f'bar {x // 16 + 1}.{x % 16} note {m} over {c.name}, {l} long')
-        off = [m for a, l, m in s.main if m % 12 not in s.scale]
+        off = [m for a, l, m in s.main if (m - (s.up[1] if s.up and a >= s.up[0] * 4 else 0)) % 12 not in s.scale]
         return on / tot, bad, len(off)
     def rubs(s):
         """notes of two tracks that sound half a step apart although the chord does not hold both"""

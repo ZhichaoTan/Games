@@ -73,8 +73,14 @@
   /* ---- files */
   const TY = { i1: Int8Array, u1: Uint8Array, i2: Int16Array, u2: Uint16Array }, stock = {};
   const tex = (im, srgb) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = srgb ? 4 : 1; t.needsUpdate = true; return t; };
-  const load = id => stock[id] || (stock[id] = (async () => {
-    const [b, c, m] = await Promise.all([DN.Files.bin(`dancer-${id}.bin`), DN.Files.image(`dancer-${id}.webp`), DN.Files.image(`dancer-${id}-m.webp`)]);
+  /* fit: one of the dancer's other outfits (DN.DANCERS[…].fits), files dancer-<id>-<fit>.*; an unknown one is the usual one */
+  const fitOf = (id, fit) => { const d = DN.DANCERS.find(d => d.id === id); return fit && d && (d.fits || []).some(f => f.id === fit) ? id + '-' + fit : id; };
+  /* at most KEEP loaded figures: the ones asked for longest ago that nobody wears go (from the graphics card too; whoever still holds one can go on using it, three.js sends it again) */
+  const KEEP = 8, info = {}; let clock = 0;
+  const free = a => { a.geo.forEach(g => g.dispose()); a.map.dispose(); a.mask.dispose(); a.morph.dispose(); };
+  const trim = () => { const all = Object.keys(info); let n = all.length - KEEP; if (n > 0) for (const k of all.filter(k => info[k].a && !info[k].a.users && info[k].at !== clock).sort((a, b) => info[a].at - info[b].at)) { if (n-- <= 0) break; free(info[k].a); for (const e of ['.bin', '.webp', '-m.webp']) DN.Files.drop('dancer-' + k + e); delete info[k]; delete stock[k]; } };
+  const load = (id, fit) => { const key = fitOf(id, fit), I = info[key] || (info[key] = { a: null }); I.at = ++clock; return stock[key] || (stock[key] = (async () => {
+    const [b, c, m] = await Promise.all([DN.Files.bin(`dancer-${key}.bin`), DN.Files.image(`dancer-${key}.webp`), DN.Files.image(`dancer-${key}-m.webp`)]);
     const n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), arr = k => { const [t, o, c] = h.a[k]; return new TY[t](b, 4 + n + o, c); };
     const at = (k, s, z) => new THREE.BufferAttribute(arr(k), s, z), idx = new THREE.BufferAttribute(arr('idx'), 1), geo = [];
     const A = { position: at('pos', 4, false), pos4: null, nor4: at('nor', 4, true), uv: at('uv', 2, true), ji: at('ji', 4, false), jw: at('jw', 4, true) }; A.pos4 = A.position;
@@ -84,8 +90,8 @@
     const W = 256, rows = Math.max(1, Math.ceil(h.nm / W)), names = Object.keys(h.morph), M = new Float32Array(W * rows * names.length * 4), mi = arr('mi'), mv = arr('mv');
     names.forEach((k, r) => { const [o, c, s] = h.morph[k]; for (let i = o; i < o + c; i++) { const q = (r * rows * W + mi[i]) * 4; for (let a = 0; a < 3; a++) M[q + a] = mv[i * 3 + a] / 127 * s; } });
     const mt = new THREE.DataTexture(M, W, rows * names.length, THREE.RGBAFormat, THREE.FloatType); mt.needsUpdate = true;
-    return { id, h, geo, map: tex(c, true), mask: tex(m, false), morph: mt, rows, names, info: DN.DANCERS.find(d => d.id === id) || { parts: {} } };
-  })().catch(e => { delete stock[id]; throw e; }));
+    const a = { id, key, fit: key === id ? '' : fit, users: 0, h, geo, map: tex(c, true), mask: tex(m, false), morph: mt, rows, names, info: Object.assign({}, DN.DANCERS.find(d => d.id === id), { parts: DN.partsOf ? DN.partsOf(id, fit) : {} }) }; I.a = a; trim(); return a;
+  })().catch(e => { delete stock[key]; delete info[key]; throw e; })); };
 
   /* ---- colours: the shade of a colour is deeper and turned a little to violet */
   const col = c => new THREE.Color(c), LUM = c => c.r * .3 + c.g * .59 + c.b * .11;
@@ -94,7 +100,7 @@
   const STEP = 1 / 90;
   class Dancer {
     constructor(asset, look) {
-      const h = asset.h; this.asset = asset; this.id = asset.id; this.info = asset.info; this.height = h.top; this.group = new THREE.Group(); this.group.name = 'dancer ' + asset.id; this.head = new THREE.Vector3();
+      const h = asset.h; this.asset = asset; asset.users++; this.id = asset.id; this.info = asset.info; this.height = h.top; this.group = new THREE.Group(); this.group.name = 'dancer ' + asset.id; this.head = new THREE.Vector3();
       const B = h.bones, n = this.n = B.length, all = this.all = n + h.near.length + h.half.length; this.par = Int16Array.from(B, b => b[1]); this.rest = new Float32Array(n * 3); B.forEach((b, i) => this.rest.set(b.slice(2), i * 3));
       this.names = {}; B.forEach((b, i) => { this.names[b[0]] = i; }); this.q = new Float32Array(n * 4); for (let i = 0; i < n; i++) this.q[i * 4 + 3] = 1; this.Q = this.q.slice(); this.X = new Float32Array(n * 3); this.hip = [0, 0, 0]; this.hipH = this.rest[1];
       this.nearOf = new Int16Array(n).fill(-1); h.near.forEach((b, i) => { this.nearOf[b] = i; }); this.nq = new Float32Array(h.near.length * 4);
@@ -189,7 +195,7 @@
     /* world place of a bone, for sparks and trails */
     at(name, o = new THREE.Vector3()) { const b = this.names[name] * 3; return o.set(this.wx[b], this.wx[b + 1], this.wx[b + 2]); }
     wear() { return this; } place() {}      // things worn: 12-dancer-things.js
-    dispose() { this.group.removeFromParent(); this.btex.dispose(); for (const k in this.mats) this.mats[k].dispose(); this.wear([]); }
+    dispose() { if (this.gone) return; this.gone = true; const a = this.asset; if (!--a.users && (info[a.key] || {}).a !== a) free(a); trim(); this.group.removeFromParent(); this.btex.dispose(); for (const k in this.mats) this.mats[k].dispose(); this.wear([]); }
   }
   Dancer.load = load; Dancer.stock = stock; Dancer.HANDS = Object.keys(HANDS); Dancer.LIGHT = LIGHT; Dancer.rot = (q, i, x, y, z) => { rot(q, i, x, y, z); return V; }; DN.Dancer = Dancer; DN.DANCERS = DN.DANCERS || [];
 })();

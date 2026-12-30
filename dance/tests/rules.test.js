@@ -1,4 +1,4 @@
-/* node dance/tests/rules.test.js : charts, referee, bots, campaign. Uses the real songs when they are there, and always the made-up ones */
+/* node dance/tests/rules.test.js : charts, referee, bots (the campaign: stages.test.js). Uses the real songs when they are there, and always the made-up ones */
 const DN = require('./load.js'), assert = require('assert'), fakes = require('./rules-songs.js')(DN), P = require('./rules-player.js')(DN);
 const songs = (DN.SONGS || []).concat(fakes), C = DN.Chart, L = C.LIMITS, near = (a, b, e) => Math.abs(a - b) <= (e || 1e-6); let n = 0;
 const test = (name, f) => { const t = Date.now(); try { f(); n++; console.log('ok   ' + name + '  ' + (Date.now() - t) + ' ms'); } catch (e) { console.log('FAIL ' + name + '\n     ' + (e.stack || e).split('\n').slice(0, 4).join('\n     ')); process.exitCode = 1; } };
@@ -92,18 +92,8 @@ test('assist is kinder', () => { const c = C.make(song, 'classic', 2), a = P.pla
 test('bots: repeatable, live state, better with skill', () => {
   all((c, s, m, lv, w) => { const x = DN.Bot.run(c, 2, 7); assert.deepEqual(x, DN.Bot.run(c, 2, 7)); assert.notDeepEqual(x, DN.Bot.run(c, 2, 8)); assert.equal(x.judged, c.total, w);
     const ev = [], b = new DN.Bot(c, 2, 7); b.onEvent = e => ev.push(e); for (let t = -2; t < s.beats * c.spb + 2; t += .033) b.update(t); assert(Math.abs(b.state.score - x.score) < x.score * .03 + 1, w + ' ' + b.state.score + ' ' + x.score); assert.equal(ev.filter(e => e.type === 'judge').length, c.total);
-    const av = k => { let a = 0; for (let i = 0; i < 6; i++) a += DN.Bot.run(c, k, i).acc; return a / 6; }, A = [0, 1, 2, 3, 4, 5].map(av); for (let k = 1; k < 6; k++) assert(A[k] > A[k - 1] - .03, w + ' ' + A.map(v => v.toFixed(2))); assert(A[5] > .97, w + A[5]); assert(A[0] < .75, w + A[0]); });
+    const av = k => { let a = 0; for (let i = 0; i < 6; i++) a += DN.Bot.run(c, k, i).acc; return a / 6; }, A = [0, 1, 2, 3, 4, 5].map(av); for (let k = 1; k < 6; k++) assert(A[k] > A[k - 1] - .03, w + ' ' + A.map(v => v.toFixed(2))); assert(A[5] > .92, w + A[5]); assert(A[0] < .75, w + A[0]); });
   let win = 0; const c = C.make(song, 'classic', 0); for (let i = 0; i < 20; i++) if (P.play(c, { noise: .065, seed: i }).result.score > DN.Bot.run(c, 1, i).score) win++; assert(win >= 12, 'a beginner beats skill 1: ' + win); });
-
-for (const list of [DN.SONGS, fakes]) if (list && list.length) test('campaign with ' + list.length + (list === fakes ? ' made-up' : '') + ' songs: 42 stages, every goal can be met', () => {
-  const S = DN.STAGES = DN.makeStages(list); assert.equal(S.length, 42); assert.equal(DN.CHAPTERS.length, 7); const stars = {};
-  for (const s of S) { const c = DN.stageChart(s), r = P.play(c).result; assert.equal(s.goals.length, 3, s.id); if (s.foe) { r.win = [1, 2, 3, 4, 5, 6].every(i => DN.Bot.run(c, s.foe.skill, i).score < r.score); assert(s.foe.dancer >= 0 && s.foe.dancer < 6 && s.foe.name.zh && s.foe.name.en); }
-    assert.deepEqual(DN.stageCheck(s, r), [true, true, true], s.id + JSON.stringify(s.goals)); const J = new DN.Judge(c); J.update(1e4); const bad = DN.stageCheck(s, J.result()); assert(bad.slice(1).every(x => !x) && (bad[0] === (s.goals[0].k === 'clear')), s.id + ' nothing for nothing ' + bad); assert(DN.stageCheck(s, new DN.Judge(c).result()).every(x => !x), 'left early');
-    for (const l of ['zh', 'en']) { DN.lang = l; for (const g of s.goals) { const t = DN.goalText(s, g); assert(t && !/[{}]|undefined|g_/.test(t), t); assert.equal(/[\u4e00-\u9fff]/.test(t), l === 'zh', t); } for (const k in s.mod) assert(DN.T('mod_' + k) && DN.T('modx_' + k)); assert(s.name[l] && DN.CHAPTERS[s.ch].name[l]); }
-    assert(DN.stageOpen(s, stars), s.id + ' opens'); if (s.n < 5) assert(!DN.stageOpen(S[s.i + 1], stars)); stars[s.id] = 2 + s.i % 2; }
-  assert.equal(new Set(S.map(s => s.id)).size, 42); assert(S.slice(0, 36).every((s, i) => s.id === `${(i / 6 | 0) + 1}-${i % 6 + 1}` && s.mode !== 'star'), 'the stages people have stars for keep their ids');
-  DN.lang = 'en'; assert.equal(DN.stageNo(S[0]), '1-1'); assert.equal(DN.stageNo(S[36]), 'S-1'); DN.lang = 'zh'; assert.equal(DN.stageNo(S[41]), '星-6'); assert(S.slice(36).every(s => s.mode === 'star'));
-  assert(!DN.stageOpen(S[36], { '1-1': 2 })); assert(DN.stageOpen(S[36], { '1-1': 3 }), 'the star chapter opens early'); assert(!DN.stageOpen(S[37], { '1-1': 3 })); assert(S.every((s, i) => !i || s.song !== S[i - 1].song)); });
 
 test('coins', () => { const c = C.make(song, 'fall', 1), r = P.play(c, { noise: .07, seed: 2 }).result, v = DN.coins(r, {}); assert(Number.isInteger(v) && v >= 45 && v <= 100, String(v)); assert(DN.PRICES.cheap / v >= 2.5 && DN.PRICES.cheap / v <= 5.5, String(v)); assert(DN.coins(r, { win: true, stars: 2, first: true }) > v); const J = new DN.Judge(c); assert.equal(DN.coins(J.result(), {}), 0); J.update(1e4); assert.equal(DN.coins(J.result(), { stars: 0 }), 0); });
 

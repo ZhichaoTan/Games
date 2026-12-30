@@ -386,7 +386,7 @@ html[lang^=zh] .ow-m { font-family: var(--fb); font-weight: 500; }
 /* badges */
 .bgr { flex: 1; min-height: 0; width: 100%; max-width: 680px; max-height: 840px; margin: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 6px 4px; }
 .bt { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: transform .14s; } .bt:active { transform: scale(.94); } .bth { position: relative; flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; } .bth::before { content: ''; position: absolute; left: 50%; top: 50%; width: 130%; aspect-ratio: 1; transform: translate(-50%, -50%); background: radial-gradient(closest-side, color-mix(in srgb, var(--mc) 52%, transparent), transparent 78%); opacity: 0; } .bt.got .bth::before { opacity: 1; }
-.bt .mdl, .bmt .mdl { position: absolute; inset: 0; } .bt .mdl svg, .bmt .mdl svg { position: absolute; inset: 0; width: 100%; height: 100%; } .bt b { flex: none; max-width: 100%; font: 400 15px/1.1 var(--fd); color: var(--soft); text-shadow: 0 1px 5px #0a0620, 0 0 2px #0a0620; white-space: nowrap; } .bt.got b { color: #fff; } .btp { flex: none; width: 58%; max-width: 96px; height: 6px; } .btp .gb { height: 6px; background: rgba(9, 5, 28, .72); } .dim { opacity: .4; } .g0 svg { opacity: .95; }
+.bt .mdl, .bmt .mdl { position: absolute; inset: 0; } .bt .mdl svg, .bmt .mdl svg { position: absolute; inset: 0; width: 100%; height: 100%; } .bt b { flex: none; max-width: 100%; font: 400 15px/1.1 var(--fd); color: var(--soft); text-shadow: 0 1px 5px #0a0620, 0 0 2px #0a0620; white-space: nowrap; } .bt.got b { color: #fff; } html[lang=en] .bt b { letter-spacing: -.015em; } .btp { flex: none; width: 58%; max-width: 96px; height: 6px; } .btp .gb { height: 6px; background: rgba(9, 5, 28, .72); } .dim { opacity: .4; } .g0 svg { opacity: .95; }
 .swp { opacity: 0; } .als.on .mdl .swp, .bmt .swp { animation: swp 5.6s ease-in-out infinite; } .bt:nth-child(3n + 2) .swp { animation-delay: .22s !important; } .bt:nth-child(3n) .swp { animation-delay: .44s !important; } @keyframes swp { 0%, 56% { transform: translateX(-10px) skewX(-18deg); opacity: 0; } 60% { opacity: .8; } 76% { opacity: .8; } 82%, 100% { transform: translateX(170px) skewX(-18deg); opacity: 0; } }
 .bt.up .mdl { animation: bup .75s var(--pop); transform-origin: 50% 0; } @keyframes bup { 0% { transform: translateY(-46px) scale(1.7); opacity: 0; } 45% { transform: rotate(9deg); opacity: 1; } 68% { transform: rotate(-6deg); } 86% { transform: rotate(2.500deg); } }
 .brg { position: relative; min-height: 0; display: grid; place-items: center; align-content: center; } .bgr .brg { margin-bottom: 24px; } .brs { position: absolute; inset: 4%; display: grid; place-items: center; align-content: center; } .brs svg { position: absolute; inset: 0; width: 100%; height: 100%; } .brg .n { position: relative; font-size: 27px; line-height: 1; } .brg small { position: relative; font: 400 13px/1.2 var(--fd); color: var(--soft); } .brg.full .n, .brg.full small { color: var(--lemon); }
@@ -416,6 +416,8 @@ html[lang^=zh] .ow-m { font-family: var(--fb); font-weight: 500; }
 @media (min-aspect-ratio: 1/1) and (max-width: 760px) { .alq { font-size: 0; } .alb .shead h2 { font-size: 21px; } }
 .als { overflow: hidden; } @media (min-aspect-ratio: 1/1) { .nsg { max-width: 100%; } .nsb b { white-space: normal; } } @media (min-aspect-ratio: 1/1) and (max-height: 480px) { .alh .brg small { font-size: 11px; } }
 @media (min-aspect-ratio: 1/1) and (max-height: 345px) { .glv .lvh .lvsg { width: 68px; height: 68px; } .glv .lvb { gap: 2px 18px; } .alh h2 { overflow: visible; } }
+/* the smallest phones on their side */
+@media (min-aspect-ratio: 1/1) and (max-width: 760px) { .alb .shead h2 { flex: none; font-size: 21px; } .bt b { font-size: 13.500px; } }
 /* The photo booth (app/39-photo.js): the finder, one row of small buttons, one tray, the print on the table. Upright: the row lies under the finder; class phw (wide): it stands at the left; phlow: a low wide page. */
 .scr-photo { padding: 0; display: block; overflow: hidden; } .scr-photo::before, .scr-photo::after { display: none; } .scr-photo.in { animation: none; }
 .phprobe { position: absolute; visibility: hidden; padding: var(--st) var(--sr) var(--sb) var(--sl); }
@@ -642,6 +644,6 @@ window.DNLOGO = /*LOGO>*/{"zh":"<svg viewBox=\"0 0 520 150\" aria-hidden=\"true\
   window.BOOTERR = function () { var s = q('.say'), b = d.getElementById('boot'); if (!b) return; s.textContent = z ? '网络断了一下，点这里再试' : 'The connection dropped. Tap to try again'; b.className = 'bad'; b.onclick = function () { location.reload(); }; }; })();
 </script>
 <script src="src/vendor/three.min.js?v=69534542" onerror="BOOTERR()"></script>
-<script src="app.js?v=5631f599" onerror="BOOTERR()"></script>
+<script src="app.js?v=b939e6cb" onerror="BOOTERR()"></script>
 </body>
 </html>

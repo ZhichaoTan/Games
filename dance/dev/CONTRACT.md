@@ -6,18 +6,24 @@ Runs on phones (upright and sideways), tablets and computers. Chinese and Englis
 Plain scripts, no modules, no framework. Everything hangs on the global `DN` (see `src/core/00-base.js`: `DN.words`, `DN.T`, `DN.rng`, `DN.on/emit`). `build.py` joins `src/core/*.js`, `src/gfx/*.js`, `src/app/*.js` in name order into `app.js`. three.js r188 is the global `THREE` (`src/vendor/three.min.js`). Files in `assets/` are read with `DN.Files` (`src/gfx/00-files.js`).
 `src/core` must run in Node (no DOM, no THREE): `const DN = require('dance/tests/load.js')`.
 
-## Who owns which files (touch only your own)
+## Which part is in which files
 | part | files |
 |---|---|
-| base (coordinator) | core/00-base.js, gfx/00-files.js, build.py, tests/load.js, this file |
-| A dancers | gfx/10-*.js, assets/dancer-*, dev/dancer/ |
-| B motion | core/40-*.js (choreography, pure data and maths), gfx/20-*.js, assets/moves*.bin, dev/motion/ |
-| C music | songs/ (Python sources), core/10-songs.js (generated), app/05-audio.js, assets/songs/, dev/music/ |
-| D rules | core/20-*.js, core/25-*.js, core/30-*.js, tests/rules*.test.js |
-| E shell | src/index.html, css/00..49, app/00-*, 02-*, 10-*, 30..39 (screens), 99-main.js, assets/ui-*, assets/font*, src/fonts, dev/shell/ |
-| F stage | gfx/30-*.js .. gfx/60-*.js, assets/stage-*, dev/stage/ |
-| P play | app/40-*.js .. app/49-*.js, css/50-*.css, dev/play/ |
-| N online | app/70-*.js .. 79, css/70-*.css, dev/online/ |
+| base | core/00-base.js, gfx/00-files.js, build.py, tests/load.js, this file |
+| dancers and outfits | gfx/10 to 13, assets/dancer-*, assets/ui-fit-*, dev/dancer/ (`convert.py`, `fits.py`, `tailor.py`) |
+| motion | core/40 to 44 (bones, moves, choreography, poses for photos), gfx/20-performer.js, assets/moves*.bin, dev/motion/ |
+| songs and sounds | songs/ (Python sources), core/10-songs.js (generated), core/15-beat.js (beat of own songs), app/05-audio.js, assets/songs/, dev/music/ |
+| rules | core/20 to 26, core/30-bot.js, core/34-tune.js (steadily late or early?), tests/rules*.js, tests/star.test.js |
+| extra rules | core/27-extras.js, app/50-play-extras.js, css/51-extras.css, dev/extras/, tests/extras.test.js |
+| tour | core/32-stages.js, core/33-tour.js, tests/stages.test.js, tests/tour.test.js, dev/balance/ |
+| levels, tasks, badges | core/34-goals.js, app/39-goals.js, app/39-album*.js, css/39-album.css, tests/goals.test.js |
+| note skins, effects, things to wear | core/35-gear.js, gfx/12, gfx/13, app/41-play-skins.js, dev/gear/ |
+| page | src/index.html, css/10, 34, app/00 to 38 (screens), app/99-main.js, assets/ui-*, src/fonts, dev/shell/ |
+| photo booth and poster | core/44-poses.js, app/39-photo*.js, css/39-photo.css, dev/photo/ |
+| stage and camera | gfx/30 to 60, assets/stage-*, dev/stage/ |
+| playing | app/40 to 49, app/52-play-cut.js (entrance, bands, close-ups), app/53-tune.js, css/50-play.css, dev/play/ |
+| lessons | app/51-lesson.js, css/53-lesson.css, dev/play/lesson.js |
+| online | app/70 to 75, css/70-room.css, dev/online/ |
 
 ## Time
 `t` = seconds of song time as the player hears it; beat 0 is at `t = 0`. `beat = t * bpm / 60`. Tempo is constant in a song. Everything (charts, dance, lights) reads `DN.Audio.time()`; nothing counts picture frames. A lead-in means `t` starts below 0.
@@ -71,7 +77,9 @@ A pose `P = { q: Float32Array(22*4) (x,y,z,w local rotations), hip: [x,y,z] (off
 ## Hooks: how a new part joins in without touching the others
 - **Song:** `DN.Play.addons.push(G => ({ … }))` (see the head of `app/48-play.js`): `rules begin ev botEv other step under over size down move up key pause finish close leave`. `G` is the running game: `G.mode G.lv G.song G.cast G.me G.judge G.bots G.scores G.L` (places) `G.fx G.hud G.show G.beat G.spb G.t G.now G.online G.stage G.ex G.o` (options of start), `G.vfx(name, i, data)`, `G.clock()`, `G.live()`.
 - **Extra rules:** `cfg.ex = { id: 1, … }` in `DN.App.play(cfg)`, for a stage of the tour `stage.ex`; `DN.Extras.mods(ex)` turns the ones that change notes into `mods`; `G.ex` has all. Everything off = exactly the normal game. Songs with extras do not touch the normal records.
-- **Lessons:** `DN.App.perform(song, options of DN.Play.start)` with `chart, clock, silent, tail`.
+- **Lessons:** `DN.App.perform(song, options of DN.Play.start)` with `chart, clock, silent, tail`. `App.howto(mode)` plays the lesson before the first song of a mode; in a room friends are waiting, so there `App.brief(mode)` shows only the drawn steps. A dance is made for all `song.beats` before a song starts: keep them few (100000 beats froze the page for 20 seconds).
+- **Bands over the stage:** while a band of `52-play-cut.js` lies over a part of the display, the play root has the class `cutin`; what it would cover fades out there.
+- **Names of stages:** `DN.stageTitle(stage)`, never the bare id.
 - **Save:** a file in `src/core` sets `DN.SAVE = DN.SAVE || {}; DN.SAVE.name = { fresh() {…}, clean(v) {…} }`; the value is `DN.Store.s.name`, saved with `DN.Store.save()`. `clean` must turn anything into the right kind.
 - **Events:** `DN.on('playdone', ({ res, cfg, cast }) => …)` once after every finished song (also stages and rooms), before the result is shown; `'playev'` every event of the player; `'playstart'` (G), `'screen'` (name), `'coins'` (n).
 - **Outfits:** `DN.DANCERS[…].fits = [{ id, name, cost, parts }]`, `look.fit`, `DN.Dancer.load(id, fit)`, `DN.partsOf(id, fit)`.
@@ -88,6 +96,11 @@ Night city stage light, glossy, quick, slanted (panels skewed about -8 degrees; 
 
 ## Sizes to check (css px)
 390x664, 375x548, 390x844 upright; 667x331, 844x340 sideways; 820x1180 and 1180x820 tablet; 1440x900 computer.
+
+## Checks
+`SITE=http://localhost:<port> GL=/home/claude/work/gl node dance/dev/all.js [rules,pages,looks,rounds,long,own,online,hub,hands]` runs everything with one table at the end; `ONLY=part of a name` for one of them. The logs and pictures go to `/home/claude/work/log/all`. All parts together take longer than 10 minutes: run them one after the other.
+Classic charts and judging are what people know: compare them with the live version after touching `core/20` to `25`.
+After new words: `dev/makefont.py`, then `build.py`, `hub/build.py`.
 
 ## Working together
 - The machine has 4 cores and no graphics card. Run every script that opens Chromium with 3D through `/home/claude/work/gl node ...` (only two run at once). Chromium flags: `--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`; add `--autoplay-policy=no-user-gesture-required` for sound. `require('playwright')` works from any folder; do not install it. A web server for the repo root runs on `localhost:8080`; another copy of the repo: its own server, and `SITE=http://localhost:<port>` before the command.

@@ -19,7 +19,7 @@ const lab = window.lab = async A => {
 };
 (async () => {
   for (const d of ['core', 'gfx']) { const h = await (await fetch('../../src/' + d + '/')).text(), l = [...h.matchAll(/href="([^"]+\.js)"/g)].map(m => m[1]).sort(); for (const f of l) try { await add('../../src/' + d + '/' + f); } catch (e) { console.warn(f, e); } }
-  DN.Files.base = '../../assets/'; await add('standin.js'); if (DN.Motion && DN.Motion.load) try { await DN.Motion.load(); } catch (e) { console.warn(e); }
+  DN.Files.base = '../../assets/'; await add('standin.js'); if (DN.Motion && DN.Motion.load) try { await (DN.Motion.all || DN.Motion.load)(); } catch (e) { console.warn(e); }
   v = window.V = new DN.Show(document.getElementById('c')); if (!A.wait) await lab(A); window.ready = true;
   if (A.live) { let l = performance.now(); const f = n => { one(Math.min(.05, (n - l) / 1000), true); l = n; document.getElementById('s').textContent = JSON.stringify(v.stats()); requestAnimationFrame(f); }; requestAnimationFrame(f); }
 })().catch(e => { console.error(e); window.err = String(e && e.stack || e); window.ready = true; });

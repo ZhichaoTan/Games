@@ -52,7 +52,7 @@
       if (k === 'herd') { if (this.tick % 3 === 0) this.clear(r, r.s + 2, r.s + 9.5, 3, r.x, 1.9); }
       else if (k === 'kick') { if (this.tick % 2 === 0) this.kicks(r); }
       else if (k === 'fever') r.energy = min(C.SEG, r.energy + dt * .14);
-      else if (k === 'tailing' && r.tq >= 0) { const q = this.R[r.tq], d = q ? q.s - r.s : -1; if (!q || q.finish || q.out || d < 1.9 || d > 60 || r.sk < .1) { const got = d > 0 && d < 4; r.sk = 0; r.tq = -1; boost(r, got ? 1.2 : .8, got ? 1.46 : 1.3); this.push(r, .3); r.safe = max(r.safe, .5); if (got) this.e('sling', r); } else { r.boost = max(r.boost, .15); r.boostK = max(r.boostK, 1.45); } }
+      else if (k === 'tailing' && r.tq >= 0) { const q = this.R[r.tq], d = q ? q.s - r.s : -1; if (!q || q.finish || q.out || d < 1.9 || d > 60 || r.sk < .1) { const got = d > 0 && d < 4; r.sk = 0; r.tq = -1; boost(r, got ? 1.3 : .9, got ? 1.5 : 1.32); this.push(r, .3); r.safe = max(r.safe, .5); if (got) this.e('sling', r); } else { r.boost = max(r.boost, .15); r.boostK = max(r.boostK, 1.45); } }
     },
     /* skills that steer */
     lead3(r, st, dt) {
@@ -79,7 +79,7 @@
       else if (k === 'hitch') { const q = this.R[o.to]; r.hq = -1; if (q && o.ok) { if (me) { r.hq = q.id; r.hu = 0; r.hs = r.s; r.hx = r.x; r.hy = r.y; r.zip = 0; } else r.hv = q.id; if (!q.pup) { q.load = r.sk; this.e('hitched', q, { by: r.id }); } } else { r.hv = -1; r.sk = min(r.sk, 2.6); if (me) boost(r, 2.6, 1.32); } }
       else if (k === 'tailing') { r.tq = o.to; if (me && !(o.to >= 0)) { r.sk = min(r.sk, 2.8); boost(r, 2.8, 1.3); } }
       else if (k === 'fever') { if (me) { r.energy = max(r.energy, .5); if (this.gears && r.gear < 4) { r.gear = 4; r.gm = 0; this.e('gear', r, { n: 4, d: 1 }); } } }
-      else if (k === 'storm') near(.5, 90, q => { q.wet = max(q.wet, 3.8); q.wetT = t + 1; q.combo = 0; this.e('rained', q, { by: r.id }); });
+      else if (k === 'storm') { /* the own rain does not come back to the one who called it */ r.wetT = t + 6; if (me) r.wet = 0; near(.5, 90, q => { q.wet = max(q.wet, 4.6); q.wetT = t + 1; q.combo = 0; this.e('rained', q, { by: r.id }); }); }
       else if (k === 'treasure') { if (me) { if (r.item) { r.gold = 1; this.e('gold', r, { k: r.item }); } else { r.spinT = 0; r.item = this.items ? this.draw(r) : 'chili'; r.gold = 1; r.itemAt = t; this.e('item', r, { k: r.item, g: 1 }); } } }
     },
     /* others who come too close to a herd or to a kangaroo that kicks */

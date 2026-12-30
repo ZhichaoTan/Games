@@ -14,8 +14,8 @@
       pl_kclassic: 'Right hand types the arrows, left hand hits Space in the bright zone', pl_kfall: 'Press D F J K or the arrow keys', pl_kbubble: 'Hit each circle as its ring closes (mouse or Z / X)', pl_kstar: 'Press D F Space J K as a star lands; for an arrow also press the key beside it', pl_tstar: 'Tap a ring when a star lands in it; for an arrow, swipe that way', pl_tclassic: 'Right hand taps the arrows, left hand taps OK in the bright zone', pl_tclassicL: 'Left hand taps the arrows, right hand taps OK in the bright zone', pl_tfall: 'Tap the lane when a note reaches the line', pl_tbubble: 'Tap each circle as its ring closes',
       cal_t: 'Match the beat', cal_s: 'Listen to the click and tap along, at least 8 times', cal_bt: 'Bluetooth headphones delay the sound a little, so calibrate with them on.', cal_tap: 'Tap here in time', cal_n: '{0} more', cal_ok: 'Steady. Ready to save', cal_wide: 'A bit scattered. A few more taps will help', cal_ms: '{0} ms', cal_late: 'Sound is {0} ms late', cal_early: 'Sound is {0} ms early', cal_zero: 'No change needed', cal_again: 'Again', cal_save: 'Save', cal_x: 'Close', cal_fine: 'Fine tune' }
   });
-  /* options are in the save (DN.Store.s.opts): speed .5 to 3, buzz 0/1, keys 0/1 (show which keys to press), side 1/0 (classic by touch: arrows under the right or the left hand), eco 1/0 (the 3D picture 30 times a second; the notes keep their pace) */
-  const DEF = { speed: 1, buzz: 1, keys: 1, side: 1, eco: 0 };
+  /* options are in the save (DN.Store.s.opts): speed .5 to 3, buzz 0/1, keys 0/1 (show which keys to press), side 1/0 (classic by touch: arrows under the right or the left hand), eco 1/0 (the 3D picture 30 times a second; the notes keep their pace), size 0/1/2 (keys of the falling and the star mode by touch: small, normal, big) */
+  const DEF = { speed: 1, buzz: 1, keys: 1, side: 1, eco: 0, size: 1 };
   P.opt = k => { const s = DN.Store && DN.Store.s, o = s && s.opts; return o && o[k] !== undefined ? o[k] : DEF[k]; };
   P.J = ['perfect', 'great', 'good', 'bad', 'miss'];
   P.JC = { perfect: ['#ffe14a', '#ff3d8b'], great: ['#b8f8ff', '#25c4ff'], good: ['#c6ffd9', '#3fd873'], bad: ['#ffd7a3', '#ff8a2b'], miss: ['#c9c2e6', '#7d74a8'] };
@@ -25,11 +25,15 @@
   P.sfx = (n, o) => { try { if (DN.Audio && DN.Audio.sfx) DN.Audio.sfx(n, o); } catch (e) { } };
   P.el = (tag, cls, txt, up) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined && txt !== null) e.textContent = txt; if (up) up.appendChild(e); return e; };
 
+  /* seconds a note is on its way in the falling and the star mode: the chart's own time, the player's speed, and more time where the way is short (P.layout, L.slow) */
+  P.lead = G => (G.chart.pre || 1.6) * (G.L.slow || 1) / P.opt('speed');
   /* where everything sits, for each screen size. All numbers are css pixels. */
   P.layout = (W, H, sf, mode, touch, mods) => {
     const c = DN.clamp, up = H >= W * 1.02, big = Math.min(W, H) >= 600, L = { W, H, sf, up, big, touch, mode }, small = mods && mods.small ? .8 : 1;
     const l = sf.l, r = sf.r, t = sf.t, b = sf.b, iw = W - l - r;
     L.em = c(Math.min(W, H * 1.25) * .11, 38, 74);                       // height of the judgement word
+    /* flat: a phone on its side, held by two hands: little height, so the keys are as small as on an upright phone, their line lies deep, and L.slow gives the notes more time on the short way. kg, kr: the player's own size of keys, for their distance and for themselves */
+    const flat = L.flat = touch && !up && !big, k = touch ? P.opt('size') : 1, kg = [.9, 1, 1.12][k], kr = [.86, 1, 1.18][k], deep = H - Math.max(b + c(H * .15, 44, 62), c(H * .19, 58, 78)), slow = () => { L.slow = up ? 1 : c(Math.sqrt(380 / (L.line - L.top)), 1, 1.35); };
     if (mode === 'classic') {
       let bw, by, ks, barH = big ? 28 : up ? 24 : 21;
       if (touch) {
@@ -45,15 +49,16 @@
       L.word = { x: L.cx, y: L.row.y - ks / 2 - L.em * .88 }; L.combo = up ? { x: l + (big ? 24 : 14), y: L.word.y - L.em * 1.5, side: 1 } : { x: L.cx - Math.max(bw / 2, L.em * 3.4), y: L.word.y, side: 1 };
       L.ins = { top: t + (up ? 46 : 30), bottom: H - (L.row.y - ks / 2 - 6), left: 0, right: 0 };
     } else if (mode === 'fall') {
-      const w = !touch ? c(W * .4, 380, 540) : up ? Math.min(iw - 14, big ? 620 : 460) : Math.min(iw * .6, 640), ts = up ? .74 : .7;
-      const line = !touch ? H - b - Math.max(74, H * .13) : up ? H - b - c(H * .18, 96, 190) : H - b - c(H * .2, 60, 150), top = up ? H * .19 : H * .1;
-      L.cx = l + iw / 2; L.w = w; L.lw = w / 4; L.line = line; L.top = top; L.ts = ts; L.vy = (top - line * ts) / (1 - ts); L.nh = L.lw * (up && !big ? .42 : .36) * small; L.nw = L.lw * .94 * (small < 1 ? .86 : 1);
-      L.wk = .6; L.word = { x: L.cx, y: line - (line - top) * .5 }; L.combo = { x: L.cx, y: L.word.y - L.em * .82 };
-      L.ins = { top: t + (up ? 46 : 30), bottom: up ? H * .36 : H * .16, left: 0, right: 0 };
+      const w0 = !touch ? c(W * .4, 380, 540) : up ? Math.min(iw - 14, big ? 620 : 460) : flat ? c(iw * .54, 320, 460) : Math.min(iw * .56, 620), w = Math.min(iw - 14, w0 * kg), ts = up ? .74 : .7;
+      const line = !touch ? H - b - Math.max(74, H * .13) : up ? H - b - c(H * .18, 96, 190) : flat ? deep : H - b - c(H * .2, 60, 150), top = up ? H * .19 : H * .1;
+      L.cx = l + iw / 2; L.w = w; L.lw = w / 4; L.line = line; L.top = top; L.ts = ts; L.vy = (top - line * ts) / (1 - ts); L.nh = w0 / 4 * (up && !big ? .42 : .36) * small * kr; L.nw = L.lw * .94 * (small < 1 ? .86 : 1);
+      L.wk = .6; L.word = { x: L.cx, y: line - (line - top) * .5 }; L.combo = flat ? { x: W - r - 66, y: t + 34, side: 2 } : { x: L.cx, y: L.word.y - L.em * .82 };
+      L.ins = { top: t + (up ? 46 : 30), bottom: up ? H * .36 : H * .16, left: 0, right: 0 }; slow();
     } else if (mode === 'star') {
-      /* five points on a line in the lower part, the dancer stands behind it; sideways as wide as two hands need */
-      L.cx = l + iw / 2; L.gap = touch ? up ? Math.min((iw - 18) / 5, 132) : c(iw * .165, 72, 168) : c(Math.min(iw * .125, H * .19), 72, 172); L.r = Math.min(L.gap * (up ? .37 : .31), 46) * small;
-      L.line = touch ? up ? H - b - c(H * .2, 104, 230) : H - b - c(H * .24, 66, 210) : H - b - Math.max(112, H * .2); L.top = up ? t + Math.max(big ? 190 : 138, H * .22) : t + (H < 420 ? 58 : Math.max(84, H * .16));
+      /* five points on a line in the lower part, the dancer stands behind it. A finger may come down beside or below a ring as well (P.Star down) */
+      const gap = touch ? up ? Math.min((iw - 18) / 5, 132) : flat ? c(iw * .13, 70, 108) : c(iw * .135, 96, 150) : c(Math.min(iw * .125, H * .19), 72, 172), r0 = Math.min(gap * (up ? .37 : flat ? .29 : .31), 46);
+      L.cx = l + iw / 2; L.gap = touch ? Math.min(gap * kg, (iw - 18) / 5) : gap; L.r = Math.min(r0 * kr, L.gap * .435) * small;
+      L.line = touch ? up ? H - b - c(H * .2, 104, 230) : flat ? deep : H - b - c(H * .21, 66, 190) : H - b - Math.max(112, H * .2); L.top = up ? t + Math.max(big ? 190 : 138, H * .22) : t + (H < 420 ? 54 : Math.max(84, H * .16)); slow();
       L.word = { x: L.cx, y: L.line - (L.line - L.top) * .45 }; L.combo = up ? { x: l + (big ? 24 : 14), y: t + (big ? 176 : 128), side: 1 } : { x: W - r - (H < 420 ? 66 : 96), y: t + (H < 420 ? 34 : 52), side: 2 };
       L.ins = { top: t + (up ? 70 : 24), bottom: H - L.line + L.r * .4, left: 0, right: 0 };
     } else {

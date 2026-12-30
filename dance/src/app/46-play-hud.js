@@ -6,8 +6,8 @@
   const P = DN.Play, T = DN.T, A = P.Art, C = DN.clamp, h = (...a) => DN.UI.h(...a), fmt = n => { let s = String(Math.max(0, Math.round(n))), o = ''; while (s.length > 3) { o = ',' + s.slice(-3) + o; s = s.slice(0, -3); } return s + o; };
   P.fmt = fmt;
   DN.words({
-    zh: { pd_tap: '点一下就开始', pd_goals: '本关目标', pd_ex: '花样', pd_music: '音乐', pd_sfx: '音效', pd_speed: '流速', pd_slow: '慢一点', pd_quick: '快一点', pd_cam: '镜头', pd_cams: ['平稳', '动感'], pd_double: '得分翻倍', pd_last: '最后一段', pd_pass: '超过 {0}', pd_passed: '{0} 超过了你', pd_risk: '目标快丢了', pd_done: '目标达成', pd_heat: '气氛' },
-    en: { pd_tap: 'Tap to start', pd_goals: 'Goals', pd_ex: 'Extras', pd_music: 'Music', pd_sfx: 'Effects', pd_speed: 'Speed', pd_slow: 'Slower', pd_quick: 'Faster', pd_cam: 'Camera', pd_cams: ['Calm', 'Lively'], pd_double: 'Double points', pd_last: 'Last part', pd_pass: 'Passed {0}', pd_passed: '{0} is ahead', pd_risk: 'Goal at risk', pd_done: 'Goal reached', pd_heat: 'Heat' }
+    zh: { pd_tap: '点一下就开始', pd_goals: '本关目标', pd_ex: '花样', pd_music: '音乐', pd_sfx: '音效', pd_speed: '流速', pd_slow: '慢一点', pd_quick: '快一点', pd_size: '按键', pd_sizes: ['小', '标准', '大'], pd_cam: '镜头', pd_cams: ['平稳', '动感'], pd_double: '得分翻倍', pd_last: '最后一段', pd_pass: '超过 {0}', pd_passed: '{0} 超过了你', pd_risk: '目标快丢了', pd_done: '目标达成', pd_heat: '气氛' },
+    en: { pd_tap: 'Tap to start', pd_goals: 'Goals', pd_ex: 'Extras', pd_music: 'Music', pd_sfx: 'Effects', pd_speed: 'Speed', pd_slow: 'Slower', pd_quick: 'Faster', pd_size: 'Keys', pd_sizes: ['S', 'M', 'L'], pd_cam: 'Camera', pd_cams: ['Calm', 'Lively'], pd_double: 'Double points', pd_last: 'Last part', pd_pass: 'Passed {0}', pd_passed: '{0} is ahead', pd_risk: 'Goal at risk', pd_done: 'Goal reached', pd_heat: 'Heat' }
   });
   /* pictures of a dancer: 'card' whole figure, 'face' head; an outfit that has its own comes first */
   P.pic = (id, fit, kind) => { const V = DN.Files && DN.Files.ver || {}, any = Object.keys(V).length > 0, L = [fit && `dancer-${id}-${fit}-${kind}.webp`, `dancer-${id}-${kind}.webp`, `ui-face-${id}.webp`].filter(Boolean); if (!id || !DN.Files) return ''; const n = any ? L.find(x => V[x]) : `dancer-${id}-${kind}.webp`; return n ? DN.Files.url(n) : ''; };
@@ -24,6 +24,9 @@
       case 'clear': return { a: '', st: 'on' };
     } return { a: '', st: '' };
   };
+  /* two things to choose for the falling and the star mode, in the pause panel and in the settings: how fast the notes come, how big the keys are. f is called after a change */
+  P.setSpeed = f => { const St = DN.Store, o = St.s.opts, n = h('b.n', ''), show = () => { n.textContent = '×' + (o.speed || 1).toFixed(2).replace(/0$/, ''); }, by = d => { o.speed = C(Math.round(((o.speed || 1) + d) * 4) / 4, .5, 3); St.save(); show(); if (f) f(); }; show(); return h('div.k-stp', { role: 'group', 'aria-label': T('pd_speed') }, DN.UI.ib('minus', T('pd_slow'), () => by(-.25)), n, DN.UI.ib('plus', T('pd_quick'), () => by(.25))); };
+  P.setSize = f => { const St = DN.Store, o = St.s.opts; return DN.UI.seg(T('pd_sizes').map((t, i) => [i, t]), P.opt('size'), v => { o.size = v; St.save(); if (f) f(); }, T('pd_size')); };
   const CROWN = '<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 3.500l5 4L12 1l5 6.500 5-4-2.200 11.500H4.200z" fill="#ffe14a" stroke="#0c0a1e" stroke-width="2" stroke-linejoin="round"/></svg>';
   P.Hud = class {
     constructor(G, el) {
@@ -105,10 +108,10 @@
     setGoal(g, st, a) { if (a !== g.a) { g.a = a; g.e.lastChild.textContent = a; } if (st === g.st) return; const was = g.st; g.st = st; g.e.className = st; if (st === 'ok') { P.sfx('star', { vol: .55 }); DN.emit('playgoal', { G: this.G, q: g.q, st }); } else if (st === 'warn' && was !== 'no' && !g.w) { g.w = 1; DN.emit('playgoal', { G: this.G, q: g.q, st }); } }
     /* the song is over: what counted up to the end gets its stamp too */
     settle(r) { const x = Object.assign({ rank: this.order[0].i === this.G.me ? 1 : 2 }, r); this.gl.forEach((g, i) => setTimeout(() => { if (!this.G.gone) this.setGoal(g, DN.goalMet(g.q, x) ? 'ok' : 'no', g.a); }, 420 + i * 240)); }
-    /* the names keep inside the page. Hidden under score, list and goals; one that would lie under the combo (star and bubble) goes down to the head, or is hidden too */
+    /* the names keep inside the page. Hidden under score, list and goals; one that would lie under a combo at the side goes down to the head, or is hidden too */
     names() {
       const v = this.G.show, L = this.G.L, S = A.S, B = this.box; if (!B || !v || !v.tag || this.tag.length < 2) return; let c0 = 1e4, c1 = 0, c2 = 0, c3 = 0;
-      if ((L.mode === 'star' || L.mode === 'bubble') && L.combo && S && S.comboW) { const q = L.combo, d = S.combo, w = Math.max(d.adv * (this.G.fx.combo > 99 ? 3 : 2), S.comboW.w); c0 = q.side === 2 ? q.x - w : q.x; c1 = c0 + w; c2 = q.y - d.px * .5; c3 = q.y + d.px * .72 + S.comboW.h * .4; }
+      if (L.mode !== 'classic' && L.combo.side && S && S.comboW) { const q = L.combo, d = S.combo, w = Math.max(d.adv * (this.G.fx.combo > 99 ? 3 : 2), S.comboW.w); c0 = q.side === 2 ? q.x - w : q.x; c1 = c0 + w; c2 = q.y - d.px * .5; c3 = q.y + d.px * .72 + S.comboW.h * .4; }
       for (let i = 0; i < this.tag.length; i++) {
         const e = this.tag[i], p = v.tag(i), u = e._w / 2, m = Math.max(0, u - 26), x = p ? Math.round(C(p.x, u + 3, L.W - u - 3)) : 0, y0 = p ? Math.round(p.y) : 0; let y = y0, on = p && p.visible !== false && p.x > 10 && p.x < L.W - 10 && y > 16 ? 1 : 0, n = 0;
         for (let k = 0; on && k < B.length; k++) if (x > B[k][0] - m && x < B[k][1] + m && y < B[k][2]) on = 0;
@@ -123,7 +126,7 @@
       const G = this.G, W = DN.WORDS[DN.lang], St = DN.Store, o = St && St.s && St.s.opts, UI = DN.UI, row = (ic, t, x) => h('div.k-pr', h('span', h('i', { html: ic }), t), x), set = [];
       if (o) { const vol = (k, v) => { o[k] = v; if (DN.Audio && DN.Audio.vol) DN.Audio.vol(k, v); St.save(); };
         set.push(row(IC.music, T('pd_music'), UI.slide(o.music, 0, 1, .05, v => vol('music', v), T('pd_music'))), row(IC.sfx, T('pd_sfx'), UI.slide(o.sfx, 0, 1, .05, v => vol('sfx', v), T('pd_sfx'), () => P.sfx('perfect'))));
-        if (G.mode === 'fall' || G.mode === 'star') { const n = h('b.n', ''), show = () => { n.textContent = '×' + (o.speed || 1).toFixed(2).replace(/0$/, ''); }, by = d => { o.speed = C(Math.round(((o.speed || 1) + d) * 4) / 4, .5, 3); St.save(); show(); }; show(); set.push(row(IC.speed, T('pd_speed'), h('div.k-stp', UI.ib('minus', T('pd_slow'), () => by(-.25)), n, UI.ib('plus', T('pd_quick'), () => by(.25))))); }
+        if (G.mode === 'fall' || G.mode === 'star') { set.push(row(IC.speed, T('pd_speed'), P.setSpeed(() => { G.idle = 0; }))); if (G.touch) set.push(row(IC.size, T('pd_size'), P.setSize(() => G.size()))); }
         set.push(row(IC.cam, T('pd_cam'), UI.seg([[0, W.pd_cams[0]], [1, W.pd_cams[1]]], o.cam ? 1 : 0, v => { o.cam = v; if (G.show) G.show.calm = v ? 0 : 1; St.save(); }, T('pd_cam')))); }
       const btn = a => UI.btn(a[0], a[1], a[3], { cls: a[2] }), gl = this.gl.length ? h('ul.k-pg', this.gl.map(g => h('li' + (g.st ? '.' + g.st : ''), h('i', { html: UI.icon.star }), h('span', DN.goalText(G.stage, g.q)), h('em.n', g.a)))) : null;
       this.menu.replaceChildren(h('div.pl-card' + (gl ? '.gls' : ''), { role: 'dialog', 'aria-label': title }, h('header', h('h2', title), h('p', h('span', DN.name(G.song.name)), h('span', W['m_' + G.mode] || ''), h('span', W['l' + G.lv] || ''))), h('div.k-pa', gl, btn(acts[0]), h('div.k-pb', acts.slice(1).map(btn))), set.length ? h('div.k-ps', set) : null));
@@ -134,7 +137,7 @@
     keys(e) { const d = { ArrowDown: 1, ArrowUp: -1, Tab: e.shiftKey ? -1 : 1, ArrowRight: 1, ArrowLeft: -1 }[e.key], a = document.activeElement; if (!d || (a && a.type === 'range' && /Left|Right/.test(e.key))) return; const L = [...this.menu.querySelectorAll('button, input')]; e.preventDefault(); document.documentElement.classList.add('keys'); L[(Math.max(0, L.indexOf(a)) + (a && this.menu.contains(a) ? d : 0) + L.length) % L.length].focus({ preventScroll: false }); }
   };
   const big = q => q.px > 40, S24 = d => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-  const IC = { music: S24('<path d="M9 17.500V5.500l11-2.200v12"/><circle cx="6.300" cy="17.700" r="2.700" fill="currentColor"/><circle cx="17.300" cy="15.500" r="2.700" fill="currentColor"/>'), sfx: S24('<path d="M12 3l2.200 5.800L20 11l-5.800 2.200L12 19l-2.200-5.800L4 11l5.800-2.200z" fill="currentColor"/><path d="M19.500 17v4M17.500 19h4"/>'), speed: S24('<path d="M5 5l7 7-7 7M12.500 5l7 7-7 7"/>'), cam: S24('<path d="M3.500 7.500h9.800c.9 0 1.600.7 1.500 1.600l-.6 6.800c-.1.900-.8 1.600-1.700 1.600H3.700c-.9 0-1.600-.7-1.500-1.600z" fill="currentColor"/><path d="M15.500 11l5.800-3.200-.9 9.400-5.300-3"/>') };
+  const IC = { music: S24('<path d="M9 17.500V5.500l11-2.200v12"/><circle cx="6.300" cy="17.700" r="2.700" fill="currentColor"/><circle cx="17.300" cy="15.500" r="2.700" fill="currentColor"/>'), sfx: S24('<path d="M12 3l2.200 5.800L20 11l-5.800 2.200L12 19l-2.200-5.800L4 11l5.800-2.200z" fill="currentColor"/><path d="M19.500 17v4M17.500 19h4"/>'), speed: S24('<path d="M5 5l7 7-7 7M12.500 5l7 7-7 7"/>'), size: S24('<circle cx="6.800" cy="16.700" r="3.600" fill="currentColor"/><circle cx="15.600" cy="9.600" r="6.100"/>'), cam: S24('<path d="M3.500 7.500h9.800c.9 0 1.600.7 1.500 1.600l-.6 6.800c-.1.900-.8 1.600-1.700 1.600H3.700c-.9 0-1.600-.7-1.500-1.600z" fill="currentColor"/><path d="M15.500 11l5.800-3.200-.9 9.400-5.300-3"/>') };
   /* the drawn part of the page elements goes on top of the notes */
   P.addons = P.addons || []; P.addons.push(G => ({ over: g => G.hud.draw(g), botEv: (i, e) => { if (e.type === 'fever') G.hud.hot(i, e.on); }, other: (i, d) => { if (d.fever !== undefined) G.hud.hot(i, d.fever); }, finish: r => G.hud.settle(r) }));
 

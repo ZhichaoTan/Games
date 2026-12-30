@@ -1,4 +1,4 @@
-/* The touch areas of Classic, with the arrows under the right and under the left hand, at every size: node dance/dev/play/sides.js */
+/* The touch areas of Classic, with the arrows under the right and under the left hand, at every size; then the rings of Star and the lanes of Falling on phones held sideways, in all three sizes of keys: node dance/dev/play/sides.js */
 const { chromium } = require('playwright'); (async () => { const b = await chromium.launch(); let bad = 0;
   for (const [w, h] of [[390, 664], [375, 548], [320, 568], [667, 331], [844, 340], [820, 1180], [1180, 820]]) { const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.on('pageerror', e => { bad++; console.log('ERR', e.message); });
     await p.goto((process.env.SITE || 'http://localhost:8080') + '/dance/dev/play/?hold=1&mode=classic&lv=0&touch=1'); await p.waitForFunction('window.G');
@@ -7,4 +7,13 @@ const { chromium } = require('playwright'); (async () => { const b = await chrom
         t(o.x, o.y, 'ok', 'ok'); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) t(o.x + i * o.d * .49, o.y + j * o.d * .49, 'ok', 'edge of ok'); t(e + (side ? 3 : -3), o.y, 'ok', 'edge of the screen');
         [[-1, 0], [0, 1], [0, -1], [1, 0]].forEach(([i, j], d) => { for (const k of [.4, .7, .97]) t(a.x + i * h * k, a.y + j * h * k, d, 'arrow ' + d); }); M.press = pr;
         if (side ? !(o.x < a.x) : !(o.x > a.x)) got.push('wrong side'); if (Math.abs(o.x - a.x) < h + o.d / 2 + 4) got.push('too close'); for (const [x, r] of [[o.x, o.d / 2], [a.x, h]]) if (x - r < 0 || x + r > L.W) got.push('off the screen'); return got; }, side); bad += r.length; console.log(`${w}x${h} arrows ${side ? 'right' : 'left'}: ${r.join(', ') || 'ok'}`); }
-    await c.close(); } await b.close(); process.exit(bad ? 1 : 0); })();
+    await c.close(); }
+  /* sideways the rings are no larger than on an upright phone, stand apart, keep inside the screen, and a note is on its way for longer because the way is shorter */
+  { const c = await b.newContext({ viewport: { width: 844, height: 340 }, hasTouch: true, isMobile: true }), p = await c.newPage(); await p.goto((process.env.SITE || 'http://localhost:8080') + '/dance/dev/play/?hold=1&mode=star&lv=0&touch=1'); await p.waitForFunction('window.G');
+    const r = await p.evaluate(() => { const P = DN.Play, q = P.opt, out = []; let size = 1; P.opt = k => k === 'size' ? size : q(k); const lay = (w, h, l, b, m) => P.layout(w, h, { l, r: l, t: 0, b }, m, true), up = lay(390, 664, 0, 0, 'star');
+      for (const [w, h, l, b] of [[640, 300, 0, 0], [667, 331, 0, 0], [667, 375, 0, 0], [800, 330, 0, 0], [844, 340, 47, 21], [844, 390, 47, 21], [932, 380, 59, 21], [932, 430, 59, 21]]) for (const m of ['star', 'fall']) { const got = []; let last = 0;
+        for (size = 0; size < 3; size++) { const L = lay(w, h, l, b, m), no = (ok, t) => { if (!ok) got.push(['small', 'normal', 'large'][size] + ' keys: ' + t); }, half = m === 'star' ? L.gap * 2 + L.r : L.w / 2, low = L.line + (m === 'star' ? L.r : L.nh / 2), k = m === 'star' ? L.r : L.nh;
+          no(k > last, 'not larger than the size before'); last = k; no(L.cx - half >= l && L.cx + half <= w - l, 'off the screen'); no(low <= h - b - 6, 'too low'); no(L.slow > 1.1 && L.slow <= 1.35, 'the pace of the notes'); no(L.line - L.top >= h * .6, 'the way is too short');
+          if (m === 'star') { no(L.gap - L.r * 2 >= 20, 'rings too close'); if (size === 1) no(L.r <= up.r * 1.15 && L.gap <= up.gap * 1.45, 'larger than upright'); } }
+        out.push([`${w}x${h} ${m}`, got]); } P.opt = q; return out; }); for (const [n, got] of r) { bad += got.length; console.log(n + ' sideways: ' + (got.join('; ') || 'ok')); } await c.close(); }
+  await b.close(); process.exit(bad ? 1 : 0); })();

@@ -97,7 +97,8 @@
     put(s) { if (this.say === s) return; this.say = s; this.txt.textContent = s; const c = this.box.classList; c.remove('on', 'good'); if (s) { void this.box.offsetWidth; c.add('on'); } }
     mark(w) { const L = this.words.concat('fin'), k = L.indexOf(w); this.dots.childNodes.forEach((u, i) => { u.className = i < k ? 'on' : i === k ? 'now' : ''; }); this.dots.setAttribute('aria-label', T('ls_step', k + 1, L.length)); }
     /* ---- the picture ---- */
-    size(L) { if (L.mode === 'star' && !L.up) L.combo = { x: L.sf.l + 14, y: L.top + 26, side: 1 };   // the button to skip stands there
+    /* sideways the button to skip stands where the combo would be, and the words of the lesson where the stars come out */
+    size(L) { if (L.combo.side === 2) L.combo = { x: L.sf.l + 14, y: L.sf.t + (L.big ? 110 : 82), side: 1 }; if (L.mode === 'star' && L.flat) L.top += 14;
       this.box.style.left = Math.round(L.up || L.mode === 'fall' || L.mode === 'star' ? L.cx : L.mode === 'bubble' ? L.field.x + L.field.w / 2 : L.cx) + 'px'; if (this.acts && this.G.judge && this.say) { if (this.live) this.put(T('ls_fin')); else if (this.shown >= 0) this.sayFor(); } }
     art() { const L = this.G.L, d = this.G.dpr, k = [d, L.W, L.H, L.touch, P.Art.ready].join(); if (k !== this.ak && P.Art.ready !== false) { this.ak = k; const s = C(Math.min(L.W, L.H) * .2, 62, 112); P.Art.dpr = d; this.S = { hand: hand(s), s, ring: P.Art.spr(140, 140, g => { g.beginPath(); g.arc(0, 0, 58, 0, 7); g.lineWidth = 7; g.strokeStyle = '#fff'; g.stroke(); }), glow: P.Art.glow(60, '#ffe14a', .75), caps: {} }; } return this.S; }
     capOf(t, dir) { const S = this.S, k = t + dir; return S.caps[k] || (S.caps[k] = cap(C(S.s * .56, 44, 62), t, dir)); }

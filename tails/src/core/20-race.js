@@ -5,33 +5,35 @@
   const TT = g.TT, { clamp, lerp, damp } = TT, abs = Math.abs, sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max;
   /* the runners. st: small differences (1 = usual). perk = what each one is good at */
   TT.ANIMALS = {
-    pig: { zh: '小猪', en: 'Piglet', nzh: '松露', nen: 'Truffle', perk: 'mud', skill: 'wallow', st: { spd: 1.017, acc: .84, turn: .94, wt: 1.45, dash: 1 } },
-    shiba: { zh: '柴犬', en: 'Shiba', nzh: '栗子', nen: 'Chestnut', perk: 'dash', skill: 'gale', st: { spd: .996, acc: 1, turn: 1, wt: 1, dash: 1.22 } },
-    corgi: { zh: '柯基', en: 'Corgi', nzh: '吐司', nen: 'Toast', perk: 'start', skill: 'lane', st: { spd: 1.002, acc: 1.55, turn: 1, wt: .95, dash: .95 } },
-    cat: { zh: '小猫', en: 'Kitten', nzh: '橘子酱', nen: 'Marmalade', perk: 'feet', skill: 'lives', st: { spd: .992, acc: 1.25, turn: 1.14, wt: .75, dash: 1 } },
-    bunny: { zh: '兔子', en: 'Bunny', nzh: '棉花糖', nen: 'Marshmallow', perk: 'jump', skill: 'moon', st: { spd: .99, acc: 1.4, turn: 1.08, wt: .65, dash: .95 } },
-    lamb: { zh: '小羊', en: 'Lamb', nzh: '云朵', nen: 'Cloud', perk: 'wool', skill: 'fleece', st: { spd: .988, acc: 1.05, turn: 1, wt: .9, dash: 1 } },
-    capybara: { zh: '水豚', en: 'Capybara', nzh: '阿汤', nen: 'Mellow', perk: 'calm', skill: 'steam', st: { spd: .997, acc: .76, turn: .93, wt: 1.5, dash: 1 } },
-    redpanda: { zh: '小熊猫', en: 'Red panda', nzh: '枫糖', nen: 'Maple', perk: 'snack', skill: 'boo', st: { spd: .996, acc: 1.1, turn: 1.06, wt: .85, dash: 1 } },
-    fox: { zh: '小狐狸', en: 'Fox cub', nzh: '橙子', nen: 'Clementine', perk: 'luck', skill: 'steal', st: { spd: .99, acc: 1.2, turn: 1.08, wt: .8, dash: 1 } },
-    duckling: { zh: '小鸭子', en: 'Duckling', nzh: '蛋黄', nen: 'Yolk', perk: 'float', skill: 'glide', st: { spd: .993, acc: 1.45, turn: 1.12, wt: .55, dash: 1 } },
-    hedgehog: { zh: '刺猬', en: 'Hedgehog', nzh: '毛栗', nen: 'Bramble', perk: 'spike', skill: 'spikes', st: { spd: .986, acc: 1.1, turn: 1.04, wt: .7, dash: 1.1 } },
-    panda: { zh: '熊猫', en: 'Panda cub', nzh: '汤圆', nen: 'Dumpling', perk: 'tough', skill: 'rollup', st: { spd: 1.009, acc: .74, turn: .92, wt: 1.65, dash: 1 } },
-    otter: { zh: '水獭', en: 'Otter', nzh: '海带', nen: 'Kelp', perk: 'swim', skill: 'surf', st: { spd: 1.003, acc: 1.1, turn: 1.1, wt: .85, dash: 1 } },
-    penguin: { zh: '小企鹅', en: 'Penguin chick', nzh: '雪糕', nen: 'Sundae', perk: 'skate', skill: 'icepath', st: { spd: 1.01, acc: .95, turn: .97, wt: 1.1, dash: 1.12 } },
-    deer: { zh: '小鹿', en: 'Fawn', nzh: '肉桂', nen: 'Cinnamon', perk: 'air', skill: 'leaps', st: { spd: 1.005, acc: 1, turn: 1.02, wt: .85, dash: .95 } },
-    croc: { zh: '小鳄鱼', en: 'Baby croc', nzh: '豆豆', nen: 'Snappy', perk: 'tail', skill: 'chomp', st: { spd: .992, acc: .84, turn: .92, wt: 1.4, dash: 1.05 } },
-    tiger: { zh: '小老虎', en: 'Tiger cub', nzh: '年糕', nen: 'Mochi', perk: 'draft', skill: 'roar', st: { spd: 1.004, acc: .82, turn: .95, wt: 1.45, dash: 1.08 } },
-    elephant: { zh: '小象', en: 'Baby elephant', nzh: '花生', nen: 'Peanut', perk: 'heavy', skill: 'shower', st: { spd: 1.024, acc: .76, turn: .93, wt: 1.85, dash: .95 } },
-    koala: { zh: '考拉', en: 'Koala joey', nzh: '薄荷', nen: 'Minty', perk: 'grip', skill: 'hitch', st: { spd: .998, acc: .95, turn: 1.06, wt: .95, dash: 1 } },
-    kangaroo: { zh: '小袋鼠', en: 'Kangaroo joey', nzh: '可颂', nen: 'Croissant', perk: 'pouch', skill: 'kick', st: { spd: .999, acc: 1, turn: .95, wt: 1.2, dash: 1 } },
-    squirrel: { zh: '小松鼠', en: 'Squirrel', nzh: '榛子', nen: 'Hazel', perk: 'hoard', skill: 'dodge', st: { spd: .994, acc: 1.4, turn: 1.16, wt: .6, dash: .9 } },
-    calf: { zh: '小奶牛', en: 'Calf', nzh: '奶酪', nen: 'Cheddar', perk: 'milk', skill: 'herd', st: { spd: 1.005, acc: .76, turn: .93, wt: 1.6, dash: 1 } },
-    hamster: { zh: '小仓鼠', en: 'Hamster', nzh: '芝麻', nen: 'Sesame', perk: 'small', skill: 'wheel', st: { spd: .982, acc: 1.6, turn: 1.15, wt: .5, dash: 1.05 } },
+    pig: { zh: '小猪', en: 'Piglet', nzh: '松露', nen: 'Truffle', perk: 'mud', skill: 'wallow', st: { spd: 1.017, acc: .84, turn: .94, wt: 1.45, dash: 1, fl: .999 } },
+    shiba: { zh: '柴犬', en: 'Shiba', nzh: '栗子', nen: 'Chestnut', perk: 'dash', skill: 'gale', st: { spd: .996, acc: 1, turn: .95, wt: 1, dash: 1.22, fl: .991 } },
+    corgi: { zh: '柯基', en: 'Corgi', nzh: '吐司', nen: 'Toast', perk: 'start', skill: 'lane', st: { spd: 1.002, acc: 1.55, turn: 1, wt: .95, dash: .95, fl: 1.001 } },
+    cat: { zh: '小猫', en: 'Kitten', nzh: '橘子酱', nen: 'Marmalade', perk: 'feet', skill: 'lives', st: { spd: .992, acc: 1.25, turn: 1.14, wt: .75, dash: 1, fl: .998 } },
+    bunny: { zh: '兔子', en: 'Bunny', nzh: '棉花糖', nen: 'Marshmallow', perk: 'jump', skill: 'moon', st: { spd: .99, acc: 1.4, turn: 1.08, wt: .65, dash: .95, fl: 1.004 } },
+    lamb: { zh: '小羊', en: 'Lamb', nzh: '云朵', nen: 'Cloud', perk: 'wool', skill: 'fleece', st: { spd: .988, acc: 1.05, turn: 1, wt: .9, dash: .95, fl: 1.002 } },
+    capybara: { zh: '水豚', en: 'Capybara', nzh: '阿汤', nen: 'Mellow', perk: 'calm', skill: 'steam', st: { spd: .997, acc: .76, turn: .93, wt: 1.5, dash: 1, fl: 1.008 } },
+    redpanda: { zh: '小熊猫', en: 'Red panda', nzh: '枫糖', nen: 'Maple', perk: 'snack', skill: 'boo', st: { spd: .996, acc: 1.1, turn: 1.06, wt: .85, dash: 1, fl: .991 } },
+    fox: { zh: '小狐狸', en: 'Fox cub', nzh: '橙子', nen: 'Clementine', perk: 'luck', skill: 'steal', st: { spd: .99, acc: 1.2, turn: 1.08, wt: .8, dash: 1, fl: 1.007 } },
+    duckling: { zh: '小鸭子', en: 'Duckling', nzh: '蛋黄', nen: 'Yolk', perk: 'float', skill: 'glide', st: { spd: .993, acc: 1.45, turn: 1.12, wt: .55, dash: 1, fl: 1.003 } },
+    hedgehog: { zh: '刺猬', en: 'Hedgehog', nzh: '毛栗', nen: 'Bramble', perk: 'spike', skill: 'spikes', st: { spd: .986, acc: 1.1, turn: 1.04, wt: .7, dash: 1.1, fl: .997 } },
+    panda: { zh: '熊猫', en: 'Panda cub', nzh: '汤圆', nen: 'Dumpling', perk: 'tough', skill: 'rollup', st: { spd: 1.009, acc: .74, turn: .92, wt: 1.65, dash: 1, fl: .996 } },
+    otter: { zh: '水獭', en: 'Otter', nzh: '海带', nen: 'Kelp', perk: 'swim', skill: 'surf', st: { spd: 1.003, acc: 1.1, turn: 1.1, wt: .85, dash: 1, fl: .997 } },
+    penguin: { zh: '小企鹅', en: 'Penguin chick', nzh: '雪糕', nen: 'Sundae', perk: 'skate', skill: 'icepath', st: { spd: 1.01, acc: .95, turn: .97, wt: 1.1, dash: 1.12, fl: .993 } },
+    deer: { zh: '小鹿', en: 'Fawn', nzh: '肉桂', nen: 'Cinnamon', perk: 'air', skill: 'leaps', st: { spd: 1.005, acc: 1, turn: 1.02, wt: .85, dash: .95, fl: 1.003 } },
+    croc: { zh: '小鳄鱼', en: 'Baby croc', nzh: '豆豆', nen: 'Snappy', perk: 'tail', skill: 'chomp', st: { spd: .992, acc: .84, turn: .92, wt: 1.4, dash: 1.05, fl: 1 } },
+    tiger: { zh: '小老虎', en: 'Tiger cub', nzh: '年糕', nen: 'Mochi', perk: 'draft', skill: 'roar', st: { spd: 1.004, acc: .82, turn: .95, wt: 1.45, dash: 1.08, fl: 1.002 } },
+    elephant: { zh: '小象', en: 'Baby elephant', nzh: '花生', nen: 'Peanut', perk: 'heavy', skill: 'shower', st: { spd: 1.024, acc: .76, turn: .93, wt: 1.85, dash: .95, fl: 1.004 } },
+    koala: { zh: '考拉', en: 'Koala joey', nzh: '薄荷', nen: 'Minty', perk: 'grip', skill: 'hitch', st: { spd: .998, acc: .95, turn: 1.06, wt: .95, dash: 1, fl: 1.003 } },
+    kangaroo: { zh: '小袋鼠', en: 'Kangaroo joey', nzh: '可颂', nen: 'Croissant', perk: 'pouch', skill: 'kick', st: { spd: .999, acc: 1, turn: .95, wt: 1.2, dash: 1, fl: 1.005 } },
+    squirrel: { zh: '小松鼠', en: 'Squirrel', nzh: '榛子', nen: 'Hazel', perk: 'hoard', skill: 'dodge', st: { spd: .994, acc: 1.4, turn: 1.16, wt: .6, dash: .9, fl: .998 } },
+    calf: { zh: '小奶牛', en: 'Calf', nzh: '奶酪', nen: 'Cheddar', perk: 'milk', skill: 'herd', st: { spd: 1.005, acc: .76, turn: .93, wt: 1.6, dash: 1, fl: .999 } },
+    hamster: { zh: '小仓鼠', en: 'Hamster', nzh: '芝麻', nen: 'Sesame', perk: 'small', skill: 'wheel', st: { spd: .982, acc: 1.6, turn: 1.15, wt: .5, dash: 1.05, fl: 1 } },
   };
   /* how big the body is: -1 (a hamster) .. 0 (a shiba) .. 1 (twice as heavy). Big ones run faster on the straight, take a knock better, push others aside and break through small things;
      small ones are quick off the line, nimble, hard to hit and need less food for a dash, but are slower on the straight and easily thrown about */
   TT.bulk = k => { const a = TT.ANIMALS[k]; return a ? clamp(Math.log2(a.st.wt), -1, 1) : 0; };
+  /* how wide such a body is on the straight track */
+  TT.girth = b => 1 + .08 * b;
   TT.ITEMS = ['chili', 'bubble', 'mudball', 'soap', 'pumpkin', 'grow', 'nap', 'chicks', 'spring', 'ghost', 'lasso', 'hat', 'bees', 'drum', 'milk', 'honey', 'magnet', 'rocket', 'mirror', 'fake', 'cloud', 'blocks', 'peas', 'frisbee', 'board', 'mush', 'pepper', 'bounce', 'rainbow', 'mole', 'clock', 'shrink'];
   /* chance of each item by place: first, middle, last */
   const LUCK = { chili: [0, 2, 4], bubble: [4, 2, 0], mudball: [1, 4, 2], soap: [5, 2, 0], pumpkin: [0, 3, 2], grow: [0, 1, 4], nap: [0, .5, 2.5], chicks: [4, 2, 1],

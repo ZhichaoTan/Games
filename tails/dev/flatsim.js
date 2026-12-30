@@ -2,7 +2,7 @@
    KIND=pig (its talent and skill)  SKILL=roar  RULE=chase|snack|boss  SW=moon,party  ZONE=12 (stay there)   ALL=kinds|skills|rules|sw compares them in a table, one line each */
 const TT = require('../tests/load.js'), N = +process.argv[2] || 12, K = +process.argv[3] || 0, SP = (process.argv[4] || '0,1,2,3,4').split(',').map(Number), F = TT.FLAT, E = process.env, END = +E.END || 2500;
 const run = (i, sp, q) => {
-  const A = TT.ANIMALS[q.kind], sw = {}; for (const k of (q.sw || '').split(',')) if (k) sw[k] = 1; const G = new TT.Flat({ seed: i + 1, speed: sp, rule: q.rule, perk: A ? A.perk : '', skill: q.skill || (A ? A.skill : ''), sw, zone: q.zone, stay: q.zone !== undefined }), P = new TT.FlatBot(K), R = { H: {}, U: {}, G, B: 0 };
+  const A = TT.ANIMALS[q.kind], sw = {}; for (const k of (q.sw || '').split(',')) if (k) sw[k] = 1; const G = new TT.Flat({ seed: i + 1, speed: sp, rule: q.rule, kind: q.kind, perk: A ? A.perk : '', skill: q.skill || (A ? A.skill : ''), sw, zone: q.zone, stay: q.zone !== undefined }), P = new TT.FlatBot(K), R = { H: {}, U: {}, G, B: 0 };
   while (!G.dead && G.s < END) { P.run(G, 1 / 60); if (G.pow >= 1) G.inp.skill = 1; G.step(1 / 60); for (const e of G.ev) { if (e.t === 'hit' || e.t === 'fall') { const k = G.B && G.B.on ? 'giant:' + e.k : e.k; R.H[k] = (R.H[k] || 0) + 1; } if (e.t === 'giant') R.B++; R.U[e.t] = (R.U[e.t] || 0) + 1; } G.ev.length = 0; } return R;
 };
 const mid = L => L.sort((a, b) => a - b)[L.length >> 1], Q = { kind: E.KIND, skill: E.SKILL, rule: E.RULE, sw: E.SW, zone: E.ZONE === undefined ? undefined : +E.ZONE };

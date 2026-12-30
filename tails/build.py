@@ -9,7 +9,8 @@ for p in sorted(glob.glob(os.path.join(D, 'assets', '*'))):
     b = open(p, 'rb').read(); n = os.path.basename(p); ver[n] = fp(b); size[n] = len(b)
 worlds = [w for w in ('farm', 'beach', 'snow', 'town', 'forest', 'bamboo', 'candy', 'moon') if os.path.exists(os.path.join(D, 'src', 'worlds', w + '.js')) and all(w + x in ver for x in ('.bin', '-road.webp', '-land.webp'))]
 files = [os.path.relpath(p, D) for k in ('core', 'gfx') for p in sorted(glob.glob(os.path.join(D, 'src', k, '*.js')))] + [f'src/worlds/{w}.js' for w in worlds] + [os.path.relpath(p, D) for p in sorted(glob.glob(os.path.join(D, 'src', 'app', '*.js')))]
-app = ''.join(f'/* ==== {f} ==== */\n' + rd(f).rstrip() + '\n' for f in files)
+bare = lambda t: '\n'.join(l for l in t.split('\n') if not re.fullmatch(r'\s*/\*(?:(?!\*/).)*\*/\s*', l))   # lines that are only a comment stay in src/: the page loads sooner
+app = ''.join(f'/* ==== {f} ==== */\n' + bare(rd(f)).rstrip() + '\n' for f in files)
 net = rd('..', 'poker', 'src', 'peerjs.min.js').rstrip() + '\n' + rd('..', 'poker', 'src', 'keepalive.js').rstrip() + '\n'; open(os.path.join(O, 'net.js'), 'w', encoding='utf-8').write(net)   # only fetched for online rooms
 facts = '/* fingerprints and sizes of the files in assets/ */\nTT.Files.ver = ' + json.dumps(ver, separators=(',', ':')) + '; TT.Files.size = ' + json.dumps(size, separators=(',', ':')) + '; TT.WORLDLIST = ' + json.dumps(worlds) + '; TT.NETV = "' + fp(net.encode()) + '";\n'
 k = app.index('/* ==== src/app/00-text.js'); app = app[:k] + facts + app[k:]

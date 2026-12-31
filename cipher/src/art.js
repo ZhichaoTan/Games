@@ -76,6 +76,7 @@
     s += `<symbol id="cx-dial-a" viewBox="0 0 500 500">${dialOuter()}</symbol><symbol id="cx-dial-b" viewBox="0 0 500 500">${dialInner()}</symbol>`;
     s += I('key', '<circle cx="7.5" cy="12" r="3.6"/><path d="M11.1 12H20.5M17.2 12v3.2M20.2 12v2.6"/>');
     s += I('eye', '<path d="M2.5 12s3.6-6.3 9.5-6.3 9.5 6.3 9.5 6.3-3.6 6.3-9.5 6.3S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>');
+    s += I('fb', '<rect x="3.4" y="5.8" width="17.2" height="12.8" rx="2.8"/><path d="M4.6 8.300l5.9 4.5a2.5 2.5 0 0 0 3 0l5.9-4.5"/>');
     s += I('rule', '<path d="M5.5 5.8A2.3 2.3 0 0 1 7.8 3.5H18.5v14H7.8a2.3 2.3 0 0 0-2.3 2.3z"/><path d="M5.5 19.8a2.3 2.3 0 0 0 2.3 1.7H18.5v-4"/><path d="M9.5 8h5"/>');
     s += I('gear', '<path d="M4 7h9.5M17.5 7H20M4 17h3M11 17h9"/><circle cx="15.5" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/>');
     s += I('share', '<path d="M12 14.5V4M7.8 8.2L12 4l4.2 4.2"/><path d="M5.5 12.5v6A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5v-6"/>');

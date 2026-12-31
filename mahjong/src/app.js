@@ -1082,7 +1082,8 @@
     if (host) h += `<div class="mrow">${micon('bot')}<span class="grow">${T('mSpeed')}</span><div class="seg">${['fast', 'normal', 'slow'].map(x => `<button data-sp="${x}" class="${P.speed === x ? 'on' : ''}">${T(x === 'fast' ? 'spFast' : x === 'slow' ? 'spSlow' : 'spNormal')}</button>`).join('')}</div></div>`;
     h += '</div>' + lookCard();
     const pause = host && !room.solo;
-    h += `<div class="mgrid${pause ? '' : ' one'}"><button class="btn glass" id="mHist"><svg class="ic" viewBox="0 0 24 24"><use href="#i-history"/></svg>${T('mHist')}</button>`;
+    h += `<div class="mgrid${pause ? ' three' : ''}"><button class="btn glass" id="mHist"><svg class="ic" viewBox="0 0 24 24"><use href="#i-history"/></svg>${T('mHist')}</button>`;
+    h += `<button class="btn glass" data-fb="menu"><svg class="ic" viewBox="0 0 24 24"><use href="#i-fb"/></svg>${T('feedback')}</button>`;
     if (pause) h += `<button class="btn glass" id="mPause"><svg class="ic" viewBox="0 0 24 24"><use href="#i-${room.paused ? 'play' : 'pause'}"/></svg>${T(room.paused ? 'mResume' : 'mPause')}</button>`;
     h += '</div><div class="mgrid one">';
     if (room.solo) h += `<button class="btn red" id="mLeave">${T('mLeaveSolo')}</button>`;
@@ -1178,5 +1179,7 @@
     else KeepAlive.mark('mj_live', null);
   }
   if (qs.get('autosolo')) { if (!myName) { myName = 'Me'; $('nick').value = myName; } startHost({ solo: true }); }
+  // 反馈里附上的“玩到哪里”，由 feedback/feedback.js 写成文字
+  if (W.FB) W.FB.at = () => { const R = S && S.view && S.view.R; return { on: ['lobby', 'room', 'game'].find(x => !$(x).hidden), S, hand: R && R.no, step: R && R.phase }; };
   W.MJAPP = { get S() { return S; }, ui, store };
 })();

@@ -3,7 +3,7 @@
   'use strict';
   const S = {
     en: {
-      title: 'Mochi Moon', titleA: 'Mochi Moon', titleB: 'MATCH THREE', allGames: 'All games', rules: 'Rules', langBtn: '中文',
+      title: 'Mochi Moon', titleA: 'Mochi Moon', titleB: 'MATCH THREE', allGames: 'All games', rules: 'Rules', feedback: 'Feedback', feedbackSub: 'Write the maker a line', langBtn: '中文',
       tagline: 'Six little animal mochi at the lantern fair. Swap them into lines of three, make rockets and fireworks, and race your friends.',
       wx: 'Opened inside WeChat? Tap ··· at the top right and open it in your browser. Online play is steadier there and your progress is kept.',
       yourName: 'Your name', namePh: 'Up to 10 characters',
@@ -93,7 +93,7 @@
       rBotsH: 'Bots', rBots: 'Bots come in four levels: Rookie, Regular, Pro and Master. Rookie is slow and misses things; Master plays fast and sees almost everything.',
     },
     zh: {
-      title: '团团圆圆', titleA: '团团圆圆', titleB: '消消', allGames: '全部游戏', rules: '规则', langBtn: 'English',
+      title: '团团圆圆', titleA: '团团圆圆', titleB: '消消', allGames: '全部游戏', rules: '规则', feedback: '反馈', feedbackSub: '写一句给作者', langBtn: 'English',
       tagline: '灯会上来了六只小动物团子。把三个一样的换到一排，做出火箭和烟花，和朋友比一比谁分高。',
       wx: '在微信里打开的？点右上角 ··· 选「在浏览器打开」。浏览器里联机更稳，进度也能保存。',
       yourName: '你的名字', namePh: '最多 10 个字',

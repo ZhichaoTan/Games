@@ -47,5 +47,7 @@ show('lobby');
   else if (live.kind == 'client' && cs && cs.code == live.code) startClient(cs.code);
   else KeepAlive.mark('ch_live', null);
 })();
+// what a feedback note says about where the player is (feedback/feedback.js puts it into words)
+if (W.FB) W.FB.at = () => ({ on: screen(), S, mode: G.mode == 'net' ? '' : G.mode, bot: G.mode == 'ai' ? G.level + 1 : 0, move: G.moves.length });
 // for tests and screenshots
 W.CHAPP = { G, R, X, DB, E, Eng, Bridge, store, gb, rb, xb, get S() { return S; }, startGame, openReview, openExplore, moveInfo, posAt, playMove, renderGame };

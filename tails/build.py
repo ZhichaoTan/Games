@@ -17,7 +17,7 @@ k = app.index('/* ==== src/app/00-text.js'); app = app[:k] + facts + app[k:]
 open(os.path.join(O, 'app.js'), 'w', encoding='utf-8').write(app)
 h = rd('src', 'index.html'); url = lambda n: f'assets/{n}?v={ver.get(n, "0")}'
 logo = re.search(r"TT\.LOGO = (\{.*?\}); TT\.logo", rd('src', 'app', '03-logo.js'), re.S).group(1)
-for a, b in {'/*@@NOZOOM@@*/': rd('..', 'poker', 'src', 'nozoom.js').strip(), '/*@@CSS@@*/': '\n'.join([rd('src', 'style.css').strip()] + [rd(os.path.relpath(p, D)).strip() for p in sorted(glob.glob(os.path.join(D, 'src', 'css', '*.css')))]), '@@FONT@@': url('speed.woff2'), '@@POSTER@@': url('poster.webp'), '@@POSTERW@@': url('poster-wide.webp'), '/*@@LOGOS@@*/': logo, '@@THREE@@': 'src/vendor/three.min.js?v=' + fp(open(os.path.join(D, 'src', 'vendor', 'three.min.js'), 'rb').read()), '@@APP@@': 'app.js?v=' + fp(app.encode())}.items():
+for a, b in {'/*@@NOZOOM@@*/': rd('..', 'poker', 'src', 'nozoom.js').strip() + '\n' + rd('..', 'poker', 'src', 'feedback.js').strip().replace('@@GAME@@', 'tails'), '/*@@CSS@@*/': '\n'.join([rd('src', 'style.css').strip()] + [rd(os.path.relpath(p, D)).strip() for p in sorted(glob.glob(os.path.join(D, 'src', 'css', '*.css')))]), '@@FONT@@': url('speed.woff2'), '@@POSTER@@': url('poster.webp'), '@@POSTERW@@': url('poster-wide.webp'), '/*@@LOGOS@@*/': logo, '@@THREE@@': 'src/vendor/three.min.js?v=' + fp(open(os.path.join(D, 'src', 'vendor', 'three.min.js'), 'rb').read()), '@@APP@@': 'app.js?v=' + fp(app.encode())}.items():
     assert a in h, a; h = h.replace(a, b)
 assert '@@' not in h, re.findall(r'.{20}@@.{20}', h)[:3]
 open(os.path.join(O, 'index.html'), 'w', encoding='utf-8').write(h)

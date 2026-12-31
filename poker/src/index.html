@@ -23,6 +23,7 @@
       <div class="grow"></div>
       <button class="wallet-btn" id="walletBtn"><svg viewBox="0 0 100 100"><use href="#chip"/></svg><b id="walletAmt">0</b><span class="rd" id="walletDot" hidden></span></button>
       <button class="lang-btn ico" id="lookBtn"><svg viewBox="0 0 24 24"><use href="#i-look"/></svg></button>
+      <button class="lang-btn ico fbtn" id="fbBtn" data-fb="lobby"><svg viewBox="0 0 24 24"><use href="#i-fb"/></svg><span data-t="feedback"></span></button>
       <button class="lang-btn" id="langBtn"><svg viewBox="0 0 24 24"><use href="#i-globe"/></svg><span id="langLbl">中文</span></button>
     </div>
     <div class="lobmain">
@@ -214,6 +215,7 @@ en: {
   o_note:'Simulated against random hands. It can’t see anyone’s cards.', o_calc:'Working it out…',
   bots:['Mochi','Biscuit','Taro','Pudding','Sesame','Boba','Toffee','Dumpling'],
   look:'Look', lookSub:'Saved on this device. Other players keep their own look.', feltL:'Table felt', backL:'Card back',
+  feedback:'Feedback', feedbackSub:'Write the maker a line',
   felts:['Emerald','Ocean','Wine','Plum','Graphite'], backs:['Midnight','Crimson','Jade','Ink'],
   deck4:'Four-colour deck', deck4Sub:'Diamonds in blue, clubs in green.',
   tabTable:'Table', tabSet:'Settings', tabLog:'History', tabHands:'Hands',
@@ -296,6 +298,7 @@ zh: {
   o_note:'按对手随机手牌模拟估算，看不到任何人的牌。', o_calc:'计算中…',
   bots:['团子','豆包','年糕','奶茶','布丁','芝麻','汤圆','可乐'],
   look:'外观', lookSub:'只保存在这台设备上，别人看到的是他们自己选的。', feltL:'桌布颜色', backL:'牌背',
+  feedback:'反馈', feedbackSub:'写一句给作者',
   felts:['翡翠绿','海蓝','酒红','紫色','石墨灰'], backs:['夜蓝','绯红','青绿','墨黑'],
   deck4:'四色牌', deck4Sub:'方块用蓝色，梅花用绿色。',
   tabTable:'牌桌', tabSet:'设置', tabLog:'记录', tabHands:'牌型',
@@ -420,7 +423,7 @@ function applyLang(){
   document.title = lang === 'zh' ? '德州扑克 · 夜局' : 'Midnight Hold’em';
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
   $('langLbl').textContent = t('lang');
-  $('langBtn').setAttribute('aria-label', t('lang')); $('lookBtn').setAttribute('aria-label', t('look')); $('mePick').setAttribute('aria-label', t('avPick'));
+  $('langBtn').setAttribute('aria-label', t('lang')); $('lookBtn').setAttribute('aria-label', t('look')); $('fbBtn').setAttribute('aria-label', t('feedback')); $('mePick').setAttribute('aria-label', t('avPick'));
   $('nick').placeholder = t('namePh');
   $('nick').maxLength = 10;
   paintSegs();
@@ -2156,6 +2159,7 @@ function openMenu(tab, keep){
       <button class="setrow" id="mLook">${ico('look')}<span class="st"><b>${esc(t('look'))}</b><span>${esc(t('felts')[FELTS.indexOf(Look.felt)] + ' · ' + t('backs')[BACKS.indexOf(Look.back)])}</span></span>${go}</button>
       <button class="setrow" id="mLang">${ico('globe')}<span class="st"><b>${esc(t('langT'))}</b></span><span class="sv">${esc(t('langNow'))}</span>${go}</button>
       <button class="setrow" id="mPts">${ico('gift')}<span class="st"><b>${esc(t('ptsBtn'))}</b><span>${esc(t('ptsSub'))}</span></span><span class="sv">${Wal.inf ? '∞' : fmt(Wal.bal)}</span>${go}</button>
+      <button class="setrow" data-fb="menu">${ico('fb')}<span class="st"><b>${esc(t('feedback'))}</b><span>${esc(t('feedbackSub'))}</span></span>${go}</button>
       ${matchMedia('(hover:hover) and (pointer:fine)').matches ? `<div class="setrow">${ico('key')}<span class="st"><b>${esc(t('keysT'))}</b><span>${esc(t('keysSub'))}</span></span></div>` : ''}`;
   } else if (menuTab === 'log') {
     // 记录从中间开始时，第一条“第 N 手”之前的几行属于第 N−1 手
@@ -2530,6 +2534,11 @@ function gameMM(){
 
 window.addEventListener('resize', () => { if (!$('game').hidden) { layout(); render(true); } });
 window.addEventListener('beforeunload', e => { if (S.mode === 'host' && !S.solo && !S.closing && S.view && S.view.players.length > 1) { e.preventDefault(); e.returnValue = ''; } });
+// 反馈里附上的位置（feedback/feedback.js 把它写成字）
+if (window.FB) FB.at = () => {
+  const v = S.view, h = v && v.hand, tb = !$('game').hidden && v;
+  return { on: tb ? 'game' : 'lobby', S: tb && S.mode ? { mode: S.solo ? 'solo' : S.mode, view: { seats: v.players.map(p => ({ bot: p.isBot })) } } : null, mode: $('hub').hidden ? '' : 'points', hand: tb && h ? h.num : 0, step: tb && h ? h.street : '' };
+};
 // 测试用。demo：直接塞一个画面进来（截图时摆出指定的牌局）
 window.PKAPP = { get S(){ return S; }, get hostApi(){ return hostApi; }, demo(v, id){ S.mode = S.mode || 'demo'; S.myId = id || S.myId || 'host'; S.solo = true; if ($('game').hidden) enterGame(); onView(v); } };
 applyLang();

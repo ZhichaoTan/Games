@@ -98,7 +98,7 @@ for g in GAMES:
 src = rd(here, 'index.html')
 for g in GAMES:
     assert "{ id: '%s', href: '%s/'" % (g, g) in src and 'E(\'%s\',' % g in src, 'the page needs an entry and a mark for ' + g
-subs = [('/*@@FONTS@@*/', fonts), ('/*@@NOZOOM@@*/', rd(pk, 'nozoom.js') + '\n' + rd(pk, 'loading.js')), ('/*@@ART@@*/', rd(pk, 'art.js')),
+subs = [('/*@@FONTS@@*/', fonts), ('/*@@NOZOOM@@*/', rd(pk, 'nozoom.js') + '\n' + rd(pk, 'loading.js') + '\n' + rd(pk, 'feedback.js').replace('@@GAME@@', 'hub')), ('/*@@ART@@*/', rd(pk, 'art.js')),
         ("/*@@SEAL@@*/''", json.dumps(rd(pk, 'seal.svg'))), ("/*@@TILES@@*/''", json.dumps(tiles)), ("/*@@XQFIG@@*/''", json.dumps(xqfig)), ("/*@@CXART@@*/''", json.dumps(cxart)), ("/*@@MTART@@*/''", json.dumps(mtart)), ("/*@@SBART@@*/''", json.dumps(sbart)), ("/*@@MXART@@*/''", json.dumps(mxart)), ("/*@@CHART@@*/''", json.dumps(chart)), ("/*@@CFART@@*/''", json.dumps(cfart)), ("/*@@TLART@@*/''", json.dumps(tlart)), ("/*@@DNART@@*/''", json.dumps(dnart)), ('/*@@THEME@@*/{}', json.dumps(theme))]
 for tag, body in subs:
     assert src.count(tag) == 1, tag

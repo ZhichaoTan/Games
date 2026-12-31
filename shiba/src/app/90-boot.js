@@ -28,4 +28,6 @@ if (auto && !S) {
   if (qs.get('ctl')) P.ctl = qs.get('ctl') === 'pad' ? 'pad' : 'swipe';
   if (auto === 'versus') startHost({ solo: true }); else startSolo(MODES.includes(auto) ? auto : 'marathon');
 }
+// what a feedback note says about where the player is (feedback/feedback.js puts it into words)
+if (W.FB) W.FB.at = l => { const D = I18.S[l], k = S && (S.kind || 'battle'); return { on: screenOn, S, mode: S && (D.mode[k] || (S.mode === 'solo' ? D.mode.versus : '')), grade: U.g && U.g.level, score: U.g && U.g.score, keys: P.ctl === 'pad' ? D.ctlPad : D.ctlSwipe }; };
 W.SBAPP = { get S() { return S; }, U, R, P, store, act, soft, layout, BEST, get screen() { return screenOn; } };

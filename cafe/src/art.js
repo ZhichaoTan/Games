@@ -711,6 +711,7 @@
     pause: '<rect x="6.2" y="5" width="4.2" height="14" rx="1.3" fill="' + YOLK + '"/><rect x="13.6" y="5" width="4.2" height="14" rx="1.3" fill="' + YOLK + '"/>',
     play: '<path d="M8 5.2l10.5 6.8L8 18.8z" fill="' + YOLK + '"/>',
     back: '<path d="M14.5 5.5L8 12l6.5 6.5" stroke-width="2.4"/>',
+    mail: '<rect x="3.2" y="5.6" width="17.6" height="13" rx="2.4" fill="' + YOLK + '"/><path d="M4.4 7.8l6 4.8a2.6 2.6 0 0 0 3.2 0l6-4.8"/>',
     next: '<path d="M5 12h13.5M13 6.5l5.5 5.5-5.5 5.5" stroke-width="2.2"/>',
     check: '<path d="M5 12.6l4.6 4.6L19 7.4" stroke-width="2.8"/>',
     cross: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke-width="2.6"/>',

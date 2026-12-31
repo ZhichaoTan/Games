@@ -154,6 +154,8 @@ html[lang^=zh] .lbl{letter-spacing:.1em;font-size:12px}
 .lang-btn svg{width:16px;height:16px;flex:none}
 .lang-btn.ico{padding:0;width:34px}
 .lang-btn.ico svg{width:18px;height:18px;color:var(--brass-hi)}
+.lang-btn.fbtn span{display:none}
+@media (min-width:620px){.lang-btn.fbtn{width:auto;padding:0 12px 0 9px}.lang-btn.fbtn span{display:inline}}
 .wallet-btn{display:flex;align-items:center;gap:7px;height:34px;padding:0 12px 0 7px;border-radius:999px;background:var(--glass-2);border:1px solid var(--line);font-weight:800;font-size:14px;color:var(--brass-hi);white-space:nowrap;flex:none}
 .wallet-btn svg{width:20px;height:20px;color:var(--crimson);filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
 .hero{display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:22px}

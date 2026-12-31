@@ -32,7 +32,8 @@ const EMOS = ['😂', '😭', '😱', '😎', '🤔', '👍', '🙏', '🥳', '�
 // ---------- artwork: the shared avatars and icons, plus this game's gradients for pieces drawn outside the board ----------
 (function sprite() {
   const I = (id, d) => `<symbol id="i-${id}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</g></symbol>`;
-  const icons = I('rule', '<path d="M6 4.5h9.5L18 7v12.5H6z"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/>') +
+  const icons = I('fb', '<rect x="3.4" y="5.8" width="17.2" height="12.8" rx="2.8"/><path d="M4.6 8.300l5.9 4.5a2.5 2.5 0 0 0 3 0l5.9-4.5"/>') +
+    I('rule', '<path d="M6 4.5h9.5L18 7v12.5H6z"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/>') +
     I('share', '<circle cx="17" cy="6" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M8.7 10.8l6.1-3.5M8.7 13.2l6.1 3.5"/>') +
     I('undo', '<path d="M9 7.5L5 11.5l4 4"/><path d="M5.5 11.5h8.5a4.5 4.5 0 0 1 0 9H11"/>') +
     I('zin', '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l4.5 4.5M8 10.5h5M10.5 8v5"/>') +

@@ -17,7 +17,7 @@ fonts = '\n'.join([
     font('PkBrush', 'mashanzheng-poker.woff2', '400'),
 ])
 src = rd('index.html')
-subs = [('/*@@FONTS@@*/', fonts), ('/*@@STYLE@@*/', rd('style.css')), ('/*@@NOZOOM@@*/', rd('nozoom.js') + '\n' + rd('loading.js')), ('/*@@PEERJS@@*/', rd('peerjs.min.js') + '\n' + rd('keepalive.js')), ('/*@@ENGINE@@*/', rd('engine.js')),
+subs = [('/*@@FONTS@@*/', fonts), ('/*@@STYLE@@*/', rd('style.css')), ('/*@@NOZOOM@@*/', rd('nozoom.js') + '\n' + rd('loading.js') + '\n' + rd('feedback.js').replace('@@GAME@@', 'poker')), ('/*@@PEERJS@@*/', rd('peerjs.min.js') + '\n' + rd('keepalive.js')), ('/*@@ENGINE@@*/', rd('engine.js')),
         ('/*@@ART@@*/', rd('art.js')), ('/*@@GFX@@*/', rd('gfx.js') + '\n' + rd('fx.js') + '\n' + rd('snd.js')), ("/*@@SEAL@@*/''", json.dumps(rd('seal.svg')))]
 for tag, body in subs:
     assert src.count(tag) == 1, tag

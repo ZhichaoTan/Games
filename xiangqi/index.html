@@ -86,6 +86,79 @@
   document.addEventListener('DOMContentLoaded', done);
   addEventListener('load', done);
 })();
+
+/* Feedback, the small part that every page carries (each build inlines it in <head>, right after nozoom.js, and puts the
+   game's folder name in place of the tag below). A tap on anything marked data-fb, or FB.open(), brings up the feedback
+   window. The window itself is one shared file, feedback/feedback.js, fetched a little after the page has settled: its
+   words, its colours and the address the notes go to can change without building any game again.
+   data-fb="lobby" marks the button on the first screen (the window's one small pointer looks for it), "menu" the one in the
+   game's own menu, "want" the one beside "more games" on the home page.
+   A game can say where the player is: FB.at = l => ({ on: 'game', S: session, level: 12, … }). on is the screen, S the
+   session (mode or solo, isHost, room, view.seats), the rest are a few more facts. l is the language of the note, 'zh' or
+   'en': what has a name in the game (a song, a track, an animal) is given by that name. feedback/feedback.js has the words
+   for the rest (WORDS.on, .k and .v), and a fact without a word goes along as it is. */
+(function () {
+  var game = 'xiangqi', up = game === 'hub' ? '' : '../';
+  var FB = window.FB = { game: game, errs: [], on: false, at: null };
+
+  // The last few faults on this page, so that "it got stuck" arrives with a reason.
+  function fault(what, where) {
+    try {
+      var s = (String(what || '').slice(0, 160) + (where ? ' @ ' + where : '')).replace(/\s+/g, ' '), L = FB.errs, i;
+      for (i = 0; i < L.length; i++) if (L[i].s === s) { L[i].n++; return; }
+      L.push({ s: s, n: 1, t: Math.round(performance.now() / 1000) });
+      if (L.length > 5) L.shift();
+    } catch (e) {}
+  }
+  FB.fault = fault;
+  addEventListener('error', function (e) {
+    if (e.message) fault(e.message, String(e.filename || '').split(/[?#]/)[0].split('/').slice(-2).join('/') + ':' + e.lineno + ':' + e.colno);
+  });
+  addEventListener('unhandledrejection', function (e) {
+    var r = e.reason, at = r && r.stack ? String(r.stack).split('\n').slice(1, 2).join('').trim().slice(-70) : '';
+    fault('promise: ' + (r && r.message || r), at);
+  });
+
+  // While the window is open the keyboard belongs to it: the games listen for keys on the whole page, and an R or a
+  // space typed into the note must not restart or drop anything. This listener is the first one on the page, so nothing
+  // gets a key before it. A key that went down in the game comes up in the game, one that went down here comes up here,
+  // also when the window has opened or closed in between.
+  var held = {}, mine = {};
+  function key(e) {
+    var c = e.code || e.key, up = e.type === 'keyup', on = FB.on;
+    if (up && held[c]) { delete held[c]; return; }
+    if (!on && !(up && mine[c])) { if (e.type === 'keydown') held[c] = 1; return; }
+    if (up) delete mine[c]; else mine[c] = 1;
+    e.stopImmediatePropagation();
+    if (on && FB.key) FB.key(e);
+  }
+  ['keydown', 'keypress', 'keyup'].forEach(function (n) { addEventListener(n, key, true); });
+
+  var wait = null;
+  function load() {
+    return wait || (wait = new Promise(function (ok, no) {
+      var s = document.createElement('script');
+      s.src = up + 'feedback/feedback.js?d=' + new Date().toISOString().slice(0, 10);
+      s.onload = function () { if (FB.show) ok(); else no(); };
+      s.onerror = function () { wait = null; s.remove(); no(); };
+      (document.head || document.documentElement).appendChild(s);
+    }));
+  }
+  function sorry() {
+    var d = document.createElement('div');
+    d.textContent = /^zh/.test(document.documentElement.lang) ? '网络不通，等一会儿再试' : 'No network. Please try again later';
+    d.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:2147482000;padding:10px 16px;' +
+      'border-radius:99px;background:rgba(14,14,18,.92);color:#f6f1e6;font:700 14px/1.2 -apple-system,system-ui,sans-serif;white-space:nowrap;pointer-events:none';
+    document.body.appendChild(d);
+    setTimeout(function () { d.remove(); }, 2600);
+  }
+  FB.open = function (from) { load().then(function () { FB.show(from); }, sorry); };
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-fb]');
+    if (b) { e.preventDefault(); FB.open(b.getAttribute('data-fb')); }
+  });
+  addEventListener('load', function () { setTimeout(function () { load().catch(function () {}); }, 7000); });
+})();
 </script>
 <style>
 /* Ma Shan Zheng (subset) © The Ma Shan Zheng Project Authors; Noto Serif SC (subset) © Google; Fraunces © The Fraunces Project Authors; Manrope © The Manrope Project Authors. SIL Open Font License 1.1 */
@@ -147,6 +220,12 @@ svg.ic{width:20px;height:20px;flex:none}
 }
 .pillbtn.home{gap:4px;padding:0 13px 0 8px;color:var(--ink)}
 .pillbtn.home .ic{width:18px;height:18px;color:var(--gold)}
+/* on a phone the small buttons beside the feedback button keep only their words, so that all of them fit in one row */
+.pillbtn.fbtn .ic{width:17px;height:17px;color:var(--gold)}
+@media (max-width:479px){.lobtop .pillbtn:not(.home):not(.fbtn) .ic{display:none}}
+@media (max-width:399px){html[lang=en] .lobtop .fbtn .ic{display:none}}
+@media (max-width:379px){.lobtop{gap:6px}.lobtop .pillbtn{padding:0 10px}.lobtop .pillbtn.home{padding:0 11px 0 6px}}
+@media (max-width:349px){.lobtop .pillbtn.home span{display:none}.lobtop .pillbtn.home{padding:0 9px}}
 .hero{position:relative;text-align:center;padding:30px 0 4px}
 /* the lobby comes in piece by piece */
 @media (prefers-reduced-motion:no-preference){
@@ -1075,6 +1154,7 @@ html[data-fx="0"] .pc.chk .face,html[data-fx="0"] .mk.chk i{animation:none!impor
       <a class="pillbtn home" href="../"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg><span data-t="allGames"></span></a>
       <div class="grow"></div>
       <button class="pillbtn" id="btnRules"><svg class="ic" viewBox="0 0 24 24"><use href="#i-rule"/></svg><span data-t="rules"></span></button>
+      <button class="pillbtn fbtn" data-fb="lobby"><svg class="ic" viewBox="0 0 24 24"><use href="#i-fb"/></svg><span data-t="feedback"></span></button>
       <button class="pillbtn" id="btnLang"><svg class="ic" viewBox="0 0 24 24"><use href="#i-globe"/></svg><span></span></button>
     </div>
     <div class="hero">
@@ -2436,6 +2516,7 @@ if (typeof module !== "undefined") module.exports = EngineFactory;
     let sym = '';
     FIG.forEach((d, i) => { sym += `<symbol id="fg${i}" viewBox="0 0 24 24"><g fill="currentColor">${d}</g></symbol>`; });
     const I = (id, d) => `<symbol id="i-${id}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</g></symbol>`;
+    sym += I('fb', '<rect x="3.4" y="5.8" width="17.2" height="12.8" rx="2.8"/><path d="M4.6 8.300l5.9 4.5a2.5 2.5 0 0 0 3 0l5.9-4.5"/>');
     sym += I('rule', '<path d="M6 4.5h9.5L18 7v12.5H6z"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/>');
     sym += I('gear', '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.3M12 18.2v2.3M3.5 12h2.3M18.2 12h2.3M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18"/>');
     sym += I('share', '<path d="M12 14.5V4.5M8.5 8L12 4.5 15.5 8"/><path d="M6 12.5v5a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-5"/>');
@@ -2464,7 +2545,7 @@ if (typeof module !== "undefined") module.exports = EngineFactory;
   const SRC = 'https://github.com/ZhichaoTan/Games/tree/main/xiangqi/pf';
   const S = {
     en: {
-      title: 'Xiangqi', titleA: 'Xiangqi', titleB: 'CHINESE CHESS', allGames: 'All games', rules: 'Rules', langBtn: '中文',
+      title: 'Xiangqi', titleA: 'Xiangqi', titleB: 'CHINESE CHESS', allGames: 'All games', rules: 'Rules', feedback: 'Feedback', feedbackSub: 'Write the maker a line', langBtn: '中文',
       tagline: 'Play a friend online, or take on the computer<br>Then review the game move by move',
       wx: 'Opened inside WeChat? Tap ··· at the top right and open it in your browser. Online play is steadier there and your records are kept. You can also back them up with Save code below.',
       yourName: 'Your name', namePh: 'Up to 10 characters',
@@ -2580,7 +2661,7 @@ if (typeof module !== "undefined") module.exports = EngineFactory;
       hPlayOn: 'Play on from here', playAs: 'I play {s}', playVs: 'against {l} · {e} (change the level in the lobby)', playAiFirst: 'the computer moves first',
     },
     zh: {
-      title: '中国象棋', titleA: '中国象棋', titleB: '', allGames: '全部游戏', rules: '规则', langBtn: 'English',
+      title: '中国象棋', titleA: '中国象棋', titleB: '', allGames: '全部游戏', rules: '规则', feedback: '反馈', feedbackSub: '写一句给作者', langBtn: 'English',
       tagline: '和朋友联机下一盘，或者跟电脑练练手<br>下完可以复盘，看看哪一步走得不好',
       wx: '在微信里打开的话，点右上角「···」选「在浏览器打开」，联机更稳，记录也不会丢。也可以用下面的「存档码」备份一份。',
       yourName: '你的名字', namePh: '最多 10 个字',
@@ -4909,6 +4990,7 @@ function showMenu() {
   h += `<div class="list" style="margin-bottom:8px">`;
   if (!net) h += `<button class="item" id="mNew"><svg class="ic" viewBox="0 0 24 24"><use href="#i-reset"/></svg><span class="grow">${T('restart')}<small>${T(pvp ? 'restartSubPvp' : 'restartSub')}</small></span></button>`;
   h += `<button class="item" id="mRules"><svg class="ic" viewBox="0 0 24 24"><use href="#i-rule"/></svg><span class="grow">${T('rules')}</span></button>`;
+  h += `<button class="item" data-fb="menu"><svg class="ic" viewBox="0 0 24 24"><use href="#i-fb"/></svg><span class="grow">${T('feedback')}<small>${T('feedbackSub')}</small></span></button>`;
   if (pvp) h += toggleHTML('facing', T('facing'), T('facingSub'), DB.settings.facing);
   h += `</div>${settingsHTML()}<div class="list" style="margin-top:8px">`;
   h += net ? `<button class="item danger" id="mLeave"><svg class="ic" viewBox="0 0 24 24"><use href="#i-door"/></svg><span class="grow">${T('leaveRoom')}<small>${T(S.isHost ? 'leaveSubHost' : 'leaveSub')}</small></span></button>`
@@ -6044,6 +6126,8 @@ show('lobby');
   else if (live.kind == 'client' && cs && cs.code == live.code) startClient(cs.code);
   else KeepAlive.mark('xq_live', null);
 })();
+// what a feedback note says about where the player is (feedback/feedback.js puts it into words)
+if (W.FB) W.FB.at = () => ({ on: screen(), S, mode: G.mode == 'net' ? '' : G.mode, bot: G.mode == 'ai' ? G.level + 1 : 0, move: G.moves.length });
 // for tests and screenshots
 W.XQAPP = { G, R, X, DB, E, PF, Eng, store, gb, rb, xb, get S() { return S; }, startGame, openReview, showResult, notation, DM };
 

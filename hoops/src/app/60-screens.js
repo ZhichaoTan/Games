@@ -362,7 +362,7 @@
     acts.push(['home']);
     var label = { resume: t('resume'), redo: t('redo'), skip: M.mode === 'blitz' ? t('skipT') + ' (' + t('minusT')(3) + ')' : t('skip'), restart: t(M.mode === 'solo' ? 'retry' : 'restart'), home: net ? t('leave') : t('home') };
     var s = sheet('<h3>' + t('pause') + '</h3><div class="btns">' + acts.map(function (a) { return '<button class="btn' + (a[1] ? ' go' : '') + '" data-a="' + a[0] + '">' + esc(label[a[0]]) + '</button>'; }).join('') + '</div>' +
-      '<div class="exrow"></div><div class="toggles"><button class="btn sm' + (S.on ? '' : ' off') + '" data-a="snd">' + t('sound') + ' · ' + (S.on ? t('on') : t('off')) + '</button><button class="btn sm' + (S.musicOn ? '' : ' off') + '" data-a="mus">' + t('music') + ' · ' + (S.musicOn ? t('on') : t('off')) + '</button><button class="btn sm" data-a="lang">' + t('lang') + '</button></div>', 'pause');
+      '<div class="exrow"></div><div class="toggles"><button class="btn sm' + (S.on ? '' : ' off') + '" data-a="snd">' + t('sound') + ' · ' + (S.on ? t('on') : t('off')) + '</button><button class="btn sm' + (S.musicOn ? '' : ' off') + '" data-a="mus">' + t('music') + ' · ' + (S.musicOn ? t('on') : t('off')) + '</button><button class="btn sm" data-a="lang">' + t('lang') + '</button><button class="btn sm" data-fb="menu">' + t('fbT') + '</button></div>', 'pause');
     if (M.any) EX.forEach(function (k) { if (!M.ex[k]) return; var q = document.createElement('span'); q.appendChild(A.iconCanvas(k, 22)); q.appendChild(document.createTextNode(t('exN')[k])); s.querySelector('.exrow').appendChild(q); });
     bindSheet(s, {
       resume: togglePause,

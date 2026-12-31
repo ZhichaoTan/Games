@@ -184,6 +184,7 @@ function showMenu() {
   h += '<div class="list" style="margin-top:12px">';
   if (R) h += `<button class="item" data-m="log">${icon('log')}<span class="grow">${T('hLog')}</span>${icon('chev', 'ic go')}</button>`;
   h += `<button class="item" data-m="rules">${icon('rule')}<span class="grow">${T('hRules')}</span>${icon('chev', 'ic go')}</button>`;
+  h += `<button class="item" data-fb="menu">${icon('fb')}<span class="grow">${T('feedback')}<small>${T('feedbackSub')}</small></span>${icon('chev', 'ic go')}</button>`;
   if (host && !room.solo) h += `<button class="item" data-m="pause">${icon(room.paused ? 'play' : 'pause')}<span class="grow">${T(room.paused ? 'unpause' : 'pause')}</span></button>`;
   if (room.solo) h += `<button class="item" data-m="leave">${icon('door')}<span class="grow">${T('quitSolo')}<small>${T('quitSoloSub')}</small></span></button>`;
   else if (host) h += `<button class="item danger" data-m="end">${icon('door')}<span class="grow">${T('endRoom')}<small>${T('leaveSubHost')}</small></span></button>`;

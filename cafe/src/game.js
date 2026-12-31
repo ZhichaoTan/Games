@@ -669,6 +669,7 @@
     var h = '<div class="hk-title">' +
       '<div class="hk-title-sky" aria-hidden="true"><i class="hk-moon"></i></div>' +
       '<div class="hk-title-bar"><a class="hk-allgames" href="../" aria-label="全部游戏">' + ic('back') + '全部游戏</a>' +
+      '<button class="hk-allgames hk-fb" data-fb="lobby">' + ic('mail') + '反馈</button>' +
       '<button class="hk-icon-btn" data-act="mute" aria-label="静音">' + audioIcon() + '</button></div>' +
       '<div class="hk-title-stage"><div class="hk-title-city" aria-hidden="true">' + sky + '</div><div class="hk-shopfront">' +
       '<div class="hk-neon display" role="img" aria-label="巷口茶餐厅"><span class="hk-neon-sm">巷口</span><span class="hk-neon-lg">茶餐厅</span></div>' +
@@ -1753,7 +1754,7 @@
     var ov = el('div', 'overlay hk-center hk-pause-ov');
     var gl = (save.today ? save.today.goals : []).map(function (g) { var st = goalState(g, run.td, false); return '<div class="hk-goal-row ' + (st.done ? 'is-done' : '') + '"><span class="hk-goal-ic">' + (st.done ? '<span class="hk-tick">' + ic('check') + '</span>' : goalIc(g.type)) + '</span><span class="hk-goal-tx">' + esc(g.text) + '</span></div>'; }).join('');
     ov.innerHTML = '<div class="card hk-modal hk-pause" role="dialog" aria-label="暂停"><div class="display hk-modal-h">' + ic('pause') + '暂停中</div>' + (gl ? '<div class="hk-pause-goals">' + gl + '</div>' : '') +
-      '<div class="hk-modal-btns"><button class="btn btn-primary btn-block hk-big" data-act="resume">' + ic('play') + '继续营业</button><button class="btn btn-block" data-act="totitle">回到标题</button></div><p class="hk-muted hk-small">回到标题会放弃今天的营业进度（存档停在今天早上）。</p></div>';
+      '<div class="hk-modal-btns"><button class="btn btn-primary btn-block hk-big" data-act="resume">' + ic('play') + '继续营业</button><div class="hk-two"><button class="btn btn-block" data-fb="menu">' + ic('mail') + '反馈</button><button class="btn btn-block" data-act="totitle">回到标题</button></div></div><p class="hk-muted hk-small">回到标题会放弃今天的营业进度（存档停在今天早上）。</p></div>';
     V.root.appendChild(ov); V.pause = ov;
   }
   function resumeGame() {
@@ -2486,6 +2487,9 @@
     cookSheet: function (title, sub) { return openCookSheet(title, sub); },
     closeCook: function () { closeCook(true); }
   };
+
+  // where the player is, for a note to the maker (feedback/feedback.js puts it into words)
+  if (window.FB) FB.at = function () { return { on: phase, day: save ? save.day : 0, bank: save ? Math.round(save.money) : 0, tables: run ? run.tables.length : 0, waiting: run && run.queue ? run.queue.length : 0 }; };
 
   // ================================================================
   // 启动

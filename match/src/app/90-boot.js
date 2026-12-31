@@ -33,4 +33,6 @@ if (auto && !S) {
     startLevel(n);
   }
 }
+// what a feedback note says about where the player is (feedback/feedback.js puts it into words)
+if (W.FB) W.FB.at = l => { const D = I18.S[l], k = S && (S.kind || 'battle'); return { on: screenOn, S, mode: k === 'level' ? D.mode.levels : k === 'rush' ? D.mode.rush : S && S.mode === 'solo' ? D.mode.versus : '', level: S && S.n, score: U.g && U.g.score, look: D.themes[P.theme] }; };
 W.TTAPP = { get S() { return S; }, U, V, R, P, PROG, store, act, trySwap, tapCell, idle, layoutGame, setTheme, showMenu, showRules, showThemes, syncAll, skySet, showMap, get screen() { return screenOn; } };

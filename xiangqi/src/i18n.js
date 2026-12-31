@@ -4,7 +4,7 @@
   const SRC = 'https://github.com/ZhichaoTan/Games/tree/main/xiangqi/pf';
   const S = {
     en: {
-      title: 'Xiangqi', titleA: 'Xiangqi', titleB: 'CHINESE CHESS', allGames: 'All games', rules: 'Rules', langBtn: '中文',
+      title: 'Xiangqi', titleA: 'Xiangqi', titleB: 'CHINESE CHESS', allGames: 'All games', rules: 'Rules', feedback: 'Feedback', feedbackSub: 'Write the maker a line', langBtn: '中文',
       tagline: 'Play a friend online, or take on the computer<br>Then review the game move by move',
       wx: 'Opened inside WeChat? Tap ··· at the top right and open it in your browser. Online play is steadier there and your records are kept. You can also back them up with Save code below.',
       yourName: 'Your name', namePh: 'Up to 10 characters',
@@ -120,7 +120,7 @@
       hPlayOn: 'Play on from here', playAs: 'I play {s}', playVs: 'against {l} · {e} (change the level in the lobby)', playAiFirst: 'the computer moves first',
     },
     zh: {
-      title: '中国象棋', titleA: '中国象棋', titleB: '', allGames: '全部游戏', rules: '规则', langBtn: 'English',
+      title: '中国象棋', titleA: '中国象棋', titleB: '', allGames: '全部游戏', rules: '规则', feedback: '反馈', feedbackSub: '写一句给作者', langBtn: 'English',
       tagline: '和朋友联机下一盘，或者跟电脑练练手<br>下完可以复盘，看看哪一步走得不好',
       wx: '在微信里打开的话，点右上角「···」选「在浏览器打开」，联机更稳，记录也不会丢。也可以用下面的「存档码」备份一份。',
       yourName: '你的名字', namePh: '最多 10 个字',

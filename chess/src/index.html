@@ -57,6 +57,12 @@ svg.ic{width:20px;height:20px;flex:none}
 }
 .pillbtn.home{gap:4px;padding:0 13px 0 8px;color:var(--ink)}
 .pillbtn.home .ic{width:18px;height:18px;color:var(--gold)}
+/* on a phone the small buttons beside the feedback button keep only their words, so that all of them fit in one row */
+.pillbtn.fbtn .ic{width:17px;height:17px;color:var(--gold)}
+@media (max-width:479px){.lobtop .pillbtn:not(.home):not(.fbtn) .ic{display:none}}
+@media (max-width:399px){html[lang=en] .lobtop .fbtn .ic{display:none}}
+@media (max-width:379px){.lobtop{gap:6px}.lobtop .pillbtn{padding:0 10px}.lobtop .pillbtn.home{padding:0 11px 0 6px}}
+@media (max-width:349px){.lobtop .pillbtn.home span{display:none}.lobtop .pillbtn.home{padding:0 9px}}
 .hero{position:relative;text-align:center;padding:24px 0 4px}
 @media (prefers-reduced-motion:no-preference){
   .lob>*{animation:rise .55s cubic-bezier(.2,.8,.3,1) backwards}
@@ -839,6 +845,7 @@ table.cnt td:first-child{text-align:left}
       <a class="pillbtn home" href="../"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg><span data-t="allGames"></span></a>
       <div class="grow"></div>
       <button class="pillbtn" id="btnRules"><svg class="ic" viewBox="0 0 24 24"><use href="#i-rule"/></svg><span data-t="rules"></span></button>
+      <button class="pillbtn fbtn" data-fb="lobby"><svg class="ic" viewBox="0 0 24 24"><use href="#i-fb"/></svg><span data-t="feedback"></span></button>
       <button class="pillbtn" id="btnLang"><svg class="ic" viewBox="0 0 24 24"><use href="#i-globe"/></svg><span></span></button>
     </div>
     <div class="hero">

@@ -14,6 +14,12 @@
   else if (q.get('scr') === 'net') { startDemo(); openNet(); }
   else { show('title'); startDemo(); }
   requestAnimationFrame(frame);
+  // where the player is, for a note to the maker (feedback/feedback.js puts it into words)
+  if (window.FB) FB.at = function (l) {
+    var on = { title: 'title', setup: 'lobby', extras: 'lobby', net: 'room', levels: 'map' }[screen] || 'play', M = on === 'play' ? G : null;
+    var D = TXT[l];
+    return { on: on, S: NET.on ? { mode: NET.host ? 'host' : 'client' } : null, mode: M && !NET.on && (D[M.mode] || M.mode), level: M && M.mode === 'solo' ? M.li + 1 : 0, map: M && M.L && M.L.name && M.L.name[l], ex: M && M.any ? EX.filter(function (k) { return M.ex[k]; }).map(function (k) { return D.exN[k]; }).join(l === 'zh' ? '、' : ', ') : '' };
+  };
   if (DEBUG) window.__bh = { get G() { return G; }, get demo() { return demo; }, P: P, LV: LV, A: A, S: S, startMatch: startMatch, screen: function () { return screen; },
     emote: function (i, k) { emote(G, i, k); }, openSetup: openSetup, openLevels: openLevels, toTitle: toTitle, togglePause: togglePause, showCups: showCups, matchOver: matchOver, blitzOver: blitzOver, soloClear: soloClear,
     openExtras: openExtras, setEx: setEx, giveItem: giveItem, spawnItem: spawnItem, startEvent: startEvent, daze: daze, throwOfBall: throwOfBall, EX: EX, ITEMS: ITEMS, EVENTS: EVENTS, prefs: prefs };

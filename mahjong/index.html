@@ -85,6 +85,79 @@
   document.addEventListener('DOMContentLoaded', done);
   addEventListener('load', done);
 })();
+
+/* Feedback, the small part that every page carries (each build inlines it in <head>, right after nozoom.js, and puts the
+   game's folder name in place of the tag below). A tap on anything marked data-fb, or FB.open(), brings up the feedback
+   window. The window itself is one shared file, feedback/feedback.js, fetched a little after the page has settled: its
+   words, its colours and the address the notes go to can change without building any game again.
+   data-fb="lobby" marks the button on the first screen (the window's one small pointer looks for it), "menu" the one in the
+   game's own menu, "want" the one beside "more games" on the home page.
+   A game can say where the player is: FB.at = l => ({ on: 'game', S: session, level: 12, … }). on is the screen, S the
+   session (mode or solo, isHost, room, view.seats), the rest are a few more facts. l is the language of the note, 'zh' or
+   'en': what has a name in the game (a song, a track, an animal) is given by that name. feedback/feedback.js has the words
+   for the rest (WORDS.on, .k and .v), and a fact without a word goes along as it is. */
+(function () {
+  var game = 'mahjong', up = game === 'hub' ? '' : '../';
+  var FB = window.FB = { game: game, errs: [], on: false, at: null };
+
+  // The last few faults on this page, so that "it got stuck" arrives with a reason.
+  function fault(what, where) {
+    try {
+      var s = (String(what || '').slice(0, 160) + (where ? ' @ ' + where : '')).replace(/\s+/g, ' '), L = FB.errs, i;
+      for (i = 0; i < L.length; i++) if (L[i].s === s) { L[i].n++; return; }
+      L.push({ s: s, n: 1, t: Math.round(performance.now() / 1000) });
+      if (L.length > 5) L.shift();
+    } catch (e) {}
+  }
+  FB.fault = fault;
+  addEventListener('error', function (e) {
+    if (e.message) fault(e.message, String(e.filename || '').split(/[?#]/)[0].split('/').slice(-2).join('/') + ':' + e.lineno + ':' + e.colno);
+  });
+  addEventListener('unhandledrejection', function (e) {
+    var r = e.reason, at = r && r.stack ? String(r.stack).split('\n').slice(1, 2).join('').trim().slice(-70) : '';
+    fault('promise: ' + (r && r.message || r), at);
+  });
+
+  // While the window is open the keyboard belongs to it: the games listen for keys on the whole page, and an R or a
+  // space typed into the note must not restart or drop anything. This listener is the first one on the page, so nothing
+  // gets a key before it. A key that went down in the game comes up in the game, one that went down here comes up here,
+  // also when the window has opened or closed in between.
+  var held = {}, mine = {};
+  function key(e) {
+    var c = e.code || e.key, up = e.type === 'keyup', on = FB.on;
+    if (up && held[c]) { delete held[c]; return; }
+    if (!on && !(up && mine[c])) { if (e.type === 'keydown') held[c] = 1; return; }
+    if (up) delete mine[c]; else mine[c] = 1;
+    e.stopImmediatePropagation();
+    if (on && FB.key) FB.key(e);
+  }
+  ['keydown', 'keypress', 'keyup'].forEach(function (n) { addEventListener(n, key, true); });
+
+  var wait = null;
+  function load() {
+    return wait || (wait = new Promise(function (ok, no) {
+      var s = document.createElement('script');
+      s.src = up + 'feedback/feedback.js?d=' + new Date().toISOString().slice(0, 10);
+      s.onload = function () { if (FB.show) ok(); else no(); };
+      s.onerror = function () { wait = null; s.remove(); no(); };
+      (document.head || document.documentElement).appendChild(s);
+    }));
+  }
+  function sorry() {
+    var d = document.createElement('div');
+    d.textContent = /^zh/.test(document.documentElement.lang) ? '网络不通，等一会儿再试' : 'No network. Please try again later';
+    d.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:2147482000;padding:10px 16px;' +
+      'border-radius:99px;background:rgba(14,14,18,.92);color:#f6f1e6;font:700 14px/1.2 -apple-system,system-ui,sans-serif;white-space:nowrap;pointer-events:none';
+    document.body.appendChild(d);
+    setTimeout(function () { d.remove(); }, 2600);
+  }
+  FB.open = function (from) { load().then(function () { FB.show(from); }, sorry); };
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-fb]');
+    if (b) { e.preventDefault(); FB.open(b.getAttribute('data-fb')); }
+  });
+  addEventListener('load', function () { setTimeout(function () { load().catch(function () {}); }, 7000); });
+})();
 </script>
 <script>/* 桌布和牌背的颜色在画第一帧之前就定好，免得先闪一下默认的绿色 */
 try{var L=JSON.parse(localStorage.getItem('mh_mj_look'))||{},D=document.documentElement;if(L.felt)D.setAttribute('data-felt',L.felt);if(L.back)D.setAttribute('data-back',L.back)}catch(e){}</script>
@@ -138,6 +211,12 @@ svg.ic{width:20px;height:20px;flex:none}
 .pillbtn{display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:99px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.09);font-size:13px;color:var(--ink2);white-space:nowrap;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .18s,color .18s,transform .1s,border-color .18s}
 .pillbtn.home{gap:4px;padding:0 13px 0 8px;color:var(--ink);text-decoration:none}
 .pillbtn.home .ic{width:18px;height:18px;color:var(--gold)}
+/* on a phone the small buttons beside the feedback button keep only their words, so that all of them fit in one row */
+.pillbtn.fbtn .ic{width:17px;height:17px;color:var(--gold)}
+@media (max-width:479px){.lobtop .pillbtn:not(.home):not(.fbtn) .ic{display:none}}
+@media (max-width:399px){html[lang=en] .lobtop .fbtn .ic{display:none}}
+@media (max-width:379px){.lobtop{gap:6px}.lobtop .pillbtn{padding:0 10px}.lobtop .pillbtn.home{padding:0 11px 0 6px}}
+@media (max-width:349px){.lobtop .pillbtn.home span{display:none}.lobtop .pillbtn.home{padding:0 9px}}
 .btn{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;height:50px;border-radius:15px;font-size:16px;font-weight:700;width:100%;transition:transform .12s var(--out),filter .2s,box-shadow .2s}
 .btn:active{transform:scale(.965)}
 .btn.gold{overflow:hidden;background:linear-gradient(180deg,#f7dfa2 0%,#e6bd6a 48%,#c99b48 100%);color:#2b1d07;box-shadow:0 8px 20px rgba(201,155,72,.32),0 1px 0 rgba(255,255,255,.55) inset,0 -2px 0 rgba(120,80,20,.28) inset}
@@ -817,6 +896,7 @@ button.tm:active{transform:scale(.94)}
 .mhd{margin:14px 2px 2px;font-size:12px;color:var(--ink3);letter-spacing:1px}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .mgrid.one{grid-template-columns:1fr}
+.mgrid.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mgrid.three .btn{padding-left:6px;padding-right:6px}
 .msum{font-size:12px;color:var(--ink3);line-height:1.6;margin:-4px 2px 4px}
 /* 桌布、牌背的色块 */
 .sws{display:flex;gap:9px;flex-wrap:wrap;justify-content:flex-end}
@@ -1119,6 +1199,7 @@ html[lang=en] .cw b{font:800 .82em/1 "Manrope",var(--ui)}
       <a class="pillbtn home" href="../"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg><span data-t="allGames"></span></a>
       <div class="grow"></div>
       <button class="pillbtn" id="btnRules"><svg class="ic" viewBox="0 0 24 24"><use href="#i-rule"/></svg><span data-t="rules"></span></button>
+      <button class="pillbtn fbtn" data-fb="lobby"><svg class="ic" viewBox="0 0 24 24"><use href="#i-fb"/></svg><span data-t="feedback"></span></button>
       <button class="pillbtn" id="btnLang"><svg class="ic" viewBox="0 0 24 24"><use href="#i-globe"/></svg><span></span></button>
     </div>
     <div class="hero">
@@ -1665,6 +1746,7 @@ var KeepAlive = (function () {
     // 牌背花纹
     sym += `<symbol id="tback" viewBox="0 0 60 80"><path d="M30 18L42 40L30 62L18 40Z" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="2"/><path d="M30 28L36 40L30 52L24 40Z" fill="rgba(255,255,255,.16)"/></symbol>`;
     const I = (id, d, extra = '') => `<symbol id="i-${id}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</g></symbol>`;
+    sym += I('fb', '<rect x="3.4" y="5.8" width="17.2" height="12.8" rx="2.8"/><path d="M4.6 8.300l5.9 4.5a2.5 2.5 0 0 0 3 0l5.9-4.5"/>');
     sym += I('rule', '<path d="M6 4.5h9.5L18 7v12.5H6z"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/>');
     sym += I('auto', '<rect x="5" y="8" width="14" height="11" rx="3.5"/><path d="M12 8V5"/><path d="M9.5 13h.01M14.5 13h.01" stroke-width="2.6"/><path d="M3 13v2M21 13v2"/>');
     sym += I('hint', '<path d="M9 17.5h6M10 20.5h4"/><path d="M12 3.5a5.5 5.5 0 0 0-3.2 10c.7.6 1.2 1.5 1.2 2.5h4c0-1 .5-1.9 1.2-2.5A5.5 5.5 0 0 0 12 3.5z"/>');
@@ -3099,7 +3181,7 @@ var KeepAlive = (function () {
   'use strict';
   const S = {
     en: {
-      title: 'Sichuan Mahjong', titleA: 'Sichuan', titleB: 'MAHJONG', allGames: 'All games', rules: 'Rules', langBtn: '中文',
+      title: 'Sichuan Mahjong', titleA: 'Sichuan', titleB: 'MAHJONG', allGames: 'All games', rules: 'Rules', feedback: 'Feedback', feedbackSub: 'Write the maker a line', langBtn: '中文',
       tagline: 'Bloody Battle rules · Swap three · Void suit<br>Send friends a four-letter room code and play',
       wx: 'Opened inside WeChat? Tap ··· at the top right and open it in your browser. Online play is steadier there and your progress is kept.',
       yourName: 'Your name', namePh: 'Up to 10 characters',
@@ -3199,7 +3281,7 @@ var KeepAlive = (function () {
       rulesTeam: `<h4>2v2 teams</h4>Partners sit across from each other and can see each other's tiles. On your turn you can ask your partner for one tile and give one of yours back; it only happens if your partner agrees. Each player has a few swaps a round (set by the room), and how many you and your partner have left is always shown under your names. Swaps stop once either of you has won. If the tile you get completes your hand, you can declare a self-draw. Partners never pay each other, and you can't win on your partner's discard. The round ends when only one team is still playing, and the team with the higher total wins the game.`,
     },
     zh: {
-      title: '四川麻将', titleA: '四川麻将', titleB: '', allGames: '全部游戏', rules: '规则', langBtn: 'English',
+      title: '四川麻将', titleA: '四川麻将', titleB: '', allGames: '全部游戏', rules: '规则', feedback: '反馈', feedbackSub: '写一句给作者', langBtn: 'English',
       tagline: '血战到底 · 换三张 · 定缺<br>约上朋友，发个四位房间码就能开打',
       wx: '在微信里打开的话，建议点右上角「···」用浏览器打开，联机更稳，进度也不会丢。',
       yourName: '你的名字', namePh: '最多 10 个字',
@@ -6734,7 +6816,8 @@ var KeepAlive = (function () {
     if (host) h += `<div class="mrow">${micon('bot')}<span class="grow">${T('mSpeed')}</span><div class="seg">${['fast', 'normal', 'slow'].map(x => `<button data-sp="${x}" class="${P.speed === x ? 'on' : ''}">${T(x === 'fast' ? 'spFast' : x === 'slow' ? 'spSlow' : 'spNormal')}</button>`).join('')}</div></div>`;
     h += '</div>' + lookCard();
     const pause = host && !room.solo;
-    h += `<div class="mgrid${pause ? '' : ' one'}"><button class="btn glass" id="mHist"><svg class="ic" viewBox="0 0 24 24"><use href="#i-history"/></svg>${T('mHist')}</button>`;
+    h += `<div class="mgrid${pause ? ' three' : ''}"><button class="btn glass" id="mHist"><svg class="ic" viewBox="0 0 24 24"><use href="#i-history"/></svg>${T('mHist')}</button>`;
+    h += `<button class="btn glass" data-fb="menu"><svg class="ic" viewBox="0 0 24 24"><use href="#i-fb"/></svg>${T('feedback')}</button>`;
     if (pause) h += `<button class="btn glass" id="mPause"><svg class="ic" viewBox="0 0 24 24"><use href="#i-${room.paused ? 'play' : 'pause'}"/></svg>${T(room.paused ? 'mResume' : 'mPause')}</button>`;
     h += '</div><div class="mgrid one">';
     if (room.solo) h += `<button class="btn red" id="mLeave">${T('mLeaveSolo')}</button>`;
@@ -6830,6 +6913,8 @@ var KeepAlive = (function () {
     else KeepAlive.mark('mj_live', null);
   }
   if (qs.get('autosolo')) { if (!myName) { myName = 'Me'; $('nick').value = myName; } startHost({ solo: true }); }
+  // 反馈里附上的“玩到哪里”，由 feedback/feedback.js 写成文字
+  if (W.FB) W.FB.at = () => { const R = S && S.view && S.view.R; return { on: ['lobby', 'room', 'game'].find(x => !$(x).hidden), S, hand: R && R.no, step: R && R.phase }; };
   W.MJAPP = { get S() { return S; }, ui, store };
 })();
 </script>

@@ -10,5 +10,10 @@
     for (;;) { try { const L = new TT.Lobby(); G.scene = null; await L.load(); G.scene = L; break; } catch (e) { console.log('start', e && e.stack || e); if (say) say.textContent = T('loadErr'); bt.classList.add('bad'); await new Promise(ok2 => { bt.onclick = ok2; }); bt.onclick = null; bt.classList.remove('bad'); if (say) say.textContent = T('loadT'); } }
     clearInterval(tick); if (bar) bar.style.transform = 'scaleX(1)'; await TT.wait(140); if (bt) { bt.classList.add('off'); setTimeout(() => bt.remove(), 700); } document.documentElement.classList.add('up'); G.fetchRest(); const m = /#([A-Za-z0-9]{4,8})$/.exec(location.hash); if (m && TT.joinRoom) TT.joinRoom(m[1].toUpperCase());
   };
+  /* where the player is, for a note to the maker, in the note's language l (feedback/feedback.js gives each fact its name) */
+  if (window.FB) FB.at = l => T.as(l, () => { const s = G.scene, N = TT.Net || {}, In = TT.In, race = s && (s.flat || s.race), way = race && (s.flat ? s.way : s.mode === 'race' ? s.rule : s.mode);
+    return { on: !s ? 'title' : race ? 'play' : N.on ? 'room' : 'lobby', S: N.on ? { mode: N.host ? 'host' : 'client' } : null, view: s && T(s.flat ? 'flatS2' : 'view3'), mode: race && (way === 'time' ? T('trial') : T.D['mode_' + way] ? T('mode_' + way) : way),
+      map: race && (s.stage ? TT.stageLabel(s.stage) : s.flat ? s.place !== '' && TT.flatPlace(s.place) : [T(s.world), s.def && T.of(s.def)].filter(Boolean).join(' · ')), lv: race && T('lv' + Math.round(s.level)), speed: race && T('sp' + s.speed), step: race && s.ph,
+      keys: In.touch ? T(In.mode === 'touch' ? 'cTouch' : 'cTilt') : 'keys', who: T.of(TT.ANIMALS[St.s.animal]), q: G.V && T('q' + G.V.qi) }; });
   TT.boot();
 })();

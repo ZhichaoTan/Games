@@ -60,5 +60,7 @@ show('lobby');
   else if (live.kind == 'client' && cs && cs.code == live.code) startClient(cs.code);
   else KeepAlive.mark('xq_live', null);
 })();
+// what a feedback note says about where the player is (feedback/feedback.js puts it into words)
+if (W.FB) W.FB.at = () => ({ on: screen(), S, mode: G.mode == 'net' ? '' : G.mode, bot: G.mode == 'ai' ? G.level + 1 : 0, move: G.moves.length });
 // for tests and screenshots
 W.XQAPP = { G, R, X, DB, E, PF, Eng, store, gb, rb, xb, get S() { return S; }, startGame, openReview, showResult, notation, DM };

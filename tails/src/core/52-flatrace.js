@@ -7,13 +7,15 @@
   /* metres of a race at each speed (about 50 seconds), seconds between two knockouts, who starts where (you: 0, 0) */
   F.RACE = [360, 420, 500, 600, 700]; F.OUT = 11; const SPOT = [[-2.1, 1.7], [0, 1.7], [2.1, 1.7], [-2.1, 0], [2.1, 0]];
   /* the six levels: how fast the others are against the usual speed of the lane, how many snacks they get in a second */
-  const PACE = [.90, .95, 1, 1.05, 1.10, 1.15], EAT = [.45, .65, .85, 1.05, 1.3, 1.6], at = (L, v) => { const i = clamp(Math.floor(v), 0, L.length - 2); return lerp(L[i], L[i + 1], clamp(v - i, 0, 1)); }, hopper = q => q.k === 'log' || q.k === 'barrel' || q.k === 'pit' && q.hw > 2;
+  const PACE = [.90, .95, 1, 1.05, 1.10, 1.15], EAT = [.75, 1, 1.28, 1.52, 1.85, 2.15], at = (L, v) => { const i = clamp(Math.floor(v), 0, L.length - 2); return lerp(L[i], L[i + 1], clamp(v - i, 0, 1)); }, hopper = q => q.k === 'log' || q.k === 'barrel' || q.k === 'pit' && q.hw > 2;
   const b0 = P0.begin, a0 = P0.after, perk = k => TT.ANIMALS[k] ? TT.ANIMALS[k].perk : '', wide = F.WIDE = k => TT.girth(TT.bulk(k)) * (perk(k) === 'small' ? .88 : 1), firm = p => p === 'heavy' || p === 'tough' ? .1 : 0;
   P0.begin = function (o) {
     b0.call(this, o); const lv = this.lv = clamp(o.level === undefined ? 1 : o.level, 0, 5); this.outT = F.OUT + 6; const ease = this.rule === 'out' ? .95 : 1; this.outs = this.fin = 0; this.foes = (o.foes || []).map((q, i) => ({ i, kind: q.kind, coat: q.coat, name: q.name, K: q.skill || '', P: perk(q.kind), bk: TT.bulk(q.kind), size: wide(q.kind), skL: 3, s: SPOT[i % 5][1], x: SPOT[i % 5][0], tx: SPOT[i % 5][0], v: this.base, vx: 0, h: 0, air: 0, hurt: 0, safe: 0, wait: .4 + i * .05, n: 0, out: 0, fin: 0, sk: 0, skT: 0, skK: '', pow: .1 + this.q() * .5, boost: 0, mire: 1, f: ease * at(PACE, lv) * (1 + ([.030, -.012, .012, -.035, 0][i % 5])), slot: [3.4, 6.2, 1.2, 8.6, -1.6][i % 5], eat: at(EAT, lv) * [1.15, .8, 1, .6, .9][i % 5] * F.V0[this.sp] / 5.8 })); this.err = lerp(.95, .12, lv / 5); this.sure = lerp(.74, .97, lv / 5);
   };
   /* on which place you are right now */
   P0.rank = function () { let n = 1; for (const r of this.foes) if (this.rule === 'snack' ? Math.floor(r.n) > this.snacks : !r.out && (r.fin ? !this.fin || r.fin < this.fin : !this.fin && r.s > this.s)) n++; return n; };
+  /* how far you are behind the first one: 0 (up to 3 metres) .. 1 (25 metres and more). Then every fruit is worth more */
+  P0.behind = function () { if (this.rule !== 'race' && this.rule !== 'out') return 0; let m = this.s; for (const r of this.foes) if (!r.out) m = max(m, r.s); return clamp((min(m, this.goal || 1e9) - this.s - 3) / 22, 0, 1); };
   /* a runner gets out of step */
   P0.trip = function (r, how, x, k) { if (r.safe > 0 || r.out) return false; r.hurt = how === 'hit' ? .8 : 1.15; r.safe = 2; r.v *= .35; r.n = max(0, r.n - 2); if (x !== undefined) r.vx = sgn(r.x - x || 1) * 6; this.e('rhit', { i: r.i, x: r.x, s: r.s, how, k }); return true; };
   /* two of them side by side: how much of the push is mine, 0 .. 1. Big ones push small ones aside. The spikes of the hedgehog cost the other one some speed, but not again and again */

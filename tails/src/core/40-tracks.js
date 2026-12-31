@@ -78,6 +78,6 @@
   /* one long track that gets harder and harder, for the endless run. n = how long */
   TT.endlessTrack = function (world, seed, n) {
     n = n || 4200; const r = TT.rng(seed), path = [[70, 0, 0]]; let L = 70, lift = 0; while (L < n) { const l = r.i(5, 10) * 10, t = r() < .3 ? 0 : r.sign() * r.r(25, 95) * l / 80, c = r() < .45 ? 0 : TT.clamp(r.r(-6, 6) - lift * .4, -7, 7); path.push([l, t, c]); lift += c; L += l; } path.push([80]);
-    const def = { id: 'endless', world, seed, path, width: 8.8 }, T = new TT.Track(def), next = TT.endlessPlan(seed * 3 + 1), c = { T, r, d: 0, s: 34, k: 0, hw: s => T.val(T.hw, s) }; let i = 0; while (c.s < T.len - 90) { const p = next(); c.k = r.r(0, 6); c.d = TT.clamp(.08 + c.s / 2600, 0, 1); c.s += TT.SCENES[p[0]](c, ...p.slice(1)) + TT.lerp(13, 7, c.d); if (++i % 5 === 4) { c.s += TT.SCENES.boxes(c, 4) + 6; } } T.things = T.things.filter(t => t.s < T.len - 20); return T.done();
+    const def = { id: 'endless', world, seed, path, width: 8.8 }, T = new TT.Track(def), next = TT.endlessPlan(seed * 3 + 1), c = { T, r, d: 0, s: 34, k: 0, hw: s => T.val(T.hw, s) }; let i = 0; while (c.s < T.len - 90) { const p = next(); c.k = r.r(0, 6); c.d = TT.clamp(.08 + c.s / 2600, 0, 1); c.s += TT.SCENES[p[0]](c, ...p.slice(1)) + TT.lerp(13, 7, c.d); if (++i % 5 === 4) { c.s += TT.SCENES.boxes(c, 4) + 6; } } T.things = T.things.filter(t => t.s < T.len - 20); TT.moreSnacks(T, seed); return T.done();
   };
 })(typeof window !== 'undefined' ? window : globalThis);

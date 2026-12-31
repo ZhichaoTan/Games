@@ -43,8 +43,9 @@
   /* items that need somebody in front, and items that need somebody at all */
   const FRONT = { nap: 1, lasso: 1, hat: 1, bees: 1, rocket: 1, peas: 1, pepper: 1, shrink: 1 }, OTHERS = { nap: 1, mudball: 1, soap: 1, lasso: 1, hat: 1, bees: 1, honey: 1, mirror: 1, fake: 1, cloud: 1, blocks: 1, mush: 1, pepper: 1, bounce: 1, clock: 1, shrink: 1 };
   /* items that hit everybody at once: not again for so many seconds. And what is handed out while a giant has to be beaten */
-  /* the start: seconds before "go". A tap before EARLY is a false start, one from GOOD on gives a flying start; BOTS = how often the computer runners of each level get it. The same on the flat lane */
-  const START = TT.START = { EARLY: -.62, GOOD: -.45, BOTS: [.15, .4, .75, .88, .95, .98] };
+  /* the start, the same on the 3D tracks and on the flat lane. Seconds from "go": only a tap in the instant when it comes, FROM to TO, gives a flying start. A phone tells of a tap some hundredths of a second late, so TO is a little further away than FROM.
+     Before EARLY it is a false start (taps before OPEN do not count at all); in between, and up to LATE, nothing is lost and one is told on which side it was. BOTS = how often the computer runners of each level get it */
+  const START = TT.START = { OPEN: -2.8, EARLY: -.62, FROM: -.1, TO: .14, LATE: .5, BOTS: [.15, .4, .75, .88, .95, .98], at: t => t < START.OPEN ? '' : t < START.EARLY ? 'early' : t < START.FROM ? 'soon' : t <= START.TO ? 'hit' : t <= START.LATE ? 'late' : '' };
   const COOL = TT.COOL = { nap: 14, clock: 13, shrink: 14 }, HUNT = TT.HUNT = { chili: 1, mudball: 4, pumpkin: 3, peas: 3, frisbee: 3, bounce: 3, bees: 2, rocket: 1, drum: 1, bubble: 1, milk: 1, board: 1 };
   /* how fast the whole race is, and what goes with it: opponents are chosen apart from that */
   TT.SPEEDS = [.86, 1, 1.16, 1.32, 1.5];
@@ -146,8 +147,19 @@
       const fin = []; if (this.mode !== 'endless') for (const r of this.R) if (!r.finish && !r.pup && !r.giant && r.s >= T.len) { const over = (r.s - T.len) / max(1, r.s - r.ps); r.finish = t - dt * over; this.done++; fin.push(r); }
       if (fin.length) { fin.sort((a, b) => a.finish - b.finish); for (const r of fin) { const all = this.R.filter(q => q.finish && !q.out); if (this.rule === 'snack') { r.snacks += [8, 5, 3][all.length - fin.length] || 0; this.places(); } else if (this.rule !== 'crown') r.place = 1 + all.filter(q => q !== r && (q.finish < r.finish || (q.finish === r.finish && q.id < r.id))).length; this.e('finish', r, { place: r.place, time: r.finish }); } }
     }
-    /* waiting on the grid: a tap just as "go" comes gives a flying start, one much too early costs a moment. late: with friends one can start some seconds after the others, then all of this counts from the own start (hold = the longest of them) */
-    grid(dt) { for (const r of this.R) { const t = this.t - (r.late || 0); if (r.pup || t - dt >= 0) continue; if (r.bot && r.bot.start === undefined) { const q = this.r(); r.bot.start = q < TT.lv(START.BOTS, this.level) ? 1 : 0; } if (r.inp.jump) { r.inp.jump = 0; if (!r.tap && t > -3.1) { r.tap = t; if (t < START.EARLY) this.e('early', r); else this.e('ready', r); } } if (t >= 0) { const good = r.bot ? r.bot.start : r.tap !== undefined && r.tap >= START.GOOD; if (r.tap !== undefined && r.tap < START.EARLY) { r.slow = .7; } else if (good) { r.boost = .95; r.boostK = 1.34; r.v = 6; r.star = 1; this.e('start', r, { good: 1 }); } if (r.P === 'start') r.v += 3; if (r.P === 'pouch' && this.items && !r.item && !(r.spinT > 0)) r.spinT = .9; } } }
+    /* waiting on the grid. late: with friends one can start some seconds after the others, then all of this counts from the own start (hold = the longest of them) */
+    grid(dt) {
+      for (const r of this.R) {
+        const t = this.t - (r.late || 0); if (r.pup || t - dt >= 0) continue; if (r.bot && r.bot.start === undefined) { const q = this.r(); r.bot.start = q < TT.lv(START.BOTS, this.level) ? 1 : 0; } if (r.inp.jump) { r.inp.jump = 0; this.ready(r, t); }
+        if (t >= 0) { if (r.tw === 'early') r.slow = .7; else if (r.bot ? r.bot.start : r.tw === 'hit') this.shoot(r); else if (r.tw === 'soon') this.e('missed', r, { late: 0 }); if (r.P === 'start') r.v += 3; if (r.P === 'pouch' && this.items && !r.item && !(r.spinT > 0)) r.spinT = .9; }
+      }
+    }
+    /* somebody taps for the start, t = seconds from the own "go". Only the first tap counts. Gives what it was: early, soon, hit, late or nothing */
+    ready(r, t) {
+      const w = r.tap === undefined ? START.at(t) : ''; if (!w) return ''; r.tap = t; r.tw = w; if (w === 'late') this.e('missed', r, { late: 1 }); else if (w !== 'hit') this.e(w === 'early' ? 'early' : 'ready', r); else if (this.t >= (r.late || 0)) this.shoot(r); return w;
+    }
+    /* the flying start: at "go", or at once when the tap came a moment after it */
+    shoot(r) { r.boost = .95; r.boostK = 1.34; r.v = max(r.v, r.v > 0 && r.P === 'start' ? 9 : 6); r.star = 1; this.e('start', r, { good: 1 }); }
     run(r, dt) {
       const T = this.T, t = this.t, I = r.inp, F = this._F || (this._F = {}); T.frame(r.s, F); const kap = F.kap, hw = F.hw;
       for (const k of TICK) if (r[k] > 0) r[k] = max(0, r[k] - dt); if (r.tum > 0) { r.tum = max(0, r.tum - dt); if (r.tum === 0) this.e('up', r); } if (r.dashT > 0) { r.dashT = max(0, r.dashT - dt); } if (r.wool < 1) { r.wool = min(1, r.wool + dt / 55); if (r.wool === 1) this.e('grown', r); } if (r.comboT === 0 && r.combo) r.combo = 0; r.stain = max(0, (r.stain || 0) - dt * .10);

@@ -23,9 +23,8 @@
     /* the name of an item, and below it what it does */
     gift(k, more) { this.msg.replaceChildren(); this.say(T('item_' + k), 'white', more ? 2300 : 1200); if (more && this.msg.lastChild) { this.msg.lastChild.classList.add('long'); this.msg.lastChild.append(h('small', T('itemD_' + k))); } }
     say(t, c, ms) { if (this.said === t && performance.now() - this.saidT < 900) return; this.said = t; this.saidT = performance.now(); const e = h('div.say' + (c ? '.' + c.replace(/ /g, '.') : ''), h('span', t)); while (this.msg.children.length > 1) this.msg.firstChild.remove(); this.msg.append(e); setTimeout(() => e.remove(), ms || 1300); }
-    tell(html, text, c) { this.el.classList.remove('st0'); this.hint.replaceChildren(h('div.tip' + (c ? '.' + c : ''), html ? h('span.ti', { html }) : null, h('b', text))); this.hint.classList.add('on'); }
+    tell(html, text, c) { this.el.classList.remove('st0', 'gotip'); this.hint.replaceChildren(h('div.tip' + (c ? '.' + c : ''), html ? h('span.ti', { html }) : null, h('b', text))); this.hint.classList.add('on'); }
     untell() { this.hint.classList.remove('on'); }
-    num(n) { this.cnt.replaceChildren(h('b' + (n === 0 ? '.go' : ''), n === 0 ? T('go') : String(n))); if (n === 0) setTimeout(() => this.cnt.replaceChildren(), 900); }
     set(k, v, f) { if (this.at[k] === v) return; this.at[k] = v; f(v); }
     frame(race, dt) {
       const r = this.me, L = race.T.len, sc = this.sc; this.f = (this.f || 0) + 1; if (this.f % 3 === 0) { const t = r.finish || Math.max(0, race.t); this.set('t', Math.floor(t * 10), v => { const s = v / 10, m = Math.floor(s / 60), q = s - m * 60; this.tm.textContent = m + ':' + (q < 10 ? '0' : '') + q.toFixed(1); }); }

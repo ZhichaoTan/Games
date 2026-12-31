@@ -38,7 +38,7 @@
     /* a row of choices */
     seg(list, at, set) { const el = h('div.seg', { role: 'group' }), B = list.map(([k, t]) => h('button', { type: 'button', 'aria-pressed': String(k === at), tap: () => { B.forEach((b, i) => b.setAttribute('aria-pressed', String(list[i][0] === k))); set(k); } }, t)); el.append(...B); return el; },
     slide(v, lo, hi, st, set) { return h('input.sld', { type: 'range', min: String(lo), max: String(hi), step: String(st), value: String(v), on: { input: e => { const x = +e.target.value; e.target.style.setProperty('--p', (x - lo) / (hi - lo) * 100 + '%'); set(x); } }, style: { '--p': (v - lo) / (hi - lo) * 100 + '%' } }); },
-    face(kind, coat, cls) { const K = Object.keys(TT.ANIMALS), i = K.indexOf(kind), c = 'abc'.indexOf(coat || 'a'); return h('span.pic' + (cls ? '.' + cls : ''), { 'aria-hidden': 'true', style: { '--c': String(i), '--r': String(c) } }); },
+    face(kind, coat, cls) { const K = Object.keys(TT.ANIMALS), i = K.indexOf(kind), c = Math.max(0, 'abc'.indexOf(coat || 'a')); /* the Galaxy coat has a sheet of its own (assets/stars.webp) */ return h('span.pic' + (coat === 'd' ? '.gxp' : '') + (cls ? '.' + cls : ''), { 'aria-hidden': 'true', style: { '--c': String(i), '--r': String(c) } }); },
     ico(name, cls) { if (TT.WEARNAME[name]) { const i = TT.WEARICONS.indexOf(name); return h('span.ico.own' + (cls ? '.' + cls : ''), { 'aria-hidden': 'true', style: { '--c': String(i % 8), '--r': String(Math.floor(i / 8)) } }); } const i = TT.ICONS.indexOf(name); return h('span.ico' + (cls ? '.' + cls : ''), { 'aria-hidden': 'true', style: { '--c': String(i % 8), '--r': String(Math.floor(i / 8)) } }); },
   };
   /* small pictures of things, eight in a row on one sheet (assets/icons.webp, made by dev/icons.js) */

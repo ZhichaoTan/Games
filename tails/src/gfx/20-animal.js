@@ -15,6 +15,9 @@ attribute vec4 pos4, nrm4, comb4, bi, bw; uniform vec4 uB[NB3]; uniform vec3 uMi
 void bones(out vec4 r0, out vec4 r1, out vec4 r2){ ivec4 k = ivec4(bi + .5) * 3; r0 = uB[k.x]*bw.x + uB[k.y]*bw.y + uB[k.z]*bw.z + uB[k.w]*bw.w; r1 = uB[k.x+1]*bw.x + uB[k.y+1]*bw.y + uB[k.z+1]*bw.z + uB[k.w+1]*bw.w; r2 = uB[k.x+2]*bw.x + uB[k.y+2]*bw.y + uB[k.z+2]*bw.z + uB[k.w+2]*bw.w; }`;
   const VS = SKIN + `
 invariant gl_Position; uniform vec3 uDrag; varying vec3 vN, vW, vB, vT; varying vec2 vUv2; varying float vH, vAO, vL, vG;
+#ifdef STAR
+uniform float uStarH; varying vec2 vSp;
+#endif
 void main(){
   vec3 p = pos4.xyz * uHalf + uMid, n = normalize(nrm4.xyz), c = comb4.xyz; float L = max(pos4.w, 0.0) * uFur; vB = p; vUv2 = uv; vAO = max(nrm4.w, 0.0); vL = L; vG = comb4.w;
 #ifdef SHELL
@@ -26,10 +29,16 @@ void main(){
   vec4 r0, r1, r2; bones(r0, r1, r2); vec4 q4 = vec4(q, 1.0); vec3 s = vec3(dot(r0, q4), dot(r1, q4), dot(r2, q4));
   mat3 m3 = mat3(modelMatrix); vN = m3 * vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n)); vT = m3 * vec3(dot(r0.xyz, tg), dot(r1.xyz, tg), dot(r2.xyz, tg));
   vec3 w = (modelMatrix * vec4(s, 1.0)).xyz + uDrag * L * h * h; vW = w; gl_Position = projectionMatrix * tView(w);
+#ifdef STAR
+  vec4 cv = viewMatrix * vec4(modelMatrix[3].xyz + modelMatrix[1].xyz * uStarH, 1.0), pv = viewMatrix * vec4(w, 1.0); vSp = (pv.xy * (cv.z / pv.z) - cv.xy) / length(modelMatrix[1].xyz);
+#endif
 }`;
   const FS = `
 uniform sampler2D uTex, uFurT; uniform sampler3D uHair; uniform float uFuzz, uPlush, uFill, uFade; uniform vec4 uStain, uGlow;
 varying vec3 vN, vW, vB, vT; varying vec2 vUv2; varying float vH, vAO, vL, vG;
+#ifdef STAR
+uniform sampler2D uStarT; uniform vec4 uStarV, uStarK; varying vec2 vSp;
+#endif
 void main(){
   float a = 1.0, id = .5, tuft = .5, plush = smoothstep(.007, .022, vL) * uPlush; vec3 col = texture2D(uTex, vUv2).rgb; col = col * (col * (col * .305306 + .682171) + .012523) * .72; vec4 f = texture2D(uFurT, vUv2);
 #ifdef SHELL
@@ -37,6 +46,9 @@ void main(){
   id = f.g; tuft = f.b; float top = (.24 + .76 * f.r) * mix(.62, 1.0, tuft) * uFuzz * 1.06; top = mix(top * .85, max(top, .26), plush); float w = max(fwidth(top), .05) * .8; a = smoothstep(vH - w, vH + w, top); if (a < .08) discard;
 #endif
   if (uStain.a > .003) { float m = texture(uHair, vB * .16 + .11).r * .55 + texture(uHair, vB * .45).g * .45; m = smoothstep(1.02, .72, m + 1.05 - uStain.a * 1.15 + max(vB.y - .30, 0.0) * 1.4); col = mix(col, uStain.rgb * (.8 + .4 * id), m); }
+#ifdef STAR
+  vec3 raw = col; float nt = 1.0 - smoothstep(.09, .30, col.g), gd = smoothstep(.10, .28, min(col.r, col.g) - col.b);
+#endif
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW), L = uSun; float ao = vAO, lum = dot(col, vec3(.3, .55, .15));
 #ifdef SHELL
   float hh = clamp((vH - .12) / .88, 0.0, 1.0), dk = mix(.34, .66, sqrt(lum)); 
@@ -58,6 +70,22 @@ void main(){
   float gl = max(vG, 0.0); c += uSky * fres * mix(.22, .7, gl) * ao; c += uSunC * sh * (pow(max(dot(N, HH), 0.0), mix(22.0, 90.0, gl)) * mix(.07, .8, gl)) * step(0.0, nl); c += uSky * gl * .16 * smoothstep(.2, .8, reflect(-V, N).y);
 #endif
   float thin = max(-vG, 0.0); c += col * uSunC * thin * back * clamp(.35 - nl, 0.0, 1.0) * vec3(1.5, .55, .4) * sh;
+#ifdef STAR
+  /* the night coat (星河): part of its colour is its own light, behind it lie stars that do not turn with the animal, and a cool light runs along its outline */
+#ifdef SHELL
+  float tip = mix(.80, .42 + .70 * hh, plush);
+#else
+  float tip = mix(.80, .40, plush);
+#endif
+  c = mix(c, c * .50 + raw * vec3(1.05, .95, 1.25) * tip * mix(.62, 1.0, ao), nt * uStarK.x);
+  c = mix(c, c * vec3(.62, .60, .72) + raw * vec3(.60, .57, .80) * tip * mix(.55, 1.0, ao), (1.0 - nt) * (1.0 - gd) * uStarK.x);
+  vec2 sq = vec2(vSp.x, vSp.y * uStarV.z); vec4 s1 = texture2D(uStarT, sq * .92 + uStarV.xy), s2 = texture2D(uStarT, vec2(sq.y, -sq.x) * 1.55 + uStarV.yx * 1.7 + .37);
+  float t1 = .62 + .38 * sin(uTime * 2.1 + s1.b * 44.0), t2 = .55 + .45 * sin(uTime * 3.1 + s2.b * 60.0);
+  c += nt * uStarK.y * (s1.r * t1 * vec3(1.9, 1.9, 2.3) + s2.g * t2 * mix(vec3(1.0, .75, 1.6), vec3(.7, 1.1, 1.7), s2.b));
+  float ph = vB.y * 1.7 + vB.z * 1.1 + vB.x * .8 - uTime * .22; vec3 aur = mix(mix(vec3(.12, .62, 1.0), vec3(.42, .22, 1.0), .5 + .5 * sin(ph * 3.0)), vec3(1.0, .28, .80), smoothstep(.1, 1.0, sin(ph * 2.1 + 1.7)));
+  c += aur * uStarK.z * fres * (.55 + .45 * ao) * mix(.45, 1.15, nt);
+  c = mix(c, raw * vec3(1.9, 1.75, 1.5) * (.85 + .15 * sin(uTime * 1.6 + vB.x * 9.0 + vB.z * 7.0)), gd * uStarK.w);
+#endif
   c = mix(c, uGlow.rgb, uGlow.a * (.25 + .75 * fres));
   gl_FragColor = tOut(c, vW, uFade < .995 ? uFade : a);
 }`;
@@ -74,17 +102,40 @@ void main(){
 }`;
   const EFS = `
 uniform vec3 uIris, uLid; uniform vec2 uGaze; uniform float uPupil, uEyeLit, uFade; varying vec3 vN, vW, vO; varying float vK;
+#ifdef STAR
+/* a light with four points */
+float glint(vec2 q, float r){ q = abs(q) / r; float k = sqrt(q.x) + sqrt(q.y); return max(smoothstep(1.0, .72, k), smoothstep(.42, .30, length(q))); }
+#endif
 void main(){
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW), o = normalize(vO); float sh = tShadow(vW + N * .06), nl = dot(N, uSun); vec3 c;
   if (vK > .5) { float e = abs(o.y); vec3 lid = mix(vec3(.02, .014, .012), uLid, smoothstep(.06, .24, e)); c = lid * (tAmb(N, .75) + uSunC * clamp(nl * .75 + .25, 0.0, 1.0) * sh); }
   else {
     vec3 g = normalize(vec3(uGaze, 1.0)); float d = acos(clamp(dot(o, g), -1.0, 1.0)); vec3 dark = vec3(.010, .006, .005); float low = clamp(-(o.y - g.y) * 1.6 + .35, 0.0, 1.0);
+#ifdef STAR
+    vec3 gal = mix(vec3(.02, .02, .16), mix(vec3(.30, .06, .62), vec3(.10, .62, .95), smoothstep(.35, 1.0, low)), smoothstep(.05, .75, low)); c = mix(gal, vec3(.012, .008, .05), smoothstep(uPupil + .06, uPupil - .16, d) * .92); c = mix(c, vec3(.010, .006, .04), smoothstep(.74, 1.0, d));
+#else
     c = mix(uIris * (.25 + 1.5 * low), dark, smoothstep(uPupil + .10, uPupil - .12, d)); c = mix(c, dark, smoothstep(.72, 1.0, d));
+#endif
     c = c * (tAmb(N, .9) * .9 + uSunC * clamp(nl * .7 + .3, 0.0, 1.0) * mix(.4, 1.0, sh)); vec3 R = reflect(-V, N); c += mix(uGround * .4, uSky * 1.2, smoothstep(-.1, .4, R.y)) * (.025 + .5 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0));
+#ifdef STAR
+    c += gal * .55 * smoothstep(uPupil - .10, uPupil + .10, d) * smoothstep(1.0, .75, d); vec2 e1 = o.xy - normalize(vec3(.20, .34, 1.0)).xy, e2 = o.xy - normalize(vec3(-.30, -.34, 1.0)).xy, e3 = o.xy - normalize(vec3(-.36, .22, 1.0)).xy;
+    c += (vec3(1.05, 1.02, 1.0) * glint(e1, .44) + vec3(.70, .90, 1.0) * glint(e2, .20) * .75 + vec3(1.0, .75, 1.0) * glint(e3, .15) * .6) * uEyeLit;
+#else
     c += (vec3(1.0, .97, .92) * smoothstep(.30, .22, length(o - normalize(vec3(.20, .36, 1.0)))) * .95 + vec3(.75, .85, 1.0) * smoothstep(.15, .10, length(o - normalize(vec3(-.22, -.32, 1.0)))) * .35) * uEyeLit;
+#endif
   }
   gl_FragColor = tOut(c, vW, uFade);
 }`;
+  /* the stars behind the night coat, one picture that repeats: R = large ones with four points, G = small ones, B = a number for each of them (they do not twinkle together) */
+  let tile = null;
+  TT.starTile = function () {
+    if (tile) return tile; const N = 512, D = new Uint8Array(N * N * 4); let s = 77; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const put = (ch, x, y, r, a, arm) => { const R = Math.ceil(arm ? arm : r * 2.6), id = Math.floor(rnd() * 255); for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const px = (Math.floor(x) + i + N) % N, py = (Math.floor(y) + j + N) % N, u = i - x % 1 + .5, v = j - y % 1 + .5, d = Math.hypot(u, v); let k = Math.exp(-d * d / (r * r)); if (arm) { const au = Math.abs(u), av = Math.abs(v), f = 1 - d / arm; if (f > 0) k = Math.max(k, f * f * Math.exp(-Math.min(au, av) * Math.min(au, av) / (r * r * .16 * (f + .15)))); k += .20 * Math.exp(-d * d / (r * r * 6)); } const o = (py * N + px) * 4, z = Math.min(255, k * a * 255); if (z > D[o + ch]) D[o + ch] = z; if (d < R * .9 && z > 3) D[o + 2] = id; } };
+    const far = [], ok = (x, y, m) => { for (const [a, b, r] of far) { const u = Math.abs(a - x), v = Math.abs(b - y); if (Math.hypot(Math.min(u, N - u), Math.min(v, N - v)) < m + r) return false; } far.push([x, y, m]); return true; };
+    for (let i = 0, n = 0; n < 15 && i < 400; i++) { const x = rnd() * N, y = rnd() * N; if (ok(x, y, 34)) { const b = n < 5 ? 1 : .55 + rnd() * .3; put(0, x, y, 4.2 * (.6 + .4 * b), b, 34 * b); n++; } }
+    for (let i = 0, n = 0; n < 150 && i < 4000; i++) { const x = rnd() * N, y = rnd() * N; if (ok(x, y, 5)) { put(1, x, y, 1.5 + rnd() * 1.5, .35 + rnd() * .65); n++; } }
+    tile = new THREE.DataTexture(D, N, N, THREE.RGBAFormat); tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.magFilter = THREE.LinearFilter; tile.minFilter = THREE.LinearMipmapLinearFilter; tile.generateMipmaps = true; tile.anisotropy = 2; tile.needsUpdate = true; return tile;
+  };
   let eyeG = {};
   function eyeGeo(hi) {
     const key = hi ? 1 : 0; if (eyeG[key]) return eyeG[key]; const P = [], E = [], I = []; const add = (id, nu, nv, th) => { const b = P.length / 3; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const t = j / nv * th, a = i / nu * Math.PI * 2, s = Math.sin(t); if (id < 2) P.push(s * Math.cos(a), s * Math.sin(a), Math.cos(t)); else { const sg = id < 4 ? 1 : -1; P.push(s * Math.cos(a), Math.cos(t) * sg, s * Math.sin(a) * sg); } E.push(id); }
@@ -98,13 +149,13 @@ void main(){
       super(); o = Object.assign({}, data.H.meta.look || {}, o || {}); const H = data.H, nb = H.bones.length, v = x => ({ value: x }); this.H = H; this.look = o; this.rig = new TT.Rig(H); const e = H.eyes[0];
       const U = this.u = { uB: v(this.rig.P), uTex: v(tex), uHair: v(TT.noise3()), uFurT: v(TT.furMap(data)), uPlush: v(o.plush === undefined ? 1 : o.plush), uMid: v(new THREE.Vector3(...H.mid)), uHalf: v(H.half), uFur: v(H.fur), uShells: v(24), uLean: v(o.lean === undefined ? .7 : o.lean), uFuzz: v(o.fuzz || 1), uFill: TT.FILL, uFade: v(1), uDrag: v(new THREE.Vector3()),
         uStain: v(new THREE.Vector4(.16, .10, .055, 0)), uGlow: v(new THREE.Vector4(1, .9, .6, 0)), uHd: v(this.rig.headRows), uEyeC: v(new THREE.Vector3(...e.c)), uEyeF: v(new THREE.Vector3(...e.look)), uEyeR: v(e.r), uLids: v(this.rig.lids), uGaze: v(this.rig.gaze), uIris: v(new THREE.Color(...(o.iris || [.16, .075, .03]))), uLid: v(new THREE.Color(...(o.lid || [.5, .25, .12]))), uPupil: v(o.pupil || .5), uEyeLit: v(1) };
-      const D = { NB3: nb * 3 }, one = { uFade: v(1) }; this.glass = null; this.kit = [];
+      const D = { NB3: nb * 3 }; if (o.star) { D.STAR = 1; Object.assign(U, { uStarT: v(TT.starTile()), uStarH: v(H.eyes[0].c[1] * .72), uStarV: v(new THREE.Vector4(0, 0, 1, 0)), uStarK: v(new THREE.Vector4(.85, 1, .9, .9)) }); } const one = { uFade: v(1) }; this.glass = null; this.kit = [];
       /* kit = what is needed to draw the same mesh again as glass (see fade) */
       const add = (g, m, ord) => { const x = new THREE.Mesh(g, TT.mat(Object.assign({}, m, { uniforms: Object.assign({}, U, one) }))); x.frustumCulled = false; x.renderOrder = ord; this.add(x); this.kit.push([x, m]); return x; };
       this.skin = add(data.geo, { vertexShader: VS, fragmentShader: FS, defines: D }, 2);
       this.data = data; this.lod = 0; this.cg = data.geos.map(g => { const ig = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) ig.setAttribute(k, g.attributes[k]); ig.setIndex(g.index); return ig; }); const ig = this.coatGeo = this.cg[0];
       this.coat = add(ig, { vertexShader: VS, fragmentShader: FS, defines: Object.assign({ SHELL: 1 }, D), alphaToCoverage: true }, 3);
-      this.eyes = add(eyeGeo(!o.low), { vertexShader: EVS, fragmentShader: EFS, side: THREE.DoubleSide }, 2);
+      this.eyes = add(eyeGeo(!o.low), { vertexShader: EVS, fragmentShader: EFS, side: THREE.DoubleSide, defines: o.star ? { STAR: 1 } : {} }, 2);
       this.shade = new THREE.Mesh(data.geos[data.geos.length > 1 ? 1 : 0], TT.depthMat({ uniforms: U, vertexShader: DVS, defines: D })); this.shade.frustumCulled = false; this.shade.matrixAutoUpdate = false; this.setShells(o.shells === undefined ? 24 : o.shells);
     }
     setShells(n) { n = Math.max(0, Math.round(n * (this.look.shellK || 1))); this.coat.visible = n > 0; this.coatGeo.instanceCount = n; this.u.uShells.value = Math.max(1, n); }

@@ -9,7 +9,7 @@ var TT = window.TT || (window.TT = {});
   TT.U = {
     uTime: { value: 0 }, uExpo: { value: .84 }, uSun: { value: v3(.45, .75, .5).normalize() }, uSunC: { value: col(1.34, 1.13, .87) }, uSky: { value: col(.42, .52, .68) }, uGround: { value: col(.26, .25, .16) },
     uFogC: { value: col(.62, .76, .9) }, uFogS: { value: col(1, .9, .72) }, uFogP: { value: new THREE.Vector4(.0065, 10, 5, 1) }, uBend: { value: new THREE.Vector2(.0007, 0) },
-    uShT: { value: empty }, uShM: { value: new THREE.Matrix4() }, uShP: { value: new THREE.Vector4(1 / 1024, .0016, 0, 1) }, uWindV: { value: v3(.6, 0, .3) },
+    uShT: { value: empty }, uShM: { value: new THREE.Matrix4() }, uShP: { value: new THREE.Vector4(1 / 1024, .0016, 0, 1) }, uWindV: { value: v3(.6, 0, .3) }, uDusk: { value: 0 },
   };
   const tone = `
 vec3 tTone(vec3 x){ x = max(x, 0.0); x = clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14), 0.0, 1.0); return pow(x, vec3(.4545)); }`;

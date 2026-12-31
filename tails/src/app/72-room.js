@@ -7,7 +7,7 @@
   class Room extends TT.Lobby {
     constructor() { super(); this.isRoom = 1; this.on = {}; this.busy = {}; this.tags = {}; this.t = 0; try { this.told1 = localStorage.getItem('mh_tl_tip') ? 1 : 0; } catch (e) {} }
     async load() {
-      const V = G.V, k = St.s.animal, [A] = await Promise.all([G.world('farm'), TT.Files.animal(k, St.coat(k))]), L = A.W.light.sun; this.T = TT.stage('farm', Math.atan2(L[0], L[2]) + .85 - PI); V.world(A, this.T, {}); V.cast([]); this.R = []; V.me = 0; V.c.first = true; V.off[0] = V.off[1] = 0; In.on = false; this.ui(); await this.stand(); this.fit(); this.frame(1 / 60); this.frame(1 / 60); if (TT.Snd) TT.Snd.music('lobby', { fade: 1 });
+      const V = G.V, k = St.s.animal, [A] = await Promise.all([G.world('farm'), TT.Files.animal(k, St.coat(k))]), L = A.W.light.sun; this.T = TT.stage('farm', Math.atan2(L[0], L[2]) + .85 - PI); V.world(A, this.T, {}); V.cast([]); this.R = []; V.me = 0; V.c.first = true; V.off[0] = V.off[1] = 0; In.on = false; this.ui(); await this.stand(); this.fit(); this.frame(1 / 60); this.frame(1 / 60); if (TT.Snd) TT.Snd.music('lobby', { fade: 1 }); setTimeout(() => TT.starNext(), 900);
     }
     /* what somebody looks like. In front of the wardrobe one's own animal shows what is being tried on */
     looks(i) { const p = N.room.p[i], t = this.tryOn; if (i !== N.seat || !this.coat && !t) return p; const o = Object.assign({}, p); if (this.coat) o.coat = this.coat; if (t && t.kind === p.kind) { o.wear = t.wear; o.trail = t.trail; } return o; }
@@ -50,7 +50,7 @@
     }
     /* the big button: invite, start, or the seconds until the start */
     go1() { const r = N.room, n = N.here(), b = this.go, soon = r.st === 'soon', left = soon ? clamp(Math.ceil((r.at - N.time()) / 1000), 1, 3) : 0, off1 = N.going(), L = soon ? [String(left), T('rmHold')] : off1 ? [T('rmOff'), ''] : r.st === 'race' ? [T('rmRun'), T('running')] : n < 2 ? [T('inviteB'), T('inviteD')] : N.can() ? [T('start'), T('people', n)] : [T('hostStarts'), T('people', n)], off = r.st === 'race' || !soon && n > 1 && !N.can(), k = L.join('|') + off; if (soon && left !== this.left) TT.snd('count', { v: .7 }); if (soon && !this.left && UI.stack.length && r.by !== N.seat) UI.note(T('rmSoon', r.p[r.by] ? r.p[r.by].name : '')); this.left = left; if (b.k === k) return; b.k = k; b.children[0].textContent = L[0]; b.children[1].textContent = L[1]; b.disabled = off; b.classList.toggle('soon', soon); b.classList.toggle('cnt', soon); }
-    refresh() { if (this.gone || !N.room) return; if (this.lang !== T.lang()) this.ui(); this.stand(); this.fill(); if (this.live) this.live(); }
+    refresh() { if (this.gone || !N.room) return; if (this.lang !== T.lang()) this.ui(); this.stand(); this.fill(); if (this.live) this.live(); TT.starNext(); }
     /* ---- animals. Everything counts at once: tap, and one stands there as that animal */
     animals() {
       const nm = h('input.inp', { type: 'text', maxlength: '10', autocomplete: 'nickname', enterkeyhint: 'done', placeholder: T.nick(St.s.animal), value: N.name(), 'aria-label': T('name'), on: { input: () => { N.name(nm.value); clearTimeout(nm.to); nm.to = setTimeout(() => N.redress(), 500); }, keydown: e => { if (e.key === 'Enter' && !e.isComposing) nm.blur(); } } }), box = h('div.rpk'); let was = '';

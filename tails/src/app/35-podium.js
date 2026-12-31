@@ -6,7 +6,7 @@
   /* the steps: the first in the middle, the second on the left, the third on the right (x, height). SPOT = the others, beside the stand and further back. MINE = your own animal when it is not among the first three: in front, nearer to the camera */
   const STEP = [[0, .68], [-1.155, .50], [1.155, .36]], SPOT = [[-2.2, -1.2], [2.25, -1.35], [-2.95, -.3], [3.05, -.5], [-3.6, -1.8], [3.7, -1.9]], MINE = [2.12, 1.2], AHEAD = 14, CUP = [.42, .42, .36];
   /* when each of the three takes off, how long it flies, how high: the first lands with the last note of the fanfare */
-  const GO = [[1.06, .54, .95], [.42, .40, .55], [.02, .38, .50]], LAND = 1.6, CONF = [[1.25, .30, .22], [1.3, .85, .20], [.35, .95, .40], [.25, .65, 1.25], [1.2, .45, .85], [1.15, 1.12, 1.0]];
+  const GO = [[1.06, .54, .95], [.42, .40, .55], [.02, .38, .50]], LAND = 1.6, CONF = [[1.25, .30, .22], [1.3, .85, .20], [.35, .95, .40], [.25, .65, 1.25], [1.2, .45, .85], [1.15, 1.12, 1.0]], CONN = [[1.35, 1.0, .35], [.40, .48, 1.5], [.95, .45, 1.45], [.35, .95, 1.4], [1.35, .55, 1.1], [1.2, 1.2, 1.4]];
   const turnTo = (a, b) => ((b - a) % (2 * PI) + 3 * PI) % (2 * PI) - PI, snd = (n, o) => { if (TT.Snd) TT.Snd.play(n, o || {}); }, voice = (k, w, v) => { if (TT.Snd) TT.Snd.voice(k, w, { v }); };
   /* what this ceremony and the flat one (47-flatpodium.js) share: the layer that takes the tap, the card with the results, things that happen once */
   class Stand {
@@ -23,16 +23,20 @@
     up(card) { const e = card.offsetParent; return e && e !== document.body ? e.getBoundingClientRect().top : 0; }
   }
   Object.assign(TT, { Stand }); Object.assign(Stand, { GO, LAND, calm, snd, voice });
+  /* where the stand is and how far it is turned: on the road that runs on behind the line, which is flat and straight; turned to the sun as far as it looks natural. mine < 0: the own animal is not among the first three */
+  const site = (V, mine) => {
+    const T = V.T, s = Math.min(T.len + AHEAD, T.s1 - 30), F = T.frame(s, {}), L = V.W.light.sun, sun = Math.atan2(L[0], L[2]), a0 = turnTo(F.yaw, sun), back = abs(a0) > 1.75, a = back ? turnTo(F.yaw + PI, sun) : a0, room = Math.min(1.1, F.hw - 2.7), most = Math.asin(clamp((F.hw - .6 + room) / (mine < 0 ? 12.2 : 9.8), 0, .52)), A = clamp(a * .62, -most, most), sd = Math.sign(A) || 1, phi = (back ? PI : 0) + A * .7, az = A * .3, yaw = F.yaw + phi;
+    return { s, phi, az, x0: (back ? -1 : 1) * sd * room * Math.min(1, abs(A) / .2), yaw, sun: turnTo(yaw + az, sun), back, dbg: 'sun ' + a0.toFixed(2) + (back ? ' back' : '') + ' turned ' + A.toFixed(2) + ' of ' + most.toFixed(2) };
+  };
   class Podium extends Stand {
     static fits(sc, o) { return !!(sc.mode === 'race' && WAYS[sc.rule || ''] && !o.boss && o.list && o.list.length > 1 && !calm.matches && G.V.things.has('podium')); }
     constructor(sc, o, show) {
       super(sc, o, show); const V = G.V, T = this.T = V.T, race = sc.race; this.k = 0;
-      /* where: on the road that runs on behind the line, which is flat and straight; turned to the sun as far as it looks natural */
-      this.s = Math.min(T.len + AHEAD, T.s1 - 30); this.rank0 = this.rank(o.list); this.mine = this.rank0.indexOf(race.R[0]); const F = T.frame(this.s, {}), L = V.W.light.sun, sun = Math.atan2(L[0], L[2]), a0 = turnTo(F.yaw, sun), back = abs(a0) > 1.75, a = back ? turnTo(F.yaw + PI, sun) : a0, room = Math.min(1.1, F.hw - 2.7), most = Math.asin(clamp((F.hw - .6 + room) / (this.mine < 0 ? 12.2 : 9.8), 0, .52)), A = clamp(a * .62, -most, most), sd = Math.sign(A) || 1;
-      this.phi = (back ? PI : 0) + A * .7; this.az = A * .3; this.x0 = (back ? -1 : 1) * sd * room * Math.min(1, abs(A) / .2); this.yaw = F.yaw + this.phi; this.sun = turnTo(this.yaw + this.az, sun); this.P = T.pos(this.s, this.x0, 0, {}); this.M = TT.turnM(this.yaw, 0, 0, new Float32Array(9)); this.M2 = new Float32Array(9); if (!back) this.behind(); this.dbg = 'sun ' + a0.toFixed(2) + (back ? ' back' : '') + ' turned ' + A.toFixed(2) + ' of ' + most.toFixed(2) + ' x ' + this.x0.toFixed(2);
+      this.rank0 = this.rank(o.list); this.mine = this.rank0.indexOf(race.R[0]); const at = site(V, this.mine); Object.assign(this, { s: at.s, phi: at.phi, az: at.az, x0: at.x0, yaw: at.yaw, sun: at.sun, dbg: at.dbg + ' x ' + at.x0.toFixed(2) });
+      this.P = T.pos(this.s, this.x0, 0, {}); this.M = TT.turnM(this.yaw, 0, 0, new Float32Array(9)); this.M2 = new Float32Array(9); if (!at.back) this.behind();
       /* the ground under the animals: the road, or the top of a step. The runners of the race are left alone, for the ceremony everybody gets a fresh one: awake, clean, of its own size */
       const self = this; this.T2 = Object.create(T); this.T2.pos = function (s, x, y, q) { const p = T.pos(s, x, y, q); p.y += self.lift(s, x); return p; };
-      this.Q = race.R.map((r, i) => { const n = new TT.Runner({ id: i, kind: r.kind, coat: r.coat, team: r.team }); n.show = { turn: this.phi, v: 0, look: [0, 0], happy: 1, wag: 1, pant: .5, mouth: 0, sit: 0, y: 0 }; const q = { r: n, A: V.actors[i], id: i, me: i === 0, x: 0, y: 0, z: 0, step: -1, a: 0, hop: null, joy: R() * 2, sit: 0, look: [0, 0], lt: 0, t: R() * 9 }; if (q.A) this.fresh(q.A); return q; }); this.RR = this.Q.map(q => q.r);
+      this.Q = race.R.map((r, i) => { const n = new TT.Runner({ id: i, kind: r.kind, coat: r.coat, team: r.team }); n.show = { turn: this.phi, v: 0, look: [0, 0], happy: 1, wag: 1, pant: .5, mouth: 0, sit: 0, y: 0, chart: 0 }; const q = { r: n, A: V.actors[i], id: i, me: i === 0, x: 0, y: 0, z: 0, step: -1, a: 0, hop: null, joy: R() * 2, sit: 0, look: [0, 0], lt: 0, t: R() * 9 }; if (q.A) this.fresh(q.A); return q; }); this.RR = this.Q.map(q => q.r);
       this.place(this.rank0, 1); this.at = this.mine >= 0 ? 2.45 : 1.25;
       /* what is left of the race on the screen goes; its sounds and pieces stay away, only what friends have to hear is sent on */
       V.puffs.clear(); if (V.chips) V.chips.clear ? V.chips.clear() : V.chips.L.length = 0; V.eats.length = 0; V.hold = 0; V.c.shake = 0; for (const m of V.ovU.uMud.value) m.w = 0; V.ovU.uHot.value = V.ovU.uSleep.value = 0; for (const p of V.trails.P) p.L.length = 0; if (V.gateG) V.gateG.visible = false;
@@ -67,16 +71,22 @@
     /* with friends the last ones still run: when the first three change, they change places */
     again(dt) { this.n2 = (this.n2 || 0) + dt; if (this.n2 < .4 || this.fixed) return; this.n2 = 0; const L = this.sc.relist(), t = this.rank(L), was = this.Q.filter(q => q.step >= 0).sort((a, b) => a.step - b.step); if (L.every(r => r.finish || r.out)) this.fixed = 1; if (this.u < LAND + .1 && t.some((r, i) => !was[i] || was[i].id !== r.id)) { this.fixed = 0; return; } if (t.length !== was.length || t.some((r, i) => was[i].id !== r.id)) this.place(t); }
     draw(dt) {
-      const V = G.V, u = this.u += dt; if (u < .3) V.ovU.uFlash.value.w = Math.pow(clamp(1 - u / .26, 0, 1), 1.6); if (this.sc.net) this.again(dt); this.party(u, dt); for (const q of this.Q) this.act(q, dt); this.clock();
+      const V = G.V, u = this.u += dt; if (u < .3) V.ovU.uFlash.value.w = Math.pow(clamp(1 - u / .26, 0, 1), 1.6); if (this.sc.net) this.again(dt); this.party(u, dt); for (const q of this.Q) this.act(q, dt); this.night(u, dt); this.clock();
       const T1 = V.T; V.T = this.T2; V.frame(null, 1, dt, { runners: this.RR, camera: this.eye, camS: this.s - 16 }); V.T = T1;
+    }
+    /* the winner wears the Galaxy coat: night falls over the stand, the wings open when it lands, and its constellation comes up behind it */
+    night(u, dt) {
+      const V = G.V, D = V.dusk; if (!D) return; const w = this.Q.find(q => q.step === 0), on = !!(w && w.A && w.A.star); for (const q of this.Q) q.r.show.wing = on && q === w && !q.hop && u > LAND ? 1 : 0;
+      if (on && V.h) { const A = w.A, a = V.where(A.wx, A.wy + (TT.TALL[w.r.kind] || 1.2) * .8, A.wz), k = V.cam.projectionMatrix.elements[5] / Math.max(2, a.d), h = Math.min(1.05 * k, .42); D.of(w.r.kind, TT.T.of(TT.STARS[w.r.kind])); D.put(a.x / V.w * 2 - 1, Math.min(1 - a.y / V.h * 2 + h * .75, .97 - h), h, a.d + 1.7, -.3); this.once('fall', LAND + .5, () => D.star(.5, .7)); }
+      D.step(dt, on && u > .3, { bugs: this.P.y });
     }
     /* confetti, light, voices */
     party(u, dt) {
-      const V = G.V; this.once('land', LAND, () => { for (const d of [-1, 1]) { const p = this.wd(d * 2.3, .7, .5); for (const [n, v, up] of [[26, 5.4, 1.35], [20, 2.4, 1.0]]) V.confetti(p, n, { v: 1.7, up, vx: -d * cos(this.yaw) * v, vz: d * sin(this.yaw) * v, g: 6.5, flut: 1.1, life: 3.2, w: .4, sc: 1 }); V.sparks(p, 9, { v: 4.2, up: 2.2, life: 1.3 }); } snd('confetti', { v: .9 }); snd('cheer', { v: .6 }); const w = this.Q.find(q => q.step === 0); if (w) voice(w.r.kind, 'win', w.me ? 1 : .8); }); this.once('flash', LAND + .12, () => V.flash(1, 1, 1, .42)); this.once('mine', 1.95, () => { if (this.mine < 0) voice(this.Q[0].r.kind, 'happy', .9); });
+      const V = G.V, lit = V.dusk && this.Q.some(q => q.step === 0 && q.A && q.A.star), tints = lit ? CONN : undefined; this.once('land', LAND, () => { for (const d of [-1, 1]) { const p = this.wd(d * 2.3, .7, .5); for (const [n, v, up] of [[26, 5.4, 1.35], [20, 2.4, 1.0]]) V.confetti(p, n, { v: 1.7, up, vx: -d * cos(this.yaw) * v, vz: d * sin(this.yaw) * v, g: 6.5, flut: 1.1, life: 3.2, w: .4, sc: 1, ...(tints ? { tints } : {}) }); V.sparks(p, 9, { v: 4.2, up: 2.2, life: 1.3 }); } snd('confetti', { v: .9 }); snd('cheer', { v: .6 }); const w = this.Q.find(q => q.step === 0); if (w) voice(w.r.kind, 'win', w.me ? 1 : .8); if (lit) snd('stars', { v: .5 }); }); this.once('flash', LAND + .12, () => V.flash(1, 1, 1, .42)); this.once('mine', 1.95, () => { if (this.mine < 0) voice(this.Q[0].r.kind, 'happy', .9); });
       const c = this.wd(CUP[0], STEP[0][1] + 1.0 * CUP[2], CUP[1] + .1); if (V.puffs && R() < dt * 2.4) V.puffs.add({ x: c.x + rr(-.16, .16), y: c.y + rr(-.12, .10), z: c.z, s: [.05, .17], c: [2.0, 1.7, .95], a: 1, life: .42, i: 2, vr: 1.5, add: 1 });
       const m = this.Q[0]; if (m.step >= 0 && !m.hop && m.A && R() < dt * (u < 5 ? 2.6 : .7)) V.puffs.add({ x: m.A.wx + rr(-.4, .4), y: m.A.wy + .9 * (TT.TALL[m.r.kind] || 1.2), z: m.A.wz + rr(-.2, .2), vy: .75, vx: rr(-.2, .2), s: [.10, .25], c: [1.5, .40, .48], a: 1, life: 1.2, i: 4, rot: rr(-.3, .3), add: .5 });
       /* a few more come down slowly */
-      if (V.chips && u > LAND && u < 9) { this.k += dt * (u < 5 ? 13 : 4) * V.q.fx; while (this.k > 1) { this.k--; const x = rr(-2.7, 2.7), z = rr(-1.2, 1.5), p = this.wd(x, 3.6, z), q = this.wd(x, 0, z); let y0 = q.y; if (abs(z) < .7) for (const s of STEP) if (abs(x - s[0]) < .57) y0 += s[1]; V.chips.add('bit_cloth', { x: p.x, y: p.y, z: p.z, vx: rr(-.3, .3), vz: rr(-.3, .3), vy: -.6, g: 3, flut: rr(.8, 1.25), sc: rr(.6, 1.05), life: 5.2, y0, tint: CONF[Math.floor(R() * CONF.length)] }); } }
+      if (V.chips && u > LAND && u < 9) { this.k += dt * (u < 5 ? 13 : 4) * V.q.fx; while (this.k > 1) { this.k--; const x = rr(-2.7, 2.7), z = rr(-1.2, 1.5), p = this.wd(x, 3.6, z), q = this.wd(x, 0, z); let y0 = q.y; if (abs(z) < .7) for (const s of STEP) if (abs(x - s[0]) < .57) y0 += s[1]; V.chips.add('bit_cloth', { x: p.x, y: p.y, z: p.z, vx: rr(-.3, .3), vz: rr(-.3, .3), vy: -.6, g: 3, flut: rr(.8, 1.25), sc: rr(.6, 1.05), life: 5.2, y0, tint: (lit ? CONN : CONF)[Math.floor(R() * CONF.length)] }); } }
     }
     /* what one animal does */
     act(q, dt) {
@@ -101,7 +111,7 @@
     }
     fit(r, az, el, fov, asp) {
       const th = Math.tan(fov * PI / 360), L = [], add = (x, z, w, y, hh) => { for (const a of [-w, w]) for (const b of [-.45, .5]) L.push([x + a, y, z + b], [x + a, y + hh, z + b]); }; add(-1.155, .15, .62, 0, .5); add(1.155, .15, .62, 0, .36);
-      for (const q of this.Q) { const H = q.hop, x = H ? H.x : q.x, y = H ? H.y : q.y, z = H ? H.z : q.z; if (q.step >= 0 || q.me) add(x, z, .44, y, (TT.TALL[q.r.kind] || 1.2) + (q.step === 0 ? .20 : .08)); } if (asp > 1 && !this.done) L.push([-1.6, 2.6, -.6], [1.6, 2.6, -.6]);
+      for (const q of this.Q) { const H = q.hop, x = H ? H.x : q.x, y = H ? H.y : q.y, z = H ? H.z : q.z; if (q.step >= 0 || q.me) add(x, z, .44, y, (TT.TALL[q.r.kind] || 1.2) + (q.step === 0 ? q.A && q.A.star ? .46 : .20 : .08)); } if (asp > 1 && !this.done) L.push([-1.6, 2.6, -.6], [1.6, 2.6, -.6]);
       const R3 = [cos(az), 0, -sin(az)], U = [-sin(el) * sin(az), cos(el), -sin(el) * cos(az)], B = [sin(az) * cos(el), sin(el), cos(az) * cos(el)], hx = (r[2] - r[0]) / 2, hy = (r[3] - r[1]) / 2; let x = 0, y = 1, d = 9; const at = (p, i) => { const px = p[0] - x, py = p[1] - y, pz = p[2], e = d - (px * B[0] + py * B[1] + pz * B[2]); return i ? (px * U[0] + py * U[1] + pz * U[2]) / (e * th) : (px * R3[0] + pz * R3[2]) / (e * th * asp); };
       for (let i = 0; i < 24; i++) { let a0 = 9, a1 = -9, b0 = 9, b1 = -9; for (const p of L) { const X = at(p, 0), Y = at(p, 1); a0 = Math.min(a0, X); a1 = Math.max(a1, X); b0 = Math.min(b0, Y); b1 = Math.max(b1, Y); } x += (a0 + a1) / 2 * d * th * asp / R3[0]; y += (b0 + b1) / 2 * d * th; const w = (a1 - a0) / 2 / hx, v = (b1 - b0) / 2 / hy; d = clamp(d * lerp(1, Math.max(w, v), .8), 3, 30); }
       /* room that is left over goes to the flags */
@@ -114,5 +124,5 @@
   }
   TT.Podium = Podium;
   /* made ready behind the curtain with everything else, so that the ceremony brings nothing new: the stand, and more confetti than a crash needs */
-  const P = TT.View.prototype, prime = P.prime; P.prime = function (race) { if (race && race.R.length > 1 && !race.giant && this.things.has('podium')) { this.things.batch('podium', 1); this.things.batch('cup1', 1); const C = this.chips, m = C && !C.B.bit_cloth && C.kit('bit_cloth'); if (m) { const b = C.B.bit_cloth = new TT.Batch(m, 110, { sway: 0, noshade: 1 }); C.group.add(b.mesh); } } prime.call(this, race); };
+  const P = TT.View.prototype, prime = P.prime; P.prime = function (race) { if (race && race.R.length > 1 && !race.giant && this.things.has('podium')) { if (!this.dusk && this.actors.some(a => a.star)) { const at = site(this, 0), a = at.yaw + at.az; this.dusk = new TT.StarNight(this, [-sin(a), -cos(a)]); this.dusk.of('pig', '-'); } this.things.batch('podium', 1); this.things.batch('cup1', 1); const C = this.chips, m = C && !C.B.bit_cloth && C.kit('bit_cloth'); if (m) { const b = C.B.bit_cloth = new TT.Batch(m, 110, { sway: 0, noshade: 1 }); C.group.add(b.mesh); } } prime.call(this, race); };
 })();

@@ -17,7 +17,7 @@
     coat: (n, c) => once('coat ' + n + c, () => F.pic(n + '-' + c + '.webp', { aniso: 4 })),
     /* the graphics chip keeps only the pictures of the last few animals and places: a page that takes more and more is stopped by an iPhone or iPad. A picture that was let go is sent again when it is needed */
     late: [], used(...t) { const L = F.late; for (const x of t) { const i = L.indexOf(x); if (i >= 0) L.splice(i, 1); L.push(x); } }, trim(n) { const L = F.late; while (L.length > (n || 18)) L.shift().dispose(); },
-    async animal(kind, coat) { const [data, tex] = await Promise.all([F.shape(kind), F.coat(kind, coat || 'a')]); F.used(tex); return { data, tex, look: (data.H.meta.looks || {})[coat || 'a'] || {}, kind, coat: coat || 'a' }; },
+    async animal(kind, coat) { const [data, tex] = await Promise.all([F.shape(kind), F.coat(kind, coat || 'a')]); F.used(tex); return { data, tex, look: coat === 'd' ? { star: 1, lid: TT.STARLID[kind] } : (data.H.meta.looks || {})[coat || 'a'] || {}, kind, coat: coat || 'a' }; },
     /* the clothes that only one kind of animal has. All of them end up in one wardrobe that every scene draws from */
     wear: k => F.ver['wear_' + k + '.bin'] === undefined && Object.keys(F.ver).length ? Promise.resolve() : once('wear ' + k, async () => { const q = await F.kit('wear_' + k); Object.assign(TT.WARD.m, q.m); return q; }),
     ground: n => once('gr ' + n, async () => { const [road, land] = await Promise.all(['road', 'land'].map(k => F.pic(n + '-' + k + '.webp', { repeat: true, aniso: 8 }))); return { road, land, roadN: TT.slopeTex(road), landN: TT.slopeTex(land) }; }),

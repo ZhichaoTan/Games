@@ -4,6 +4,9 @@
   const VS = `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p.xyww; gl_Position.z = p.w * .99999; }`;
   const FS = `
 uniform vec3 uTop, uMid2, uLow, uCloudA, uCloudB; uniform vec4 uCl, uMoon; uniform float uStars; uniform sampler3D uHair; uniform sampler2D uSkyT; varying vec3 vD;
+#ifdef VEILED
+uniform vec4 uPart;
+#endif
 /* the clouds are painted once into a long picture: across = all the way round, up = height, finer near the ground (see paint). The race only looks them up */
 float fb(vec3 p){ return texture(uHair, p).r * .50 + texture(uHair, p * 2.03 + .2).r * .26 + texture(uHair, p * 4.1 + .5).g * .14 + texture(uHair, p * 8.3).g * .07 + texture(uHair, p * 17.0 + .7).r * .03; }
 vec4 clouds(vec3 d){
@@ -32,11 +35,15 @@ void main(){
 #ifdef SPACE
   if (h > 0.0) { vec3 t = texture2D(uSkyT, vec2(atan(d.z, d.x) * .15915494 + .5, h / (h + .30) * 1.30)).rgb; c += t * t * smoothstep(.0, .10, h); }
 #endif
+#ifdef VEILED
+  /* a second sky that opens over the first one from a place outwards (80-starnight.js): uPart = that place, how far it has come */
+  float q = acos(clamp(dot(d, uPart.xyz), -1.0, 1.0)), e = q - uPart.w; c += vec3(.55, .34, 1.05) * exp(-pow(e * 5.0 + .9, 2.0)) * step(uPart.w, 3.6); gl_FragColor = vec4(tTone(c * uExpo), smoothstep(.0, -.42, e)); return;
+#endif
   gl_FragColor = vec4(tTone(c * uExpo), 1.0);
 }`;
   /* far hills: soft rings, one behind the other */
   const HV = `attribute vec3 hc; varying vec3 vC; varying float vK; attribute float hk; void main(){ vC = hc; vK = hk; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p; gl_Position.z = p.w * .9999; }`;
-  const HF = `varying vec3 vC; varying float vK; void main(){ gl_FragColor = vec4(tTone(vC * uExpo), 1.0); }`;
+  const HF = `uniform float uDusk; varying vec3 vC; varying float vK; void main(){ gl_FragColor = vec4(tTone(mix(vC, vC * vec3(.085, .080, .200) + vec3(.020, .012, .050), uDusk) * uExpo), 1.0); }`;
   /* a planet far away (sky.earth: { at: [x, y, z], size: half size as an angle, sun: where its light comes from, turn }): blue seas, land, ice, turning clouds, a thin shell of air. Painted once into a small picture; the race draws one square */
   const EB = `uniform vec4 uPl; varying vec2 vU; const float EDGE = 1.30; void ax(out vec3 n, out vec3 x, out vec3 y){ n = normalize(uPl.xyz); x = normalize(cross(vec3(0.0, 1.0, 0.0), n)); y = cross(n, x); }`;
   const EV = EB + `void main(){ vec3 n, x, y; ax(n, x, y); vU = position.xy; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(n + (x * vU.x + y * vU.y) * tan(uPl.w) * EDGE, 1.0); gl_Position = p; gl_Position.z = p.w * .99995; }`;
@@ -54,17 +61,17 @@ void main(){
 }`;
   class Sky {
     /* W.sky: { top, mid, low, cloudA, cloudB, cl: [amount, size, cover, speed], stars: 0..1, moon: [x, y, z, half size as an angle], hills: [{ h, y, rough, near, c1, c2, teeth }] } colours in linear light */
-    constructor(W) {
-      const K = W.sky, V3 = a => ({ value: new THREE.Vector3(...a) }), g = new THREE.SphereGeometry(1, 32, 20); this.group = new THREE.Group(); this.u = { uTop: V3(K.top), uMid2: V3(K.mid), uLow: V3(K.low), uCloudA: V3(K.cloudA || [1.3, 1.25, 1.15]), uCloudB: V3(K.cloudB || [.62, .70, .82]), uCl: { value: new THREE.Vector4(...(K.cl || [.9, 1.0, .52, .004])) }, uHair: { value: TT.noise3() }, uMoon: { value: new THREE.Vector4(...(K.moon || [0, 1, 0, 0])) }, uStars: { value: K.stars || 0 }, uSkyT: { value: null } };
+    constructor(W, o) {
+      o = o || {}; const K = W.sky, V3 = a => ({ value: new THREE.Vector3(...a) }), g = new THREE.SphereGeometry(1, 32, 20); this.group = new THREE.Group(); this.u = { uTop: V3(K.top), uMid2: V3(K.mid), uLow: V3(K.low), uCloudA: V3(K.cloudA || [1.3, 1.25, 1.15]), uCloudB: V3(K.cloudB || [.62, .70, .82]), uCl: { value: new THREE.Vector4(...(K.cl || [.9, 1.0, .52, .004])) }, uHair: { value: TT.noise3() }, uMoon: { value: new THREE.Vector4(...(K.moon || [0, 1, 0, 0])) }, uStars: { value: K.stars || 0 }, uSkyT: { value: null } }; if (o.uniforms) Object.assign(this.u, o.uniforms);
       if (K.space) { this.space = { SPACE: 1 }; this.u.uSpace = { value: new THREE.Vector4(...K.space) }; }
-      const dome = this.dome = new THREE.Mesh(g, TT.mat({ uniforms: this.u, defines: Object.assign({}, this.space), vertexShader: VS, fragmentShader: FS, side: THREE.BackSide, depthWrite: false })); dome.frustumCulled = false; dome.renderOrder = 20; this.group.add(dome);
+      const dome = this.dome = new THREE.Mesh(g, TT.mat({ uniforms: this.u, defines: Object.assign({}, this.space, o.defines), vertexShader: VS, fragmentShader: FS, side: THREE.BackSide, depthWrite: false })); dome.frustumCulled = false; dome.renderOrder = 20; this.group.add(dome);
       if (K.earth) { const E = K.earth, q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); q.setIndex([0, 1, 2, 0, 2, 3]); this.eu = { uPl: { value: new THREE.Vector4(...E.at, E.size) }, uPS: { value: new THREE.Vector4(...(E.sun || W.light.sun), E.turn || 0) }, uHair: this.u.uHair, uPic: { value: null } }; const m = this.earth = new THREE.Mesh(q, TT.mat({ uniforms: this.eu, vertexShader: EV, fragmentShader: EF, side: THREE.DoubleSide, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); m.frustumCulled = false; m.renderOrder = 20.5; m.visible = false; this.group.add(m); }
       (K.hills || []).forEach((h, j) => { const n = 180, P = [], C = [], I = [], H = [], r = 80 - j * 0; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, u = Math.cos(a) * (h.freq || 2.2) + j * 7.7, v = Math.sin(a) * (h.freq || 2.2) + j * 3.1; let y = TT.fbm(u * 1.6 + 20, v * 1.6 + 20, 4); y = h.y + h.h * Math.pow(Math.max(0, (y - .25) / .5), h.pow || 1.2); if (h.teeth) y += h.teeth * (TT.noise(a * 90, j) * .5 + TT.noise(a * 210, j + 5) * .5) * (.4 + .6 * TT.noise(a * 9, j + 2)); const x = Math.sin(a), z = Math.cos(a); P.push(x * r, -14, z * r, x * r, y * r, z * r); const s = Math.max(0, x * TT.U.uSun.value.x + z * TT.U.uSun.value.z); const m = (c, k) => c.map((q, i2) => q * k + (h.glow || [.10, .07, .03])[i2] * s); C.push(...m(h.c1, 1), ...m(h.c2, 1)); H.push(0, 1); if (i < n) { const b = i * 2; I.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); } } const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); hg.setAttribute('hc', new THREE.BufferAttribute(new Float32Array(C), 3)); hg.setAttribute('hk', new THREE.BufferAttribute(new Float32Array(H), 1)); hg.setIndex(I); const m = new THREE.Mesh(hg, TT.mat({ vertexShader: HV, fragmentShader: HF, side: THREE.DoubleSide, depthWrite: false })); m.frustumCulled = false; m.renderOrder = 21 + j; this.group.add(m); });
     }
     /* paints the clouds, once for every world */
-    paint(r) {
+    paint(r, wide) {
       if (this.earth && !this.et) { const t = this.et = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }), m = new THREE.Mesh(this.earth.geometry, TT.mat({ uniforms: this.eu, vertexShader: 'varying vec2 vU; void main(){ vU = position.xy; gl_Position = vec4(vU, 0.0, 1.0); }', fragmentShader: EP, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.NoBlending })), s = new THREE.Scene(), old = r.getRenderTarget(); m.frustumCulled = false; s.add(m); r.setRenderTarget(t); r.render(s, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)); r.setRenderTarget(old); m.material.dispose(); this.eu.uPic.value = t.texture; this.earth.visible = true; }
-      if (this.rt || !(this.u.uCl.value.x > 0 || this.space)) return; const W = 3072, H = 640, t = this.rt = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping }), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 2, 0, 0, 0, 2, 0]), 3));
+      if (this.rt || !(this.u.uCl.value.x > 0 || this.space)) return; const W = wide || 3072, H = Math.round(W * .2083), t = this.rt = new THREE.WebGLRenderTarget(W, H, { depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping }), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 2, 0, 0, 0, 2, 0]), 3));
       const m = new THREE.Mesh(g, TT.mat({ uniforms: this.u, defines: Object.assign({ PAINT: 1 }, this.space), vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = vec4(position.xy * 2.0 - 1.0, 0.0, 1.0); }', fragmentShader: FS, depthTest: false, depthWrite: false, blending: THREE.NoBlending })), s = new THREE.Scene(), c = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); m.frustumCulled = false; s.add(m); this.u.uSkyT.value = null; const old = r.getRenderTarget(); r.setRenderTarget(t); r.render(s, c); r.setRenderTarget(old); this.u.uSkyT.value = t.texture; g.dispose(); m.material.dispose();
     }
     dispose() { if (this.rt) this.rt.dispose(); if (this.et) this.et.dispose(); this.group.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); }

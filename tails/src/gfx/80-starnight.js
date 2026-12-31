@@ -2,7 +2,7 @@
    over the lobby and the winners' stand, with the milky way, shooting stars and the animal's own constellation in the sky. The pieces on the animal itself are in 79-star.js. */
 (function () {
   'use strict';
-  const { clamp, lerp, sstep, damp } = TT, PI = Math.PI, T2 = PI * 2, sin = Math.sin, cos = Math.cos, R = Math.random, rr = TT.rr, F32 = Float32Array, A = TT.Actor.prototype, P = TT.View.prototype;
+  const { clamp, lerp, sstep, damp } = TT, PI = Math.PI, sin = Math.sin, cos = Math.cos, R = Math.random, rr = TT.rr, F32 = Float32Array, A = TT.Actor.prototype, P = TT.View.prototype;
   const GLOW = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, v = x => ({ value: x }), at = (g, k, a, n) => g.setAttribute(k, new THREE.BufferAttribute(a instanceof Array ? new F32(a) : a, n));
   const LIGHTS = [[1.9, 1.5, .75], [.75, 1.25, 2.1], [1.45, .75, 2.0], [1.9, .85, 1.45]], pick = a => a[Math.floor(R() * a.length)];
   /* ---- the river of stars: a strip that follows the way the animal took, a piece of night sky on the road ---- */
@@ -84,7 +84,7 @@ void main(){ float x = abs(vQ.x), n = texture(uHair, vec3(vW.xz * .085, uTime * 
       /* a shooting star now and then */
       this.sT += dt / .95; if (this.sT > 1 && on && this.went > .8 && (this.nextS -= dt) < 0) { this.nextS = rr(3.5, 8); this.sT = 0; this.star(rr(-.9, .9), rr(.35, .95)); } this.su.uT.value = this.sT; this.shoot.visible = this.sT < 1 && this.went > .5;
       /* glowworms over the meadow */
-      if (o.bugs && on && k > .5 && R() < dt * 3.4 * V.q.fx) { const c = V.cam.position, a = rr(-.42, .42), d = rr(3.2, 9), s = sin(a), z = cos(a), f = this.f, x = c.x + (f.x * z + this.ri.x * s) * d, y = c.z + (f.z * z + this.ri.z * s) * d; V.puffs.add({ x, y: o.bugs + rr(.15, 1.0), z: y, vx: rr(-.25, .25), vz: rr(-.25, .25), vy: rr(-.05, .18), s: [.07, .11], c: R() < .6 ? [1.5, 1.7, .55] : [.8, 1.3, 1.9], a: .95, life: rr(1.6, 3), i: 0, add: 1, pow: .7 }); }
+      if (o.bugs && on && this.k > .5 && R() < dt * 3.4 * V.q.fx) { const c = V.cam.position, a = rr(-.42, .42), d = rr(3.2, 9), s = sin(a), z = cos(a), f = this.f, x = c.x + (f.x * z + this.ri.x * s) * d, y = c.z + (f.z * z + this.ri.z * s) * d; V.puffs.add({ x, y: o.bugs + rr(.15, 1.0), z: y, vx: rr(-.25, .25), vz: rr(-.25, .25), vy: rr(-.05, .18), s: [.07, .11], c: R() < .6 ? [1.5, 1.7, .55] : [.8, 1.3, 1.9], a: .95, life: rr(1.6, 3), i: 0, add: 1, pow: .7 }); }
     }
     /* x, y: where it begins, seen from the middle of the picture (radians) */
     star(x, y) { const f = this.f, r = this.ri, s = x > 0 ? -1 : 1, D = (a, e, o) => o.set(f.x * cos(a) + r.x * sin(a), Math.tan(e), f.z * cos(a) + r.z * sin(a)).normalize(); D(x, y, this.su.uFrom.value); D(x + s * rr(.45, .8), Math.max(.12, y - rr(.14, .34)), this.su.uTo.value); this.sT = 0; }

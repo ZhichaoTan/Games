@@ -5,29 +5,29 @@
   const TT = g.TT, { clamp, lerp, damp } = TT, abs = Math.abs, sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max;
   /* the runners. st: small differences (1 = usual). perk = what each one is good at */
   TT.ANIMALS = {
-    pig: { zh: '小猪', en: 'Piglet', nzh: '松露', nen: 'Truffle', perk: 'mud', skill: 'wallow', st: { spd: 1.0165, acc: .84, turn: .94, wt: 1.45, dash: 1, fl: .9978 } },
-    shiba: { zh: '柴犬', en: 'Shiba', nzh: '栗子', nen: 'Chestnut', perk: 'dash', skill: 'gale', st: { spd: .9952, acc: 1, turn: .95, wt: 1, dash: 1.22, fl: .9907 } },
-    corgi: { zh: '柯基', en: 'Corgi', nzh: '吐司', nen: 'Toast', perk: 'start', skill: 'lane', st: { spd: 1.0023, acc: 1.55, turn: 1, wt: .95, dash: .95, fl: 1.0039 } },
-    cat: { zh: '小猫', en: 'Kitten', nzh: '橘子酱', nen: 'Marmalade', perk: 'feet', skill: 'lives', st: { spd: .9957, acc: 1.25, turn: 1.14, wt: .75, dash: 1, fl: .9981 } },
-    bunny: { zh: '兔子', en: 'Bunny', nzh: '棉花糖', nen: 'Marshmallow', perk: 'jump', skill: 'moon', st: { spd: .9894, acc: 1.4, turn: 1.08, wt: .65, dash: .95, fl: 1.0067 } },
-    lamb: { zh: '小羊', en: 'Lamb', nzh: '云朵', nen: 'Cloud', perk: 'wool', skill: 'fleece', st: { spd: .9916, acc: 1.05, turn: 1, wt: .9, dash: .95, fl: 1.0029 } },
-    capybara: { zh: '水豚', en: 'Capybara', nzh: '阿汤', nen: 'Mellow', perk: 'calm', skill: 'steam', st: { spd: 1.0022, acc: .76, turn: .93, wt: 1.5, dash: 1, fl: 1.0038 } },
-    redpanda: { zh: '小熊猫', en: 'Red panda', nzh: '枫糖', nen: 'Maple', perk: 'snack', skill: 'boo', st: { spd: .9984, acc: 1.1, turn: 1.06, wt: .85, dash: 1, fl: .991 } },
-    fox: { zh: '小狐狸', en: 'Fox cub', nzh: '橙子', nen: 'Clementine', perk: 'luck', skill: 'steal', st: { spd: .99, acc: 1.2, turn: 1.08, wt: .8, dash: 1, fl: 1.0087 } },
-    duckling: { zh: '小鸭子', en: 'Duckling', nzh: '蛋黄', nen: 'Yolk', perk: 'float', skill: 'glide', st: { spd: .9921, acc: 1.45, turn: 1.12, wt: .55, dash: 1, fl: 1.0022 } },
-    hedgehog: { zh: '刺猬', en: 'Hedgehog', nzh: '毛栗', nen: 'Bramble', perk: 'spike', skill: 'spikes', st: { spd: .9816, acc: 1.1, turn: 1.04, wt: .7, dash: 1.1, fl: .9943 } },
-    panda: { zh: '熊猫', en: 'Panda cub', nzh: '汤圆', nen: 'Dumpling', perk: 'tough', skill: 'rollup', st: { spd: 1.0057, acc: .74, turn: .92, wt: 1.65, dash: 1, fl: .9965 } },
-    otter: { zh: '水獭', en: 'Otter', nzh: '海带', nen: 'Kelp', perk: 'swim', skill: 'surf', st: { spd: 1.0011, acc: 1.1, turn: 1.1, wt: .85, dash: 1, fl: .9975 } },
-    penguin: { zh: '小企鹅', en: 'Penguin chick', nzh: '雪糕', nen: 'Sundae', perk: 'skate', skill: 'icepath', st: { spd: 1.0059, acc: .95, turn: .97, wt: 1.1, dash: 1.12, fl: .99 } },
-    deer: { zh: '小鹿', en: 'Fawn', nzh: '肉桂', nen: 'Cinnamon', perk: 'air', skill: 'leaps', st: { spd: 1.0019, acc: 1, turn: 1.02, wt: .85, dash: .95, fl: 1.0044 } },
-    croc: { zh: '小鳄鱼', en: 'Baby croc', nzh: '豆豆', nen: 'Snappy', perk: 'tail', skill: 'chomp', st: { spd: .9934, acc: .84, turn: .92, wt: 1.4, dash: 1.05, fl: .9976 } },
-    tiger: { zh: '小老虎', en: 'Tiger cub', nzh: '年糕', nen: 'Mochi', perk: 'draft', skill: 'roar', st: { spd: 1.0019, acc: .82, turn: .95, wt: 1.45, dash: 1.08, fl: .9995 } },
-    elephant: { zh: '小象', en: 'Baby elephant', nzh: '花生', nen: 'Peanut', perk: 'heavy', skill: 'shower', st: { spd: 1.0229, acc: .76, turn: .93, wt: 1.85, dash: .95, fl: 1.0048 } },
-    koala: { zh: '考拉', en: 'Koala joey', nzh: '薄荷', nen: 'Minty', perk: 'grip', skill: 'hitch', st: { spd: 1.0011, acc: .95, turn: 1.06, wt: .95, dash: 1, fl: 1.0051 } },
-    kangaroo: { zh: '小袋鼠', en: 'Kangaroo joey', nzh: '可颂', nen: 'Croissant', perk: 'pouch', skill: 'kick', st: { spd: 1.0018, acc: 1, turn: .95, wt: 1.2, dash: 1, fl: 1.0081 } },
-    squirrel: { zh: '小松鼠', en: 'Squirrel', nzh: '榛子', nen: 'Hazel', perk: 'hoard', skill: 'dodge', st: { spd: .993, acc: 1.4, turn: 1.16, wt: .6, dash: .9, fl: .9995 } },
-    calf: { zh: '小奶牛', en: 'Calf', nzh: '奶酪', nen: 'Cheddar', perk: 'milk', skill: 'herd', st: { spd: 1.0023, acc: .76, turn: .93, wt: 1.6, dash: 1, fl: .9996 } },
-    hamster: { zh: '小仓鼠', en: 'Hamster', nzh: '芝麻', nen: 'Sesame', perk: 'small', skill: 'wheel', st: { spd: .9847, acc: 1.6, turn: 1.15, wt: .5, dash: 1.05, fl: .9972 } },
+    pig: { zh: '小猪', en: 'Piglet', nzh: '松露', nen: 'Truffle', perk: 'mud', skill: 'wallow', st: { spd: 1.017, acc: .84, turn: .94, wt: 1.45, dash: 1, fl: 1.0016 } },
+    shiba: { zh: '柴犬', en: 'Shiba', nzh: '栗子', nen: 'Chestnut', perk: 'dash', skill: 'gale', st: { spd: .9945, acc: 1, turn: .95, wt: 1, dash: 1.22, fl: .9982 } },
+    corgi: { zh: '柯基', en: 'Corgi', nzh: '吐司', nen: 'Toast', perk: 'start', skill: 'lane', st: { spd: 1.0032, acc: 1.55, turn: 1, wt: .95, dash: .95, fl: 1.0053 } },
+    cat: { zh: '小猫', en: 'Kitten', nzh: '橘子酱', nen: 'Marmalade', perk: 'feet', skill: 'lives', st: { spd: .9965, acc: 1.25, turn: 1.14, wt: .75, dash: 1, fl: .9901 } },
+    bunny: { zh: '兔子', en: 'Bunny', nzh: '棉花糖', nen: 'Marshmallow', perk: 'jump', skill: 'moon', st: { spd: .9939, acc: 1.4, turn: 1.08, wt: .65, dash: .95, fl: .9928 } },
+    lamb: { zh: '小羊', en: 'Lamb', nzh: '云朵', nen: 'Cloud', perk: 'wool', skill: 'fleece', st: { spd: .9924, acc: 1.05, turn: 1, wt: .9, dash: .95, fl: 1.001 } },
+    capybara: { zh: '水豚', en: 'Capybara', nzh: '阿汤', nen: 'Mellow', perk: 'calm', skill: 'steam', st: { spd: .9998, acc: .76, turn: .93, wt: 1.5, dash: 1, fl: 1.0087 } },
+    redpanda: { zh: '小熊猫', en: 'Red panda', nzh: '枫糖', nen: 'Maple', perk: 'snack', skill: 'boo', st: { spd: .9926, acc: 1.1, turn: 1.06, wt: .85, dash: 1, fl: .9792 } },
+    fox: { zh: '小狐狸', en: 'Fox cub', nzh: '橙子', nen: 'Clementine', perk: 'luck', skill: 'steal', st: { spd: .9881, acc: 1.2, turn: 1.08, wt: .8, dash: 1, fl: .9978 } },
+    duckling: { zh: '小鸭子', en: 'Duckling', nzh: '蛋黄', nen: 'Yolk', perk: 'float', skill: 'glide', st: { spd: .9979, acc: 1.45, turn: 1.12, wt: .55, dash: 1, fl: 1.0058 } },
+    hedgehog: { zh: '刺猬', en: 'Hedgehog', nzh: '毛栗', nen: 'Bramble', perk: 'spike', skill: 'spikes', st: { spd: .98, acc: 1.1, turn: 1.04, wt: .7, dash: 1.1, fl: .9959 } },
+    panda: { zh: '熊猫', en: 'Panda cub', nzh: '汤圆', nen: 'Dumpling', perk: 'tough', skill: 'rollup', st: { spd: 1.0057, acc: .74, turn: .92, wt: 1.65, dash: 1, fl: .9954 } },
+    otter: { zh: '水獭', en: 'Otter', nzh: '海带', nen: 'Kelp', perk: 'swim', skill: 'surf', st: { spd: 1.001, acc: 1.1, turn: 1.1, wt: .85, dash: 1, fl: 1.0012 } },
+    penguin: { zh: '小企鹅', en: 'Penguin chick', nzh: '雪糕', nen: 'Sundae', perk: 'skate', skill: 'icepath', st: { spd: 1.0049, acc: .95, turn: .97, wt: 1.1, dash: 1.12, fl: .9947 } },
+    deer: { zh: '小鹿', en: 'Fawn', nzh: '肉桂', nen: 'Cinnamon', perk: 'air', skill: 'leaps', st: { spd: 1.0054, acc: 1, turn: 1.02, wt: .85, dash: .95, fl: 1.0037 } },
+    croc: { zh: '小鳄鱼', en: 'Baby croc', nzh: '豆豆', nen: 'Snappy', perk: 'tail', skill: 'chomp', st: { spd: .994, acc: .84, turn: .92, wt: 1.4, dash: 1.05, fl: .9975 } },
+    tiger: { zh: '小老虎', en: 'Tiger cub', nzh: '年糕', nen: 'Mochi', perk: 'draft', skill: 'roar', st: { spd: .9985, acc: .82, turn: .95, wt: 1.45, dash: 1.08, fl: .9998 } },
+    elephant: { zh: '小象', en: 'Baby elephant', nzh: '花生', nen: 'Peanut', perk: 'heavy', skill: 'shower', st: { spd: 1.0227, acc: .76, turn: .93, wt: 1.85, dash: .95, fl: 1.0088 } },
+    koala: { zh: '考拉', en: 'Koala joey', nzh: '薄荷', nen: 'Minty', perk: 'grip', skill: 'hitch', st: { spd: 1.0012, acc: .95, turn: 1.06, wt: .95, dash: 1, fl: 1.0088 } },
+    kangaroo: { zh: '小袋鼠', en: 'Kangaroo joey', nzh: '可颂', nen: 'Croissant', perk: 'pouch', skill: 'kick', st: { spd: 1.0026, acc: 1, turn: .95, wt: 1.2, dash: 1, fl: 1.0147 } },
+    squirrel: { zh: '小松鼠', en: 'Squirrel', nzh: '榛子', nen: 'Hazel', perk: 'hoard', skill: 'dodge', st: { spd: .9879, acc: 1.4, turn: 1.16, wt: .6, dash: .9, fl: 1.0064 } },
+    calf: { zh: '小奶牛', en: 'Calf', nzh: '奶酪', nen: 'Cheddar', perk: 'milk', skill: 'herd', st: { spd: 1.0045, acc: .76, turn: .93, wt: 1.6, dash: 1, fl: .9937 } },
+    hamster: { zh: '小仓鼠', en: 'Hamster', nzh: '芝麻', nen: 'Sesame', perk: 'small', skill: 'wheel', st: { spd: .9865, acc: 1.6, turn: 1.15, wt: .5, dash: 1.05, fl: 1.0005 } },
   };
   /* how big the body is: -1 (a hamster) .. 0 (a shiba) .. 1 (twice as heavy). Big ones run faster on the straight, take a knock better, push others aside and break through small things;
      small ones are quick off the line, nimble, hard to hit and need less food for a dash, but are slower on the straight and easily thrown about */
@@ -53,7 +53,9 @@
   /* how long things stay away once they are taken or broken */
   /* what runs out by itself, in seconds */
   const TICK = TT.TICK = ['safe', 'slow', 'boost', 'pad', 'sleep', 'big', 'chicks', 'shield', 'spin', 'flat', 'mudT', 'hot', 'comboT', 'leap', 'veil', 'pull', 'tug', 'bees', 'sticky', 'drum', 'sk', 'warm', 'magnet', 'rocket', 'mirror', 'wet', 'board', 'dizzy', 'tiny', 'mole', 'clocked', 'load', 'raft', 'bow'];
-  const BACK = { snack: 3, big: 6, box: 3.5, knock: 11, shoo: 5, burst: 10, smash: 9, kicked: 9 };
+  const BACK = TT.BACK = { snack: .4, big: .6, box: 3.5, knock: 11, shoo: 5, burst: 10, smash: 9, kicked: 9 };
+  /* the fruit on the road: gain = how much of a dash one gives, pow = how much of the skill, far = how much more both are for somebody far behind the first one (r.cu in 24-pace.js: 0 .. 1), nib = seconds of the little push for those who have that talent */
+  const FRUIT = TT.FRUIT = { gain: .05, pow: .004, far: .8, nib: .2 };
   class Runner {
     constructor(o) { Object.assign(this, { id: 0, kind: 'shiba', coat: 'a', name: '', bot: null, s: 0, x: 0, y: 0, v: 0, vx: 0, vy: 0, th: 0, st: 0, energy: .6, item: null, itemN: 0, spinT: 0, air: 0, tum: 0, tumD: 1, safe: 0, slow: 0, boost: 0, boostK: 1, dashT: 0, pad: 0, sleep: 0, big: 0, chicks: 0, shield: 0, spin: 0, trick: 0, flat: 0, mudT: 0, leap: 0, veil: 0, pull: 0, pullTo: -1, tug: 0, bees: 0, sticky: 0, drum: 0, sk: 0, skD: 1, pow: .35, warm: 0, magnet: 0, rocket: 0, mirror: 0, wet: 0, peas: 0, hold: 0, out: 0, paws: 0, stain: 0, wool: 1, slip: 0, slipT: 0, finish: 0, place: 1, snacks: 0, hits: 0, near: 0, tricks: 0, splash: 0, inp: { steer: 0, jump: 0, dash: 0, item: 0, skill: 0 }, on: 'road', top: 0, combo: 0, comboT: 0, off: 0, wake: 0, lastSt: 0, surfY: 0, gold: 0, bag: null, bagG: 0, shG: 0, mirG: 0, board: 0, dizzy: 0, tiny: 0, mole: 0, clocked: 0, load: 0, raft: 0, bow: 0, ach: 0, zip: 0, fl: 0, hq: -1, team: -1, burn: 0, giant: 0, hoops: 0, drifts: 0, gatesOk: 0, over: 0, score: 0, used: 0, dashes: 0, cnt: {} }, o); this.A = TT.ANIMALS[this.kind]; this.S = this.A.st; this.B = TT.bulk(this.kind); this.P = this.A.perk; this.K = this.K0 = TT.SHARED && TT.SHARED[this.skl] ? this.skl : this.A.skill; this.ps = this.s; this.px = this.x; this.py = this.y; }
   }
@@ -61,7 +63,7 @@
   class Race {
     /* o: { track, runners: [{kind, coat, name, bot?}], seed, items (true), level 0..2, mode: 'race'|'time'|'endless' } */
     constructor(o) {
-      this.T = o.track; this.r = TT.rng((o.seed || 1) * 7 + 3); this.t = -(o.lead === undefined ? 3.4 : o.lead); this.ev = []; this.items = o.items !== false; this.level = o.level === undefined ? 1 : o.level; this.mode = o.mode || 'race'; this.shots = []; this.sid = 0; this.done = 0; this.hold = 0; this.gone = new Map(); this.tick = 0; this.warp = 1; const sw = this.sw = Object.assign({}, o.sw); this.rule = o.rule || ''; this.speed = o.speed === undefined ? 1 : o.speed; this.pace = TT.SPEEDS[this.speed] || 1; if (sw.plain) this.items = false; this.skills = o.skills !== false && !sw.plain && this.mode !== 'time'; this.g = sw.moon ? .56 : this.T.def.grav || 1; this.low = this.g < .8; this.cool = {}; this.auth = true; this.outs = 0; this.nextOut = 16 / this.pace; this.crown = this.rule === 'crown' ? { s: 46, x: 0, by: -1, t: 0 } : null; this.boss = this.rule === 'chase' ? { s: -36, x: 0, v: 0, n: 0 } : null; for (const q of this.T.things) { q.hit = -1; q.hitT = 0; q.vd = undefined; }
+      this.T = o.track; this.r = TT.rng((o.seed || 1) * 7 + 3); this.t = -(o.lead === undefined ? 3.4 : o.lead); this.ev = []; this.items = o.items !== false; this.level = o.level === undefined ? 1 : o.level; this.mode = o.mode || 'race'; this.shots = []; this.sid = 0; this.done = 0; this.hold = 0; this.gone = new Map(); this.had = new Map(); this.tick = 0; this.warp = 1; const sw = this.sw = Object.assign({}, o.sw); this.rule = o.rule || ''; this.speed = o.speed === undefined ? 1 : o.speed; this.pace = TT.SPEEDS[this.speed] || 1; if (sw.plain) this.items = false; this.skills = o.skills !== false && !sw.plain && this.mode !== 'time'; this.g = sw.moon ? .56 : this.T.def.grav || 1; this.low = this.g < .8; this.cool = {}; this.auth = true; this.outs = 0; this.nextOut = 16 / this.pace; this.crown = this.rule === 'crown' ? { s: 46, x: 0, by: -1, t: 0 } : null; this.boss = this.rule === 'chase' ? { s: -36, x: 0, v: 0, n: 0 } : null; for (const q of this.T.things) { q.hit = -1; q.hitT = 0; q.vd = undefined; }
       const n = o.runners.length, w = this.T.val(this.T.hw, 0) - .8; this.R = o.runners.map((q, i) => { const row = Math.floor(i / 3), col = i % 3, k = new Runner(Object.assign({ id: i, s: -1.2 - row * 1.9 - col * .35, x: n === 1 ? 0 : lerp(-w * .62, w * .62, col / 2) + (row % 2 ? .7 : -.35) }, q)); k.ps = k.s; k.px = k.x; return k; }); this.order = this.R.slice(); this.places(); this.moreInit(o); this.paceInit(o);
     }
     e(t, r, o) { this.ev.push(Object.assign({ t, r: r ? r.id : -1 }, o || {})); if (r) { r.cnt[t] = (r.cnt[t] || 0) + 1; if (r.giant) this.struck(r, t, o); } }
@@ -136,7 +138,7 @@
     }
     /* something that happened to a runner on another phone */
     hear(t, r, o, late) {
-      const th = o.o === undefined ? null : this.T.things[o.o], secs = t === 'snack' && this.rule === 'snack' ? .9 : BACK[t]; if (th && secs) this.take(th, secs); if (t === 'use') this.fire(r, o, late); else if (this.hear2(t, r, o, late)) {} else if (t === 'boom') this.boom(r, o, 1); else if (t === 'shotgone') { this.shots = this.shots.filter(q => q.id !== o.id); } else if (t === 'finish') { r.finish = o.time; this.done++; const F = this.R.filter(q => q.finish).sort((a, b) => a.finish - b.finish); F.forEach((q, i) => { q.place = i + 1; }); o.place = r.place; }
+      const th = o.o === undefined ? null : this.T.things[o.o], secs = BACK[t]; if (th && secs) this.take(th, secs); if (t === 'use') this.fire(r, o, late); else if (this.hear2(t, r, o, late)) {} else if (t === 'boom') this.boom(r, o, 1); else if (t === 'shotgone') { this.shots = this.shots.filter(q => q.id !== o.id); } else if (t === 'finish') { r.finish = o.time; this.done++; const F = this.R.filter(q => q.finish).sort((a, b) => a.finish - b.finish); F.forEach((q, i) => { q.place = i + 1; }); o.place = r.place; }
       this.ev.push(Object.assign({ t, r: r ? r.id : -1, net: 1 }, o));
     }
     step(dt) {
@@ -145,7 +147,7 @@
       for (const r of this.R) if (r.bot && r.bot.think && !r.pup && !(r.late > t)) r.bot.think(this, r, dt);
       this.fly(dt); this.rules(dt); this.aura(dt); for (const r of this.R) if (r.pup) TT.follow(this, r, dt); else if (r.giant) this.giantRun(r, dt); else if (r.late > t) { r.v = 0; r.safe = max(r.safe, .5); } else this.run(r, dt); this.bumps(dt); this.places(); this.paceStep(dt);
       const fin = []; if (this.mode !== 'endless') for (const r of this.R) if (!r.finish && !r.pup && !r.giant && r.s >= T.len) { const over = (r.s - T.len) / max(1, r.s - r.ps); r.finish = t - dt * over; this.done++; fin.push(r); }
-      if (fin.length) { fin.sort((a, b) => a.finish - b.finish); for (const r of fin) { const all = this.R.filter(q => q.finish && !q.out); if (this.rule === 'snack') { r.snacks += [8, 5, 3][all.length - fin.length] || 0; this.places(); } else if (this.rule !== 'crown') r.place = 1 + all.filter(q => q !== r && (q.finish < r.finish || (q.finish === r.finish && q.id < r.id))).length; this.e('finish', r, { place: r.place, time: r.finish }); } }
+      if (fin.length) { fin.sort((a, b) => a.finish - b.finish); for (const r of fin) { const all = this.R.filter(q => q.finish && !q.out); if (this.rule === 'snack') { r.snacks += [16, 10, 6][all.length - fin.length] || 0; this.places(); } else if (this.rule !== 'crown') r.place = 1 + all.filter(q => q !== r && (q.finish < r.finish || (q.finish === r.finish && q.id < r.id))).length; this.e('finish', r, { place: r.place, time: r.finish }); } }
     }
     /* waiting on the grid. late: with friends one can start some seconds after the others, then all of this counts from the own start (hold = the longest of them) */
     grid(dt) {
@@ -197,7 +199,9 @@
       if (r.y > r.fl + .05 && !r.air) { r.air = 1; r.vy = 0; if (r.deckEnd > this.t && r.v > 5) { r.deckEnd = 0; r.vy = 5.2 + (r.v - 12) * .10; r.ramp = 1; r.trick = 0; this.e('deckoff', r); } }
     }
     pick(r, o) {
-      const k = o.kind; if (k === 'snack') { this.take(o, this.rule === 'snack' ? .9 : BACK.snack); r.snacks++; if (r.P === 'hoard') { if (!(r.boost > .3)) { r.boost = max(r.boost, .32); r.boostK = max(r.boostK, 1.13); } this.push(r, .010); } this.gain(r, this.hap && this.hap.k === 'treats' ? .3 : .105); this.charge(r, .011); r.combo = r.comboT > 0 ? r.combo + 1 : 1; r.comboT = 1.1; this.e('snack', r, { o: o.id, n: r.combo }); }
+      /* a fruit is back at once, but not for the one who has just eaten it: not in a fall on the spot, not with the magnet */
+      const k = o.kind; if (k === 'snack' || k === 'big') { const q = o.id * 8 + r.id; if (this.had.get(q) > this.t) return; this.had.set(q, this.t + 6); }
+      if (k === 'snack') { const m = 1 + FRUIT.far * r.cu; this.take(o, BACK.snack); r.snacks++; if (r.P === 'hoard') { if (!(r.boost > FRUIT.nib)) { r.boost = FRUIT.nib; r.boostK = max(r.boostK, 1.13); } this.push(r, .006); } this.gain(r, this.hap && this.hap.k === 'treats' ? .2 : FRUIT.gain * m); this.charge(r, FRUIT.pow * m); r.combo = r.comboT > 0 ? r.combo + 1 : 1; r.comboT = 1.1; this.e('snack', r, { o: o.id, n: r.combo }); }
       else if (k === 'big') { this.take(o, BACK.big); r.snacks += 5; this.gain(r, 1); this.charge(r, .06); this.e('big', r, { o: o.id }); }
       else if (k === 'pawcoin') { if ((r.bot && r.bot.skill === undefined) || r.pup || !this.coins) return; this.take(o, 1e9); r.paws |= 1 << o.n; this.e('coin', r, { o: o.id, n: o.n }); }
       else if (k === 'box' && this.items) { this.take(o, 3.5); this.boxed(r, o.gold || (this.hap && this.hap.k === 'golden') ? 1 : 0); this.e('box', r, { o: o.id, g: o.gold || (this.hap && this.hap.k === 'golden') ? 1 : 0 }); }

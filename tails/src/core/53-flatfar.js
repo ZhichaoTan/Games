@@ -6,7 +6,7 @@
   const TT = g.TT, { clamp, damp } = TT, F = TT.FLAT, Flat = TT.Flat, P0 = Flat.prototype, S = TT.FLATSKILL, SK = Object.keys(S), abs = Math.abs, max = Math.max, min = Math.min, hyp = Math.hypot, exp = Math.exp, sgn = Math.sign, W = F.W, num = Number.isFinite, whole = Math.round, ms = v => whole(v * 1000) / 1000;
   /* what can be seen of a runner besides where it is. Seconds that run down on both sides, except KEEP. HOW = what can bring another one out of step */
   const FL = TT.FLATFL = ['hurt', 'safe', 'boost', 'sk', 'star', 'shield', 'chili', 'grow', 'tiny', 'wings', 'ghost', 'peas', 'pal', 'magnet', 'air', 'a0', 'big'], KEEP = { shield: 1, a0: 1, big: 1 }, HOW = ['bowl', 'pea', 'lane', 'boo', 'roar', 'wash', 'kick', 'herd', 'steam', 'drum'];
-  /* everybody has the snacks of the lane for himself, about 6.6 of them a second: so many of them the computer runners get at each level, and so many change hands when one friend knocks over another */
+  /* everybody has the snacks of the lane for himself, about 7.8 of them a second: so many of them the computer runners get at each level, and so many change hands when one friend knocks over another */
   const SHARE = [.45, .55, .65, .75, .85, .95], LOOT = F.LOOT = 5, share = v => { const i = clamp(Math.floor(v), 0, 4); return SHARE[i] + (SHARE[i + 1] - SHARE[i]) * clamp(v - i, 0, 1); };
   /* where number i of n stands at the start: [x, s] */
   TT.flatGrid = (i, n) => n < 4 ? [(i - (n - 1) / 2) * (n === 2 ? 2.4 : 2.1), 0] : [[-2.1, 0, 2.1][i % 3], i < 3 ? 1.7 : 0];
@@ -14,7 +14,7 @@
      round = seconds between two knockouts: longer when there are only a few runners, so that it lasts 40 seconds at least */
   const b0 = P0.begin; P0.begin = function (o) {
     b0.call(this, o); if (!o.net) return; const n = (o.foes || []).length + 1, at = TT.flatGrid(o.g || 0, n); Object.assign(this, { mg: o.g || 0, seat: o.seat || 0, auth: o.auth ? 1 : 0, mail: [], broken: new Set(), gones: [], gt: 0, mout: 0, sent: 0, heard: 0, order: null, late: {}, round: max(F.OUT, 36 / max(1, n - 1)), lastG: '', luckAt: 130, s: at[1] }); this.outAt = this.outT = this.round + 6; this.p.x = this.p.px = at[0];
-    this.foes.forEach((r, i) => { const q = o.foes[i], a = TT.flatGrid(q.g, n); Object.assign(r, { g: q.g, seat: q.seat, bot: q.bot ? 1 : 0, pup: q.pup ? 1 : 0, s: a[1], x: a[0], tx: a[0], xt: 0, ask: 0, size: F.WIDE(r.kind), smash: 0, fly: 0, eat: 6.6 * share(this.lv) * [1.15, .8, 1, .6, .9][i % 5], net: { t: 0, s: a[1], x: a[0], h: 0, v: this.base, vx: 0 } }); });
+    this.foes.forEach((r, i) => { const q = o.foes[i], a = TT.flatGrid(q.g, n); Object.assign(r, { g: q.g, seat: q.seat, bot: q.bot ? 1 : 0, pup: q.pup ? 1 : 0, s: a[1], x: a[0], tx: a[0], xt: 0, ask: 0, size: F.WIDE(r.kind), smash: 0, fly: 0, eat: 7.8 * share(this.lv) * [1.15, .8, 1, .6, .9][i % 5], net: { t: 0, s: a[1], x: a[0], h: 0, v: this.base, vx: 0 } }); });
   };
   P0.who = function (g) { return g === this.mg ? this : this.foes.find(r => r.g === g); };
   P0.post = function (k, o, r) { this.mail.push({ k, g: r ? r.g : this.mg, at: ms(this.t), o }); };

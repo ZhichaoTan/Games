@@ -212,6 +212,7 @@
     let sym = '';
     for (const c of ['w', 'b']) for (let t = 1; t <= 6; t++) sym += pieceSym(c, t);
     const I = (id, d) => `<symbol id="i-${id}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</g></symbol>`;
+    sym += I('fb', '<rect x="3.4" y="5.8" width="17.2" height="12.8" rx="2.8"/><path d="M4.6 8.300l5.9 4.5a2.5 2.5 0 0 0 3 0l5.9-4.5"/>');
     sym += I('rule', '<path d="M6 4.5h9.5L18 7v12.5H6z"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/>');
     sym += I('gear', '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.3M12 18.2v2.3M3.5 12h2.3M18.2 12h2.3M6 6l1.6 1.6M16.4 16.4L18 18M18 6l-1.6 1.6M7.6 16.4L6 18"/>');
     sym += I('share', '<path d="M12 14.5V4.5M8.5 8L12 4.5 15.5 8"/><path d="M6 12.5v5a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-5"/>');

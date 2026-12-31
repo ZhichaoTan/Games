@@ -3,7 +3,7 @@
   'use strict';
   const S = {
     en: {
-      title: 'Cipher', titleA: 'Cipher', titleB: 'NUMBER TILES', allGames: 'All games', rules: 'Rules', langBtn: '中文',
+      title: 'Cipher', titleA: 'Cipher', titleB: 'NUMBER TILES', allGames: 'All games', rules: 'Rules', feedback: 'Feedback', feedbackSub: 'Write the maker a line', langBtn: '中文',
       tagline: 'Work out the numbers your friends are hiding<br>before they work out yours',
       wx: 'Opened inside WeChat? Tap ··· at the top right and open it in your browser. Online play is steadier there.',
       yourName: 'Your name', namePh: 'Up to 10 characters',
@@ -81,7 +81,7 @@
       kbdTip: 'With a keyboard: <kbd>←</kbd> <kbd>→</kbd> choose a tile, the digits name a number (<kbd>1</kbd> then <kbd>0</kbd> or <kbd>1</kbd> makes 10 or 11), <kbd>K</kbd> is the key and <kbd>Enter</kbd> guesses. <kbd>B</kbd> and <kbd>W</kbd> draw black and white, <kbd>S</kbd> stops, <kbd>Esc</kbd> lets go.',
     },
     zh: {
-      title: '数字密码', titleA: '数字密码', titleB: '', allGames: '全部游戏', rules: '规则', langBtn: 'English',
+      title: '数字密码', titleA: '数字密码', titleB: '', allGames: '全部游戏', rules: '规则', feedback: '反馈', feedbackSub: '写一句给作者', langBtn: 'English',
       tagline: '猜出对手藏着的数字<br>守住你自己的',
       wx: '在微信里打开的？点右上角 ··· 用浏览器打开，联机会更稳。',
       yourName: '你的名字', namePh: '最多 10 个字',

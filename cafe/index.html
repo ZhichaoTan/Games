@@ -87,6 +87,79 @@
   document.addEventListener('DOMContentLoaded', done);
   addEventListener('load', done);
 })();
+
+/* Feedback, the small part that every page carries (each build inlines it in <head>, right after nozoom.js, and puts the
+   game's folder name in place of the tag below). A tap on anything marked data-fb, or FB.open(), brings up the feedback
+   window. The window itself is one shared file, feedback/feedback.js, fetched a little after the page has settled: its
+   words, its colours and the address the notes go to can change without building any game again.
+   data-fb="lobby" marks the button on the first screen (the window's one small pointer looks for it), "menu" the one in the
+   game's own menu, "want" the one beside "more games" on the home page.
+   A game can say where the player is: FB.at = l => ({ on: 'game', S: session, level: 12, … }). on is the screen, S the
+   session (mode or solo, isHost, room, view.seats), the rest are a few more facts. l is the language of the note, 'zh' or
+   'en': what has a name in the game (a song, a track, an animal) is given by that name. feedback/feedback.js has the words
+   for the rest (WORDS.on, .k and .v), and a fact without a word goes along as it is. */
+(function () {
+  var game = 'cafe', up = game === 'hub' ? '' : '../';
+  var FB = window.FB = { game: game, errs: [], on: false, at: null };
+
+  // The last few faults on this page, so that "it got stuck" arrives with a reason.
+  function fault(what, where) {
+    try {
+      var s = (String(what || '').slice(0, 160) + (where ? ' @ ' + where : '')).replace(/\s+/g, ' '), L = FB.errs, i;
+      for (i = 0; i < L.length; i++) if (L[i].s === s) { L[i].n++; return; }
+      L.push({ s: s, n: 1, t: Math.round(performance.now() / 1000) });
+      if (L.length > 5) L.shift();
+    } catch (e) {}
+  }
+  FB.fault = fault;
+  addEventListener('error', function (e) {
+    if (e.message) fault(e.message, String(e.filename || '').split(/[?#]/)[0].split('/').slice(-2).join('/') + ':' + e.lineno + ':' + e.colno);
+  });
+  addEventListener('unhandledrejection', function (e) {
+    var r = e.reason, at = r && r.stack ? String(r.stack).split('\n').slice(1, 2).join('').trim().slice(-70) : '';
+    fault('promise: ' + (r && r.message || r), at);
+  });
+
+  // While the window is open the keyboard belongs to it: the games listen for keys on the whole page, and an R or a
+  // space typed into the note must not restart or drop anything. This listener is the first one on the page, so nothing
+  // gets a key before it. A key that went down in the game comes up in the game, one that went down here comes up here,
+  // also when the window has opened or closed in between.
+  var held = {}, mine = {};
+  function key(e) {
+    var c = e.code || e.key, up = e.type === 'keyup', on = FB.on;
+    if (up && held[c]) { delete held[c]; return; }
+    if (!on && !(up && mine[c])) { if (e.type === 'keydown') held[c] = 1; return; }
+    if (up) delete mine[c]; else mine[c] = 1;
+    e.stopImmediatePropagation();
+    if (on && FB.key) FB.key(e);
+  }
+  ['keydown', 'keypress', 'keyup'].forEach(function (n) { addEventListener(n, key, true); });
+
+  var wait = null;
+  function load() {
+    return wait || (wait = new Promise(function (ok, no) {
+      var s = document.createElement('script');
+      s.src = up + 'feedback/feedback.js?d=' + new Date().toISOString().slice(0, 10);
+      s.onload = function () { if (FB.show) ok(); else no(); };
+      s.onerror = function () { wait = null; s.remove(); no(); };
+      (document.head || document.documentElement).appendChild(s);
+    }));
+  }
+  function sorry() {
+    var d = document.createElement('div');
+    d.textContent = /^zh/.test(document.documentElement.lang) ? '网络不通，等一会儿再试' : 'No network. Please try again later';
+    d.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:2147482000;padding:10px 16px;' +
+      'border-radius:99px;background:rgba(14,14,18,.92);color:#f6f1e6;font:700 14px/1.2 -apple-system,system-ui,sans-serif;white-space:nowrap;pointer-events:none';
+    document.body.appendChild(d);
+    setTimeout(function () { d.remove(); }, 2600);
+  }
+  FB.open = function (from) { load().then(function () { FB.show(from); }, sorry); };
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-fb]');
+    if (b) { e.preventDefault(); FB.open(b.getAttribute('data-fb')); }
+  });
+  addEventListener('load', function () { setTimeout(function () { load().catch(function () {}); }, 7000); });
+})();
 </script>
 <style>
 /* ZCOOL QingKe HuangYou (subset) © The ZCOOL QingKe HuangYou Project Authors; Rubik (subset) © The Rubik Project Authors. SIL Open Font License 1.1 */
@@ -934,6 +1007,9 @@ body[data-phase="biz"] { background-color: #0A2B25; background-image: radial-gra
 @media (hover: hover) { .hk-allgames:hover { background: rgba(255,253,246,.2); } .hk-allgames:hover .ic { transform: translateX(-2px); } }
 .hk-allgames .ic { transition: transform .15s; }
 .hk-allgames:active { transform: translateY(2px); }
+.hk-fb { margin-left: auto; font-family: inherit; cursor: pointer; gap: 6px; padding: 0 14px 0 12px; }
+.hk-fb .ic { width: 19px; height: 19px; }
+@media (hover: hover) { .hk-fb:hover .ic { transform: none; } }
 .hk-allgames:focus-visible { outline: 3px solid var(--yolk); outline-offset: 2px; }
 .hk-title-bar .hk-icon-btn { background: rgba(255,253,246,.1); color: var(--paper); border-color: rgba(255,253,246,.4); box-shadow: none; }
 @media (hover: hover) { .hk-title-bar .hk-icon-btn:hover { background: rgba(255,253,246,.2); box-shadow: none; transform: none; } }
@@ -1394,6 +1470,7 @@ body[data-phase="biz"] { background-color: #0A2B25; background-image: radial-gra
 .hk-modal-h { font-size: 26px; text-align: center; margin-bottom: 8px; display: flex; align-items: center; justify-content: center; }
 .hk-modal-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
 .hk-pause-goals { background: var(--tile-2); border: 1.5px solid var(--tile-line); border-radius: 10px; padding: 2px 10px; }
+.hk-pause .hk-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .hk-pause .hk-muted { text-align: center; margin: 12px 0 0; }
 .hk-celebrate { overflow: hidden; }
 .hk-cele-card { text-align: center; position: relative; z-index: 2; }
@@ -4600,6 +4677,7 @@ body[data-phase="biz"] { background-color: #0A2B25; background-image: radial-gra
     pause: '<rect x="6.2" y="5" width="4.2" height="14" rx="1.3" fill="' + YOLK + '"/><rect x="13.6" y="5" width="4.2" height="14" rx="1.3" fill="' + YOLK + '"/>',
     play: '<path d="M8 5.2l10.5 6.8L8 18.8z" fill="' + YOLK + '"/>',
     back: '<path d="M14.5 5.5L8 12l6.5 6.5" stroke-width="2.4"/>',
+    mail: '<rect x="3.2" y="5.6" width="17.6" height="13" rx="2.4" fill="' + YOLK + '"/><path d="M4.4 7.8l6 4.8a2.6 2.6 0 0 0 3.2 0l6-4.8"/>',
     next: '<path d="M5 12h13.5M13 6.5l5.5 5.5-5.5 5.5" stroke-width="2.2"/>',
     check: '<path d="M5 12.6l4.6 4.6L19 7.4" stroke-width="2.8"/>',
     cross: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke-width="2.6"/>',
@@ -7164,6 +7242,7 @@ body[data-phase="biz"] { background-color: #0A2B25; background-image: radial-gra
     var h = '<div class="hk-title">' +
       '<div class="hk-title-sky" aria-hidden="true"><i class="hk-moon"></i></div>' +
       '<div class="hk-title-bar"><a class="hk-allgames" href="../" aria-label="全部游戏">' + ic('back') + '全部游戏</a>' +
+      '<button class="hk-allgames hk-fb" data-fb="lobby">' + ic('mail') + '反馈</button>' +
       '<button class="hk-icon-btn" data-act="mute" aria-label="静音">' + audioIcon() + '</button></div>' +
       '<div class="hk-title-stage"><div class="hk-title-city" aria-hidden="true">' + sky + '</div><div class="hk-shopfront">' +
       '<div class="hk-neon display" role="img" aria-label="巷口茶餐厅"><span class="hk-neon-sm">巷口</span><span class="hk-neon-lg">茶餐厅</span></div>' +
@@ -8248,7 +8327,7 @@ body[data-phase="biz"] { background-color: #0A2B25; background-image: radial-gra
     var ov = el('div', 'overlay hk-center hk-pause-ov');
     var gl = (save.today ? save.today.goals : []).map(function (g) { var st = goalState(g, run.td, false); return '<div class="hk-goal-row ' + (st.done ? 'is-done' : '') + '"><span class="hk-goal-ic">' + (st.done ? '<span class="hk-tick">' + ic('check') + '</span>' : goalIc(g.type)) + '</span><span class="hk-goal-tx">' + esc(g.text) + '</span></div>'; }).join('');
     ov.innerHTML = '<div class="card hk-modal hk-pause" role="dialog" aria-label="暂停"><div class="display hk-modal-h">' + ic('pause') + '暂停中</div>' + (gl ? '<div class="hk-pause-goals">' + gl + '</div>' : '') +
-      '<div class="hk-modal-btns"><button class="btn btn-primary btn-block hk-big" data-act="resume">' + ic('play') + '继续营业</button><button class="btn btn-block" data-act="totitle">回到标题</button></div><p class="hk-muted hk-small">回到标题会放弃今天的营业进度（存档停在今天早上）。</p></div>';
+      '<div class="hk-modal-btns"><button class="btn btn-primary btn-block hk-big" data-act="resume">' + ic('play') + '继续营业</button><div class="hk-two"><button class="btn btn-block" data-fb="menu">' + ic('mail') + '反馈</button><button class="btn btn-block" data-act="totitle">回到标题</button></div></div><p class="hk-muted hk-small">回到标题会放弃今天的营业进度（存档停在今天早上）。</p></div>';
     V.root.appendChild(ov); V.pause = ov;
   }
   function resumeGame() {
@@ -8981,6 +9060,9 @@ body[data-phase="biz"] { background-color: #0A2B25; background-image: radial-gra
     cookSheet: function (title, sub) { return openCookSheet(title, sub); },
     closeCook: function () { closeCook(true); }
   };
+
+  // where the player is, for a note to the maker (feedback/feedback.js puts it into words)
+  if (window.FB) FB.at = function () { return { on: phase, day: save ? save.day : 0, bank: save ? Math.round(save.money) : 0, tables: run ? run.tables.length : 0, waiting: run && run.queue ? run.queue.length : 0 }; };
 
   // ================================================================
   // 启动

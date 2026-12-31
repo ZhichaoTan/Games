@@ -27,7 +27,7 @@ fonts = '\n'.join([
 art = '\n'.join(rd(f) for f in sorted(glob.glob(os.path.join(here, 'art', '*.js'))))
 app = "(function () {\n'use strict';\n" + '\n'.join(rd(f) for f in sorted(glob.glob(os.path.join(here, 'app', '*.js')))) + '\n})();'
 src = rd(here, 'index.html')
-subs = [('/*@@FONT@@*/', fonts), ('/*@@NOZOOM@@*/', rd(root, 'nozoom.js') + '\n' + rd(root, 'loading.js')),
+subs = [('/*@@FONT@@*/', fonts), ('/*@@NOZOOM@@*/', rd(root, 'nozoom.js') + '\n' + rd(root, 'loading.js') + '\n' + rd(root, 'feedback.js').replace('@@GAME@@', 'hoops')),
         ('/*@@PEERJS@@*/', rd(root, 'peerjs.min.js') + '\n' + rd(root, 'keepalive.js')), ('/*@@PHYSICS@@*/', rd(here, 'physics.js')), ('/*@@LEVELS@@*/', '\n'.join([rd(here, 'levels.js')] + [rd(f) for f in sorted(glob.glob(os.path.join(here, 'courts', '*.js')))])),
         ('/*@@ART@@*/', art), ('/*@@SOUND@@*/', rd(here, 'sound.js')), ('/*@@GAME@@*/', app)]
 for tag, body in subs:

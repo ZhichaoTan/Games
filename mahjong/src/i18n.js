@@ -3,7 +3,7 @@
   'use strict';
   const S = {
     en: {
-      title: 'Sichuan Mahjong', titleA: 'Sichuan', titleB: 'MAHJONG', allGames: 'All games', rules: 'Rules', langBtn: '中文',
+      title: 'Sichuan Mahjong', titleA: 'Sichuan', titleB: 'MAHJONG', allGames: 'All games', rules: 'Rules', feedback: 'Feedback', feedbackSub: 'Write the maker a line', langBtn: '中文',
       tagline: 'Bloody Battle rules · Swap three · Void suit<br>Send friends a four-letter room code and play',
       wx: 'Opened inside WeChat? Tap ··· at the top right and open it in your browser. Online play is steadier there and your progress is kept.',
       yourName: 'Your name', namePh: 'Up to 10 characters',
@@ -103,7 +103,7 @@
       rulesTeam: `<h4>2v2 teams</h4>Partners sit across from each other and can see each other's tiles. On your turn you can ask your partner for one tile and give one of yours back; it only happens if your partner agrees. Each player has a few swaps a round (set by the room), and how many you and your partner have left is always shown under your names. Swaps stop once either of you has won. If the tile you get completes your hand, you can declare a self-draw. Partners never pay each other, and you can't win on your partner's discard. The round ends when only one team is still playing, and the team with the higher total wins the game.`,
     },
     zh: {
-      title: '四川麻将', titleA: '四川麻将', titleB: '', allGames: '全部游戏', rules: '规则', langBtn: 'English',
+      title: '四川麻将', titleA: '四川麻将', titleB: '', allGames: '全部游戏', rules: '规则', feedback: '反馈', feedbackSub: '写一句给作者', langBtn: 'English',
       tagline: '血战到底 · 换三张 · 定缺<br>约上朋友，发个四位房间码就能开打',
       wx: '在微信里打开的话，建议点右上角「···」用浏览器打开，联机更稳，进度也不会丢。',
       yourName: '你的名字', namePh: '最多 10 个字',

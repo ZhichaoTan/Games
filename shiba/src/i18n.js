@@ -3,7 +3,7 @@
   'use strict';
   const S = {
     en: {
-      title: 'Shiba Stack', titleA: 'Shiba Stack', titleB: 'FALLING BLOCKS', allGames: 'All games', rules: 'Rules', langBtn: '中文',
+      title: 'Shiba Stack', titleA: 'Shiba Stack', titleB: 'FALLING BLOCKS', allGames: 'All games', rules: 'Rules', feedback: 'Feedback', feedbackSub: 'Write the maker a line', langBtn: '中文',
       tagline: 'Shiba blocks keep dropping in. Fill a row to clear it, and battle friends by sending them bubble rows.',
       wx: 'Opened inside WeChat? Tap ··· at the top right and open it in your browser. Online play is steadier there and your records are kept.',
       yourName: 'Your name', namePh: 'Up to 10 characters', pickAv: 'Choose your picture',
@@ -70,7 +70,7 @@
       rModesH: 'Solo', rModes: 'Marathon gets faster every 10 rows. Sprint 40 is a race against the clock. Two Minutes is for points. vs Bots is a battle against 1 to 3 bots in four levels: Rookie, Regular, Pro and Master. Rookie is the slowest and easiest, Master the hardest.',
     },
     zh: {
-      title: '快乐柴柴', titleA: '快乐柴柴', titleB: '方块', allGames: '全部游戏', rules: '规则', langBtn: 'English',
+      title: '快乐柴柴', titleA: '快乐柴柴', titleB: '方块', allGames: '全部游戏', rules: '规则', feedback: '反馈', feedbackSub: '写一句给作者', langBtn: 'English',
       tagline: '柴柴方块一块块落下来，<br>排满一行就消掉。联机对战还能给对手送泡泡行。',
       wx: '在微信里打开的？点右上角 ··· 用浏览器打开，联机更稳，纪录也不会丢。',
       yourName: '你的名字', namePh: '最多 10 个字', pickAv: '换头像',

@@ -1,7 +1,7 @@
 // The home page, checked in a headless browser: node hub/dev/check.js [folder for screenshots] [--only=files,layout,pictures,actions,others,entry]
 // Needs Playwright, and python3 for the build check (with fontTools it also checks the brush font).
-//   1. the files: the root index.html is what hub/build.py makes from the sources, every game folder has a card,
-//      the pictures the page points to exist, and the brush font has every character drawn with it
+//   1. the files: the root index.html is what hub/build.py makes from the sources, every game folder has a card and a line in
+//      the feedback window, the pictures the page points to exist, and the brush font has every character drawn with it
 //   2. the layout at six screen sizes in both languages: the page can't scroll sideways, no title reaches its Play button,
 //      the words keep clear of the moon, each language shows only its own writing, and no picture is painted over its title
 //      (the pictures come from the games' own folders, so this is the check to run after a game changes its art)
@@ -32,10 +32,12 @@ function files() {
     ok(fs.readFileSync(tmp, 'utf8') === fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), 'the root index.html is out of date: run python3 hub/build.py');
   } catch (e) { ok(false, 'hub/build.py failed: ' + String(e.stderr || e).slice(0, 400)); }
   try { fs.unlinkSync(tmp); } catch (e) {}
-  // 1b. a card for every game folder, in the list and in the plain links shown without scripts
+  // 1b. a card for every game folder, in the list and in the plain links shown without scripts, and its name in the feedback window
+  const fb = fs.readFileSync(path.join(ROOT, 'feedback', 'feedback.js'), 'utf8');
   for (const g of games) {
     ok(src.includes(`{ id: '${g}', href: '${g}/'`), `no card for the folder ${g}/`);
     ok(src.includes(`<a href="${g}/">`), `the no-script list lacks ${g}/`);
+    ok(fb.includes(`\n    ${g}: { zh: '`), `no line for ${g} in GAMES in feedback/feedback.js (feedback/dev/check.js looks at the rest)`);
   }
   // 1c. the pictures the page points to
   for (const m of src.matchAll(/(?:href|content)="(?:https:\/\/zhichaotan\.github\.io\/Games\/)?(hub\/[\w.-]+\.(?:png|jpg))"/g)) ok(fs.existsSync(path.join(ROOT, m[1])), `${m[1]} is missing: run node hub/dev/images.js`);

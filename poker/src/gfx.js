@@ -87,6 +87,7 @@
     sym += '<symbol id="star4" viewBox="0 0 20 20"><path d="M10 0C11 7 13 9 20 10C13 11 11 13 10 20C9 13 7 11 0 10C7 9 9 7 10 0Z" fill="currentColor"/></symbol>';
     const I = (id, d) => `<symbol id="i-${id}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</g></symbol>`;
     sym += I('look', '<path d="M12 4a8 8 0 1 0 0 16c1.4 0 2-.9 2-1.8 0-1.6-1.3-1.7-1.3-3 0-1 .8-1.7 1.9-1.7H17a3 3 0 0 0 3-3C20 6.9 16.4 4 12 4z"/><path d="M8 11.5h.01M10.5 8h.01M14.5 8h.01" stroke-width="2.6"/>');
+    sym += I('fb', '<rect x="3.4" y="5.8" width="17.2" height="12.8" rx="2.8"/><path d="M4.6 8.3l5.9 4.5a2.5 2.5 0 0 0 3 0l5.9-4.5"/>');
     sym += I('users', '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19v-1a4.5 4.5 0 0 1 4.5-4.5h2a4.5 4.5 0 0 1 4.5 4.5v1"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 13.8a4.5 4.5 0 0 1 3 4.2v1"/>');
     sym += I('gear', '<path d="M5 7h9M18 7h1M5 12h2M11 12h8M5 17h7M16 17h3"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="14" cy="17" r="2"/>');
     sym += I('cards', '<rect x="4" y="6.5" width="9.5" height="13" rx="2" transform="rotate(-10 8.75 13)"/><rect x="10.5" y="5" width="9.5" height="13" rx="2" transform="rotate(8 15.25 11.5)"/>');

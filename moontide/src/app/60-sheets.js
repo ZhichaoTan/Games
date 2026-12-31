@@ -62,6 +62,8 @@ $('btnSound').onclick = () => { SND.set('on', !SND.prefs.on); paintSound(); if (
 function paintSound() { $('btnSound').innerHTML = `<svg viewBox="0 0 24 24"><use href="#i-${SND.prefs.on ? 'sound' : 'mute'}"/></svg>`; }
 paintSound();
 const togRow = (lab, on, id) => `<div class="mrow"><span class="grow">${lab}</span><button class="tog${on ? ' on' : ''}" data-tog="${id}" aria-label="${esc(lab)}"><i></i></button></div>`;
+// three small buttons share one row
+const threeUp = sh => { const g = sh.querySelector('.mgrid'); if (g) g.classList.toggle('three', g.children.length === 3); };
 function showMenu() {
   if (!S || !S.view) return;
   const v = S.view, room = S.room || {}, me = v.me, host = S.isHost, g = v.g;
@@ -85,6 +87,7 @@ function showMenu() {
   if (host) h += `<div class="mrow"><span class="grow">${esc(T('botSpeed'))}</span><div class="seg">${['fast', 'normal', 'slow'].map(x => `<button data-sp="${x}" class="${P.speed === x ? 'on' : ''}">${esc(spTxt(x))}</button>`).join('')}</div></div>`;
   h += '<div class="mgrid">';
   h += `<button class="btn glass" id="mRules"><svg class="ic" viewBox="0 0 24 24"><use href="#i-rule"/></svg>${esc(T('rules'))}</button>`;
+  h += `<button class="btn glass" data-fb="menu"><svg class="ic" viewBox="0 0 24 24"><use href="#i-fb"/></svg>${esc(T('feedback'))}</button>`;
   if (host && !room.solo) h += `<button class="btn glass" id="mPause"><svg class="ic" viewBox="0 0 24 24"><use href="#i-${room.paused ? 'play' : 'pause'}"/></svg>${esc(T(room.paused ? 'resumeGame' : 'pause'))}</button>`;
   h += '</div><div class="mgrid one">';
   if (room.solo) h += `<button class="btn red" id="mLeave">${esc(T('leaveSolo'))}</button>`;
@@ -92,6 +95,7 @@ function showMenu() {
   else h += `<button class="btn red" id="mLeave">${esc(T('leaveRoom'))}</button>`;
   h += '</div>';
   const sh = sheet(h, { id: 'menu' });
+  threeUp(sh);
   sh.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => {
     const k = b.dataset.tog, on = !b.classList.contains('on');
     b.classList.toggle('on', on); SND.play('tap');

@@ -226,7 +226,8 @@
   // ---------- icons (24×24, drawn with the line style the other games use) ----------
   function icons() {
     const I = (id, d) => `<symbol id="i-${id}" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${d}</g></symbol>`;
-    return I('rule', '<path d="M6 4.5h9.5L18 7v12.5H6z"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/>') +
+    return I('fb', '<rect x="3.4" y="5.8" width="17.2" height="12.8" rx="2.8"/><path d="M4.6 8.300l5.9 4.5a2.5 2.5 0 0 0 3 0l5.9-4.5"/>') +
+      I('rule', '<path d="M6 4.5h9.5L18 7v12.5H6z"/><path d="M9 10h6M9 13.5h6M9 17h3.5"/>') +
       I('share', '<circle cx="17" cy="6" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M8.7 10.8l6.1-3.5M8.7 13.2l6.1 3.5"/>') +
       I('cw', '<path d="M18.5 12a6.5 6.5 0 1 1-2.2-4.9"/><path d="M17.2 3.6v4h-4"/>') +
       I('ccw', '<path d="M5.5 12a6.5 6.5 0 1 0 2.2-4.9"/><path d="M6.8 3.6v4h4"/>') +

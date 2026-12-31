@@ -535,6 +535,7 @@ function showMenu() {
   h += `<div class="list" style="margin-bottom:8px">`;
   if (!net) h += `<button class="item" id="mNew"><svg class="ic" viewBox="0 0 24 24"><use href="#i-reset"/></svg><span class="grow">${T('restart')}<small>${T(pvp ? 'restartSubPvp' : 'restartSub')}</small></span></button>`;
   h += `<button class="item" id="mRules"><svg class="ic" viewBox="0 0 24 24"><use href="#i-rule"/></svg><span class="grow">${T('rules')}</span></button>`;
+  h += `<button class="item" data-fb="menu"><svg class="ic" viewBox="0 0 24 24"><use href="#i-fb"/></svg><span class="grow">${T('feedback')}<small>${T('feedbackSub')}</small></span></button>`;
   if (pvp) h += toggleHTML('facing', T('facing'), T('facingSub'), DB.settings.facing);
   h += `</div>${settingsHTML()}<div class="list" style="margin-top:8px">`;
   h += net ? `<button class="item danger" id="mLeave"><svg class="ic" viewBox="0 0 24 24"><use href="#i-door"/></svg><span class="grow">${T('leaveRoom')}<small>${T(S.isHost ? 'leaveSubHost' : 'leaveSub')}</small></span></button>`

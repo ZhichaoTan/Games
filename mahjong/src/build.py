@@ -25,7 +25,7 @@ src = rd(here, 'index.html')
 voice = rd(here, 'voice_sc.js') + '\n' + rd(here, 'voice_chat.js') + "\ntry { dispatchEvent(new Event('mjvoice')); } catch (e) {}\n"
 open(os.path.join(here, '..', 'voice.js'), 'w', encoding='utf-8').write(voice)
 src = src.replace('voice.js?v=@@VOICEV@@', 'voice.js?v=' + hashlib.sha1(voice.encode()).hexdigest()[:8])
-subs = [('/*@@FONT@@*/', fonts), ('/*@@NOZOOM@@*/', rd(root, 'nozoom.js') + '\n' + rd(root, 'loading.js')), ('/*@@PEERJS@@*/', rd(root, 'peerjs.min.js') + '\n' + rd(root, 'keepalive.js')), ('/*@@AVATARS@@*/', rd(root, 'art.js')),
+subs = [('/*@@FONT@@*/', fonts), ('/*@@NOZOOM@@*/', rd(root, 'nozoom.js') + '\n' + rd(root, 'loading.js') + '\n' + rd(root, 'feedback.js').replace('@@GAME@@', 'mahjong')), ('/*@@PEERJS@@*/', rd(root, 'peerjs.min.js') + '\n' + rd(root, 'keepalive.js')), ('/*@@AVATARS@@*/', rd(root, 'art.js')),
         ('/*@@GLYPHS@@*/', rd(here, 'glyphs.js')), ('/*@@TILES@@*/', rd(here, 'tiles.js')), ('/*@@ART@@*/', rd(here, 'art.js')), ('/*@@ENGINE@@*/', rd(here, 'engine.js')),
         ('/*@@AI@@*/', rd(here, 'ai.js')), ('/*@@I18N@@*/', rd(here, 'i18n.js')), ('/*@@SFX@@*/', rd(here, 'sfx.js')), ('/*@@SOUND@@*/', rd(here, 'sound.js')),
         ('/*@@FX@@*/', rd(here, 'fx.js')), ('/*@@UI@@*/', rd(here, 'ui.js')), ('/*@@APP@@*/', rd(here, 'app.js'))]

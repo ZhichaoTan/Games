@@ -86,6 +86,79 @@
   document.addEventListener('DOMContentLoaded', done);
   addEventListener('load', done);
 })();
+
+/* Feedback, the small part that every page carries (each build inlines it in <head>, right after nozoom.js, and puts the
+   game's folder name in place of the tag below). A tap on anything marked data-fb, or FB.open(), brings up the feedback
+   window. The window itself is one shared file, feedback/feedback.js, fetched a little after the page has settled: its
+   words, its colours and the address the notes go to can change without building any game again.
+   data-fb="lobby" marks the button on the first screen (the window's one small pointer looks for it), "menu" the one in the
+   game's own menu, "want" the one beside "more games" on the home page.
+   A game can say where the player is: FB.at = l => ({ on: 'game', S: session, level: 12, … }). on is the screen, S the
+   session (mode or solo, isHost, room, view.seats), the rest are a few more facts. l is the language of the note, 'zh' or
+   'en': what has a name in the game (a song, a track, an animal) is given by that name. feedback/feedback.js has the words
+   for the rest (WORDS.on, .k and .v), and a fact without a word goes along as it is. */
+(function () {
+  var game = 'cipher', up = game === 'hub' ? '' : '../';
+  var FB = window.FB = { game: game, errs: [], on: false, at: null };
+
+  // The last few faults on this page, so that "it got stuck" arrives with a reason.
+  function fault(what, where) {
+    try {
+      var s = (String(what || '').slice(0, 160) + (where ? ' @ ' + where : '')).replace(/\s+/g, ' '), L = FB.errs, i;
+      for (i = 0; i < L.length; i++) if (L[i].s === s) { L[i].n++; return; }
+      L.push({ s: s, n: 1, t: Math.round(performance.now() / 1000) });
+      if (L.length > 5) L.shift();
+    } catch (e) {}
+  }
+  FB.fault = fault;
+  addEventListener('error', function (e) {
+    if (e.message) fault(e.message, String(e.filename || '').split(/[?#]/)[0].split('/').slice(-2).join('/') + ':' + e.lineno + ':' + e.colno);
+  });
+  addEventListener('unhandledrejection', function (e) {
+    var r = e.reason, at = r && r.stack ? String(r.stack).split('\n').slice(1, 2).join('').trim().slice(-70) : '';
+    fault('promise: ' + (r && r.message || r), at);
+  });
+
+  // While the window is open the keyboard belongs to it: the games listen for keys on the whole page, and an R or a
+  // space typed into the note must not restart or drop anything. This listener is the first one on the page, so nothing
+  // gets a key before it. A key that went down in the game comes up in the game, one that went down here comes up here,
+  // also when the window has opened or closed in between.
+  var held = {}, mine = {};
+  function key(e) {
+    var c = e.code || e.key, up = e.type === 'keyup', on = FB.on;
+    if (up && held[c]) { delete held[c]; return; }
+    if (!on && !(up && mine[c])) { if (e.type === 'keydown') held[c] = 1; return; }
+    if (up) delete mine[c]; else mine[c] = 1;
+    e.stopImmediatePropagation();
+    if (on && FB.key) FB.key(e);
+  }
+  ['keydown', 'keypress', 'keyup'].forEach(function (n) { addEventListener(n, key, true); });
+
+  var wait = null;
+  function load() {
+    return wait || (wait = new Promise(function (ok, no) {
+      var s = document.createElement('script');
+      s.src = up + 'feedback/feedback.js?d=' + new Date().toISOString().slice(0, 10);
+      s.onload = function () { if (FB.show) ok(); else no(); };
+      s.onerror = function () { wait = null; s.remove(); no(); };
+      (document.head || document.documentElement).appendChild(s);
+    }));
+  }
+  function sorry() {
+    var d = document.createElement('div');
+    d.textContent = /^zh/.test(document.documentElement.lang) ? '网络不通，等一会儿再试' : 'No network. Please try again later';
+    d.style.cssText = 'position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:2147482000;padding:10px 16px;' +
+      'border-radius:99px;background:rgba(14,14,18,.92);color:#f6f1e6;font:700 14px/1.2 -apple-system,system-ui,sans-serif;white-space:nowrap;pointer-events:none';
+    document.body.appendChild(d);
+    setTimeout(function () { d.remove(); }, 2600);
+  }
+  FB.open = function (from) { load().then(function () { FB.show(from); }, sorry); };
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('[data-fb]');
+    if (b) { e.preventDefault(); FB.open(b.getAttribute('data-fb')); }
+  });
+  addEventListener('load', function () { setTimeout(function () { load().catch(function () {}); }, 7000); });
+})();
 </script>
 <style>
 /* Ma Shan Zheng (subset) © The Ma Shan Zheng Project Authors; Fraunces © The Fraunces Project Authors; Manrope © The Manrope Project Authors. SIL Open Font License 1.1 */
@@ -258,6 +331,12 @@ body[data-screen=room] .dial{top:0;translate:-50% -30%}
 .pillbtn.home{gap:4px;padding:0 14px 0 9px;color:var(--ink)}
 .pillbtn.home .ic{width:18px;height:18px;color:var(--gold)}
 .pillbtn .ic{width:16px;height:16px}
+/* on a phone the small buttons beside the feedback button keep only their words, so that all of them fit in one row */
+.pillbtn.fbtn .ic{width:17px;height:17px;color:var(--gold)}
+@media (max-width:479px){.lobtop .pillbtn:not(.home):not(.fbtn) .ic{display:none}}
+@media (max-width:399px){html[lang=en] .lobtop .fbtn .ic{display:none}}
+@media (max-width:379px){.lobtop{gap:6px}.lobtop .pillbtn{padding:0 10px}.lobtop .pillbtn.home{padding:0 11px 0 6px}}
+@media (max-width:349px){.lobtop .pillbtn.home span{display:none}.lobtop .pillbtn.home{padding:0 9px}}
 .tb-btn{width:40px;height:40px;border-radius:13px;background:rgba(10,5,2,.36);box-shadow:inset 0 0 0 1px rgba(255,236,200,.1);display:flex;align-items:center;justify-content:center;color:var(--ink2);position:relative;flex:none;transition:background .2s,color .2s,transform .12s}
 .tb-btn svg{width:19px;height:19px}
 .tb-btn:active{background:rgba(255,240,214,.12);transform:scale(.94)}
@@ -892,6 +971,7 @@ body[data-screen=room] #toast{top:calc(var(--sat) + 13px)}   /* in the waiting r
       <a class="pillbtn home" href="../"><svg class="ic" viewBox="0 0 24 24"><use href="#i-back"/></svg><span data-t="allGames"></span></a>
       <div class="grow"></div>
       <button class="pillbtn" id="btnRules"><svg class="ic" viewBox="0 0 24 24"><use href="#i-rule"/></svg><span data-t="rules"></span></button>
+      <button class="pillbtn fbtn" data-fb="lobby"><svg class="ic" viewBox="0 0 24 24"><use href="#i-fb"/></svg><span data-t="feedback"></span></button>
       <button class="pillbtn" id="btnLang"><svg class="ic" viewBox="0 0 24 24"><use href="#i-globe"/></svg><span></span></button>
     </div>
     <div class="lobgrid">
@@ -2036,7 +2116,7 @@ var KeepAlive = (function () {
   'use strict';
   const S = {
     en: {
-      title: 'Cipher', titleA: 'Cipher', titleB: 'NUMBER TILES', allGames: 'All games', rules: 'Rules', langBtn: '中文',
+      title: 'Cipher', titleA: 'Cipher', titleB: 'NUMBER TILES', allGames: 'All games', rules: 'Rules', feedback: 'Feedback', feedbackSub: 'Write the maker a line', langBtn: '中文',
       tagline: 'Work out the numbers your friends are hiding<br>before they work out yours',
       wx: 'Opened inside WeChat? Tap ··· at the top right and open it in your browser. Online play is steadier there.',
       yourName: 'Your name', namePh: 'Up to 10 characters',
@@ -2114,7 +2194,7 @@ var KeepAlive = (function () {
       kbdTip: 'With a keyboard: <kbd>←</kbd> <kbd>→</kbd> choose a tile, the digits name a number (<kbd>1</kbd> then <kbd>0</kbd> or <kbd>1</kbd> makes 10 or 11), <kbd>K</kbd> is the key and <kbd>Enter</kbd> guesses. <kbd>B</kbd> and <kbd>W</kbd> draw black and white, <kbd>S</kbd> stops, <kbd>Esc</kbd> lets go.',
     },
     zh: {
-      title: '数字密码', titleA: '数字密码', titleB: '', allGames: '全部游戏', rules: '规则', langBtn: 'English',
+      title: '数字密码', titleA: '数字密码', titleB: '', allGames: '全部游戏', rules: '规则', feedback: '反馈', feedbackSub: '写一句给作者', langBtn: 'English',
       tagline: '猜出对手藏着的数字<br>守住你自己的',
       wx: '在微信里打开的？点右上角 ··· 用浏览器打开，联机会更稳。',
       yourName: '你的名字', namePh: '最多 10 个字',
@@ -2279,6 +2359,7 @@ var KeepAlive = (function () {
     s += `<symbol id="cx-dial-a" viewBox="0 0 500 500">${dialOuter()}</symbol><symbol id="cx-dial-b" viewBox="0 0 500 500">${dialInner()}</symbol>`;
     s += I('key', '<circle cx="7.5" cy="12" r="3.6"/><path d="M11.1 12H20.5M17.2 12v3.2M20.2 12v2.6"/>');
     s += I('eye', '<path d="M2.5 12s3.6-6.3 9.5-6.3 9.5 6.3 9.5 6.3-3.6 6.3-9.5 6.3S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/>');
+    s += I('fb', '<rect x="3.4" y="5.8" width="17.2" height="12.8" rx="2.8"/><path d="M4.6 8.300l5.9 4.5a2.5 2.5 0 0 0 3 0l5.9-4.5"/>');
     s += I('rule', '<path d="M5.5 5.8A2.3 2.3 0 0 1 7.8 3.5H18.5v14H7.8a2.3 2.3 0 0 0-2.3 2.3z"/><path d="M5.5 19.8a2.3 2.3 0 0 0 2.3 1.7H18.5v-4"/><path d="M9.5 8h5"/>');
     s += I('gear', '<path d="M4 7h9.5M17.5 7H20M4 17h3M11 17h9"/><circle cx="15.5" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/>');
     s += I('share', '<path d="M12 14.5V4M7.8 8.2L12 4l4.2 4.2"/><path d="M5.5 12.5v6A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5v-6"/>');
@@ -4401,6 +4482,7 @@ function showMenu() {
   h += '<div class="list" style="margin-top:12px">';
   if (R) h += `<button class="item" data-m="log">${icon('log')}<span class="grow">${T('hLog')}</span>${icon('chev', 'ic go')}</button>`;
   h += `<button class="item" data-m="rules">${icon('rule')}<span class="grow">${T('hRules')}</span>${icon('chev', 'ic go')}</button>`;
+  h += `<button class="item" data-fb="menu">${icon('fb')}<span class="grow">${T('feedback')}<small>${T('feedbackSub')}</small></span>${icon('chev', 'ic go')}</button>`;
   if (host && !room.solo) h += `<button class="item" data-m="pause">${icon(room.paused ? 'play' : 'pause')}<span class="grow">${T(room.paused ? 'unpause' : 'pause')}</span></button>`;
   if (room.solo) h += `<button class="item" data-m="leave">${icon('door')}<span class="grow">${T('quitSolo')}<small>${T('quitSoloSub')}</small></span></button>`;
   else if (host) h += `<button class="item danger" data-m="end">${icon('door')}<span class="grow">${T('endRoom')}<small>${T('leaveSubHost')}</small></span></button>`;
@@ -4486,6 +4568,8 @@ show('lobby');
 })();
 // tests and screenshots: ?autosolo=1 starts a practice game straight away
 if (qs.get('autosolo') && !S) { if (!myName) { myName = 'Me'; $('nick').value = myName; } startHost({ solo: true }); }
+// what a feedback note says about where the player is (feedback/feedback.js puts it into words)
+if (W.FB) W.FB.at = () => { const R = S && S.view && S.view.R; return { on: document.body.dataset.screen, S, hand: R && R.no, step: R && R.phase }; };
 W.CXAPP = { get S() { return S; }, UI, store, P };
 
 })();</script>

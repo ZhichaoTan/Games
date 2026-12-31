@@ -16,7 +16,7 @@ for f in files:
 h = rd('src', 'index.html'); url = lambda n: f'assets/{n}?v={ver.get(n, "0")}'
 css = '\n'.join(rd(os.path.relpath(p, D)).strip() for p in sorted(glob.glob(os.path.join(D, 'src', 'css', '*.css'))))
 css = re.sub(r'@@asset:([\w./-]+)@@', lambda m: url(m.group(1)), css)
-for a, b in {'/*@@NOZOOM@@*/': rd('..', 'poker', 'src', 'nozoom.js').strip(), '/*@@CSS@@*/': css, '@@THREE@@': 'src/vendor/three.min.js?v=' + fp(rd('src', 'vendor', 'three.min.js').encode()), '@@APP@@': 'app.js?v=' + fp(app.encode())}.items():
+for a, b in {'/*@@NOZOOM@@*/': rd('..', 'poker', 'src', 'nozoom.js').strip() + '\n' + rd('..', 'poker', 'src', 'feedback.js').strip().replace('@@GAME@@', 'dance'), '/*@@CSS@@*/': css, '@@THREE@@': 'src/vendor/three.min.js?v=' + fp(rd('src', 'vendor', 'three.min.js').encode()), '@@APP@@': 'app.js?v=' + fp(app.encode())}.items():
     assert a in h, a; h = h.replace(a, b)
 h = re.sub(r'@@asset:([\w./-]+)@@', lambda m: url(m.group(1)), h)
 assert '@@' not in h, re.findall(r'.{20}@@.{20}', h)[:3]

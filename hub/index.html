@@ -106,6 +106,9 @@ html[lang^=zh] .brand span{font:400 19px/1 var(--brush);letter-spacing:.24em;col
 .pill{gap:6px;padding:0 12px}
 .pill svg{width:16px;height:16px;transition:rotate .6s var(--ease)}
 .pill.turn svg{rotate:180deg}
+.pill.fb svg{width:18px;height:18px;color:var(--gold)}
+@media (max-width:599.9px){.pill.fb{width:34px;padding:0;justify-content:center}.pill.fb span{display:none}}
+@media (max-width:349.9px){#lang svg{display:none}.top .col{gap:6px}}
 .me:active,.pill:active{background:rgba(255,255,255,.1);transform:scale(.96)}
 @media (hover:hover){.me:hover,.pill:hover{background:rgba(255,255,255,.09);border-color:rgba(239,232,218,.22)}}
 
@@ -617,6 +620,11 @@ html[lang^=zh] .hero h1{font:400 min(50px,12.6vw)/1.12 var(--brush);letter-spaci
 /* ---------- "more games" and the footer ---------- */
 .more{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:15px 18px;border-radius:20px;border:1.5px dashed rgba(239,232,218,.15);background:rgba(255,255,255,.02);color:var(--mute);font-size:13.5px;font-weight:600;transition:opacity .7s ease var(--d),translate .85s var(--ease) var(--d)}
 .more svg{flex:none;width:22px;height:22px;color:var(--faint)}
+.more span{text-wrap:balance}
+.more button{flex:none;display:flex;align-items:center;gap:7px;height:36px;margin-left:auto;padding:0 14px 0 11px;border-radius:99px;background:rgba(211,172,99,.1);border:1px solid rgba(211,172,99,.3);color:var(--gold);font-size:13px;font-weight:700;white-space:nowrap;transition:background .2s,transform .2s var(--ease)}
+.more button svg{width:17px;height:17px;color:inherit}
+.more button:active{background:rgba(211,172,99,.2);transform:scale(.96)}
+@media (hover:hover){.more button:hover{background:rgba(211,172,99,.17)}}
 .foot{margin:30px 6px 0;color:var(--faint);font-size:12.5px;line-height:1.75;text-align:center;text-wrap:balance}
 .foot p{margin:0}
 .foot p span{display:inline-block}   /* a Chinese line is written in phrases: when it has to wrap, it wraps between two of them */
@@ -733,6 +741,8 @@ html.modal{overflow:hidden}
    last row is full, it lies flat on a row of its own */
 .more.cell{flex-direction:column;justify-content:center;gap:10px;font-size:14.5px;text-align:center}
 .more.cell svg{width:30px;height:30px}
+.more.cell button{margin:4px 0 0}
+.more.cell button svg{width:17px;height:17px}
 /* phones on their side: a shorter hero so the games show on the first screen */
 @media (max-height:520px) and (min-width:600px){
   .hero .col{padding-top:4px}
@@ -759,6 +769,7 @@ html.modal{overflow:hidden}
   <button class="brand" id="brandBtn"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#moon"/></svg><span id="brand">GAMES</span></button>
   <div class="grow"></div>
   <button class="me" id="me"></button>
+  <button class="pill fb" id="fbBtn" data-fb="lobby"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#h-fb"/></svg><span id="fbLbl"></span></button>
   <button class="pill" id="lang"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-globe"/></svg><span id="langLbl">中文</span></button>
 </div></header>
 <section class="hero" id="hero"><div class="col">
@@ -843,6 +854,7 @@ html.modal{overflow:hidden}
     I('h-go', '<path d="M5 12h13.5M13 6.5l5.5 5.5-5.5 5.5"/>') +
     I('h-tilt', '<rect x="7.7" y="3.8" width="8.6" height="16.4" rx="2.3" transform="rotate(20 12 12)"/><path d="M3.2 9.2a8 8 0 0 0 0 5.6M20.8 9.2a8 8 0 0 1 0 5.6"/>') +
     I('h-pad', '<rect x="2.8" y="7" width="18.4" height="11" rx="5.5"/><path d="M7.5 10.6v3.8M5.6 12.5h3.8"/><path d="M15.4 11.4h.01M17.8 13.6h.01" stroke-width="2.6"/>') +
+    I('h-fb', '<rect x="3.4" y="5.8" width="17.2" height="12.8" rx="2.8"/><path d="M4.6 8.3l5.9 4.5a2.5 2.5 0 0 0 3 0l5.9-4.5"/>') +
     I('h-me', '<circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20c.6-3.9 3.4-6 7.2-6s6.6 2.1 7.2 6"/>') +
     '</svg>');
 
@@ -1001,14 +1013,14 @@ html.modal{overflow:hidden}
   const S = {
     en: { title: 'Games', brand: 'GAMES', hd: ['What are we', 'playing tonight?'], sub: ['Pick a game, share the four-letter room code, and play together on your phones. No sign-up.'],
       hello: ['Good morning', 'Good afternoon', 'Good afternoon', 'Good evening', 'Good evening'], named: (h, n) => `${h}, ${n}`, resume: n => `Back to ${n}`,
-      lang: '中文', online: 'Online', bots: 'Bots', play: 'Play', more: 'More games on the way', last: 'Last played', fresh: 'New', picked: 'Tonight’s pick', pickedSay: n => `Picked: ${n}`,
+      lang: '中文', online: 'Online', bots: 'Bots', play: 'Play', more: 'More games on the way', fb: 'Feedback', fbMore: 'Suggest one', last: 'Last played', fresh: 'New', picked: 'Tonight’s pick', pickedSay: n => `Picked: ${n}`,
       pick: 'Pick for me', pickLong: 'Pick one for me', ask: 'Can’t decide?', rail: 'Jump to a game', top: 'Back to the top',
       me: 'Add your name', meSay: 'Your name and avatar', shT: 'Name and avatar', shHint: 'They go with you into every game.', nick: 'Your name', nickPh: 'Up to 10 letters', done: 'Done', close: 'Close',
       moon: 'Tonight’s moon', phases: ['new moon', 'waxing crescent', 'first quarter', 'waxing gibbous', 'full moon', 'waning gibbous', 'last quarter', 'waning crescent'], moonTip: p => `Tonight: ${p}`,
       foot: ['Every online game has its own rooms, so friends can play different games at the same time.', 'Your name, avatar and language carry over from game to game.'] },
     zh: { title: '游戏', brand: '游戏', hd: ['今晚玩什么？'], sub: ['选一个游戏，把四位房间码发给朋友，', '大家用手机一起玩。不用注册。'],
       hello: ['早上好', '中午好', '下午好', '晚上好', '夜深了'], named: (h, n) => `${h}，${n}`, resume: n => `继续玩${n}`,
-      lang: 'English', online: '联机', bots: '机器人', play: '进入', more: '更多游戏，陆续上线', last: '上次玩的', fresh: '新', picked: '今晚玩这个', pickedSay: n => `选中了：${n}`,
+      lang: 'English', online: '联机', bots: '机器人', play: '进入', more: '更多游戏，陆续上线', fb: '反馈', fbMore: '想玩什么？', last: '上次玩的', fresh: '新', picked: '今晚玩这个', pickedSay: n => `选中了：${n}`,
       pick: '帮我选', pickLong: '帮我选一个', ask: '拿不定主意？', rail: '跳到某个游戏', top: '回到顶部',
       me: '起个名字', meSay: '你的名字和头像', shT: '名字和头像', shHint: '所有游戏都用这一套。', nick: '你的名字', nickPh: '最多 10 个字', done: '好了', close: '关闭',
       moon: '今晚的月亮', phases: ['新月', '蛾眉月', '上弦月', '盈凸月', '满月', '亏凸月', '下弦月', '残月'], moonTip: p => `今晚：${p}`,
@@ -1063,6 +1075,7 @@ html.modal{overflow:hidden}
     $('hd').innerHTML = s.hd.map(l => `<span class="ln"><span class="tx">${esc(l)}</span></span>`).join('');
     $('sub').innerHTML = s.sub.map(l => `<span>${esc(l)}</span>`).join('');
     $('langLbl').textContent = s.lang;
+    $('fbLbl').textContent = s.fb; $('fbBtn').setAttribute('aria-label', s.fb);
     $('brandBtn').setAttribute('aria-label', s.top);
     $('askLbl').textContent = s.ask;
     $('pickLbl').textContent = s.pickLong;
@@ -1070,7 +1083,7 @@ html.modal{overflow:hidden}
     $('railTop').setAttribute('aria-label', s.top);
     railSc.innerHTML = `<button class="rpick" data-pick style="--i:0"><svg class="e" viewBox="0 0 24 24" aria-hidden="true"><use href="#e-pick"/></svg>${esc(s.pick)}</button>` +
       GAMES.map((g, i) => `<button data-to="${g.id}" style="--i:${i + 1};--c:${g.c};--cb:${rgba(g.c, .6)};--cf:linear-gradient(180deg,${rgba(g.c, .3)},${rgba(g.c, .13)})"><svg class="e" viewBox="0 0 24 24" aria-hidden="true"><use href="#e-${g.id}"/></svg>${esc(g.short[lang])}</button>`).join('');
-    list.innerHTML = GAMES.map(card).join('') + `<div class="more${reveal ? ' rv' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#h-more"/></svg><span>${esc(s.more)}</span></div>`;
+    list.innerHTML = GAMES.map(card).join('') + `<div class="more${reveal ? ' rv' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#h-more"/></svg><span>${esc(s.more)}</span><button data-fb="want"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#h-fb"/></svg>${esc(s.fbMore)}</button></div>`;
     $('foot').innerHTML = `<div class="orn" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#e-pick"/></svg></div>` + s.foot.map(l => `<p>${typeof l === 'string' ? esc(l) : l.map(x => `<span>${esc(x)}</span>`).join('')}</p>`).join('');
     $('shT').textContent = s.shT; $('shHint').textContent = s.shHint; $('nickLbl').textContent = s.nick; $('nick').placeholder = s.nickPh; $('shDone').textContent = s.done; $('shX').setAttribute('aria-label', s.close);
     paintMoon();

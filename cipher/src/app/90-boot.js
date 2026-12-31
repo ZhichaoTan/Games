@@ -47,4 +47,6 @@ show('lobby');
 })();
 // tests and screenshots: ?autosolo=1 starts a practice game straight away
 if (qs.get('autosolo') && !S) { if (!myName) { myName = 'Me'; $('nick').value = myName; } startHost({ solo: true }); }
+// what a feedback note says about where the player is (feedback/feedback.js puts it into words)
+if (W.FB) W.FB.at = () => { const R = S && S.view && S.view.R; return { on: document.body.dataset.screen, S, hand: R && R.no, step: R && R.phase }; };
 W.CXAPP = { get S() { return S; }, UI, store, P };

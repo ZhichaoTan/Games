@@ -24,4 +24,6 @@ if (qs.get('autosolo')) {
   if (qs.get('quick')) P.rules.setup = 'quick';
   startHost({ solo: true });
 }
+// what a feedback note says about where the player is (feedback/feedback.js puts it into words)
+if (W.FB) W.FB.at = () => { const g = S && S.view && S.view.g; return { on: ['lobby', 'room', 'game'].find(x => !$(x).hidden), S, step: g && (g.over ? 'over' : g.phase), sunk: g && g.sunk + '/' + g.total }; };
 W.MTAPP = { get S() { return S; }, get board() { return board; }, U, store, onTap, draw, showResults };

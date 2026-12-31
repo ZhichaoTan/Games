@@ -17,7 +17,7 @@ fonts = '\n'.join([
 ])
 css = '\n'.join(rd(here, f) for f in ('base.css', 'minigames.css', 'game.css', 'hall.css', 'art.css'))
 src = rd(here, 'index.html')
-subs = [('/*@@FONT@@*/', fonts), ('/*@@NOZOOM@@*/', rd(root, 'nozoom.js') + '\n' + rd(root, 'loading.js')), ('/*@@CSS@@*/', css),
+subs = [('/*@@FONT@@*/', fonts), ('/*@@NOZOOM@@*/', rd(root, 'nozoom.js') + '\n' + rd(root, 'loading.js') + '\n' + rd(root, 'feedback.js').replace('@@GAME@@', 'cafe')), ('/*@@CSS@@*/', css),
         ('/*@@DATA@@*/', rd(here, 'data.js')), ('/*@@AUDIO@@*/', rd(here, 'audio.js')), ('/*@@ART@@*/', rd(here, 'art.js')),
         ('/*@@MINIGAMES@@*/', rd(here, 'minigames.js')), ('/*@@GAME@@*/', rd(here, 'game.js'))]
 for tag, body in subs:

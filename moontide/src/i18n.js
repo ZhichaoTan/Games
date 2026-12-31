@@ -3,7 +3,7 @@
   'use strict';
   const S = {
     en: {
-      title: 'Moontide', titleA: 'Moontide', titleB: 'ISLAND ESCAPE', allGames: 'All games', rules: 'Rules', langBtn: '中文',
+      title: 'Moontide', titleA: 'Moontide', titleB: 'ISLAND ESCAPE', allGames: 'All games', rules: 'Rules', feedback: 'Feedback', feedbackSub: 'Write the maker a line', langBtn: '中文',
       tagline: 'The king tide is rising and the island is going under, one tile at a time.<br>Get your islanders to the lighthouses first.',
       wx: 'Opened inside WeChat? Tap ··· at the top right and open it in your browser. Online play is steadier there and your progress is kept.',
       yourName: 'Your name', namePh: 'Up to 10 characters',
@@ -86,7 +86,7 @@
       rTipsH: 'Tips', rTips: 'Nobody knows which of your islanders carries 5 pearls, so don’t make it obvious. Steal an empty boat before someone else rows it. A swimmer next to a shark is in real trouble.',
     },
     zh: {
-      title: '沉岛', titleA: '沉岛', titleB: '逃生', allGames: '全部游戏', rules: '规则', langBtn: 'English',
+      title: '沉岛', titleA: '沉岛', titleB: '逃生', allGames: '全部游戏', rules: '规则', feedback: '反馈', feedbackSub: '写一句给作者', langBtn: 'English',
       tagline: '月夜大潮，小岛一块一块往下沉<br>抢在岛沉之前，把你的人送进灯塔',
       wx: '在微信里打开的？点右上角 ··· 用浏览器打开，联机更稳，进度也不会丢。',
       yourName: '你的名字', namePh: '最多 10 个字',

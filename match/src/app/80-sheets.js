@@ -4,6 +4,8 @@ $('btnChat').onclick = () => showChat();
 const togRow = (lab, on, id) => `<div class="mrow"><span class="grow">${esc(lab)}</span><button class="tog${on ? ' on' : ''}" data-tog="${id}" aria-label="${esc(lab)}"><i></i></button></div>`;
 const THEMES = ['ck', 'pal', 'mm'];
 const themeSeg = () => `<div class="mrow"><span class="grow">${esc(T('theme'))}</span><div class="seg">${THEMES.map(x => `<button data-theme="${x}" class="${P.theme === x ? 'on' : ''}">${esc(T('themes')[x])}</button>`).join('')}</div></div>`;
+// three small buttons share one row
+const threeUp = sh => { const g = sh.querySelector('.mgrid'); if (g) g.classList.toggle('three', g.children.length === 3); };
 function showMenu() {
   if (!S) return;
   const solo = S.mode === 'solo', battle = U.battle, v = S.view;
@@ -33,6 +35,7 @@ function showMenu() {
   h += `<div class="mrow"><span class="grow">${esc(T('lang'))}</span><div class="seg"><button data-lang="en" class="${I18.lang === 'en' ? 'on' : ''}">English</button><button data-lang="zh" class="${I18.lang === 'zh' ? 'on' : ''}">中文</button></div></div>`;
   h += '<div class="mgrid">';
   h += `<button class="btn glass" id="mRules"><svg class="ic" viewBox="0 0 24 24"><use href="#i-rule"/></svg>${esc(T('rules'))}</button>`;
+  h += `<button class="btn glass" data-fb="menu"><svg class="ic" viewBox="0 0 24 24"><use href="#i-fb"/></svg>${esc(T('feedback'))}</button>`;
   if (solo && S.restart) h += `<button class="btn glass" id="mRestart"><svg class="ic" viewBox="0 0 24 24"><use href="#i-again"/></svg>${esc(T(U.kind === 'level' ? 'restart' : 'restartRush'))}</button>`;
   else if (S.isHost && !solo && v && v.rd && v.rd.phase === 'over') h += `<button class="btn glass" id="mRoom"><svg class="ic" viewBox="0 0 24 24"><use href="#i-room"/></svg>${esc(T('toRoom'))}</button>`;
   h += '</div><div class="mgrid one">';
@@ -42,6 +45,7 @@ function showMenu() {
   else h += `<button class="btn red" id="mLeave">${esc(T('leaveRoom'))}</button>`;
   h += '</div>';
   const sh = sheet(h, { id: 'menu' });
+  threeUp(sh);
   sh.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => {
     const k = b.dataset.tog, on = !b.classList.contains('on');
     b.classList.toggle('on', on); SND.play('tap');

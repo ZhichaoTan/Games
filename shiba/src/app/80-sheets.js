@@ -4,6 +4,8 @@ $('btnChat').onclick = () => showChat();
 const rowIc = k => (k ? `<svg class="ic" viewBox="0 0 24 24"><use href="#i-${k}"/></svg>` : '');
 const togRow = (lab, on, id, icon) => `<div class="mrow">${rowIc(icon)}<span class="grow">${esc(lab)}</span><button class="tog${on ? ' on' : ''}" data-tog="${id}" role="switch" aria-checked="${on ? 'true' : 'false'}" aria-label="${esc(lab)}"><i></i></button></div>`;
 const segHtml = (lab, id, vals, cur, txt, icon) => `<div class="mrow">${rowIc(icon)}<span class="grow">${esc(lab)}</span><div class="seg">${vals.map(x => `<button data-${id}="${x}" class="${cur === x ? 'on' : ''}">${esc(txt(x))}</button>`).join('')}</div></div>`;
+// three small buttons share one row
+const threeUp = sh => { const g = sh.querySelector('.mgrid'); if (g) g.classList.toggle('three', g.children.length === 3); };
 function showMenu() {
   if (!S) return;
   const solo = S.mode === 'solo', battle = U.battle, v = S.view;
@@ -40,6 +42,7 @@ function showMenu() {
   if (!touchy) h += `<div class="keys">${keysHtml()}</div>`;
   h += '<div class="mgrid">';
   h += `<button class="btn glass" id="mRules"><svg class="ic" viewBox="0 0 24 24"><use href="#i-rule"/></svg>${esc(T('rules'))}</button>`;
+  h += `<button class="btn glass" data-fb="menu"><svg class="ic" viewBox="0 0 24 24"><use href="#i-fb"/></svg>${esc(T('feedback'))}</button>`;
   if (solo && !battle) h += `<button class="btn glass" id="mRestart"><svg class="ic" viewBox="0 0 24 24"><use href="#i-again"/></svg>${esc(T('restart'))}</button>`;
   else if (S.isHost && !solo && v && v.rd && v.rd.phase === 'over') h += `<button class="btn glass" id="mRoom"><svg class="ic" viewBox="0 0 24 24"><use href="#i-room"/></svg>${esc(T('toRoom'))}</button>`;
   // with a game on hold, Resume and the way out stay at the bottom of the sheet while the settings scroll
@@ -50,8 +53,7 @@ function showMenu() {
   else h += `<button class="btn red" id="mLeave">${esc(T('leaveRoom'))}</button>`;
   h += '</div>';
   const sh = sheet(h, { id: 'menu' });
-  // one button on its own takes the whole row
-  const g1 = sh.querySelector('.mgrid'); if (g1 && g1.children.length < 2) g1.classList.add('one');
+  threeUp(sh);
   sh.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => {
     const k = b.dataset.tog, on = !b.classList.contains('on');
     b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); SND.play('tap');

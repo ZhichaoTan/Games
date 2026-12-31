@@ -14,5 +14,10 @@
   };
   /* sound may only start in a tap */
   const un = () => { const A = DN.Audio; if (!A) return; try { A.unlock(); if (!App.playing && !App.un) { App.un = 1; if (App.cur !== 'songs' && A.menu) A.menu(true); } } catch (e) {} }; for (const n of ['pointerdown', 'touchend', 'keydown']) addEventListener(n, un, { passive: true });
+  /* where the player is, for a note to the maker (feedback/feedback.js gives each fact its name). l is the note's language; it need not be the page's */
+  if (window.FB) FB.at = l => {
+    const N = DN.Net || {}, g = App.playing && DN.Play && DN.Play.now, s = St.s, was = DN.lang; DN.lang = l;
+    try { return { on: g ? 'play' : App.cur || 'title', S: N.on ? { mode: N.host ? 'host' : 'client' } : null, song: g && g.song && DN.name(g.song.name), mode: T('m_' + (g ? g.mode : s.sel.mode)), lv: g ? T('l' + g.lv) : '', stage: g && g.stage && g.stage.id, step: g && g.frozen ? 'pause' : '', who: DN.name(((DN.DANCERS || []).find(d => d.id === s.dancer) || {}).name), ms: Math.round((s.off || 0) * 1000), q: T('s_qs')[s.opts.q + 1] }; } finally { DN.lang = was; }
+  };
   App.ready = new Promise(ok => DN.on('ready', ok)); App.boot().catch(e => { console.error(e); if (window.BOOTERR) window.BOOTERR(); });
 })();

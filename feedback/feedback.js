@@ -73,7 +73,7 @@
       send: '寄出', copyBtn: '复制，发给作者', need: '先选一个，或者写一句',
       going: '正在寄…', slow: '网络有点慢，再等一下',
       sent: '寄出去了', thanks: n => (n ? `谢谢${n}，` : '谢谢你，') + '作者会看到的。', back: '回到游戏', backHub: '回到首页', again: '再写一封',
-      bad: '没寄出去', badWhy: { off: '这台设备现在没有网络。', wall: '这个浏览器连不上寄信的服务，可能是广告拦截、VPN 或网络挡住了它。', no: n => `寄信的服务没有收下（${n}）。` }, gap: '', kept: '信已经存好，下次打开游戏会再寄。', retry: '再试一次', copy: '复制文字',
+      bad: '没寄出去', badWhy: { off: '这台设备现在没有网络。', wall: '这个浏览器连不上寄信的服务，可能是短时间寄得太多，或者被广告拦截、VPN 挡住了。', no: n => `寄信的服务没有收下（${n}）。` }, gap: '', kept: '信已经存好，下次打开游戏会再寄。', retry: '再试一次', copy: '复制文字',
       full: '今天寄了很多封了', fullWhy: '明天可以接着寄。急的话，复制文字用微信发给作者。',
       copied: '复制好了', copiedWhy: '去微信粘贴，发给作者就行。', hand: '长按下面的字来复制', later: '上次没寄出的信，已经寄出去了', nudge: '玩得怎么样？写一句给作者',
       sentStamp: '已寄出', f: { where: '位置', device: '手机', browser: '浏览器', screen: '屏幕', page: '版本', open: '打开了', errors: '出错记录', time: '时间' }, mins: n => `${n} 分钟`, homePage: '首页',
@@ -92,7 +92,7 @@
       send: 'Send', copyBtn: 'Copy for the maker', need: 'Pick one, or write a line',
       going: 'Sending…', slow: 'Slow network, one moment',
       sent: 'It’s on its way', thanks: n => (n ? `Thank you, ${n}. ` : 'Thank you. ') + 'The maker will read it.', back: 'Back to the game', backHub: 'Back to the games', again: 'Write another',
-      bad: 'Not sent', badWhy: { off: 'This device is offline.', wall: 'This browser can’t reach the mail service. An ad blocker, a VPN or the network may be in the way.', no: n => `The mail service did not take it (${n}).` }, gap: ' ', kept: 'Your note is saved and goes out next time you open a game.', retry: 'Try again', copy: 'Copy the text',
+      bad: 'Not sent', badWhy: { off: 'This device is offline.', wall: 'This browser can’t reach the mail service. Too many notes in a short time, an ad blocker or a VPN may be the reason.', no: n => `The mail service did not take it (${n}).` }, gap: ' ', kept: 'Your note is saved and goes out next time you open a game.', retry: 'Try again', copy: 'Copy the text',
       full: 'That’s a lot of notes today', fullWhy: 'You can send more tomorrow, or copy this one and send it to the maker.',
       copied: 'Copied', copiedWhy: 'Paste it into a chat with the maker.', hand: 'Press and hold the text to copy it', later: 'Your saved note has been sent', nudge: 'How is it going? Write the maker a line',
       sentStamp: 'SENT', f: { where: 'Place', device: 'Device', browser: 'Browser', screen: 'Screen', page: 'Version', open: 'Open for', errors: 'Faults', time: 'Time' }, mins: n => `${n} min`, homePage: 'Home page',
@@ -257,13 +257,28 @@
   let why = '';
   async function post(f) {
     why = 'off'; if (!KEY || navigator.onLine === false) return false;
+    // the service refuses some letters "for security reasons" because of how the facts are written (seen with "大厅 · 画面 立体版 · 操作 键盘 · …"). So the facts go with commas, and a letter that is refused goes again with less in it: without the facts, then with the plain words only
+    for (let n = 0; n < 3; n++) {
+      const g = lean(f, n); if (!g) break; if (n) await sleep(1200);
+      if (await hand(g)) { why = ''; return true; }
+      if (why.slice(0, 4) !== '400 ') break;
+    }
+    return false;
+  }
+  const CORE = ['subject', 'from_name', 'replyto', 'message', 'contact', 'game', 'kind', 'tags', 'name', 'id', 'note'];
+  function lean(f, n) {
+    const o = {}; if (n === 2 && /https?:/.test(f.message)) return null;   // a letter with a link is of no use without it
+    Object.keys(f).forEach(k => { if (n && CORE.indexOf(k) < 0) return; let v = String(f[k]); if (k !== 'message') v = v.replace(/ · /g, '，'); if (n === 2 && k !== 'replyto') { try { v = v.replace(new RegExp('[^\\p{L}\\p{N}\\s，。！？' + (k === 'name' || k === 'contact' ? '@._-' : '') + ']+', 'gu'), ' ').replace(/ {2,}/g, ' ').trim() || '-'; } catch (e) {} } o[k] = v; });
+    if (n) o.facts = n === 1 ? '没有附上，寄信的服务不收' : '没有附上，标点也去掉了，寄信的服务不收'; return o;
+  }
+  async function hand(f) {
     // some browsers refuse a request that may outlive the page (keepalive), so a second try goes without it. Only after a quick refusal: after a long wait the first one may have arrived
     for (const live of [true, false]) {
       const b = new FormData(), stop = window.AbortController ? new AbortController() : null, t0 = Date.now(), t = setTimeout(() => stop && stop.abort(), 15000);
       b.append('access_key', KEY); Object.keys(f).forEach(k => b.append(k, f[k]));
       try {
         const r = await fetch(POST, Object.assign({ method: 'POST', body: b, headers: { Accept: 'application/json' }, signal: stop ? stop.signal : undefined }, live ? { keepalive: true } : {})), j = await r.json().catch(() => ({}));
-        if (j.success === true) { why = ''; return true; }
+        if (j.success === true) return true;
         why = (r.status + ' ' + String(j.message || '')).trim().slice(0, 80); return false;
       } catch (e) { why = 'wall'; if (Date.now() - t0 > 4000) return false; } finally { clearTimeout(t); }
     }

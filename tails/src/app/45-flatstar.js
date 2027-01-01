@@ -6,7 +6,7 @@
   const FA = TT.FlatArt, { clamp, lerp } = TT, { el, rr, hash } = FA, PI = Math.PI, T2 = PI * 2, D = PI / 180, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, hyp = Math.hypot;
   const now = () => performance.now() / 1000, rgba = (c, a) => 'rgba(' + [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(',') + ',' + a + ')', unit = v => { const l = hyp(...v) || 1; return v.map(q => q / l); };
   /* gold becomes the metal of the colour, all else goes through its table (core/77-hues.js). 流光 goes through its colours in steps */
-  const H = TT.Hue, STEPS = 16, DYES = {}, turned = (a, [r, g, b]) => {
+  const H = TT.Hue, STEPS = 24, DYES = {}, turned = (a, [r, g, b]) => {
     if (!(r > b + .12 && g > b + .10 && r >= g - .02)) return H.turn(a, [r, g, b]); const m = [a[42], a[43], a[44]], t = max(...m), l = .2126 * H.lin(r) + .7152 * H.lin(g) + .0722 * H.lin(b), k = l / .737; return m.map(x => { const q = x / t * .97; return H.scr(k < 1 ? q * k : lerp(q, 1, min(1, (l - .737) / .263))); });
   };
   const dyeing = (key, a) => { const S = {}; return { key, of: a ? c => { if (!c) return c; if (S[c]) return S[c]; const n = c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/[\d.]+/g).map(Number), o = turned(a, n.slice(0, 3).map(x => x / 255)).map(x => Math.round(clamp(x, 0, 1) * 255)); return S[c] = c[0] === '#' ? '#' + o.map(x => x.toString(16).padStart(2, '0')).join('') : 'rgba(' + o.join(', ') + ', ' + (n.length > 3 ? n[3] : 1) + ')'; } : c => c }; };

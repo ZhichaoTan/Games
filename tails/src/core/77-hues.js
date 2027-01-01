@@ -37,11 +37,11 @@
     a.set(q.m, 42); a.set(n ? q.m.map(x => x * .55 + .55) : [1.25, 1.08, .74], 45);
     const [top, mid, low, sun, sky] = q.s, hill = n ? mid.map((x, i) => x * .26 + low[i] * .04) : [.020, .012, .050]; [top, mid, low, sun, sky, n ? sky.map(x => x * .41) : [.08, .08, .19], n ? mid.map((x, i) => (x + low[i]) * .55) : [.15, .14, .36], n ? low.map(x => x * 1.1) : [.40, .25, .58], n ? hill.map(x => x * 4.2 + .012) : [.085, .080, .200], hill, [q.a]].forEach((c, i) => a.set(c, 48 + i * 3)); return a;
   });
-  L.push({ k: 'prism', n: ['流光', 'Prism'], m: [1.25, 1.0, .74] }); const WAY = [0, 4, 1, 6, 2, 3], TURN = 21;
+  L.push({ k: 'prism', n: ['流光', 'Prism'], m: [1.25, 1.0, .74] }); /* only neighbours that mix well: green into gold would be olive on the way, and gold itself is too brown beside the others */ const WAY = [0, 4, 1, 4, 0, 3, 2, 3], TURN = 24;
   const H = TT.Hue = {
     N, TURN, PRISM: L.length - 1, is: i => Number.isInteger(i) && i >= 0 && i < L.length, all,
     /* the numbers of colour i at the time t (only 流光 looks at the time), written into o */
-    at(i, t, o) { o = o || new F32(N); if (i !== H.PRISM) { o.set(all[i] || all[0]); return o; } const u = ((t || 0) / TURN % 1 + 1) % 1 * WAY.length, j = Math.floor(u), k = u - j, e = k * k * (3 - 2 * k), a = all[WAY[j]], b = all[WAY[(j + 1) % WAY.length]]; for (let n = 0; n < N; n++) o[n] = a[n] + (b[n] - a[n]) * e; /* half way between two colours lies a dull one: a little more colour there */ const s = 1 + 2.2 * e * (1 - e); for (let n = 0; n < 4; n++) { const y = .3 * o[n] + .59 * o[n + 4] + .11 * o[n + 8]; for (let c = n; c < 12; c += 4) o[c] = y + (o[c] - y) * s; } o[78] = Math.max(.55, o[78]); return o; },
+    at(i, t, o) { o = o || new F32(N); if (i !== H.PRISM) { o.set(all[i] || all[0]); return o; } const u = ((t || 0) / TURN % 1 + 1) % 1 * WAY.length, j = Math.floor(u), k = u - j, e = k * k * (3 - 2 * k), a = all[WAY[j]], b = all[WAY[(j + 1) % WAY.length]]; for (let n = 0; n < N; n++) o[n] = a[n] + (b[n] - a[n]) * e; /* half way between two colours lies a dull one: a little more colour there */ const s = 1 + 1.2 * e * (1 - e); for (let n = 0; n < 4; n++) { const y = .3 * o[n] + .59 * o[n + 4] + .11 * o[n + 8]; for (let c = n; c < 12; c += 4) o[c] = y + (o[c] - y) * s; } o[78] = Math.max(.55, o[78]); return o; },
     /* what light c turns into */
     light(a, c) { /* a = the numbers of a colour */ const w = Math.min(c[0], c[1], c[2]), r = c[0] - w, q = c[1] - w, b = c[2] - w, y = Math.min(r, q), k = Math.min(q, b), m = Math.min(b, r), v = [w, r - y - m, y, q - y - k, k, b - k - m, m]; return [0, 1, 2].map(i => { let s = 0; for (let n = 0; n < 7; n++) s += v[n] * a[12 + n * 3 + i]; return s; }); },
     turn, glow, hx, lin, scr,

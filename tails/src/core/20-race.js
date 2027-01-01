@@ -49,6 +49,8 @@
   const COOL = TT.COOL = { nap: 14, clock: 13, shrink: 14 }, HUNT = TT.HUNT = { chili: 1, mudball: 4, pumpkin: 3, peas: 3, frisbee: 3, bounce: 3, bees: 2, rocket: 1, drum: 1, bubble: 1, milk: 1, board: 1 };
   /* how fast the whole race is, and what goes with it: opponents are chosen apart from that */
   TT.SPEEDS = [.86, 1, 1.16, 1.32, 1.5];
+  /* how long a tap for a jump is kept when one cannot jump yet, in seconds: in the air, and while one lies on the ground */
+  TT.TAPW = { air: .28, down: .45 };
   const C = TT.RULES = { V: 12.7, ACC: 9, G: 22, JUMP: 6.95, TH: .56, DASH: 1.42, DASHT: 1.45, RL: .46, RW: .30, SEG: 3, EDGE: 1.25 };
   /* how long things stay away once they are taken or broken */
   /* what runs out by itself, in seconds */
@@ -83,7 +85,8 @@
       this.shift(r, how === 'spin' ? -.5 : -1); r.dr = 0; if (how === 'spin') { r.spin = r.spinD = .85 * k; r.safe = r.spin + .9; r.v *= .62 + .14 * r.B; } else { r.tum = r.tumD = .85 * k; r.safe = r.tum + 1.25; r.v *= r.P === 'tough' ? .62 : .30 + .22 * r.B; if (!r.air) { r.vy = 3.6; r.air = 1; r.y += .02; } r.vx = src.vx !== undefined ? src.vx : -r.vx * .4; }
       this.e('hit', r, { how, kind: src.kind, s: r.s, x: r.x }); return true;
     }
-    jump(r) { if (r.air || r.tum > 0 || r.spin > 0 || r.splash > 0 || r.sleep > .3 || r.sticky > .5 || r.mole > 0) return false; r.vy = C.JUMP * (this.low ? .84 : 1) * (r.P === 'jump' ? 1.13 : 1) * (r.big > 0 ? .92 : 1); r.air = 1; r.trick = 0; r.ramp = 0; this.e('jump', r); return true; }
+    canJump(r) { return !(r.air || r.tum > 0 || r.spin > 0 || r.splash > 0 || r.sleep > .3 || r.sticky > .5 || r.mole > 0); }
+    jump(r) { if (!this.canJump(r)) return false; r.vy = C.JUMP * (this.low ? .84 : 1) * (r.P === 'jump' ? 1.13 : 1) * (r.big > 0 ? .92 : 1); r.air = 1; r.trick = 0; r.ramp = 0; this.e('jump', r); return true; }
     dash(r) { if (r.energy < 1 || r.tum > 0 || r.splash > 0 || r.spin > 0 || r.dashT > .25 || this.t < 0 || r.finish) return false; r.energy -= 1; r.dashes++; r.dashT = C.DASHT * r.S.dash; r.dashD = r.dashT; r.sleep = r.slow = r.tug = r.sticky = 0; if (r.bees > 0) { r.bees = 0; this.e('beesoff', r); } r.safe = max(r.safe, .15); this.e('dash', r); return true; }
     /* the item to hand out, by place */
     draw(r) { const n = this.R.length, q = n > 1 ? min(1, (r.place - 1) / (n - 1) * .8 + .3 * (r.cu || 0) + (r.P === 'luck' ? .45 : 0)) : .5; let sum = 0; const w = TT.ITEMS.map(k => { const L = LUCK[k], a = this.giant ? HUNT[k] || 0 : q < .5 ? lerp(L[0], L[1], q * 2) : lerp(L[1], L[2], q * 2 - 1), z = this.giant ? a : (r.place === 1 && FRONT[k]) || (n === 1 && OTHERS[k]) || (COOL[k] && this.cool[k] > this.t) || (k === 'bees' && this.shots.some(s => s.k === k)) ? 0 : a; sum += z; return z; }); let p = this.r() * sum; for (let i = 0; i < w.length; i++) { p -= w[i]; if (p < 0) return TT.ITEMS[i]; } return 'bubble'; }
@@ -167,7 +170,10 @@
       for (const k of TICK) if (r[k] > 0) r[k] = max(0, r[k] - dt); if (r.tum > 0) { r.tum = max(0, r.tum - dt); if (r.tum === 0) this.e('up', r); } if (r.dashT > 0) { r.dashT = max(0, r.dashT - dt); } if (r.wool < 1) { r.wool = min(1, r.wool + dt / 55); if (r.wool === 1) this.e('grown', r); } if (r.comboT === 0 && r.combo) r.combo = 0; r.stain = max(0, (r.stain || 0) - dt * .10);
       if (r.spinT > 0) { r.spinT = max(0, r.spinT - dt); if (r.spinT === 0) { r.item = this.draw(r); r.gold = r.spinG || (r.P === 'luck' && this.r() < .22) ? 1 : 0; r.spinG = 0; r.itemAt = t; this.e('item', r, { k: r.item, g: r.gold }); } }
       if (r.splash > 0) { r.splash = max(0, r.splash - dt); if (r.splash === 0) { r.s = r.back; r.y = 1.6; r.air = 1; r.vy = 0; r.v = 7; r.vx = 0; r.x = clamp(r.x, -hw + 1, hw - 1); r.safe = 2; this.e('back', r); } else { r.v = 0; r.vx = 0; return; } }
-      this.more(r, dt, F, hw); if (I.jump) { I.jump = 0; if (r.zip || r.hq >= 0) {} else if (r.air && r.sk > 0 && r.K === 'leaps' && !(r.lj > t - .26)) this.hop(r); else if (r.air) { if (r.ramp && !r.trick && r.vy > -4.5) { r.trick = 1; r.trT = 0; this.e('trick', r); } } else this.jump(r); } if (I.dash) { I.dash = 0; this.dash(r); } if (I.item) { I.item = 0; this.use(r); } if (I.skill) { I.skill = 0; this.skill(r); } this.tickSkill(r, dt, hw); if (r.trick) r.trT += dt;
+      this.more(r, dt, F, hw);
+      /* a tap that comes a little too early (still coming down, still getting up) is kept and jumps as soon as the feet are on the ground */
+      if (r.tapW > 0 && !I.jump) { r.tapW -= dt; if (r.tapW > 0 && !r.zip && r.hq < 0 && this.canJump(r)) I.jump = 1; }
+      if (I.jump) { I.jump = 0; r.tapW = 0; const wait = r.bot ? 0 : r.tum > 0 || r.spin > 0 || r.splash > 0 ? TT.TAPW.down : TT.TAPW.air; if (r.zip || r.hq >= 0) r.tapW = wait; else if (r.air && r.sk > 0 && r.K === 'leaps' && !(r.lj > t - .26)) this.hop(r); else if (r.air) { if (r.ramp && !r.trick && r.vy > -4.5 && !(r.tum > 0)) { r.trick = 1; r.trT = 0; this.e('trick', r); } else r.tapW = wait; } else if (!this.jump(r)) r.tapW = wait; } if (I.dash) { I.dash = 0; this.dash(r); } if (I.item) { I.item = 0; this.use(r); } if (I.skill) { I.skill = 0; this.skill(r); } this.tickSkill(r, dt, hw); if (r.trick) r.trT += dt;
       /* the drum beats three times, the rope pulls until it has caught up */
       if (r.beat !== undefined && r.beat < r.beatN && (r.drum > 0 || r.beat) && r.drum <= r.drumD - .05 - r.beat * (r.drumD - .25) / (r.beatN - 1)) { r.beat++; const o = { s: r.s, x: r.x, n: r.beat }; this.e('boom', r, o); this.boom(r, o); }
       if (r.pull > 0) { const q = this.R[r.pullTo], d = q ? q.s - r.s : 0; if (!q || q.finish || d < 1.4 || d > 60 || r.tum > 0) { r.pull = 0; if (q && r.tum <= 0) { r.boost = max(r.boost, .8); r.boostK = 1.32; } } }

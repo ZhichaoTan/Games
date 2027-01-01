@@ -34,7 +34,7 @@
   In.bind = el => {
     const down = e => { if (!In.on || e.target.closest('button,a,input')) return; e.preventDefault(); const t = In.at = performance.now(); In.down = 1; if (In.mode === 'touch') { if (!drag) { drag = { id: e.pointerId, x: e.clientX, t, m: 0 }; dragX = 0; return; } In.jump = 1; return; } In.jump = 1; };
     const move = e => { if (!drag || e.pointerId !== drag.id) return; const d = e.clientX - drag.x, R = clamp(innerWidth * .17, 46, 92); drag.m = Math.max(drag.m, Math.abs(d)); if (Math.abs(d) > R) drag.x = e.clientX - Math.sign(d) * R; dragX = clamp(d / R, -1, 1); };
-    const up = e => { if (!drag || e.pointerId !== drag.id) return; if (performance.now() - drag.t < 230 && drag.m < 12) In.jump = 1; drag = null; dragX = 0; };
+    const up = e => { if (!drag || e.pointerId !== drag.id) return; if (performance.now() - drag.t < 280 && drag.m < 16) In.jump = 1; drag = null; dragX = 0; };
     el.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); el.addEventListener('touchstart', e => { if (In.on && !e.target.closest('button,a,input') && e.cancelable) e.preventDefault(); }, { passive: false }); el.addEventListener('contextmenu', e => e.preventDefault());
   };
   /* ---- keys */

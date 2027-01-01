@@ -30,7 +30,7 @@
   G.fit = () => { const w = innerWidth, hh = G.cv.clientHeight || innerHeight; if (!G.V || (w === G.w && hh === G.h)) return; G.w = w; G.h = hh; G.V.size(w, hh, window.devicePixelRatio || 1); document.documentElement.classList.toggle('wide', w > hh); if (G.scene && G.scene.fit) G.scene.fit(); };
   G.start = cv => {
     G.cv = cv; const V = G.V = new TT.View(cv, { w: innerWidth, h: cv.clientHeight || innerHeight, q: 1, dpr: window.devicePixelRatio || 1, calm: In.touch }); Q.start(); G.fit(); addEventListener('resize', G.fit); if (window.visualViewport) visualViewport.addEventListener('resize', G.fit); setInterval(G.fit, 700);
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G.still = true; St.now(); setTimeout(() => location.reload(), 600); }); In.bind(document.body); requestAnimationFrame(t => { G.last = t; G.loop(t); }); return V;
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G.still = true; St.now(); setTimeout(() => location.reload(), 600); }); In.bind(document.documentElement); requestAnimationFrame(t => { G.last = t; G.loop(t); }); return V;
   };
   /* ---- the curtain: a round opening that closes on the animal and opens again */
   let cur = null; const iris = () => cur || (cur = document.body.appendChild(h('div#iris', h('i'), h('div.iload', h('div.steps', [0, 1, 2, 3, 4].map(() => h('b', { html: TT.icon.paw }))), h('p')))));

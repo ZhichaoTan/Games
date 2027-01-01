@@ -5,7 +5,7 @@
   const FS = `
 uniform vec3 uTop, uMid2, uLow, uCloudA, uCloudB; uniform vec4 uCl, uMoon; uniform float uStars; uniform sampler3D uHair; uniform sampler2D uSkyT; varying vec3 vD;
 #ifdef VEILED
-uniform vec4 uPart;
+uniform vec4 uPart, uAur; ` + TT.HUEGL + `
 #endif
 /* the clouds are painted once into a long picture: across = all the way round, up = height, finer near the ground (see paint). The race only looks them up */
 float fb(vec3 p){ return texture(uHair, p).r * .50 + texture(uHair, p * 2.03 + .2).r * .26 + texture(uHair, p * 4.1 + .5).g * .14 + texture(uHair, p * 8.3).g * .07 + texture(uHair, p * 17.0 + .7).r * .03; }
@@ -33,17 +33,27 @@ void main(){
   if (uMoon.w > 0.0) { float a = acos(clamp(dot(d, normalize(uMoon.xyz)), -1.0, 1.0)), m = smoothstep(uMoon.w, uMoon.w * .93, a); c += vec3(.50, .56, .72) * (exp(-a * 7.0) * .30 + exp(-a * 24.0) * .35); c = mix(c, vec3(1.85, 1.72, 1.36) * (.74 + .5 * texture(uHair, d * 1.9 + .3).r), m); }
   if (uCl.x > 0.0 && h > .008) { vec4 t = texture2D(uSkyT, vec2(atan(d.z, d.x) * .15915494 + .5, h / (h + .30) * 1.30)); c = mix(c, t.rgb * t.rgb * 2.0, t.a); }
 #ifdef SPACE
-  if (h > 0.0) { vec3 t = texture2D(uSkyT, vec2(atan(d.z, d.x) * .15915494 + .5, h / (h + .30) * 1.30)).rgb; c += t * t * smoothstep(.0, .10, h); }
+  if (h > 0.0) { vec3 t = texture2D(uSkyT, vec2(atan(d.z, d.x) * .15915494 + .5, h / (h + .30) * 1.30)).rgb; t *= t;
+  #ifdef VEILED
+    t = G(t);
+  #endif
+    c += t * smoothstep(.0, .10, h); }
 #endif
 #ifdef VEILED
   /* a second sky that opens over the first one from a place outwards (80-starnight.js): uPart = that place, how far it has come */
-  float q = acos(clamp(dot(d, uPart.xyz), -1.0, 1.0)), e = q - uPart.w; c += vec3(.55, .34, 1.05) * exp(-pow(e * 5.0 + .9, 2.0)) * step(uPart.w, 3.6); gl_FragColor = vec4(tTone(c * uExpo), smoothstep(.0, -.42, e)); return;
+  float q = acos(clamp(dot(d, uPart.xyz), -1.0, 1.0)), e = q - uPart.w; c += G(vec3(.55, .34, 1.05)) * exp(-pow(e * 5.0 + .9, 2.0)) * step(uPart.w, 3.6);
+  if (uAur.z > .01 && h > -.02) { /* northern lights: three curtains, bright at the hem, with rays that fade upwards (uAur: the way one looks, strength) */
+    float x = atan(d.x * uAur.y - d.z * uAur.x, d.x * uAur.x + d.z * uAur.y), y = asin(clamp(h, -1.0, 1.0)), T = uTime;
+    for (int i = 0; i < 3; i++) { float f = float(i), u = x * (1.0 + f * .22) + f * 2.3, n = texture(uHair, vec3(u * .19 + T * .0060, f * .37, T * .0052)).r - .5, v = (y - (.13 + f * .115 + .055 * sin(u * 2.1 + T * .11 + f) + n * .30)) / (.34 + .10 * f), r = texture(uHair, vec3(u * 1.15 + n * 1.4 + T * .010, f * .21 + .6, T * .014)).r, r2 = texture(uHair, vec3(u * 3.6 + n * 3.0, f * .4, T * .020)).r;
+      c += mix(vec3(.10, 1.0, .46), mix(vec3(.10, .58, .95), vec3(.60, .24, 1.0), smoothstep(.35, .95, v)), smoothstep(.06, .50, v)) * smoothstep(-.045, .035, v) * exp(-max(v, 0.0) * 3.3) * (.18 + 1.25 * smoothstep(.34, .70, r)) * (.55 + .9 * r2) * smoothstep(1.0, .5, abs(x) * .42) * (.62 - .13 * f) * uAur.z; }
+  }
+  gl_FragColor = vec4(tTone(c * uExpo), smoothstep(.0, -.42, e)); return;
 #endif
   gl_FragColor = vec4(tTone(c * uExpo), 1.0);
 }`;
   /* far hills: soft rings, one behind the other */
   const HV = `attribute vec3 hc; varying vec3 vC; varying float vK; attribute float hk; void main(){ vC = hc; vK = hk; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.0); gl_Position = p; gl_Position.z = p.w * .9999; }`;
-  const HF = `uniform float uDusk; varying vec3 vC; varying float vK; void main(){ gl_FragColor = vec4(tTone(mix(vC, vC * vec3(.085, .080, .200) + vec3(.020, .012, .050), uDusk) * uExpo), 1.0); }`;
+  const HF = `uniform float uDusk; uniform vec3 uDuskM, uDuskA; varying vec3 vC; varying float vK; void main(){ gl_FragColor = vec4(tTone(mix(vC, vC * uDuskM + uDuskA, uDusk) * uExpo), 1.0); }`;
   /* a planet far away (sky.earth: { at: [x, y, z], size: half size as an angle, sun: where its light comes from, turn }): blue seas, land, ice, turning clouds, a thin shell of air. Painted once into a small picture; the race draws one square */
   const EB = `uniform vec4 uPl; varying vec2 vU; const float EDGE = 1.30; void ax(out vec3 n, out vec3 x, out vec3 y){ n = normalize(uPl.xyz); x = normalize(cross(vec3(0.0, 1.0, 0.0), n)); y = cross(n, x); }`;
   const EV = EB + `void main(){ vec3 n, x, y; ax(n, x, y); vU = position.xy; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(n + (x * vU.x + y * vU.y) * tan(uPl.w) * EDGE, 1.0); gl_Position = p; gl_Position.z = p.w * .99995; }`;

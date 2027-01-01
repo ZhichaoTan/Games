@@ -18,9 +18,6 @@ def blur(x, m, r):
     a, b = x * m, m.astype(np.float64)
     for _ in range(2): a, b = box(box(a, 0), 1), box(box(b, 0), 1); a, b = a / a.size ** 0, b
     return (a / np.maximum(b, 1e-6)).astype(F)
-def spark(u, v, r):
-    """a star with four points: 1 inside, 0 outside"""
-    k = np.sqrt(np.abs(u) / r) + np.sqrt(np.abs(v) / (r * 1.3)); return ss(1.06, .86, k)
 def paint(kind, draft=False):
     K = KIND[kind]; g = read(kind); H = g['H']; a, m = unfold(kind); q = a[m]; p = q[:, :3]; n = q[:, 3:6]; n = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-5); head, ear, tail, paw, leg = q[:, 6:11].T; hair = q[:, 12]
     S2 = np.asarray(Image.open(f"{ASSETS}/{kind}-{K.get('src', 'a')}.webp").convert('RGB').resize((SIZE, SIZE)), F) / 255; src = S2[m]; L2 = S2 @ V(.3, .55, .15); lum = L2[m]

@@ -107,5 +107,6 @@
     /* a shooting star now and then */
     { const c = (t + .6) % 3.4, n = Math.floor((t + .6) / 3.4), f = c / .7; if (f < 1) { const x0 = (.1 + hash(n) * .5) * W, y0 = (.04 + hash(n + .5) * .14) * low, l = .34 * S, a = .42, e = min(1, f * 1.2), b = max(0, f * 1.6 - .6), s = [x0 + cos(a) * l * b, y0 + sin(a) * l * b], q2 = [x0 + cos(a) * l * e, y0 + sin(a) * l * e], w = X.createLinearGradient(...s, ...q2); w.addColorStop(0, Q('rgba(180, 210, 255, 0)')); w.addColorStop(1, 'rgba(255, 252, 230, .95)'); X.globalAlpha = k * (1 - f * f); X.strokeStyle = w; X.lineWidth = .06 * u; X.lineCap = 'round'; X.beginPath(); X.moveTo(...s); X.lineTo(...q2); X.stroke(); lay(X, spark(WARM), ...q2, .22 * u); } } X.restore();
   };
+  FA.gx = { pic, soft, spark, lay, map, rgba }; /* for 45-starrush.js */
   Object.defineProperties(FA, { SKY: { get: () => Q(SKY) }, GOLD: { get: () => Q(GOLD) } });
 })();

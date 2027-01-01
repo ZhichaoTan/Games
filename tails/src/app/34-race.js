@@ -57,6 +57,7 @@
         case 'shotgone': if (S) { const q = clamp(1 - Math.abs(e.s - me.s) / 30, 0, .8); if (q > .05 && e.hit) S.play('shotgone', { v: q, pan: clamp((e.x - me.x) / 7, -1, 1) }); } break; case 'scored': if (mine) { snd('scored'); this.did('hit'); const q = race.R[e.on]; if (q) H.say(T('mHitBy', q.name), 'gold'); } break; case 'finish': if (mine) this.finish(); else snd('finish', { v: v * .5 }); break;
         default: this.happen2(e, { r, mine, H, snd, say, v, S });
       }
+      if (mine && TT.isGx(me.coat)) TT.starRide.hear(e.t);
     }
     /* works out the rest of the race, a few seconds of it with every picture, so that nothing stands still. True when it is through */
     runOut() { const R = this.race; for (let i = 0; i < 300 && !R.R.every(r => r.finish); i++) { if ((this.outN = (this.outN || 0) + 1) > 7200) return true; R.step(STEP); R.ev.length = 0; } return R.R.every(r => r.finish); }

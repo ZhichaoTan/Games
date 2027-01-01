@@ -1,0 +1,11 @@
+/* ---- the instruments in a race for whoever wears the Galaxy coat: the same places and the same meaning, in the night of the coat. .gxr comes with .hu0 to .hu8 on #hud and #flat (app/47-starride.js), what begins with --h are their colours (app/49-hues.js). Dark = not yet, a shining ball of stars = now */
+.gxr .r0 { stroke: rgba(20, 12, 54, .62); }
+.gxr .dashb::before, .gxr .skb::before { background: radial-gradient(1px 1px at 30% 66%, rgba(255, 255, 255, .7), transparent), radial-gradient(1px 1px at 68% 28%, rgba(255, 255, 255, .8), transparent), radial-gradient(1px 1px at 74% 70%, rgba(255, 255, 255, .5), transparent), var(--hn); box-shadow: 0 0 0 1.5px var(--hm) inset, 0 6px 14px rgba(14, 8, 44, .45); }
+.gxr .dashb .r1, .gxr .skb .r1 { stroke: var(--hm); } .gxr .dashb.full .r1, .gxr .skb.can .r1 { stroke: var(--hm); filter: drop-shadow(0 0 4px var(--hg)); } .gxr .dashb .cut { opacity: .9; }
+.gxr .dashb .dk, .gxr .dashb em, .gxr .skb .dk { color: rgba(226, 220, 255, .62); --hole: #1c1246; }
+.gxr .dashb.can::before, .gxr .skb.can::before, .gxr .skb.run::before { background: var(--hs); box-shadow: 0 0 0 2.5px var(--hm) inset, 0 0 0 4.5px rgba(16, 9, 48, .35) inset, 0 0 18px var(--hg), 0 7px 16px rgba(14, 8, 44, .5); }
+.gxr .dashb.can .dk, .gxr .skb.can .dk, .gxr .skb.run .dk { color: #fff; --hole: #2c1f74; opacity: 1; filter: drop-shadow(0 1px 1px rgba(12, 6, 44, .75)) drop-shadow(0 0 6px rgba(12, 6, 44, .55)); } .gxr .dashb.can em { color: #fff; text-shadow: 0 1px 2px rgba(12, 6, 44, .85), 0 0 6px rgba(12, 6, 44, .7); }
+.gxr .dashb.run::before { box-shadow: 0 0 0 2.5px var(--hm) inset, 0 0 26px 3px var(--hg), 0 7px 16px rgba(14, 8, 44, .5); }
+.gxr .spd { background: radial-gradient(1px 1px at 18% 78%, rgba(255, 255, 255, .7), transparent), radial-gradient(1.2px 1.2px at 62% 20%, rgba(255, 255, 255, .8), transparent), radial-gradient(1px 1px at 86% 46%, rgba(255, 255, 255, .6), transparent), var(--hp); box-shadow: 0 0 0 1.5px var(--hm) inset, 0 5px 12px rgba(14, 8, 44, .35); }
+.gxr.go .spd:not([data-d='1']):not([data-d='2']), .gxr.go .fspd { box-shadow: 0 0 0 2px var(--hm) inset, 0 0 20px var(--hg), 0 5px 12px rgba(14, 8, 44, .35); }
+.gxr .fspd, .gxr .fstar { background: var(--hp); box-shadow: 0 0 0 1.5px var(--hm) inset; transition: box-shadow .2s; } .gxr .fstar.on { box-shadow: 0 0 0 2.5px #ffe36b, 0 0 18px #ffb52e; }

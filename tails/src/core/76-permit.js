@@ -55,8 +55,10 @@
     pub: priv => { curve(); const q = flat(mul(num(un64(priv)), E.G)); return b64(join(raw(q[0]), raw(q[1]))); }, keyOf(priv) { if (typeof priv !== 'string' || !/^[\w-]{43}$/.test(priv)) return 0; const c = 'k' + priv; if (W.has(c)) return W.get(c); let k = 0; try { const u = P.pub(priv); for (const i in P.KEYS) if (P.KEYS[i] === u) k = +i; } catch (e) {} W.set(c, k); return k; },
     owner() { const k = store.get('mh_tl_owner'); return k && P.keyOf(k) ? k : ''; }, own(priv) { return P.keyOf(priv) ? store.put('mh_tl_owner', priv) : false; },
     list() { try { const L = JSON.parse(store.get('mh_tl_permits')); return Array.isArray(L) ? L.filter(q => q && P.isId(q.id) && q.no > 0) : []; } catch (e) { return []; } },
-    /* a permit from the author's hand. Whoever has one already keeps the number. days: 0 = for good. The author's own is number 1 */
-    give(o) { const k = P.owner(); if (!k || !P.isId(o.id)) return ''; const L = P.list(), was = L.find(q => q.id === o.id), d = P.today(), q = { id: o.id, no: o.me ? 1 : was && was.no > 1 ? was.no : Math.max(1, ...L.map(x => x.no)) + 1, name: P.name(o.name), from: d, to: o.days ? d + o.days : 0 }; if (!o.me) { if (was) Object.assign(was, q); else L.push(q); store.put('mh_tl_permits', JSON.stringify(L)); } return P.make(k, q, P.keyOf(k)); },
+    /* the number for a player: whoever has one keeps it, anybody else gets the lowest that is free. The author's own is number 1 */
+    next(id) { const L = P.list(), was = L.find(q => q.id === id); if (was && was.no > 1) return was.no; let n = 2; while (L.some(q => q.no === n)) n++; return n; },
+    /* a permit from the author's hand. days: 0 = for good; no: a number that the author has picked (2 to 9999) */
+    give(o) { const k = P.owner(); if (!k || !P.isId(o.id)) return ''; const L = P.list(), was = L.find(q => q.id === o.id), d = P.today(), q = { id: o.id, no: o.me ? 1 : Number.isInteger(o.no) && o.no > 1 && o.no < 1e4 ? o.no : P.next(o.id), name: P.name(o.name), from: d, to: o.days ? d + o.days : 0 }; if (!o.me) { if (was) Object.assign(was, q); else L.push(q); store.put('mh_tl_permits', JSON.stringify(L)); } return P.make(k, q, P.keyOf(k)); },
     sha, sign, check, b64, un64,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

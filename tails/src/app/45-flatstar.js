@@ -1,0 +1,101 @@
+/* The Galaxy coat (coat 'd') on the flat animals: a ball of night sky with a milky way and, on its back, its own constellation; a crescent that carries it, wings at a dash, a river of stars behind it, and the night over the winners' stand. Only looks: nothing here changes how it runs.
+   Everything soft is painted once into small pictures and then only laid on, so that it costs a phone little. */
+(function () {
+  'use strict';
+  const FA = TT.FlatArt, { clamp, lerp } = TT, { el, rr, hash } = FA, PI = Math.PI, T2 = PI * 2, D = PI / 180, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, hyp = Math.hypot;
+  const now = () => performance.now() / 1000, rgba = (c, a) => 'rgba(' + [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(',') + ',' + a + ')', unit = v => { const l = hyp(...v) || 1; return v.map(q => q / l); };
+  const GOLD = '#ffd767', SKY = '#3a2fb4', PIC = {}, pic = (k, w, h, f) => { if (PIC[k]) return PIC[k]; const c = document.createElement('canvas'); c.width = w; c.height = h; const X = c.getContext('2d'); X.lineCap = X.lineJoin = 'round'; f(X, w, h); return PIC[k] = c; };
+  /* a soft light, a star with four points (both with their middle in the middle), a picture laid on with its middle at x, y */
+  const soft = c => pic('s' + c, 64, 64, X => { const g = X.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, rgba(c, 1)); g.addColorStop(.3, rgba(c, .62)); g.addColorStop(.65, rgba(c, .17)); g.addColorStop(1, rgba(c, 0)); X.fillStyle = g; X.fillRect(0, 0, 64, 64); });
+  const four = (X, x, y, r, k) => { X.beginPath(); for (let i = 0; i < 4; i++) { const a = i * PI / 2 - PI / 2; X[i ? 'lineTo' : 'moveTo'](x + cos(a) * r, y + sin(a) * r); X.quadraticCurveTo(x + cos(a + PI / 4) * r * k, y + sin(a + PI / 4) * r * k, x + cos(a + PI / 2) * r, y + sin(a + PI / 2) * r); } X.closePath(); };
+  const spark = c => pic('p' + c, 64, 64, X => { X.drawImage(soft(c), 10, 10, 44, 44); four(X, 32, 32, 30, .13); X.fillStyle = rgba(c, .95); X.fill(); four(X, 32, 32, 20, .2); X.fillStyle = '#ffffff'; X.fill(); }), lay = (X, p, x, y, r) => X.drawImage(p, x - r, y - r, r * 2, r * 2);
+  const WHITE = '#e6ecff', WARM = '#ffe9a8', BLUE = '#8fd6ff', PINK = '#ffc2f2', STARC = [WHITE, WHITE, WARM, BLUE, PINK];
+  FA.STARDUST = ['#cfe0ff', '#ffe9a8', '#e2c2ff', '#9fe2ff', '#ffc2f2']; FA.spark = (X, x, y, r, i) => lay(X, spark(STARC[abs(i || 0) % 5]), x, y, r);
+  /* ---- the sky on the ball: clouds of light, a milky way, stars, and the constellation on the back (it stands upright when the ball has rolled half round) */
+  const CLOUDS = [[20, 58, 1.2, '#a24fff'], [95, 14, 1.2, '#ff5fcf'], [-92, 26, 1.3, '#2aa4ff'], [178, -24, 1.1, '#d64ee6'], [150, 62, .95, '#3f86ff'], [-150, -34, 1.1, '#8f52ff'], [58, -52, 1.0, '#2ac8ff'], [-46, -60, 1.0, '#ff72cc']].map(([a, e, r, c]) => ({ d: [sin(a * D) * cos(e * D), sin(e * D), cos(a * D) * cos(e * D)], r, c }));
+  const BAND = (() => { const n = unit([.50, .74, .45]), a = unit([n[1], -n[0], 0]), b = [n[1] * a[2] - n[2] * a[1], n[2] * a[0] - n[0] * a[2], n[0] * a[1] - n[1] * a[0]], L = []; for (let i = 0; i < 20; i++) { const q = i / 20 * T2, w = (hash(i * 3 + 1) - .5) * .16; L.push({ d: unit([0, 1, 2].map(k => a[k] * cos(q) + b[k] * sin(q) + n[k] * w)), r: .26 + hash(i) * .14, c: i % 3 ? '#cdbcff' : '#ffd3f4' }); } return L; })();
+  const DOTS = Array.from({ length: 46 }, (_, i) => { const y = 1 - (i + .5) / 46 * 2, a = i * 2.39996 + hash(i) * .7, q = Math.sqrt(1 - y * y), h = hash(i * 7 + 2); return { d: [q * sin(a), y, q * cos(a)], r: h > .86 ? .17 : h > .55 ? .095 : .055, c: STARC[i % 5], w: hash(i * 3) * 6, s: 1.4 + hash(i * 5) * 2.4 }; });
+  const MAP = {}, map = k => MAP[k] || (MAP[k] = (C => ({ n: C.n.map(([x, y, m]) => ({ d: unit([x * .74, -y * .62 + .04, -.80]), x, y, m })), l: C.l }))((TT.STARS || {})[k] || { n: [], l: [] }));
+  const ap = (M, p) => [M[0] * p[0] + M[1] * p[1] + M[2] * p[2], M[3] * p[0] + M[4] * p[1] + M[5] * p[2], M[6] * p[0] + M[7] * p[1] + M[8] * p[2]];
+  const globe = () => pic('globe', 128, 128, X => { const g = X.createRadialGradient(50, 46, 6, 64, 64, 66); g.addColorStop(0, '#5a48dc'); g.addColorStop(.55, SKY); g.addColorStop(1, '#1d1470'); X.fillStyle = g; X.fillRect(0, 0, 128, 128); });
+  /* inside the round of the ball, before its face is painted on */
+  FA.skyBall = (X, M, R, kind) => {
+    const t = now(); X.drawImage(globe(), -R, -R, R * 2, R * 2); X.globalCompositeOperation = 'lighter'; const al = X.globalAlpha;
+    for (const c of CLOUDS) { const p = ap(M, c.d), k = clamp((p[2] + .35) * 1.1, 0, 1); if (k < .02) continue; X.globalAlpha = al * .62 * k; lay(X, soft(c.c), p[0] * R, -p[1] * R, c.r * R); }
+    for (const c of BAND) { const p = ap(M, c.d), k = clamp(p[2] * 2, 0, 1); if (k < .02) continue; X.globalAlpha = al * .42 * k; lay(X, soft(c.c), p[0] * R, -p[1] * R, c.r * R); }
+    X.globalCompositeOperation = 'source-over'; const C = map(kind), P = C.n.map(q => ap(M, q.d)); let any = 0; for (const p of P) if (p[2] > .1) any = 1;
+    for (const c of DOTS) { const p = ap(M, c.d); if (p[2] < .08 || any && c.d[2] < -.45 && c.r > .1) continue; X.globalAlpha = al * clamp(p[2] * 3, 0, 1) * (.62 + .38 * sin(t * c.s + c.w)); lay(X, spark(c.c), p[0] * R, -p[1] * R, c.r * R); }
+    if (any) { X.globalAlpha = al * .9; X.strokeStyle = 'rgba(208, 226, 255, .85)'; X.lineWidth = R * .030; X.beginPath(); for (const [a, b] of C.l) { const p = P[a], q = P[b]; if (p[2] < .06 || q[2] < .06) continue; X.moveTo(p[0] * R, -p[1] * R); X.lineTo(q[0] * R, -q[1] * R); } X.stroke(); X.globalAlpha = al; P.forEach((p, i) => { if (p[2] < .06) return; const m = C.n[i].m; lay(X, spark(m > 2 ? WARM : WHITE), p[0] * R, -p[1] * R, [0, .13, .19, .27][m] * R * (.92 + .10 * sin(t * 2 + i * 1.7))); }); }
+    X.globalAlpha = al;
+  };
+  /* a rim of light all round, so that it stands out on dark ground as well */
+  const rim = () => pic('rim', 160, 160, X => { for (const [x, y, a, c] of [[80, 80, .72, '#a9c8ff'], [70, 66, .55, '#ff9fe6']]) { const g = X.createRadialGradient(x, y, 56, 80, 80, 80); g.addColorStop(0, rgba(c, 0)); g.addColorStop(.62, rgba(c, a * .22)); g.addColorStop(1, rgba(c, a)); X.fillStyle = g; X.fillRect(0, 0, 160, 160); } });
+  FA.skyRim = (X, R) => lay(X, rim(), 0, 0, R * 1.01);
+  /* ---- the same sky as a flat picture, for the back, the board and the car. One wide, 1.4 high */
+  const field = () => pic('field', 200, 280, (X, w, h) => {
+    const g = X.createLinearGradient(0, 0, w * .4, h); g.addColorStop(0, '#5b3fd2'); g.addColorStop(.4, SKY); g.addColorStop(.75, '#27209a'); g.addColorStop(1, '#2b62d8'); X.fillStyle = g; X.fillRect(0, 0, w, h); X.globalCompositeOperation = 'lighter';
+    for (const [x, y, r, c, a] of [[.18, .16, .5, '#ff5fcf', .5], [.86, .30, .5, '#2aa4ff', .5], [.2, .62, .55, '#a24fff', .5], [.8, .78, .55, '#2ac8ff', .45], [.42, .95, .4, '#d64ee6', .35]]) { X.globalAlpha = a; lay(X, soft(c), x * w, y * h, r * w); } for (let i = 0; i < 22; i++) { const k = i / 21; X.globalAlpha = .30; lay(X, soft(i % 3 ? '#cdbcff' : '#ffd3f4'), lerp(-.05, 1.05, k) * w + (hash(i) - .5) * 18, lerp(.70, .12, k) * h + (hash(i + 40) - .5) * 24, (.13 + hash(i + 9) * .10) * w); }
+    X.globalCompositeOperation = 'source-over'; for (let i = 0; i < 90; i++) { const r = hash(i * 9 + 4); X.globalAlpha = .5 + r * .5; lay(X, spark(STARC[i % 5]), hash(i * 3 + 1) * w, hash(i * 5 + 2) * h, r > .93 ? 11 : r > .7 ? 5 : 2.6); } X.globalAlpha = 1;
+  });
+  const cover = (X, x, y, w, h) => X.drawImage(field(), x, y, w, h);
+  FA.skyOn = cover;
+  /* on the back of the runner, seen from above: its constellation, head to the front */
+  FA.skyBack = (X, kind, x, y, a, b) => { const C = map(kind), t = now(), P = C.n.map(q => [x + q.x * a, y - q.y * b]); X.strokeStyle = 'rgba(214, 230, 255, .88)'; X.lineWidth = .022; X.beginPath(); for (const [i, j] of C.l) { X.moveTo(...P[i]); X.lineTo(...P[j]); } X.stroke(); P.forEach((p, i) => { const m = C.n[i].m; lay(X, spark(m > 2 ? WARM : WHITE), p[0], p[1], [0, .055, .08, .115][m] * (.9 + .14 * sin(t * 2.2 + i * 1.7))); }); };
+  /* ---- the crescent, horns up: a picture for 1.5 to all sides. The ball lies in it like in a cradle */
+  const moon = () => pic('moon', 300, 300, X => {
+    X.translate(150, 150); X.scale(100, 100); const A = 1.25, a = .10, B = 1.10, b = .10, y = -(A * A - B * B - a * a + b * b) / 2 / (a + b), x = Math.sqrt(max(0, A * A - (y - a) * (y - a))), q = Math.atan2(y - a, x), p = Math.atan2(y + b, x), way = () => { X.beginPath(); X.arc(0, a, A, q, PI - q); X.arc(0, -b, B, PI - p, p, true); X.closePath(); };
+    X.save(); X.shadowColor = 'rgba(255, 214, 110, .95)'; X.shadowBlur = 20; way(); X.fillStyle = '#ffd45c'; X.fill(); X.restore(); const g = X.createLinearGradient(-1, -.6, .9, 1.3); g.addColorStop(0, '#fff8d2'); g.addColorStop(.42, '#ffdc72'); g.addColorStop(1, '#eda63a'); way(); X.fillStyle = g; X.fill(); X.save(); way(); X.clip(); X.strokeStyle = 'rgba(255, 252, 226, .95)'; X.lineWidth = .05; X.beginPath(); X.arc(0, -b, B + .03, p, PI - p); X.stroke(); X.strokeStyle = 'rgba(190, 104, 30, .35)'; X.lineWidth = .09; X.beginPath(); X.arc(0, a, A, .1, PI * .75); X.stroke(); for (const [u, r] of [[1.2, .045], [1.62, .065], [2.02, .04], [.86, .035]]) { const s = 1.19; el(X, cos(u) * s, sin(u) * s, r, r * .8, u); X.fillStyle = 'rgba(206, 128, 40, .38)'; X.fill(); } X.restore();
+  });
+  /* seen from the front (on the stand) it hangs over the head, with its star, like in the 3D view */
+  FA.skyMoon = (X, x, y, r, t) => { const b = sin(t * 1.7) * r * .06; lay(X, soft(GOLD), x, y + b, r * 1.5); X.drawImage(moon(), x - r * 1.2, y - r * 1.2 + b, r * 2.4, r * 2.4); lay(X, spark(WARM), x, y - r * .42 + b * 1.6, r * (.62 + .06 * sin(t * 3))); };
+  /* ---- wings of glass: the right one, its root at 24, 200 in a picture of 340 × 400, 100 = the size of the animal */
+  const WING = [[-57, 1.72, .30], [-35, 2.15, .37], [-12, 2.10, .37], [11, 1.70, .33], [34, 1.22, .27]];
+  const wing = () => pic('wing', 340, 400, X => {
+    X.translate(24, 200); X.scale(140, 140); for (const [a, l, w] of WING.slice().reverse()) {
+      X.save(); X.rotate(a * D); const leaf = () => { X.beginPath(); X.moveTo(.10, 0); X.bezierCurveTo(l * .30, -w * 1.05, l * .72, -w * .92, l, 0); X.bezierCurveTo(l * .74, w * .52, l * .34, w * .62, .10, 0); X.closePath(); }, g = X.createLinearGradient(0, 0, l, 0); g.addColorStop(0, 'rgba(255, 130, 232, .92)'); g.addColorStop(.38, 'rgba(170, 112, 255, .80)'); g.addColorStop(.75, 'rgba(96, 170, 255, .74)'); g.addColorStop(1, 'rgba(120, 240, 255, .92)'); leaf(); X.fillStyle = g; X.fill(); X.save(); leaf(); X.clip(); const s = X.createLinearGradient(0, -w, 0, w * .4); s.addColorStop(0, 'rgba(255, 255, 255, .55)'); s.addColorStop(.5, 'rgba(255, 255, 255, .06)'); s.addColorStop(1, 'rgba(255, 255, 255, .22)'); X.fillStyle = s; X.fillRect(0, -1, 3, 2); for (let i = 0; i < 9; i++) { const u = .2 + hash(i + a) * .75, v = (hash(i * 3 + a) - .5) * w * 1.1; lay(X, spark(STARC[i % 5]), u * l, v - w * .1, .022 + hash(i * 7 + a) * .05); } X.restore();
+      X.strokeStyle = 'rgba(255, 255, 255, .92)'; X.lineWidth = .026; leaf(); X.stroke(); X.strokeStyle = 'rgba(255, 255, 255, .45)'; X.lineWidth = .014; X.beginPath(); X.moveTo(.14, 0); X.quadraticCurveTo(l * .55, -w * .30, l * .95, 0); X.stroke(); X.restore(); lay(X, spark(WHITE), cos(a * D) * l, sin(a * D) * l, .10); }
+  });
+  /* k = how far open (0..1), t = time, f = how strongly they beat */
+  FA.skyWings = (X, x, y, r, k, t, f) => { if (k < .02) return; const W = wing(), s = r / 140, b = sin(t * (f ? 15 : 3.2)) * (f ? .15 : .06), e = 1 - Math.pow(1 - k, 2.2), al = X.globalAlpha; for (const d of [-1, 1]) { X.save(); X.translate(x + d * r * .42, y); X.scale(d * lerp(.25, 1, e), lerp(.5, 1, e)); X.rotate(lerp(.75, 0, e) + b); X.globalAlpha = al * min(1, k * 1.6); X.scale(s, s); X.drawImage(W, -24, -200); X.restore(); } X.globalAlpha = al; };
+  /* ---- the little planet on its way round, back = the half behind the animal */
+  const planet = () => pic('planet', 96, 96, X => { X.translate(48, 48); X.rotate(-.42); lay(X, soft('#ffc2f2'), 0, 0, 44); const ring = (a, b) => { for (const [r, w, c] of [[33, 6, '#cfa8ff'], [27.5, 3, '#ffe2a0']]) { X.strokeStyle = c; X.lineWidth = w; X.beginPath(); X.ellipse(0, 0, r, r * .30, 0, a, b); X.stroke(); } }; ring(PI, T2); const g = X.createRadialGradient(-7, -8, 2, 0, 0, 20); g.addColorStop(0, '#fff1fb'); g.addColorStop(.5, '#f7b6e6'); g.addColorStop(1, '#a86fe0'); X.fillStyle = g; el(X, 0, 0, 18, 18); X.fill(); X.save(); el(X, 0, 0, 18, 18); X.clip(); X.strokeStyle = 'rgba(255, 246, 214, .6)'; X.lineWidth = 3.4; for (const y of [-8, 1, 9]) { X.beginPath(); X.ellipse(0, y - 4, 20, 6, 0, 0, PI); X.stroke(); } X.restore(); ring(0, PI); });
+  const orbit = (X, r, t, back) => { X.save(); X.rotate(-.30); const a = r * 1.72, b = r * .60, q = t * 1.15, y = sin(q); X.strokeStyle = 'rgba(222, 214, 255, .55)'; X.lineWidth = r * .028; X.beginPath(); X.ellipse(0, 0, a, b, 0, back ? PI : 0, back ? T2 : PI); X.stroke(); if ((y < 0) === !!back) { const s = r * (.30 + .07 * y); X.translate(cos(q) * a, y * b); X.rotate(.30); lay(X, planet(), 0, 0, s); } X.restore(); };
+  /* ---- around the animal, whose middle is at 0, 0: before it is drawn and after. o.gw = how far the wings are open, o.look = where it steers, o.show = on a page or on a card, where there is room and time to look */
+  FA.starUnder = (X, look, r, o) => {
+    const t = now(); if (o.gw > 0) FA.skyWings(X, 0, look === 'roll' ? 0 : -r * .05, r, o.gw, t, 1); if (o.show) orbit(X, r * (look === 'roll' ? 1 : 1.05), t, 1);
+    if (look === 'roll') { X.save(); X.rotate((o.look || 0) * .5 + sin(t * 1.3) * .05); lay(X, moon(), 0, 0, r * 1.5); X.restore(); }
+  };
+  FA.starOver = (X, look, r, o) => { if (!o.show) return; const t = now(); orbit(X, r * (look === 'roll' ? 1 : 1.05), t, 0); for (let i = 0; i < 5; i++) { const c = (t * .42 + i * .2) % 1, n = Math.floor(t * .42 + i * .2) * 5 + i, a = hash(n) * T2, k = sin(c * PI); lay(X, spark(STARC[i]), cos(a) * r * 1.5, sin(a) * r * 1.3 - c * r * .3, r * .20 * k); } };
+  /* behind the head of the runner, in its own units: the crescent as a collar */
+  FA.skyNeck = X => { lay(X, moon(), 0, -.50, .84); };
+  /* a star on the forehead, an eye with a ring of light */
+  FA.skyGem = (X, x, y, r) => { lay(X, soft(GOLD), x, y, r * 1.5); four(X, x, y, r, .24); X.fillStyle = '#ffe08a'; X.fill(); four(X, x, y, r * .55, .3); X.fillStyle = '#fffbe6'; X.fill(); };
+  /* ---- the river of stars on the ground behind it. o.rv = where it has been, x, y = where it is now (on the screen), u = one metre there */
+  FA.flow = (o, x, s, v) => { const L = o.rv || (o.rv = []), e = L[L.length - 1]; if (!e || abs(s - e.s) > .22) L.push({ x, s }); const far = 1.1 + v * .30; while (L.length && L[0].s < s - far) L.shift(); if (L.length > 60) L.shift(); };
+  FA.river = (V, o, hx, hy) => {
+    const { X, u, y } = V, L = o.rv; if (!L || L.length < 3) return; const t = now(), P = L.map(q => [q.x * u, y(q.s)]); P.push([hx * u, hy]); const n = P.length, len = P[0][1] - hy; if (len < .3 * u) return;
+    /* smooth edges: a curve through the middles between the points */
+    const line = (L, on) => { L.forEach((p, i) => { const q = L[i + 1]; if (!i) X[on ? 'lineTo' : 'moveTo'](...p); else if (q) X.quadraticCurveTo(p[0], p[1], (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); else X.lineTo(...p); }); };
+    for (const [w, a, C] of [[.50, .78, ['#a04bff', '#5b46f0', '#3f6bff']], [.33, .85, ['#ff8fe6', '#a07bff', '#59c4ff']], [.13, .95, ['#ffffff', '#e6e2ff', '#a9e6ff']]]) {
+      const g = X.createLinearGradient(0, hy, 0, hy + len); g.addColorStop(0, rgba(C[0], a)); g.addColorStop(.45, rgba(C[1], a * .75)); g.addColorStop(1, rgba(C[2], 0)); X.fillStyle = g; X.beginPath(); const at = (i, d) => { const k = i / (n - 1), q = P[i], f = w * u * (.18 + .82 * k) * (1 + .16 * sin(i * .9 + t * 7)); return [q[0] + d * f + sin(i * .55 - t * 5) * .06 * u * (1 - k), q[1]]; }; const A = P.map((_, i) => at(i, -1)), B = P.map((_, i) => at(n - 1 - i, 1)); line(A, 0); line(B, 1); X.closePath(); X.fill(); }
+    for (let i = 0; i < L.length; i++) { const q = L[i], m = Math.round(q.s / .22), h = hash(m), k = (i + 1) / n; if (h < .35) continue; X.globalAlpha = min(1, k * 1.5) * (.65 + .35 * sin(t * 6 + m)); lay(X, spark(STARC[m % 5]), (q.x + (hash(m + .5) - .5) * .95) * u, y(q.s), (.09 + h * .15) * u * (.5 + .5 * k)); } X.globalAlpha = 1;
+  };
+  /* ---- board and car: the deck and the coachwork are night sky with a gold edge. b = x, y, width, height, corner */
+  FA.skyPanel = (X, [x, y, w, h, r], a, e) => { X.save(); rr(X, x, y, w, h, r); X.clip(); X.globalAlpha *= a; const q = max(w, h / 1.4); cover(X, x + (w - q) / 2, y, q, q * 1.4); X.restore(); if (e) { X.strokeStyle = GOLD; X.lineWidth = e; rr(X, x, y, w, h, r); X.stroke(); } };
+  FA.skyLight = (X, x, y, a, b) => { X.save(); FA.skyGlow(X, x, y, a, b); X.restore(); };
+  FA.skyGlow = (X, x, y, a, b) => { X.globalCompositeOperation = 'lighter'; X.globalAlpha *= .55; X.drawImage(soft('#5aa8ff'), x - a, y - b, a * 2, b * 2); X.globalCompositeOperation = 'source-over'; };
+  /* ---- the night over the winners' stand: k = how far it has fallen, x, y = where the head of the winner is, u = one metre there. The sky is one small soft picture, only the stars are drawn each time */
+  const TINT = 'rgba(46, 32, 132, .56)', heaven = () => pic('heaven', 200, 260, (X, w, h) => {
+    const q = X.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgb(12, 8, 58)'); q.addColorStop(.62, 'rgba(34, 22, 104, .985)'); q.addColorStop(.86, 'rgba(72, 40, 142, .74)'); q.addColorStop(1, TINT); X.fillStyle = q; X.fillRect(0, 0, w, h); X.globalCompositeOperation = 'source-atop';
+    const glow = (c, x, y, r, a) => { X.globalAlpha = a; lay(X, soft(c), x * w, y * h, r * h); }; glow('#7a3cff', .12, .22, .46, .62); glow('#2a7dff', .88, .34, .44, .58); glow('#d64ee6', .52, .08, .36, .36); glow('#b44cf0', .5, .78, .34, .30); for (let i = 0; i < 26; i++) { const e = i / 25; glow(i % 3 ? '#cdbcff' : '#ffd3f4', lerp(-.05, 1.05, e), lerp(.60, .02, e) + (hash(i) - .5) * .10, .07 + hash(i + 9) * .07, .20); }
+  });
+  FA.night = (X, W, H, k, t, x, y, u, kind) => {
+    if (k < .01) return; X.save(); /* on whole dots, or a thin line shows where the sky ends */ const px = X.getTransform().a || 1, low = min(H, Math.round((y + 2.4 * u) * px) / px), S = max(W, low); X.globalAlpha = k; X.drawImage(heaven(), 0, 0, W, low); if (low < H) { X.fillStyle = TINT; X.fillRect(0, low, W, H - low); }
+    for (let i = 0; i < 52; i++) { const h = hash(i * 9 + 4), b = hash(i * 5 + 2); X.globalAlpha = k * (1 - b * b * .8) * (.55 + .45 * sin(t * (1 + h * 2) + i)); lay(X, spark(STARC[i % 5]), hash(i * 3 + 1) * W, b * low * .92, (h > .88 ? .24 : h > .55 ? .12 : .07) * u); }
+    /* its constellation, drawn star by star */
+    const C = map(kind), z = 1.75 * u, d = clamp(k * 1.5 - .3, 0, 1) * C.n.length, cy = max(y - 1.15 * u, z * .98 + 6), P = C.n.map(q => [x + q.x * z, cy - q.y * z * .92]); X.globalAlpha = k * .95; X.strokeStyle = 'rgba(205, 224, 255, .9)'; X.lineWidth = .035 * u; X.beginPath(); for (const [i, j] of C.l) if (max(i, j) < d) { X.moveTo(...P[i]); X.lineTo(...P[j]); } X.stroke(); P.forEach((p, i) => { const f = clamp(d - i, 0, 1); if (f <= 0) return; X.globalAlpha = k * f; lay(X, spark(C.n[i].m > 2 ? WARM : WHITE), p[0], p[1], [0, .17, .25, .36][C.n[i].m] * u * (1.8 - .8 * f + .08 * sin(t * 2 + i))); });
+    /* a shooting star now and then */
+    { const c = (t + .6) % 3.4, n = Math.floor((t + .6) / 3.4), f = c / .7; if (f < 1) { const x0 = (.1 + hash(n) * .5) * W, y0 = (.04 + hash(n + .5) * .14) * low, l = .34 * S, a = .42, e = min(1, f * 1.2), b = max(0, f * 1.6 - .6), s = [x0 + cos(a) * l * b, y0 + sin(a) * l * b], q2 = [x0 + cos(a) * l * e, y0 + sin(a) * l * e], w = X.createLinearGradient(...s, ...q2); w.addColorStop(0, 'rgba(180, 210, 255, 0)'); w.addColorStop(1, 'rgba(255, 252, 230, .95)'); X.globalAlpha = k * (1 - f * f); X.strokeStyle = w; X.lineWidth = .06 * u; X.lineCap = 'round'; X.beginPath(); X.moveTo(...s); X.lineTo(...q2); X.stroke(); lay(X, spark(WARM), ...q2, .22 * u); } } X.restore();
+  };
+  FA.SKY = SKY; FA.GOLD = GOLD;
+})();

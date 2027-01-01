@@ -33,7 +33,7 @@ h1, h2, h3, .btn b, .say, .count, .bib, .htime, .dist, .dist2, .nm b, .seg butto
 /* ---- lobby */
 #home { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: calc(var(--st) + 10px) calc(var(--sr) + 14px) calc(var(--sb) + 16px) calc(var(--sl) + 14px); opacity: 0; transition: opacity .25s; }
 #home.on { opacity: 1; } #home > * { transition: transform .5s var(--out), opacity .3s; } #home:not(.on) > *:not(.stage) { transform: translateY(26px); } #home:not(.on) > .bar, #home:not(.on) > .logo { transform: translateY(-20px); }
-#home.away { pointer-events: none; } #home.away > *:not(.stage) { opacity: 0; transform: translateY(30px); } #home.away > .bar, #home.away > .logo { transform: translateY(-20px); }
+#home.away { pointer-events: none; } #home.away > *:not(.stage) { opacity: 0; transform: translateY(30px); } .stage > button { transition: opacity .25s, transform .1s; } #home.away .stage > button { opacity: 0; } #home.away > .bar, #home.away > .logo { transform: translateY(-20px); }
 .bar { display: flex; align-items: center; gap: 8px; } .grow { flex: 1; }
 .logo { width: min(66vw, 330px); margin: 2px auto 0; pointer-events: none; font-size: 44px; text-align: center; filter: drop-shadow(0 4px 5px rgba(60, 30, 8, .32)); } .logo svg { height: auto; }
 .stage { flex: 1 1 0; min-height: 96px; margin: 0 -14px; position: relative; touch-action: none; cursor: pointer; }

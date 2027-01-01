@@ -22,7 +22,7 @@
   TT.Trails = Trails;
   class Actor {
     /* o: { data, tex, look, shells } as loaded by TT.Files.animal */
-    constructor(o) { this.an = new TT.Animal(o.data, o.tex, Object.assign({}, o.look, { shells: o.shells === undefined ? 16 : o.shells })); this.root = new THREE.Object3D(); this.root.rotation.order = 'YXZ'; this.mid = new THREE.Object3D(); this.mid.rotation.order = 'YXZ'; this.root.add(this.mid); this.mid.add(this.an); this.cy = .43; this.an.position.y = -this.cy; this.mid.position.y = this.cy; this.shade = this.an.shade; this.big = 1; this.sq = 1; this.lean = 0; this.px = 0; this.o = {}; this.stp = 0; this.ps = {}; this.hap = 0; this.look = [0, 0]; this.lookT = 0; this.shells = -1; this.pt = 0; this.glow = 0; this.face = 0; this.bub = null; this.bubA = 0; this.vis = true; }
+    constructor(o) { this.an = new TT.Animal(o.data, o.tex, Object.assign({}, o.look, { shells: o.shells === undefined ? 16 : o.shells })); this.root = new THREE.Object3D(); this.root.rotation.order = 'YXZ'; this.mid = new THREE.Object3D(); this.mid.rotation.order = 'YXZ'; this.root.add(this.mid); this.mid.add(this.an); this.cy = .43; this.an.position.y = -this.cy; this.mid.position.y = this.cy; this.shade = this.an.shade; this.big = 1; this.sq = 1; this.lean = 0; this.px = 0; this.o = {}; this.stp = 0; this.ps = {}; this.hap = 0; this.look = [0, 0]; this.lookT = 0; this.shells = -1; this.pt = 0; this.glow = 0; this.face = 0; this.bub = null; this.bubA = 0; this.vis = true; if (this.an.look.star) this.star = new TT.StarSet(this, o); /* the Galaxy coat brings more than hair (79-star.js) */ }
     /* how much hair to draw at this distance; k = quality 0..1 */
     detail(d, k, me, posed) { this.an.setLod((me && k > .1 && (posed || k > .6 || d < 3.3)) || (d < 3.2 && k > .7) ? 0 : d < 17 ? 1 : 2); const n = Math.round(me ? 6 + 18 * k : d < 5 ? 5 + 11 * k : d < 12 ? 4 + 6 * k : d < 26 ? 3 + 3 * k : d < 60 ? 2 : 0); if (n !== this.shells) { this.shells = n; this.an.setShells(n); } }
     /* see-through: 1 = not at all. Used for the ghost and for whoever stands between the camera and the player */
@@ -70,7 +70,7 @@
       if (r.sticky > 0 && R() < dt * 26) P.add({ x: o.x + rr(-.25, .25) * S, y: o.y + rr(.03, .25), z: o.z + rr(-.25, .25) * S, vx: rr(-.6, .6), vz: rr(-.6, .6), vy: rr(.8, 2.2), g: 9, s: [.10, .05], c: [.95, .50, .06], i: 3, life: .5, a: .95 });
       if (r.veil > 0 && R() < dt * 16) P.add({ x: o.x + rr(-.35, .35) * S, y: o.y + rr(.1, .95) * S, z: o.z + rr(-.35, .35) * S, vy: rr(.2, .7), s: [.10, .03], c: [1.1, 1.3, 2.0], a: .8, life: rr(.4, .8), i: 2, add: 1, vr: 2 });
     }
-    dispose() { this.an.dispose(); if (this.bub) this.bub.material.dispose(); if (this.whl) { if (this.whl.parent) this.whl.parent.remove(this.whl); this.whl.material.dispose(); } }
+    dispose() { this.an.dispose(); if (this.star) this.star.dispose(); if (this.bub) this.bub.material.dispose(); if (this.whl) { if (this.whl.parent) this.whl.parent.remove(this.whl); this.whl.material.dispose(); } }
   }
   TT.Actor = Actor;
 })();

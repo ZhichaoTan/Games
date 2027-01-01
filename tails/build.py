@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Puts the page together: src/index.html + src/style.css + src/css/*.css -> index.html, src/core + gfx + worlds + app -> app.js, the shared library for online rooms -> net.js. Shapes and pictures stay separate files in assets/, each with its fingerprint in the address.
-   python3 tails/build.py            (with a folder after it, the three files are written there instead: tests/page.test.js sees that way whether the build is fresh)"""
+"""Puts the page together: src/index.html + src/style.css + src/css/*.css -> index.html, src/core + gfx + worlds + app -> app.js, the shared library for online rooms -> net.js, src/star.html -> star.html (the author's page for the Galaxy coat). Shapes and pictures stay separate files in assets/, each with its fingerprint in the address.
+   python3 tails/build.py            (with a folder after it, the four files are written there instead: tests/page.test.js sees that way whether the build is fresh)"""
 import os, re, sys, json, hashlib, glob
 D = os.path.dirname(os.path.abspath(__file__)); O = sys.argv[1] if len(sys.argv) > 1 else D; rd = lambda *p: open(os.path.join(D, *p), encoding='utf-8').read()
 def fp(b): return hashlib.sha1(b).hexdigest()[:8]
@@ -21,4 +21,9 @@ for a, b in {'/*@@NOZOOM@@*/': rd('..', 'poker', 'src', 'nozoom.js').strip() + '
     assert a in h, a; h = h.replace(a, b)
 assert '@@' not in h, re.findall(r'.{20}@@.{20}', h)[:3]
 open(os.path.join(O, 'index.html'), 'w', encoding='utf-8').write(h)
+# the author's page for the Galaxy coat: a small page of its own, with only the permits and the constellations of the game in it
+star = rd('src', 'star.html'); kinds = re.findall(r"^    ([a-z]+): \['", rd('src', 'core', '75-stars.js'), re.M)
+for a, b in {'@@FONT@@': url('speed.woff2'), '/*@@STARCSS@@*/': rd('src', 'css', 'star.css').strip(), '@@STARS@@': url('stars.webp'), '@@FN@@': str(len(kinds)), '/*@@STARJS@@*/': 'var TT = {};\n' + bare(rd('src', 'core', '75-stars.js')).strip() + '\n' + bare(rd('src', 'core', '76-permit.js')).strip()}.items():
+    assert a in star, a; star = star.replace(a, b)
+assert '@@' not in star; open(os.path.join(O, 'star.html'), 'w', encoding='utf-8').write(star)
 print('index.html', len(h.encode()) // 1024, 'KB; app.js', len(app.encode()) // 1024, 'KB; assets', sum(size.values()) // 1024, 'KB; worlds', ' '.join(worlds))

@@ -15,7 +15,7 @@
   const FB = window.FB = window.FB || { game: 'hub', errs: [] };
   if (FB.show) return;
 
-  const KEY = '';
+  const KEY = 'a22d56fc-9f33-4b76-9fa5-0eebce5e1690';
   const POST = 'https://api.web3forms.com/submit';
   const DAY_MAX = 20, KEEP_MAX = 10, KEEP_DAYS = 30, TEXT_MAX = 1000;
 

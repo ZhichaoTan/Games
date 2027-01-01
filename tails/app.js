@@ -1691,10 +1691,10 @@
     a.set(q.m, 42); a.set(n ? q.m.map(x => x * .55 + .55) : [1.25, 1.08, .74], 45);
     const [top, mid, low, sun, sky] = q.s, hill = n ? mid.map((x, i) => x * .26 + low[i] * .04) : [.020, .012, .050]; [top, mid, low, sun, sky, n ? sky.map(x => x * .41) : [.08, .08, .19], n ? mid.map((x, i) => (x + low[i]) * .55) : [.15, .14, .36], n ? low.map(x => x * 1.1) : [.40, .25, .58], n ? hill.map(x => x * 4.2 + .012) : [.085, .080, .200], hill, [q.a]].forEach((c, i) => a.set(c, 48 + i * 3)); return a;
   });
-  L.push({ k: 'prism', n: ['流光', 'Prism'], m: [1.25, 1.0, .74] }); const WAY = [0, 4, 1, 6, 2, 3], TURN = 21;
+  L.push({ k: 'prism', n: ['流光', 'Prism'], m: [1.25, 1.0, .74] }); /* only neighbours that mix well: green into gold would be olive on the way, and gold itself is too brown beside the others */ const WAY = [0, 4, 1, 4, 0, 3, 2, 3], TURN = 24;
   const H = TT.Hue = {
     N, TURN, PRISM: L.length - 1, is: i => Number.isInteger(i) && i >= 0 && i < L.length, all,
-    at(i, t, o) { o = o || new F32(N); if (i !== H.PRISM) { o.set(all[i] || all[0]); return o; } const u = ((t || 0) / TURN % 1 + 1) % 1 * WAY.length, j = Math.floor(u), k = u - j, e = k * k * (3 - 2 * k), a = all[WAY[j]], b = all[WAY[(j + 1) % WAY.length]]; for (let n = 0; n < N; n++) o[n] = a[n] + (b[n] - a[n]) * e; /* half way between two colours lies a dull one: a little more colour there */ const s = 1 + 2.2 * e * (1 - e); for (let n = 0; n < 4; n++) { const y = .3 * o[n] + .59 * o[n + 4] + .11 * o[n + 8]; for (let c = n; c < 12; c += 4) o[c] = y + (o[c] - y) * s; } o[78] = Math.max(.55, o[78]); return o; },
+    at(i, t, o) { o = o || new F32(N); if (i !== H.PRISM) { o.set(all[i] || all[0]); return o; } const u = ((t || 0) / TURN % 1 + 1) % 1 * WAY.length, j = Math.floor(u), k = u - j, e = k * k * (3 - 2 * k), a = all[WAY[j]], b = all[WAY[(j + 1) % WAY.length]]; for (let n = 0; n < N; n++) o[n] = a[n] + (b[n] - a[n]) * e; /* half way between two colours lies a dull one: a little more colour there */ const s = 1 + 1.2 * e * (1 - e); for (let n = 0; n < 4; n++) { const y = .3 * o[n] + .59 * o[n + 4] + .11 * o[n + 8]; for (let c = n; c < 12; c += 4) o[c] = y + (o[c] - y) * s; } o[78] = Math.max(.55, o[78]); return o; },
     light(a, c) { /* a = the numbers of a colour */ const w = Math.min(c[0], c[1], c[2]), r = c[0] - w, q = c[1] - w, b = c[2] - w, y = Math.min(r, q), k = Math.min(q, b), m = Math.min(b, r), v = [w, r - y - m, y, q - y - k, k, b - k - m, m]; return [0, 1, 2].map(i => { let s = 0; for (let n = 0; n < 7; n++) s += v[n] * a[12 + n * 3 + i]; return s; }); },
     turn, glow, hx, lin, scr,
   };
@@ -6550,7 +6550,7 @@ void main(){
   'use strict';
   const FA = TT.FlatArt, { clamp, lerp } = TT, { el, rr, hash } = FA, PI = Math.PI, T2 = PI * 2, D = PI / 180, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max, min = Math.min, hyp = Math.hypot;
   const now = () => performance.now() / 1000, rgba = (c, a) => 'rgba(' + [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)).join(',') + ',' + a + ')', unit = v => { const l = hyp(...v) || 1; return v.map(q => q / l); };
-  const H = TT.Hue, STEPS = 16, DYES = {}, turned = (a, [r, g, b]) => {
+  const H = TT.Hue, STEPS = 24, DYES = {}, turned = (a, [r, g, b]) => {
     if (!(r > b + .12 && g > b + .10 && r >= g - .02)) return H.turn(a, [r, g, b]); const m = [a[42], a[43], a[44]], t = max(...m), l = .2126 * H.lin(r) + .7152 * H.lin(g) + .0722 * H.lin(b), k = l / .737; return m.map(x => { const q = x / t * .97; return H.scr(k < 1 ? q * k : lerp(q, 1, min(1, (l - .737) / .263))); });
   };
   const dyeing = (key, a) => { const S = {}; return { key, of: a ? c => { if (!c) return c; if (S[c]) return S[c]; const n = c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/[\d.]+/g).map(Number), o = turned(a, n.slice(0, 3).map(x => x / 255)).map(x => Math.round(clamp(x, 0, 1) * 255)); return S[c] = c[0] === '#' ? '#' + o.map(x => x.toString(16).padStart(2, '0')).join('') : 'rgba(' + o.join(', ') + ', ' + (n.length > 3 ? n[3] : 1) + ')'; } : c => c }; };
@@ -7132,12 +7132,12 @@ void main(){
 /* ==== src/app/49-hues.js ==== */
 (function () {
   'use strict';
-  const H = TT.Hue, UI = TT.UI, h = TT.h, T = TT.T, L = TT.HUES, root = document.documentElement, WAY = [1, 4, 0, 3, 7, 2, 6];
+  const H = TT.Hue, UI = TT.UI, h = TT.h, T = TT.T, L = TT.HUES, root = document.documentElement, WAY = [1, 4, 0, 3, 2]; /* 流光 on the page: the colours it wanders through, from green to orange */
   TT.hueName = i => L[i].n[T.zh() ? 0 : 1];
   const hex = c => '#' + c.map(x => ('0' + Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16)).slice(-2)).join(''), of = (i, s) => i ? hex(H.turn(H.all[i], H.hx(s))) : '#' + s, rgba = (s, a) => 'rgba(' + [1, 3, 5].map(k => parseInt(s.substr(k, 2), 16)).join() + ',' + a + ')', dots = 'radial-gradient(1px 1px at 30% 68%,#fff,transparent),radial-gradient(1.2px 1.2px at 66% 30%,#fff,transparent),radial-gradient(1px 1px at 74% 66%,rgba(255,255,255,.8),transparent),';
   const vars = i => {
     const f = n => '#' + L[i].f.split(' ')[n], m = L[i].m, k = Math.max(...m), pr = i === H.PRISM; let o;
-    if (pr) { const q = n => WAY.map(j => of(j, n)).join(), r = n => WAY.concat(WAY[0]).map(j => '#' + L[j].f.split(' ')[n]).join(); o = { m: '#ffe9c4', g: 'rgba(190,150,255,.8)', a: 'radial-gradient(circle at 50% 42%,rgba(20,14,60,.05),rgba(20,14,60,.55)),conic-gradient(from 210deg at 50% 45%,' + r(3) + ')', t: 'linear-gradient(100deg,' + q('6a52d8') + ')', k: 'linear-gradient(160deg,' + q('5f49cc') + ')', c: 'radial-gradient(100% 70% at 50% 32%,rgba(255,255,255,.14),transparent 72%),linear-gradient(200deg,' + q('2c2193') + ')', s: dots + 'radial-gradient(circle at 34% 26%,rgba(255,255,255,.85),rgba(255,255,255,0) 30%),conic-gradient(from 200deg,' + r(4) + ')' }; }
+    if (pr) { const q = n => WAY.map(j => of(j, n)).join(), r = n => WAY.concat(6, WAY[0]).map(j => '#' + L[j].f.split(' ')[n]).join(); o = { m: '#ffe9c4', g: 'rgba(190,150,255,.8)', a: 'radial-gradient(circle at 50% 42%,rgba(20,14,60,.05),rgba(20,14,60,.55)),conic-gradient(from 210deg at 50% 45%,' + r(3) + ')', t: 'linear-gradient(100deg,' + q('6a52d8') + ')', k: 'linear-gradient(160deg,' + q('5f49cc') + ')', c: 'radial-gradient(100% 70% at 50% 32%,rgba(255,255,255,.14),transparent 72%),linear-gradient(200deg,' + q('2c2193') + ')', s: dots + 'radial-gradient(circle at 34% 26%,rgba(255,255,255,.85),rgba(255,255,255,0) 30%),conic-gradient(from 200deg,' + r(4) + ')' }; }
     else { const c = s => of(i, s); o = { m: i ? hex(m.map(x => H.scr(x / k * .92))) : '#f3d27a', g: rgba(c('8470ff'), .78), a: `radial-gradient(circle at 50% 24%,${c('7d6cf0')},${c('3b2ba6')} 48%,${c('150f4c')})`, t: `linear-gradient(100deg,${c('2a1f8c')},${c('5b3fc4')} 55%,${c('2f63c8')})`, k: `linear-gradient(170deg,${c('2c2193')},${c('4a35b0')} 55%,${c('6f46b8')})`, c: `radial-gradient(100% 70% at 50% 32%,${c('5a47cf')},transparent 72%),linear-gradient(180deg,${c('1c1568')},${c('0e0a3a')})`, s: dots + `radial-gradient(circle at 34% 24%,${f(6)},${f(5)} 16%,${f(4)} 36%,${f(3)} 58%,${f(1)} 96%)` }; }
     return Object.keys(o).map(n => '--h' + n + ':' + o[n]).join(';');
   };
@@ -7146,8 +7146,8 @@ void main(){
   const read = () => new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = h('canvas'), g = c.getContext('2d', { willReadFrequently: true }); c.width = im.naturalWidth; c.height = im.naturalHeight; g.drawImage(im, 0, 0); ok(g.getImageData(0, 0, c.width, c.height)); }; im.onerror = no; im.src = TT.Files.url('stars.webp'); });
   TT.hueFaces = i => {
     if (!i || made[i]) return; made[i] = 1; (src || (src = read())).then(d => {
-      const w = d.width, n = d.height, o = new ImageData(w, n), S = d.data, D = o.data, pr = i === H.PRISM, M = pr ? Array.from({ length: 32 }, (_, k) => H.at(i, k / 32 * H.TURN)) : [H.all[i]], x1 = 1 / 255;
-      for (let y = 0, p = 0; y < n; y++) for (let x = 0; x < w; x++, p += 4) { const al = S[p + 3]; if (!al) continue; const a = pr ? M[Math.floor(((x % n) * .55 + y * .45) / n * 22 + Math.floor(x / n) * 7) % 32] : M[0], r = S[p] * x1, g = S[p + 1] * x1, b = S[p + 2] * x1; for (let k = 0; k < 3; k++) D[p + k] = (a[k * 4] * r + a[k * 4 + 1] * g + a[k * 4 + 2] * b + a[k * 4 + 3]) * 255; D[p + 3] = al; }
+      const w = d.width, n = d.height, o = new ImageData(w, n), S = d.data, D = o.data, pr = i === H.PRISM, M = pr ? Array.from({ length: 32 }, (_, k) => H.at(i, (.25 + k / 62) * H.TURN)) : [H.all[i]], x1 = 1 / 255;
+      for (let y = 0, p = 0; y < n; y++) for (let x = 0; x < w; x++, p += 4) { const al = S[p + 3]; if (!al) continue; const u = pr ? Math.min(31, Math.floor(((x % n) * .55 + y * .45) / n * 32)) : 0, a = M[pr && Math.floor(x / n) & 1 ? 31 - u : u], r = S[p] * x1, g = S[p + 1] * x1, b = S[p + 2] * x1; for (let k = 0; k < 3; k++) D[p + k] = (a[k * 4] * r + a[k * 4 + 1] * g + a[k * 4 + 2] * b + a[k * 4 + 3]) * 255; D[p + 3] = al; }
       const c = h('canvas'); c.width = w; c.height = n; c.getContext('2d').putImageData(o, 0, 0); c.toBlob(b => { if (b) root.style.setProperty('--stars' + i, 'url(' + URL.createObjectURL(b) + ')'); });
     }).catch(() => { src = null; made[i] = 0; });
   };

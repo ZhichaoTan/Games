@@ -37,17 +37,29 @@ void main(){
 uniform sampler2D uTex, uFurT; uniform sampler3D uHair; uniform float uFuzz, uPlush, uFill, uFade; uniform vec4 uStain, uGlow;
 varying vec3 vN, vW, vB, vT; varying vec2 vUv2; varying float vH, vAO, vL, vG;
 #ifdef STAR
-uniform sampler2D uStarT; uniform vec4 uStarV, uStarK; varying vec2 vSp;
+/* uFm = the table of the colour that is worn, and a second one for the moment in which it changes (see core/77-hues.js); uWv = how far the new one has come, how much the two flow through each other; uGx = tints of its lights */
+uniform sampler2D uStarT; uniform vec4 uStarV, uStarK, uFm[6]; uniform vec2 uWv; uniform vec3 uGx[10]; varying vec2 vSp;
 #endif
 void main(){
-  float a = 1.0, id = .5, tuft = .5, plush = smoothstep(.007, .022, vL) * uPlush; vec3 col = texture2D(uTex, vUv2).rgb; col = col * (col * (col * .305306 + .682171) + .012523) * .72; vec4 f = texture2D(uFurT, vUv2);
+  float a = 1.0, id = .5, tuft = .5, plush = smoothstep(.007, .022, vL) * uPlush; vec3 col = texture2D(uTex, vUv2).rgb; vec4 f = texture2D(uFurT, vUv2);
+#ifdef STAR
+  /* as it is painted the picture tells night from pearl; what is seen is the same picture in the colour that is worn */
+  vec3 was = col * (col * (col * .305306 + .682171) + .012523) * .72; vec4 tc = vec4(col, 1.0); float front = 0.0; col = vec3(dot(uFm[0], tc), dot(uFm[1], tc), dot(uFm[2], tc));
+  if (uWv.x < 1.0 || uWv.y > 0.0) { vec3 o2 = vec3(dot(uFm[3], tc), dot(uFm[4], tc), dot(uFm[5], tc)); float h = vB.y + vB.z * .22 + (texture(uHair, vB * .30).r - .5) * .34, e = uWv.x * 1.75 - .30 - h; front = uWv.x < 1.0 ? exp(-e * e * 90.0) : 0.0; col = mix(col, o2, max(uWv.y * (.5 + .5 * sin(vB.y * 5.2 + vB.z * 3.1 + sin(vB.x * 6.0 + uTime * .5) * .6 - uTime * .9)), uWv.x < 1.0 ? smoothstep(.06, -.06, e) : 0.0)); }
+  col = clamp(col, 0.0, 1.0);
+#endif
+  col = col * (col * (col * .305306 + .682171) + .012523) * .72;
 #ifdef SHELL
   if (vL < .0010) discard;
   id = f.g; tuft = f.b; float top = (.24 + .76 * f.r) * mix(.62, 1.0, tuft) * uFuzz * 1.06; top = mix(top * .85, max(top, .26), plush); float w = max(fwidth(top), .05) * .8; a = smoothstep(vH - w, vH + w, top); if (a < .08) discard;
 #endif
-  if (uStain.a > .003) { float m = texture(uHair, vB * .16 + .11).r * .55 + texture(uHair, vB * .45).g * .45; m = smoothstep(1.02, .72, m + 1.05 - uStain.a * 1.15 + max(vB.y - .30, 0.0) * 1.4); col = mix(col, uStain.rgb * (.8 + .4 * id), m); }
+  if (uStain.a > .003) { float m = texture(uHair, vB * .16 + .11).r * .55 + texture(uHair, vB * .45).g * .45; m = smoothstep(1.02, .72, m + 1.05 - uStain.a * 1.15 + max(vB.y - .30, 0.0) * 1.4); col = mix(col, uStain.rgb * (.8 + .4 * id), m);
 #ifdef STAR
-  vec3 raw = col; float nt = 1.0 - smoothstep(.09, .30, col.g), gd = smoothstep(.10, .28, min(col.r, col.g) - col.b);
+    was = mix(was, uStain.rgb * (.8 + .4 * id), m);
+#endif
+  }
+#ifdef STAR
+  float nt = 1.0 - smoothstep(.09, .30, was.g), gd = smoothstep(.10, .28, min(was.r, was.g) - was.b); col = mix(col, was * uGx[9], gd); vec3 raw = col;
 #endif
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW), L = uSun; float ao = vAO, lum = dot(col, vec3(.3, .55, .15));
 #ifdef SHELL
@@ -77,14 +89,14 @@ void main(){
 #else
   float tip = mix(.80, .40, plush);
 #endif
-  c = mix(c, c * .50 + raw * vec3(1.05, .95, 1.25) * tip * mix(.62, 1.0, ao), nt * uStarK.x);
-  c = mix(c, c * vec3(.62, .60, .72) + raw * vec3(.60, .57, .80) * tip * mix(.55, 1.0, ao), (1.0 - nt) * (1.0 - gd) * uStarK.x);
+  c = mix(c, c * .50 + raw * uGx[6] * tip * mix(.62, 1.0, ao), nt * uStarK.x);
+  c = mix(c, c * uGx[7] + raw * uGx[8] * tip * mix(.55, 1.0, ao), (1.0 - nt) * (1.0 - gd) * uStarK.x);
   vec2 sq = vec2(vSp.x, vSp.y * uStarV.z); vec4 s1 = texture2D(uStarT, sq * .92 + uStarV.xy), s2 = texture2D(uStarT, vec2(sq.y, -sq.x) * 1.55 + uStarV.yx * 1.7 + .37);
   float t1 = .62 + .38 * sin(uTime * 2.1 + s1.b * 44.0), t2 = .55 + .45 * sin(uTime * 3.1 + s2.b * 60.0);
-  c += nt * uStarK.y * (s1.r * t1 * vec3(1.9, 1.9, 2.3) + s2.g * t2 * mix(vec3(1.0, .75, 1.6), vec3(.7, 1.1, 1.7), s2.b));
-  float ph = vB.y * 1.7 + vB.z * 1.1 + vB.x * .8 - uTime * .22; vec3 aur = mix(mix(vec3(.12, .62, 1.0), vec3(.42, .22, 1.0), .5 + .5 * sin(ph * 3.0)), vec3(1.0, .28, .80), smoothstep(.1, 1.0, sin(ph * 2.1 + 1.7)));
+  c += nt * uStarK.y * (s1.r * t1 * uGx[0] + s2.g * t2 * mix(uGx[1], uGx[2], s2.b));
+  float ph = vB.y * 1.7 + vB.z * 1.1 + vB.x * .8 - uTime * .22; vec3 aur = mix(mix(uGx[3], uGx[4], .5 + .5 * sin(ph * 3.0)), uGx[5], smoothstep(.1, 1.0, sin(ph * 2.1 + 1.7)));
   c += aur * uStarK.z * fres * (.55 + .45 * ao) * mix(.45, 1.15, nt);
-  c = mix(c, raw * vec3(1.9, 1.75, 1.5) * (.85 + .15 * sin(uTime * 1.6 + vB.x * 9.0 + vB.z * 7.0)), gd * uStarK.w);
+  c = mix(c, raw * vec3(1.9, 1.75, 1.5) * (.85 + .15 * sin(uTime * 1.6 + vB.x * 9.0 + vB.z * 7.0)), gd * uStarK.w); c += uGx[0] * front * .55 * (.4 + .6 * vH);
 #endif
   c = mix(c, uGlow.rgb, uGlow.a * (.25 + .75 * fres));
   gl_FragColor = tOut(c, vW, uFade < .995 ? uFade : a);
@@ -103,6 +115,7 @@ void main(){
   const EFS = `
 uniform vec3 uIris, uLid; uniform vec2 uGaze; uniform float uPupil, uEyeLit, uFade; varying vec3 vN, vW, vO; varying float vK;
 #ifdef STAR
+` + TT.HUEGL + `
 /* a light with four points */
 float glint(vec2 q, float r){ q = abs(q) / r; float k = sqrt(q.x) + sqrt(q.y); return max(smoothstep(1.0, .72, k), smoothstep(.42, .30, length(q))); }
 #endif
@@ -112,14 +125,14 @@ void main(){
   else {
     vec3 g = normalize(vec3(uGaze, 1.0)); float d = acos(clamp(dot(o, g), -1.0, 1.0)); vec3 dark = vec3(.010, .006, .005); float low = clamp(-(o.y - g.y) * 1.6 + .35, 0.0, 1.0);
 #ifdef STAR
-    vec3 gal = mix(vec3(.02, .02, .16), mix(vec3(.30, .06, .62), vec3(.10, .62, .95), smoothstep(.35, 1.0, low)), smoothstep(.05, .75, low)); c = mix(gal, vec3(.012, .008, .05), smoothstep(uPupil + .06, uPupil - .16, d) * .92); c = mix(c, vec3(.010, .006, .04), smoothstep(.74, 1.0, d));
+    vec3 gal = mix(vec3(.02, .02, .16), mix(vec3(.30, .06, .62), vec3(.10, .62, .95), smoothstep(.35, 1.0, low)), smoothstep(.05, .75, low)); gal = G(gal); c = mix(gal, G(vec3(.012, .008, .05)), smoothstep(uPupil + .06, uPupil - .16, d) * .92); c = mix(c, G(vec3(.010, .006, .04)), smoothstep(.74, 1.0, d));
 #else
     c = mix(uIris * (.25 + 1.5 * low), dark, smoothstep(uPupil + .10, uPupil - .12, d)); c = mix(c, dark, smoothstep(.72, 1.0, d));
 #endif
     c = c * (tAmb(N, .9) * .9 + uSunC * clamp(nl * .7 + .3, 0.0, 1.0) * mix(.4, 1.0, sh)); vec3 R = reflect(-V, N); c += mix(uGround * .4, uSky * 1.2, smoothstep(-.1, .4, R.y)) * (.025 + .5 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0));
 #ifdef STAR
     c += gal * .55 * smoothstep(uPupil - .10, uPupil + .10, d) * smoothstep(1.0, .75, d); vec2 e1 = o.xy - normalize(vec3(.20, .34, 1.0)).xy, e2 = o.xy - normalize(vec3(-.30, -.34, 1.0)).xy, e3 = o.xy - normalize(vec3(-.36, .22, 1.0)).xy;
-    c += (vec3(1.05, 1.02, 1.0) * glint(e1, .44) + vec3(.70, .90, 1.0) * glint(e2, .20) * .75 + vec3(1.0, .75, 1.0) * glint(e3, .15) * .6) * uEyeLit;
+    c += (vec3(1.05, 1.02, 1.0) * glint(e1, .44) + G(vec3(.70, .90, 1.0)) * glint(e2, .20) * .75 + G(vec3(1.0, .75, 1.0)) * glint(e3, .15) * .6) * uEyeLit;
 #else
     c += (vec3(1.0, .97, .92) * smoothstep(.30, .22, length(o - normalize(vec3(.20, .36, 1.0)))) * .95 + vec3(.75, .85, 1.0) * smoothstep(.15, .10, length(o - normalize(vec3(-.22, -.32, 1.0)))) * .35) * uEyeLit;
 #endif
@@ -149,7 +162,7 @@ void main(){
       super(); o = Object.assign({}, data.H.meta.look || {}, o || {}); const H = data.H, nb = H.bones.length, v = x => ({ value: x }); this.H = H; this.look = o; this.rig = new TT.Rig(H); const e = H.eyes[0];
       const U = this.u = { uB: v(this.rig.P), uTex: v(tex), uHair: v(TT.noise3()), uFurT: v(TT.furMap(data)), uPlush: v(o.plush === undefined ? 1 : o.plush), uMid: v(new THREE.Vector3(...H.mid)), uHalf: v(H.half), uFur: v(H.fur), uShells: v(24), uLean: v(o.lean === undefined ? .7 : o.lean), uFuzz: v(o.fuzz || 1), uFill: TT.FILL, uFade: v(1), uDrag: v(new THREE.Vector3()),
         uStain: v(new THREE.Vector4(.16, .10, .055, 0)), uGlow: v(new THREE.Vector4(1, .9, .6, 0)), uHd: v(this.rig.headRows), uEyeC: v(new THREE.Vector3(...e.c)), uEyeF: v(new THREE.Vector3(...e.look)), uEyeR: v(e.r), uLids: v(this.rig.lids), uGaze: v(this.rig.gaze), uIris: v(new THREE.Color(...(o.iris || [.16, .075, .03]))), uLid: v(new THREE.Color(...(o.lid || [.5, .25, .12]))), uPupil: v(o.pupil || .5), uEyeLit: v(1) };
-      const D = { NB3: nb * 3 }; if (o.star) { D.STAR = 1; Object.assign(U, { uStarT: v(TT.starTile()), uStarH: v(H.eyes[0].c[1] * .72), uStarV: v(new THREE.Vector4(0, 0, 1, 0)), uStarK: v(new THREE.Vector4(.85, 1, .9, .9)) }); } const one = { uFade: v(1) }; this.glass = null; this.kit = [];
+      const D = { NB3: nb * 3 }; if (o.star) { D.STAR = 1; Object.assign(U, { uStarT: v(TT.starTile()), uStarH: v(H.eyes[0].c[1] * .72), uStarV: v(new THREE.Vector4(0, 0, 1, 0)), uStarK: v(new THREE.Vector4(.85, 1, .9, .9)) }); this.hue = new TT.Dye(o.hue, o.lid, U.uLid.value); Object.assign(U, this.hue.u); } const one = { uFade: v(1) }; this.glass = null; this.kit = [];
       /* kit = what is needed to draw the same mesh again as glass (see fade) */
       const add = (g, m, ord) => { const x = new THREE.Mesh(g, TT.mat(Object.assign({}, m, { uniforms: Object.assign({}, U, one) }))); x.frustumCulled = false; x.renderOrder = ord; this.add(x); this.kit.push([x, m]); return x; };
       this.skin = add(data.geo, { vertexShader: VS, fragmentShader: FS, defines: D }, 2);

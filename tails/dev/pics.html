@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8"><title>small pictures</title><style>body{margin:0;background:#9cc}canvas{display:block}</style><body>
 <script src="../src/vendor/three.min.js"></script>
-<script>document.write(['core/00-math','core/05-wear','core/10-track','core/20-race','gfx/00-lib','gfx/10-hair','gfx/20-animal','gfx/25-rig','gfx/30-ground','gfx/35-props','gfx/65-actors','gfx/68-files','core/75-stars','gfx/21-starlook','gfx/66-wear','gfx/79-star','worlds/farm'].map(f => '<script src="../src/' + f + '.js"><\/script>').join(''));</script>
+<script>document.write(['core/00-math','core/05-wear','core/10-track','core/20-race','core/77-hues','gfx/00-lib','gfx/10-hair','gfx/20-animal','gfx/25-rig','gfx/30-ground','gfx/35-props','gfx/65-actors','gfx/68-files','core/75-stars','gfx/21-starlook','gfx/66-wear','gfx/79-star','worlds/farm'].map(f => '<script src="../src/' + f + '.js"><\/script>').join(''));</script>
 <script>
 /* ?m=faces | ?m=stars (the Galaxy coat) | ?m=icons   the small pictures of the page, with a clear background (drawn on black and on white, the difference gives the clearness). dev/pics.js saves them */
 const Q = new URLSearchParams(location.search), m = Q.get('m') || 'faces', C = +(Q.get('c') || 128), S = 3, B = C * S;

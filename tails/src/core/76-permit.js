@@ -1,6 +1,7 @@
 /* Permits for the Galaxy coat (星河, coat 'd'). The site has no server, so whoever may wear it carries a short signed text. The author signs it with a private key that only the author has; it is never in this repository. Every phone checks it with the public key below, in a room also the permits of the others. The way of signing is ECDSA on P-256 with SHA-256, as in Node and in browsers; it is written out here because a room has to know the answer at once.
-   A permit in bytes: number of the key 1, id of the player 5, number 2, day of issue 2, last day 2 (0 = for good), name in UTF-8, signature 64. As text it is base64url.
-   An application is only the id, the name and the animal: ABCD2345.<name in base64url>.pig The author's page is src/star.html; dev/permit.js makes keys and permits by hand. */
+   A permit in bytes: 128 + number of the key 1, id of the player 5, number 2, minute of issue 3, last day 2 (0 = for good), animals 4 (bit 31 = all of them, later ones too), name in UTF-8, signature 64. As text it is base64url. The first ones had another form, without the 128: day of issue 2 instead of the minute, and always all animals; they stay good.
+   The author can take a permit back. That is a signed text too: 64 + number of the key 1, id 5, minute 3, animals 4, signature 64. It ends what was given to this player for these animals up to that minute; what is given later counts again. The author puts it into the folder tails/out on the site as <id>.txt (the next one as <id>-2.txt), where every phone looks it up, and in a room the phones pass it on to each other (app/48-star.js).
+   An application is the id, the name, the animal and whether it is for this one or for all of them: ABCD2345.<name in base64url>.pig.one The author's page is src/star.html; dev/permit.js makes keys and permits by hand. */
 (function (g) {
   'use strict';
   const TT = g.TT;
@@ -31,34 +32,64 @@
   const sign = (d, m) => { const { n, G, o } = curve(), x = num(d), h = sha(m), z = raw(num(h) % n); let V = new Uint8Array(32).fill(1), K = new Uint8Array(32); K = hmac(K, V, [0], d, z); V = hmac(K, V); K = hmac(K, V, [1], d, z); V = hmac(K, V); for (;;) { V = hmac(K, V); const k = num(V); if (k > o && k < n) { const r = flat(mul(k, G))[0] % n, s = r === o ? o : inv(k, n) * (num(h) + r * x) % n; if (s !== o) return join(raw(r), raw(s)); } K = hmac(K, V, [0]); V = hmac(K, V); } };
 
   /* ---- permits */
-  const AZ = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', DAY0 = Date.UTC(2026, 0, 1), LEN = 12, W = new Map(), store = { get(k) { try { return g.localStorage.getItem(k); } catch (e) { return null; } }, put(k, v) { try { g.localStorage.setItem(k, v); return true; } catch (e) { return false; } } };
+  const AZ = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', DAY0 = Date.UTC(2026, 0, 1), W = new Map(), store = { get(k) { try { return g.localStorage.getItem(k); } catch (e) { return null; } }, put(k, v) { try { g.localStorage.setItem(k, v); return true; } catch (e) { return false; } } }, listOf = k => { try { const L = JSON.parse(store.get(k)); return Array.isArray(L) ? L : []; } catch (e) { return []; } };
   const idB = id => { let v = 0, n = 0; const o = []; for (const c of id) { v = v << 5 | AZ.indexOf(c); n += 5; if (n >= 8) { n -= 8; o.push(v >> n & 255); v &= (1 << n) - 1; } } return o; }, idT = b => { let v = 0, n = 0, o = ''; for (const x of b) { v = v << 8 | x; n += 8; while (n >= 5) { n -= 5; o += AZ[v >> n & 31]; v &= (1 << n) - 1; } } return o; };
+  const put = (v, n) => Array.from({ length: n }, (_, i) => Math.floor(v / Math.pow(256, n - 1 - i)) & 255), get = (b, i, n) => { let v = 0; for (let k = 0; k < n; k++) v = v * 256 + b[i + k]; return v; };
+  /* the animals as bits. New ones only at the end of this list: permits that have been given count on it */
+  const KIND = ['pig', 'shiba', 'corgi', 'cat', 'bunny', 'lamb', 'capybara', 'redpanda', 'fox', 'duckling', 'hedgehog', 'panda', 'otter', 'penguin', 'deer', 'tiger', 'croc', 'elephant', 'koala', 'kangaroo', 'squirrel', 'calf', 'hamster'], ALL = 2147483648, EACH = Math.pow(2, KIND.length) - 1, bit = k => KIND.includes(k) ? Math.pow(2, KIND.indexOf(k)) : 0, covers = (m, k) => !!(m & ALL) || !!(m & bit(k)), or = (a, b) => (a | b) >>> 0;
+  /* m without w. Who had all animals and loses one of them has all the others that there are now */
+  const without = (m, w) => w & ALL ? 0 : ((m & ALL ? w & EACH ? EACH : m : m) & ~w) >>> 0, inside = (m, w) => !(m & ALL && !(w & ALL)) && without(m, w) === 0;
+  const signed = (priv, b) => b64(join(b, sign(un64(priv), b))), opened = (t, form) => { try { const b = un64(t), n = b.length - 64, key = P.KEYS[b[0] & 63]; return n > 0 && key && form.includes(b[0] >> 6) && check(un64(key), b.slice(0, n), b.slice(n)) ? b.slice(0, n) : null; } catch (e) { return null; } }, keep = (k, v) => { if (W.size > 160) W.clear(); W.set(k, v); return v; };
+  let known = null;
   const P = TT.Permit = {
     /* the public keys, by number. A new pair (dev/permit.js new) gets a new number; what was signed with an older one stays good as long as that one is listed here */
     KEYS: { 1: 'dPnIkx0c_q2P7STqDboHW7SZknF8S6CCUs2zHFqH0KIPDMHr_Yx1sviIHNzRvKEBKbf17Ac9uKNnYm06LqTItQ' },
-    /* ids of players whose permit has been taken back */
+    /* ids of players who get nothing at all, whatever they bring (the usual way to take a permit back is the folder tails/out) */
     OUT: [],
+    KIND, ALL, bits: L => L ? L.reduce((m, k) => or(m, bit(k)), 0) : ALL, kinds: m => KIND.filter(k => covers(m, k)), covers, without, inside, ver: 0,
     isId: t => typeof t === 'string' && /^[A-HJ-NP-Z2-9]{8}$/.test(t), id() { let o = ''; const r = new Uint8Array(8); if (g.crypto && g.crypto.getRandomValues) g.crypto.getRandomValues(r); else for (let i = 0; i < 8; i++) r[i] = Math.random() * 256; for (const x of r) o += AZ[x & 31]; return o; },
     name: v => { let s = String(v || '').replace(/[\u0000-\u001f\u007f<>\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim(); s = [...s].slice(0, 10).join(''); return s; },
-    /* days since the first of January 2026 by the calendar of this phone, and back to year, month, day */
-    today: () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4 - DAY0) / 864e5), date: d => { const t = new Date(DAY0 + d * 864e5); return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()]; },
-    /* a permit for the player o.id: number, name, day of issue, last day */
-    make(priv, o, key) { const n = utf(P.name(o.name)), b = join([key || 1], idB(o.id), [o.no >> 8 & 255, o.no & 255, o.from >> 8 & 255, o.from & 255, (o.to || 0) >> 8 & 255, (o.to || 0) & 255], n); return b64(join(b, sign(un64(priv), b))); },
-    /* the permit in a text (a link, a whole message or the permit alone), or null when there is none or somebody has changed it */
-    find: t => { const s = String(t || ''), m = /star=([\w-]{100,170})/.exec(s) || /(?:^|[^\w-])([\w-]{100,170})(?![\w-])/.exec(s); return m ? m[1] : ''; },
-    read(t) { if (typeof t !== 'string' || !/^[\w-]{100,170}$/.test(t)) return null; if (W.has(t)) return W.get(t); let o = null; try { const b = un64(t), n = b.length - 64, key = P.KEYS[b[0]]; if (n >= LEN && key && check(un64(key), b.slice(0, n), b.slice(n))) o = { id: idT(b.slice(1, 6)), no: b[6] << 8 | b[7], from: b[8] << 8 | b[9], to: b[10] << 8 | b[11], name: P.name(new TextDecoder().decode(b.slice(LEN, n))), text: t }; } catch (e) {} if (W.size > 80) W.clear(); W.set(t, o); return o; },
-    /* does it count today */
-    late: o => !!o.to && P.today() > o.to, good: t => { const o = P.read(t); return o && !P.late(o) && !P.OUT.includes(o.id) ? o : null; },
-    /* ---- applying */
-    ask: (id, name, kind) => id + '.' + b64(utf(P.name(name))) + (kind ? '.' + kind : ''), asked: t => { const m = /(?:#a=|^|[^\w-])([A-HJ-NP-Z2-9]{8})\.([\w-]{0,60})(?:\.([a-z]{2,10}))?/.exec(String(t || '')); if (!m) return null; const o = { id: m[1], name: '', kind: TT.STARS && TT.STARS[m[3]] ? m[3] : '' }; try { o.name = P.name(new TextDecoder().decode(un64(m[2]))); } catch (e) {} return o; },
+    /* days since the first of January 2026 by the calendar of this phone, and back to year, month, day; minutes since then, the same everywhere, and the day they fall on here */
+    today: () => P.dayOf(P.now()), now: () => Math.floor((Date.now() - DAY0) / 6e4), dayOf: m => Math.floor((m - new Date(DAY0 + m * 6e4).getTimezoneOffset()) / 1440), date: d => { const t = new Date(DAY0 + d * 864e5); return [t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()]; },
+    /* a permit for the player o.id: number, name, minute of issue, last day, animals as bits */
+    make: (priv, o, key) => signed(priv, join([128 + (key || 1)], idB(o.id), put(o.no, 2), put(o.at, 3), put(o.to || 0, 2), put(o.mask === undefined ? ALL : o.mask, 4), utf(P.name(o.name)))),
+    /* the permits in a text (a link, a whole message or a permit alone); a link can carry several, with points between them */
+    finds: t => { const s = String(t || ''), m = /star=([\w.-]{100,})/.exec(s); return ((m ? m[1] : s).match(/(?:^|[^\w-])([\w-]{100,170})(?![\w-])/g) || []).map(q => q.replace(/^[^\w-]/, '')); }, find: t => P.finds(t)[0] || '',
+    read(t) {
+      if (typeof t !== 'string' || !/^[\w-]{100,170}$/.test(t)) return null; if (W.has(t)) return W.get(t); const b = opened(t, [0, 2]); let o = null;
+      if (b) { const nw = b[0] > 127, L = nw ? 17 : 12; if (b.length >= L) { const at = nw ? get(b, 8, 3) : 0; o = { id: idT(b.slice(1, 6)), no: get(b, 6, 2), at, from: nw ? P.dayOf(at) : get(b, 8, 2), to: get(b, nw ? 11 : 10, 2), mask: nw ? get(b, 13, 4) : ALL, name: P.name(new TextDecoder().decode(b.slice(L))), text: t }; } } return keep(t, o);
+    },
+    /* does it count today, for this animal or for any at all */
+    late: o => !!o.to && P.today() > o.to, has: (o, k) => covers(o.mask, k) && !P.ended(o, k), left: o => KIND.filter(k => P.has(o, k)), good: (t, k) => { const o = P.read(t); return o && !P.late(o) && !P.OUT.includes(o.id) && (k ? P.has(o, k) : P.left(o).length) ? o : null; },
+    /* ---- taking back. learn: a phone has heard of a withdrawal and remembers it, when it is real (gives it back when it is new here); ended: the one that ends permit o for this animal */
+    end: (priv, o, key) => signed(priv, join([64 + (key || 1)], idB(o.id), put(o.at, 3), put(o.mask, 4))),
+    readEnd(t) { if (typeof t !== 'string' || !/^[\w-]{103}$/.test(t)) return null; if (W.has('e' + t)) return W.get('e' + t); const b = opened(t, [1]); return keep('e' + t, b && b.length === 13 ? { id: idT(b.slice(1, 6)), at: get(b, 6, 3), mask: get(b, 9, 4), text: t } : null); },
+    ends(id) { if (!known) { known = new Map(); for (const t of listOf('mh_tl_outs')) { const o = P.readEnd(t); if (o) known.set(o.id, (known.get(o.id) || []).concat(o)); } } return known.get(id) || []; },
+    learn(t) { const o = P.readEnd(String(t || '').trim()); if (!o) return null; const L = P.ends(o.id); if (L.some(q => q.at >= o.at && inside(o.mask, q.mask))) return null; known.set(o.id, L.filter(q => !(q.at <= o.at && inside(q.mask, o.mask))).concat(o)); P.ver++; const all = []; for (const v of known.values()) all.push(...v.map(q => q.text)); store.put('mh_tl_outs', JSON.stringify(all.slice(-300))); return o; },
+    ended: (o, k) => P.ends(o.id).find(q => q.at >= o.at && covers(q.mask, k)) || null,
+    /* ---- applying: for one animal or for all of them. The first applications had no word about that and meant all */
+    ask: (id, name, kind, one) => id + '.' + b64(utf(P.name(name))) + (kind ? '.' + kind + (one ? '.one' : '.all') : ''), asked: t => { const m = /(?:#a=|^|[^\w-])([A-HJ-NP-Z2-9]{8})\.([\w-]{0,60})(?:\.([a-z]{2,10})(?:\.(one|all))?)?/.exec(String(t || '')); if (!m) return null; const o = { id: m[1], name: '', kind: TT.STARS && TT.STARS[m[3]] ? m[3] : '', one: 0 }; o.one = o.kind && m[4] === 'one' ? 1 : 0; try { o.name = P.name(new TextDecoder().decode(un64(m[2]))); } catch (e) {} return o; },
     /* ---- the author. The private key lies in the storage of the browser in which the author's link has been opened once; the list of permits given lies there too */
-    pub: priv => { curve(); const q = flat(mul(num(un64(priv)), E.G)); return b64(join(raw(q[0]), raw(q[1]))); }, keyOf(priv) { if (typeof priv !== 'string' || !/^[\w-]{43}$/.test(priv)) return 0; const c = 'k' + priv; if (W.has(c)) return W.get(c); let k = 0; try { const u = P.pub(priv); for (const i in P.KEYS) if (P.KEYS[i] === u) k = +i; } catch (e) {} W.set(c, k); return k; },
+    pub: priv => { curve(); const q = flat(mul(num(un64(priv)), E.G)); return b64(join(raw(q[0]), raw(q[1]))); }, keyOf(priv) { if (typeof priv !== 'string' || !/^[\w-]{43}$/.test(priv)) return 0; const c = 'k' + priv; if (W.has(c)) return W.get(c); let k = 0; try { const u = P.pub(priv); for (const i in P.KEYS) if (P.KEYS[i] === u) k = +i; } catch (e) {} return keep(c, k); },
     owner() { const k = store.get('mh_tl_owner'); return k && P.keyOf(k) ? k : ''; }, own(priv) { return P.keyOf(priv) ? store.put('mh_tl_owner', priv) : false; },
-    list() { try { const L = JSON.parse(store.get('mh_tl_permits')); return Array.isArray(L) ? L.filter(q => q && P.isId(q.id) && q.no > 0) : []; } catch (e) { return []; } },
+    /* who has one: id, number (0 = not known here), name, day of issue, g = what was given and not taken back: [animals, last day] (one line for each last day), b = what was taken back: [text, animals, minute, name, 1 when it has been seen on the site], the newest last */
+    list: () => listOf('mh_tl_permits').filter(q => q && P.isId(q.id) && q.no >= 0).map(q => Object.assign(q, { name: P.name(q.name), g: Array.isArray(q.g) ? q.g : [[ALL, q.to || 0]], b: Array.isArray(q.b) ? q.b : [] })), write: L => store.put('mh_tl_permits', JSON.stringify(L)),
+    /* the animals that somebody of the list may dress today */
+    may: q => q.g.reduce((m, [a, to]) => to && P.today() > to ? m : or(m, a), 0),
     /* the number for a player: whoever has one keeps it, anybody else gets the lowest that is free. The author's own is number 1 */
     next(id) { const L = P.list(), was = L.find(q => q.id === id); if (was && was.no > 1) return was.no; let n = 2; while (L.some(q => q.no === n)) n++; return n; },
-    /* a permit from the author's hand. days: 0 = for good; no: a number that the author has picked (2 to 9999) */
-    give(o) { const k = P.owner(); if (!k || !P.isId(o.id)) return ''; const L = P.list(), was = L.find(q => q.id === o.id), d = P.today(), q = { id: o.id, no: o.me ? 1 : Number.isInteger(o.no) && o.no > 1 && o.no < 1e4 ? o.no : P.next(o.id), name: P.name(o.name), from: d, to: o.days ? d + o.days : 0 }; if (!o.me) { if (was) Object.assign(was, q); else L.push(q); store.put('mh_tl_permits', JSON.stringify(L)); } return P.make(k, q, P.keyOf(k)); },
+    /* the permits of somebody of the list as they stand now, as one text: one for each last day, with points between them */
+    pack(q) { const k = P.owner(), at = Math.max(P.now(), ...P.ends(q.id).map(e => e.at + 1)); return k ? q.g.filter(([a, to]) => a && !(to && P.today() > to)).map(([mask, to]) => P.make(k, { id: q.id, no: q.no, name: q.name, at, to, mask }, P.keyOf(k))).join('.') : ''; },
+    /* a permit from the author's hand. kinds: the animals (none = all of them); days: 0 = for good; no: a number that the author has picked (2 to 9999). It comes on top of what this player has already: an animal keeps the later last day */
+    give(o) {
+      const k = P.owner(); if (!k || !P.isId(o.id)) return ''; const d = P.today(), to = o.days ? d + o.days : 0, mask = P.bits(o.kinds); if (!mask) return ''; if (o.me) return P.pack({ id: o.id, no: 1, name: P.name(o.name), g: [[ALL, 0]] });
+      const L = P.list(), no = Number.isInteger(o.no) && o.no > 1 && o.no < 1e4 ? o.no : P.next(o.id); let q = L.find(e => e.id === o.id); if (!q) L.push(q = { id: o.id, g: [], b: [] });
+      /* all animals for the longer time take in whatever ends sooner */
+      const G = q.g.filter(([, e]) => !(e && d > e)).concat([[mask, to]]), T = [...new Set(G.map(e => e[1]))].sort((a, b) => (b || 1e9) - (a || 1e9)), out = []; let seen = 0; for (const e of T) { const m = G.filter(x => x[1] === e).reduce((a, x) => or(a, x[0]), 0), r = without(m, seen & ALL ? ALL : m & ALL ? 0 : seen); if (r) out.push([r, e]); seen = or(seen, m); }
+      Object.assign(q, { no, name: P.name(o.name) || q.name || '', from: d, to: out[0][1], g: out }); P.write(L); return P.pack(q);
+    },
+    /* the author takes back what player o.id may dress: these animals, or all of them. Gives the signed text */
+    back(o) { const k = P.owner(), mask = P.bits(o.kinds); if (!k || !P.isId(o.id) || !mask) return ''; const L = P.list(); let q = L.find(e => e.id === o.id); const at = Math.max(P.now(), ...P.ends(o.id).map(e => e.at + 1)), x = P.end(k, { id: o.id, at, mask }, P.keyOf(k)); P.learn(x); if (!q) L.push(q = { id: o.id, no: 0, name: P.name(o.name), from: P.today(), to: 0, g: [], b: [] }); q.g = q.g.map(([a, to]) => [without(a, mask), to]).filter(e => e[0]); q.b.push([x, mask, at, '']); P.write(L); return x; },
     sha, sign, check, b64, un64,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

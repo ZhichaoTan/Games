@@ -23,7 +23,8 @@ assert '@@' not in h, re.findall(r'.{20}@@.{20}', h)[:3]
 open(os.path.join(O, 'index.html'), 'w', encoding='utf-8').write(h)
 # the author's page for the Galaxy coat: a small page of its own, with only the permits and the constellations of the game in it
 star = rd('src', 'star.html'); kinds = re.findall(r"^    ([a-z]+): \['", rd('src', 'core', '75-stars.js'), re.M)
-for a, b in {'@@FONT@@': url('speed.woff2'), '/*@@STARCSS@@*/': rd('src', 'css', 'star.css').strip(), '@@STARS@@': url('stars.webp'), '@@FN@@': str(len(kinds)), '/*@@STARJS@@*/': 'var TT = {};\n' + bare(rd('src', 'core', '75-stars.js')).strip() + '\n' + bare(rd('src', 'core', '76-permit.js')).strip()}.items():
+names = {k: [z, e] for k, z, e in re.findall(r"^    ([a-z]+): \{ zh: '([^']+)', en: '([^']+)', nzh", rd('src', 'core', '20-race.js'), re.M)}; assert sorted(names) == sorted(kinds), set(names) ^ set(kinds)
+for a, b in {'@@FONT@@': url('speed.woff2'), '/*@@STARCSS@@*/': rd('src', 'css', 'star.css').strip(), '@@STARS@@': url('stars.webp'), '@@FN@@': str(len(kinds)), '/*@@NAMES@@*/{}': json.dumps(names, ensure_ascii=False, separators=(',', ':')), '/*@@STARJS@@*/': 'var TT = {};\n' + bare(rd('src', 'core', '75-stars.js')).strip() + '\n' + bare(rd('src', 'core', '76-permit.js')).strip()}.items():
     assert a in star, a; star = star.replace(a, b)
 assert '@@' not in star; open(os.path.join(O, 'star.html'), 'w', encoding='utf-8').write(star)
 print('index.html', len(h.encode()) // 1024, 'KB; app.js', len(app.encode()) // 1024, 'KB; assets', sum(size.values()) // 1024, 'KB; worlds', ' '.join(worlds))

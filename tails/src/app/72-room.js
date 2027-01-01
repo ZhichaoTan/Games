@@ -16,7 +16,7 @@
     async stand() {
       const r = N.room; if (!r) return; const jobs = []; for (const i in this.on) if (!r.p[i]) this.out(+i); this.layout();
       for (let i = 0; i < r.p.length; i++) {
-        if (!r.p[i]) continue; const p = this.looks(i), key = p.kind + p.coat, wk = JSON.stringify(p.wear || {}), had = this.on[i]; if (had && had.key === key) { if (had.wk !== wk) { had.wk = wk; TT.Files.wear(p.kind).catch(() => {}).then(() => { if (this.on[i] === had && had.wk === wk) TT.dressUp(had.actor, p.kind, p.wear); }); TT.dressUp(had.actor, p.kind, p.wear); if (i !== N.seat) this.glad(had); } had.actor.trail = p.trail; continue; }
+        if (!r.p[i]) continue; const p = this.looks(i), key = p.kind + p.coat, wk = JSON.stringify(p.wear || {}), had = this.on[i]; if (had && had.key !== key && had.kind === p.kind && had.actor.star && TT.isGx(p.coat)) { this.tint(had, p.coat); had.key = key; } if (had && had.key === key) { if (had.wk !== wk) { had.wk = wk; TT.Files.wear(p.kind).catch(() => {}).then(() => { if (this.on[i] === had && had.wk === wk) TT.dressUp(had.actor, p.kind, p.wear); }); TT.dressUp(had.actor, p.kind, p.wear); if (i !== N.seat) this.glad(had); } had.actor.trail = p.trail; continue; }
         if (this.busy[i] === key) continue; this.busy[i] = key;
         jobs.push(Promise.all([TT.Files.animal(p.kind, p.coat), TT.Files.wear(p.kind).catch(() => {})]).then(([an]) => { if (this.gone || this.busy[i] !== key || !N.room || !N.room.p[i]) return; delete this.busy[i]; const was = this.on[i]; if (was) this.out(i, 1); this.come(i, an, this.looks(i), was, key, wk); }).catch(() => { delete this.busy[i]; }));
       }

@@ -102,7 +102,11 @@
       };
       draw(); el = this.sheet({ cls: 'modev.rhv', title: UI.seg([['', T('setTab1')], ['me', T('setTab2')]], tab, v => { tab = this.tab = v; draw(); el.querySelector('.sbody').scrollTop = 0; }), body, live: draw, busy: 'set' });
     }
-    invite() { const u = N.link2(), tx = T('inviteT', N.room.code), copy = () => { const ok = () => UI.note(T('copied2')), no = () => UI.sheet({ title: T('invite'), body: [h('p', T('inviteH')), h('input.inp', { type: 'text', readonly: true, value: u, on: { focus: e => e.target.select() } })] }); if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tx + ' ' + u).then(ok, no); else no(); }; if (In.touch && navigator.share) navigator.share({ title: T('title'), text: tx, url: u }).catch(e => { if (!e || e.name !== 'AbortError') copy(); }); else copy(); }
+    /* the room number and the link are copied as words, as in the other games. Not through the share page of the phone: some apps make a file out of words that come from there */
+    async invite() {
+      const tx = T('inviteT', N.room.code, N.link2()); let ok = false; try { await navigator.clipboard.writeText(tx); ok = true; } catch (e) { const a = h('textarea', { readonly: true, style: 'position:fixed;top:-100px;font-size:16px' }); a.value = tx; document.body.append(a); a.select(); a.setSelectionRange(0, tx.length); try { ok = document.execCommand('copy'); } catch (e) {} a.remove(); }
+      if (ok) UI.note(T('copied2')); else UI.sheet({ title: T('invite'), body: [h('p', T('inviteH')), h('textarea.inp', { readonly: true, rows: '3', style: 'height:auto', on: { focus: e => e.target.select() } }, tx)] });
+    }
     leave() { this.unact(); super.leave(); clearTimeout(this.tt1); this.tags = {}; TT.Talk.shut(); if (!N.on) TT.Talk.gone(); }
   }
   TT.Room = Room;

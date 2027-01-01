@@ -73,10 +73,10 @@
       send: '寄出', copyBtn: '复制，发给作者', need: '先选一个，或者写一句',
       going: '正在寄…', slow: '网络有点慢，再等一下',
       sent: '寄出去了', thanks: n => (n ? `谢谢${n}，` : '谢谢你，') + '作者会看到的。', back: '回到游戏', backHub: '回到首页', again: '再写一封',
-      bad: '没寄出去', badWhy: '可能是网络不通。信已经存在手机里，下次打开游戏会再寄。', retry: '再试一次', copy: '复制文字',
+      bad: '没寄出去', badWhy: { off: '这台设备现在没有网络。', wall: '这个浏览器连不上寄信的服务，可能是广告拦截、VPN 或网络挡住了它。', no: n => `寄信的服务没有收下（${n}）。` }, gap: '', kept: '信已经存好，下次打开游戏会再寄。', retry: '再试一次', copy: '复制文字',
       full: '今天寄了很多封了', fullWhy: '明天可以接着寄。急的话，复制文字用微信发给作者。',
       copied: '复制好了', copiedWhy: '去微信粘贴，发给作者就行。', hand: '长按下面的字来复制', later: '上次没寄出的信，已经寄出去了', nudge: '玩得怎么样？写一句给作者',
-      sentStamp: '已寄出', f: { where: '位置', device: '手机', browser: '浏览器', screen: '屏幕', page: '版本', open: '打开了', errors: '出错记录', time: '时间', ua: '浏览器标识' }, mins: n => `${n} 分钟`, homePage: '首页',
+      sentStamp: '已寄出', f: { where: '位置', device: '手机', browser: '浏览器', screen: '屏幕', page: '版本', open: '打开了', errors: '出错记录', time: '时间' }, mins: n => `${n} 分钟`, homePage: '首页',
       on: { lobby: '大厅', home: '大厅', title: '标题页', room: '房间', roomend: '房间结算', game: '对局中', play: '游戏中', result: '结算', review: '复盘', explore: '摆棋', map: '选关', songs: '选歌', wardrobe: '衣橱', settings: '设置', photo: '拍照',
         morning: '开店前', biz: '营业中', settle: '打烊结算', hub: '收工后' }, solo: '一个人玩', host: '联机，自己是房主', guest: '联机，在别人的房间', seats: (n, b) => `${n} 人${b ? `，其中电脑 ${b}` : ''}`,
       k: { hand: n => `第 ${n} 局`, level: n => `第 ${n} 关`, grade: n => `第 ${n} 级`, move: n => `第 ${n} 步`, bot: n => `电脑第 ${n} 档`, score: n => `${n} 分`, day: n => `第 ${n} 天`, mode: '玩法', step: '阶段', sunk: '已沉', keys: '操作', look: '外观', map: '地图', song: '歌', view: '画面', q: '画质', who: '角色', ping: '延迟', stage: '关卡', ex: '特殊玩法', rule: '规则', speed: '速度', lv: '难度', ms: '校准（毫秒）', bank: '存款', tables: n => `${n} 桌`, waiting: n => `${n} 组客人在等` },
@@ -92,10 +92,10 @@
       send: 'Send', copyBtn: 'Copy for the maker', need: 'Pick one, or write a line',
       going: 'Sending…', slow: 'Slow network, one moment',
       sent: 'It’s on its way', thanks: n => (n ? `Thank you, ${n}. ` : 'Thank you. ') + 'The maker will read it.', back: 'Back to the game', backHub: 'Back to the games', again: 'Write another',
-      bad: 'Not sent', badWhy: 'The network may be down. Your note is saved here and goes out next time you open a game.', retry: 'Try again', copy: 'Copy the text',
+      bad: 'Not sent', badWhy: { off: 'This device is offline.', wall: 'This browser can’t reach the mail service. An ad blocker, a VPN or the network may be in the way.', no: n => `The mail service did not take it (${n}).` }, gap: ' ', kept: 'Your note is saved and goes out next time you open a game.', retry: 'Try again', copy: 'Copy the text',
       full: 'That’s a lot of notes today', fullWhy: 'You can send more tomorrow, or copy this one and send it to the maker.',
       copied: 'Copied', copiedWhy: 'Paste it into a chat with the maker.', hand: 'Press and hold the text to copy it', later: 'Your saved note has been sent', nudge: 'How is it going? Write the maker a line',
-      sentStamp: 'SENT', f: { where: 'Place', device: 'Device', browser: 'Browser', screen: 'Screen', page: 'Version', open: 'Open for', errors: 'Faults', time: 'Time', ua: 'Browser ID' }, mins: n => `${n} min`, homePage: 'Home page',
+      sentStamp: 'SENT', f: { where: 'Place', device: 'Device', browser: 'Browser', screen: 'Screen', page: 'Version', open: 'Open for', errors: 'Faults', time: 'Time' }, mins: n => `${n} min`, homePage: 'Home page',
       on: { lobby: 'Lobby', home: 'Lobby', title: 'Title', room: 'Room', roomend: 'Room results', game: 'In a game', play: 'In a game', result: 'Results', review: 'Review', explore: 'Free board', map: 'Levels', songs: 'Songs', wardrobe: 'Wardrobe', settings: 'Settings', photo: 'Photo',
         morning: 'Before opening', biz: 'Open for guests', settle: 'Day results', hub: 'After work' }, solo: 'on my own', host: 'online, hosting', guest: 'online, in a room', seats: (n, b) => `${n} players${b ? `, ${b} bot${b > 1 ? 's' : ''}` : ''}`,
       k: { hand: n => `hand ${n}`, level: n => `level ${n}`, grade: n => `level ${n}`, move: n => `move ${n}`, bot: n => `bot level ${n}`, score: n => `${n} points`, day: n => `day ${n}`, mode: 'mode', step: 'phase', sunk: 'sunk', keys: 'controls', look: 'look', map: 'map', song: 'song', view: 'view', q: 'quality', who: 'character', ping: 'ping', stage: 'stage', ex: 'extras', rule: 'rule', speed: 'speed', lv: 'difficulty', ms: 'offset (ms)', bank: 'savings', tables: n => `${n} tables`, waiting: n => `${n} waiting` },
@@ -239,7 +239,7 @@
     const mins = Math.max(1, Math.round(performance.now() / 60000)), errs = (FB.errs || []).map(e => (e.n > 1 ? e.n + '× ' : '') + e.s).join(' | ');
     return [['where', place(l)], ['device', device()], ['browser', browser(l)],
       ['screen', `${innerWidth} × ${innerHeight} @${+(window.devicePixelRatio || 1).toFixed(2)}`], ['page', isNaN(v) ? '?' : stampTime(v)], ['open', W.mins(mins)], ['time', stampTime(new Date()) + ` (UTC${z < 0 ? '' : '+'}${z})`]]
-      .concat(errs ? [['errors', errs.slice(0, 700)]] : []).concat([['ua', navigator.userAgent.slice(0, 260)]]);
+      .concat(errs ? [['errors', errs.slice(0, 700)]] : []);
   }
 
   // ----- sending -----
@@ -253,14 +253,21 @@
     return f;
   }
   const plain = f => `【${f.game.replace(/ \(.*/, '')} · ${f.kind}】\n` + (f.tags !== '-' && f.tags !== f.message ? f.tags + '\n' : '') + f.message + (f.name !== '-' ? '\n—— ' + f.name : '') + `\n\n${f.device} · ${f.browser} · ${f.screen}\n${f.where} · ${f.page}` + (f.errors ? '\n' + f.errors : '');
+  // why the last letter did not go: 'off' no network, 'wall' the service cannot be reached from this browser, else what the service said
+  let why = '';
   async function post(f) {
-    if (!KEY || navigator.onLine === false) return false;
-    const b = new FormData(), stop = window.AbortController ? new AbortController() : null, t = setTimeout(() => stop && stop.abort(), 15000);
-    b.append('access_key', KEY); Object.keys(f).forEach(k => b.append(k, f[k]));
-    try {
-      const r = await fetch(POST, { method: 'POST', body: b, headers: { Accept: 'application/json' }, signal: stop ? stop.signal : undefined, keepalive: true }), j = await r.json();
-      return j.success === true;
-    } catch (e) { return false; } finally { clearTimeout(t); }
+    why = 'off'; if (!KEY || navigator.onLine === false) return false;
+    // some browsers refuse a request that may outlive the page (keepalive), so a second try goes without it. Only after a quick refusal: after a long wait the first one may have arrived
+    for (const live of [true, false]) {
+      const b = new FormData(), stop = window.AbortController ? new AbortController() : null, t0 = Date.now(), t = setTimeout(() => stop && stop.abort(), 15000);
+      b.append('access_key', KEY); Object.keys(f).forEach(k => b.append(k, f[k]));
+      try {
+        const r = await fetch(POST, Object.assign({ method: 'POST', body: b, headers: { Accept: 'application/json' }, signal: stop ? stop.signal : undefined }, live ? { keepalive: true } : {})), j = await r.json().catch(() => ({}));
+        if (j.success === true) { why = ''; return true; }
+        why = (r.status + ' ' + String(j.message || '')).trim().slice(0, 80); return false;
+      } catch (e) { why = 'wall'; if (Date.now() - t0 > 4000) return false; } finally { clearTimeout(t); }
+    }
+    return false;
   }
   // a note waits here from the moment it is sent until it has arrived, so nothing is lost when the page is closed or the network is gone
   const queue = () => { const q = get('q', []), old = Date.now() - KEEP_DAYS * 864e5; return Array.isArray(q) ? q.filter(x => x && x.f && x.t > old) : []; };
@@ -587,7 +594,7 @@ textarea:focus-visible,input:focus-visible,.card:focus-visible{outline:none}
     }
     function fail(f, full) {
       state = 'bad'; only('mid', 'f-sad', 'gape', 'out');
-      tell(full ? W.full : W.bad, full ? W.fullWhy : W.badWhy, full ? [[W.copy, () => copied(f), true, 'copy']] : [[W.retry, () => deliver(f), true], [W.copy, () => copied(f), false, 'copy']]); resize(room());
+      tell(full ? W.full : W.bad, full ? W.fullWhy : (W.badWhy[why] && why !== 'no' ? W.badWhy[why] : W.badWhy.no(why)) + W.gap + W.kept, full ? [[W.copy, () => copied(f), true, 'copy']] : [[W.retry, () => deliver(f), true], [W.copy, () => copied(f), false, 'copy']]); resize(room());
     }
     async function copied(f) {
       const s = plain(f), ok = await copy(s); if (shut) return;

@@ -8,6 +8,8 @@
    then copies the note, ready to paste into a chat.
    A note that could not be sent is kept on the phone and sent on a later visit (mh_fb_q); it can always be copied as well.
 
+   FB.mail(fields) sends a letter that a game has written itself, in the same way (tails: asking for the Galaxy coat).
+
    A new game needs: a line in GAMES here, a data-fb button in its lobby and its menu, and FB.at in its own code.
    Check: node feedback/dev/check.js */
 (function () {
@@ -275,6 +277,12 @@
     }
     if (n && !FB.on) toast(words().later);
   }
+  // other letters to the maker that a game writes itself (the application for a coat in tails): kept and sent like a note. f.note tells them apart
+  FB.mail = async f => {
+    if (!KEY || sentToday() >= DAY_MAX) return false;
+    keep(f); if (!await post(f)) return false;
+    drop(f); count(); return true;
+  };
   function copy(s) {
     const old = () => {
       const t = document.createElement('textarea'); t.value = s; t.readOnly = true; t.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;font-size:16px;-webkit-user-select:text;user-select:text'; document.body.appendChild(t);

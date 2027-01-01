@@ -10,6 +10,8 @@
     gxMsg: ['我想申请撒欢快跑的星河皮肤。名字：{0}。点开这里就能同意：{1}', 'I would like to have the Galaxy coat in Tilty Tails. My name: {0}. Open this to say yes: {1}'],
     gxStep: ['把这段话发给作者', 'Send this to the author'], gxSend: ['发送', 'Send'], gxCopy: ['复制', 'Copy'], gxCopied: ['已复制，发给作者吧', 'Copied. Now send it to the author'],
     gxWait: ['作者同意以后，会回你一条开通链接。点开链接，星河就能穿了。', 'When the author says yes, you get a link back. Open it and the coat is yours.'],
+    gxReach: ['微信名或邮箱，方便作者回你（可不填）', 'Your e-mail, for the answer (optional)'], gxMailing: ['正在寄给作者', 'Sending it to the author'], gxMailed: ['已经寄给作者', 'The author has your request'],
+    gxNoMail: ['没有寄出去。请把这段话发给作者', 'It could not be sent. Please send this to the author'], gxSelf: ['也可以把这段话自己发给作者：', 'You can also send this to the author yourself:'],
     gxHave: ['已经有开通链接？', 'Do you have a link already?'], gxPaste: ['把开通链接粘贴在这里', 'Paste the link here'], gxGo: ['开通', 'Unlock'],
     gxBad: ['这条开通链接不对。请从头到尾重新复制一次。', 'This link does not work. Please copy it once more from start to end.'], gxLate: ['这条开通链接已经过期。可以再申请一次。', 'This link has run out. You can ask again.'],
     gxOther: ['这里开通不了', 'Not for this save'], gxOther1: ['它是给“{0}”开通的，编号 {1}。这个浏览器里没有这个编号的存档。', 'It is for {0}, number {1}. This browser has no save with that number.'], gxOther2: ['如果你平时用别的浏览器玩，先复制链接，再回到那个浏览器，打开：打扮，毛色，星河，把链接粘贴进去。', 'If you usually play in another browser, copy the link and go back there. Open Dress up, Coat, Galaxy, and paste it.'], gxLink: ['复制开通链接', 'Copy the link'],
